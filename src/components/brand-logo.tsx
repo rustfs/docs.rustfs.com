@@ -5,8 +5,9 @@ import { LuTerminal } from "react-icons/lu";
 import { SiDocker, SiHelm, SiKubernetes, SiPodman } from "react-icons/si";
 
 // Brand marks for providers that are not covered by react-icons. They are the
-// official logo artwork from sealos.io, elest.io and stackhero.io, reduced to the icon glyph
-// and kept on gradient fills so they render correctly in light and dark themes.
+// official logo artwork from sealos.io, elest.io and stackhero.io, reduced to the
+// icon glyph. Sealos and Elestio keep their gradient fills and Stackhero keeps its
+// flat brand color, so they render correctly in light and dark themes.
 
 function SealosLogo() {
   return (
