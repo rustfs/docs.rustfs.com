@@ -230,6 +230,18 @@ test("historical and migrated paths redirect permanently for every locale", asyn
     ["/fr/developer/integration/big-data/opendal", "/fr/developer/integration/storage/opendal"],
     ["/ja/developer/integration/big-data/zerofs", "/ja/developer/integration/storage/zerofs"],
     ["/en/developer/integration/big-data/mlflow", "/en/developer/integration/ai/mlflow"],
+    ["/installation/kubernetes/helm", "/en/installation/cloud-native/helm-chart"],
+    ["/installation/kubernetes/helm/", "/en/installation/cloud-native/helm-chart"],
+    ["/installation/kubernetes/helm.html", "/en/installation/cloud-native/helm-chart"],
+    ["/installation/kubernetes/helm/index", "/en/installation/cloud-native/helm-chart"],
+    ["/en/installation/kubernetes/helm", "/en/installation/cloud-native/helm-chart"],
+    ["/en/installation/kubernetes/helm/", "/en/installation/cloud-native/helm-chart"],
+    ["/en/installation/kubernetes/helm.html", "/en/installation/cloud-native/helm-chart"],
+    ["/en/installation/kubernetes/helm/index.html", "/en/installation/cloud-native/helm-chart"],
+    ["/zh/installation/kubernetes/helm", "/zh/installation/cloud-native/helm-chart"],
+    ["/de/installation/kubernetes/helm/", "/de/installation/cloud-native/helm-chart"],
+    ["/fr/installation/kubernetes/helm.html", "/fr/installation/cloud-native/helm-chart"],
+    ["/ja/installation/kubernetes/helm/index", "/ja/installation/cloud-native/helm-chart"],
   ];
 
   for (const pair of cases) {
@@ -344,6 +356,15 @@ test("real build output (if present): /installation and /installation/ both 301"
   const built = await request(env, "/de/developer/integration/big-data/duckdb");
   assert.equal(built.status, 301);
   assert.equal(built.headers.get("location"), "https://docs.rustfs.com/de/developer/integration/database/duckdb");
+  const helm = await request(env, "/en/installation/kubernetes/helm");
+  assert.equal(helm.status, 301);
+  assert.equal(helm.headers.get("location"), "https://docs.rustfs.com/en/installation/cloud-native/helm-chart");
+  const helmSlash = await request(env, "/zh/installation/kubernetes/helm/");
+  assert.equal(helmSlash.status, 301);
+  assert.equal(
+    helmSlash.headers.get("location"),
+    "https://docs.rustfs.com/zh/installation/cloud-native/helm-chart",
+  );
   assert.match(enHtml, /<title>RustFS Documentation \| S3-Compatible Object Storage<\/title>/);
   assert.match(enHtml, /MinIO-compatible migration, and cluster operations\./);
   assert.match(zhHtml, /<title>RustFS 文档 \| 兼容 S3 的对象存储<\/title>/);
