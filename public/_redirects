@@ -78,3 +78,29 @@
 /developer/integration/big-data/opendal /en/developer/integration/storage/opendal 301
 /developer/integration/big-data/zerofs /en/developer/integration/storage/zerofs 301
 /developer/integration/big-data/mlflow /en/developer/integration/ai/mlflow 301
+# Helm install docs moved under cloud-native. Cloudflare applies these lines
+# literally, so each locale lists the path plus the slash, /index, and .html forms.
+/installation/kubernetes/helm /en/installation/cloud-native/helm-chart 301
+/installation/kubernetes/helm/ /en/installation/cloud-native/helm-chart 301
+/installation/kubernetes/helm/index /en/installation/cloud-native/helm-chart 301
+/installation/kubernetes/helm.html /en/installation/cloud-native/helm-chart 301
+/en/installation/kubernetes/helm /en/installation/cloud-native/helm-chart 301
+/en/installation/kubernetes/helm/ /en/installation/cloud-native/helm-chart 301
+/en/installation/kubernetes/helm/index /en/installation/cloud-native/helm-chart 301
+/en/installation/kubernetes/helm.html /en/installation/cloud-native/helm-chart 301
+/zh/installation/kubernetes/helm /zh/installation/cloud-native/helm-chart 301
+/zh/installation/kubernetes/helm/ /zh/installation/cloud-native/helm-chart 301
+/zh/installation/kubernetes/helm/index /zh/installation/cloud-native/helm-chart 301
+/zh/installation/kubernetes/helm.html /zh/installation/cloud-native/helm-chart 301
+/de/installation/kubernetes/helm /de/installation/cloud-native/helm-chart 301
+/de/installation/kubernetes/helm/ /de/installation/cloud-native/helm-chart 301
+/de/installation/kubernetes/helm/index /de/installation/cloud-native/helm-chart 301
+/de/installation/kubernetes/helm.html /de/installation/cloud-native/helm-chart 301
+/fr/installation/kubernetes/helm /fr/installation/cloud-native/helm-chart 301
+/fr/installation/kubernetes/helm/ /fr/installation/cloud-native/helm-chart 301
+/fr/installation/kubernetes/helm/index /fr/installation/cloud-native/helm-chart 301
+/fr/installation/kubernetes/helm.html /fr/installation/cloud-native/helm-chart 301
+/ja/installation/kubernetes/helm /ja/installation/cloud-native/helm-chart 301
+/ja/installation/kubernetes/helm/ /ja/installation/cloud-native/helm-chart 301
+/ja/installation/kubernetes/helm/index /ja/installation/cloud-native/helm-chart 301
+/ja/installation/kubernetes/helm.html /ja/installation/cloud-native/helm-chart 301
