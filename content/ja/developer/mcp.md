@@ -5,7 +5,7 @@ description: "RustFS MCP サーバーで、AI アシスタントを RustFS の�
 
 **RustFS MCP Server** は、[Model Context Protocol (MCP)](https://www.anthropic.com/news/model-context-protocol) のサーバーです。Claude Desktop などの AI アシスタントに、S3 互換のオブジェクトストレージへのアクセスを提供します。
 
-### MCP とは
+## MCP とは
 
 Model Context Protocol は、AI アプリケーションが外部システムとの間に、安全で制御された接続を確立するためのオープン標準です。このサーバーは AI ツールと S3 互換ストレージサービスをつなぎ、セキュリティとオブザーバビリティを保ったまま、ファイル操作を構造化された形で提供します。
 

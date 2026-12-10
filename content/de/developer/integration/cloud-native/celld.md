@@ -150,7 +150,7 @@ rc rm rustfs/celld-demo/ --recursive --force
 
 ## Fehlerbehebung
 
-### `bind --listen 127.0.0.0.1:8080 ... Address already in use`
+### `bind --listen 127.0.0.1:8080 ... Address already in use`
 
 Port 8080 ist häufig belegt (eine lokale GitLab-Registry oder ein Entwicklungsserver). Verschieben Sie den Worker-Listener: `--listen 0.0.0.0:18080`.
 

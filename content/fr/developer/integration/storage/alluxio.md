@@ -24,7 +24,7 @@ Les objets lus une seule fois sont mis en cache dans le disque mémoire du worke
 L’image autonome démarre un processus par invocation. Exécutez d’abord le master, puis le worker :
 
 ```bash
-docker run -d --name alluxio-master --hostname alluxio --network oo-rustfs_default \
+docker run -d --name alluxio --hostname alluxio --network oo-rustfs_default \
   -p 19998:19998 -p 19999:19999 --shm-size 2g \
   -e ALLUXIO_JAVA_OPTS="-Dalluxio.master.hostname=alluxio -Dalluxio.worker.ramdisk.size=1G" \
   alluxio/alluxio:2.9.4 master

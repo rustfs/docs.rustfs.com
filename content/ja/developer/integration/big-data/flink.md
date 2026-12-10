@@ -161,7 +161,7 @@ docker compose ps -a
 
 SQL ジョブを作成します。バッチモードと filesystem シンクを使います。
 
-```yaml title="batch.sql"
+```sql title="batch.sql"
 SET 'execution.runtime-mode' = 'batch';
 
 CREATE TABLE sink (
@@ -189,7 +189,7 @@ docker compose exec jobmanager bash -c "/opt/flink/bin/sql-client.sh embedded -f
 
 読み取りクエリを作成します。filesystem コネクタがプレフィックスを走査します。
 
-```yaml title="read.sql"
+```sql title="read.sql"
 CREATE TABLE readings (
   id INT,
   payload STRING

@@ -146,7 +146,7 @@ curl -sf http://localhost:5000/ >/dev/null && echo ready
 
 クライアントスクリプトを作成します。依存関係がすべて同梱された MLflow イメージの中で実行します。
 
-```bash title="train_demo.py" {12}
+```python title="train_demo.py" {12}
 import mlflow
 
 mlflow.set_tracking_uri("http://localhost:5000")
@@ -176,7 +176,7 @@ docker compose exec -w /tmp mlflow python train_demo.py
 
 トラッキングサーバー経由でアーティファクトを読み戻し、同じオブジェクトを RustFS で一覧表示します。次の内容を `verify.py` として保存し、`<your-run-id>` を手順 3 で表示された識別子に置き換え、同じ方法で実行します。
 
-```bash title="verify.py" {5}
+```python title="verify.py" {5}
 import mlflow
 
 mlflow.set_tracking_uri("http://localhost:5000")

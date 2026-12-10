@@ -150,7 +150,7 @@ rc rm rustfs/celld-demo/ --recursive --force
 
 ## トラブルシューティング
 
-### `bind --listen 127.0.0.0.1:8080 ... Address already in use`
+### `bind --listen 127.0.0.1:8080 ... Address already in use`
 
 ポート 8080 はよく使われています（ローカルの GitLab レジストリや開発サーバーなど）。Worker のリスナーを移します。`--listen 0.0.0.0:18080` です。
 

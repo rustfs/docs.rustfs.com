@@ -43,7 +43,7 @@ Erstellen Sie die Katalog-Konfiguration für Trino:
 connector.name=hive
 hive.metastore=file
 hive.metastore.catalog.dir=s3://my-bucket/trino-metastore
-fs.s3.enabled=true
+fs.native-s3.enabled=true
 s3.endpoint=http://rustfs:9000
 s3.region=us-east-1
 s3.path-style-access=true
@@ -51,7 +51,7 @@ s3.aws-access-key=<your-access-key>
 s3.aws-secret-key=<your-secret-key>
 ```
 
-`hive.metastore.catalog.dir` richtet den File-Metastore in den Bucket, sodass Metadaten und Daten beide in RustFS liegen. `fs.s3.enabled` aktiviert das native S3-Dateisystem; `s3.path-style-access` ist für den Container-Netzwerk-Endpunkt erforderlich.
+`hive.metastore.catalog.dir` richtet den File-Metastore in den Bucket, sodass Metadaten und Daten beide in RustFS liegen. `fs.native-s3.enabled` aktiviert das native S3-Dateisystem; `s3.path-style-access` ist für den Container-Netzwerk-Endpunkt erforderlich.
 
 Erstellen Sie die Compose-Datei:
 

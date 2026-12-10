@@ -5,7 +5,7 @@ description: "Connect AI assistants to RustFS object storage with the RustFS MCP
 
 **RustFS MCP Server** is a [Model Context Protocol (MCP)](https://www.anthropic.com/news/model-context-protocol) server that gives AI assistants, such as Claude Desktop, access to S3-compatible object storage.
 
-### What is MCP?
+## What is MCP?
 
 The Model Context Protocol is an open standard that enables AI applications to establish secure, controlled connections with external systems. This server acts as a bridge between AI tools and S3-compatible storage services, providing structured access to file operations while maintaining security and observability.
 

@@ -161,7 +161,7 @@ docker compose ps -a
 
 Create the SQL job — batch mode with the filesystem sink:
 
-```yaml title="batch.sql"
+```sql title="batch.sql"
 SET 'execution.runtime-mode' = 'batch';
 
 CREATE TABLE sink (
@@ -189,7 +189,7 @@ The job finishes when all rows are written.
 
 Create the read query — the filesystem connector scans the prefix:
 
-```yaml title="read.sql"
+```sql title="read.sql"
 CREATE TABLE readings (
   id INT,
   payload STRING

@@ -24,7 +24,7 @@ flowchart LR
 独立镜像每次只启动一个进程。先启动 master，再启动 worker：
 
 ```bash
-docker run -d --name alluxio-master --hostname alluxio --network oo-rustfs_default \
+docker run -d --name alluxio --hostname alluxio --network oo-rustfs_default \
   -p 19998:19998 -p 19999:19999 --shm-size 2g \
   -e ALLUXIO_JAVA_OPTS="-Dalluxio.master.hostname=alluxio -Dalluxio.worker.ramdisk.size=1G" \
   alluxio/alluxio:2.9.4 master

@@ -161,7 +161,7 @@ docker compose ps -a
 
 创建 SQL 作业——批模式加 filesystem sink：
 
-```yaml title="batch.sql"
+```sql title="batch.sql"
 SET 'execution.runtime-mode' = 'batch';
 
 CREATE TABLE sink (
@@ -189,7 +189,7 @@ docker compose exec jobmanager bash -c "/opt/flink/bin/sql-client.sh embedded -f
 
 创建读取查询——filesystem 连接器会扫描该前缀：
 
-```yaml title="read.sql"
+```sql title="read.sql"
 CREATE TABLE readings (
   id INT,
   payload STRING

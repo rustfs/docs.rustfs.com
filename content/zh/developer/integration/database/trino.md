@@ -43,7 +43,7 @@ RUSTFS_SECRET_KEY=<your-secret-key>
 connector.name=hive
 hive.metastore=file
 hive.metastore.catalog.dir=s3://my-bucket/trino-metastore
-fs.s3.enabled=true
+fs.native-s3.enabled=true
 s3.endpoint=http://rustfs:9000
 s3.region=us-east-1
 s3.path-style-access=true
@@ -51,7 +51,7 @@ s3.aws-access-key=<your-access-key>
 s3.aws-secret-key=<your-secret-key>
 ```
 
-`hive.metastore.catalog.dir` 把文件元存储指进桶内，元数据和数据都保存在 RustFS 中。`fs.s3.enabled` 启用原生 S3 文件系统；容器网络端点需要 `s3.path-style-access`。
+`hive.metastore.catalog.dir` 把文件元存储指进桶内，元数据和数据都保存在 RustFS 中。`fs.native-s3.enabled` 启用原生 S3 文件系统；容器网络端点需要 `s3.path-style-access`。
 
 创建 Compose 文件：
 

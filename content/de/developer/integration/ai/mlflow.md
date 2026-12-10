@@ -146,7 +146,7 @@ curl -sf http://localhost:5000/ >/dev/null && echo ready
 
 Erstellen Sie das Client-Skript. Es läuft im MLflow-Image, das alle Abhängigkeiten mitbringt:
 
-```bash title="train_demo.py" {12}
+```python title="train_demo.py" {12}
 import mlflow
 
 mlflow.set_tracking_uri("http://localhost:5000")
@@ -176,7 +176,7 @@ Die Ausgabe von `artifact_uri` lautet `s3://my-bucket/mlflow-artifacts/<experime
 
 Lesen Sie das Artefakt über den Tracking-Server zurück und listen Sie dasselbe Objekt in RustFS auf. Speichern Sie das Folgende als `verify.py`, ersetzen Sie `<your-run-id>` durch die in Schritt 3 ausgegebene Kennung und führen Sie das Skript auf dieselbe Weise aus:
 
-```bash title="verify.py" {5}
+```python title="verify.py" {5}
 import mlflow
 
 mlflow.set_tracking_uri("http://localhost:5000")

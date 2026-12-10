@@ -50,7 +50,7 @@ const translations = i18n
       displayName: "Deutsch",
       "Blog(blog)": "Blog",
       "All Tags(blog tags page)": "Alle Tags",
-      "Search(search trigger)": "Suche",
+      "Search(search trigger)": "Suchen",
       "Search(search dialog)": "Suche",
       "Open Search(search trigger)(aria-label)": "Suche öffnen",
       "Close Search(search dialog)(aria-label)": "Suche schließen",
@@ -109,7 +109,7 @@ const layoutLabels = {
     demo: "演示",
     community: "社区",
     blog: "博客",
-    license: "根据 Apache License 2.0 发布。",
+    license: "基于 Apache License 2.0 协议发布。",
     copyright: "版权所有 © 2025 RustFS",
   },
   de: {
@@ -129,7 +129,7 @@ const layoutLabels = {
     demo: "Démo",
     community: "Communauté",
     blog: "Blog",
-    license: "Publié sous la licence Apache 2.0.",
+    license: "Publié sous licence Apache 2.0.",
     copyright: "Copyright © 2025 RustFS",
   },
   ja: {
@@ -139,7 +139,7 @@ const layoutLabels = {
     demo: "デモ",
     community: "コミュニティ",
     blog: "ブログ",
-    license: "Apache License 2.0 の下で公開されています。",
+    license: "Apache License 2.0 に基づき公開されています。",
     copyright: "Copyright © 2025 RustFS",
   },
 } as const;
@@ -266,7 +266,7 @@ gtag('config', 'G-TWW7WMTWL9');`,
     llmsPlugin(),
     takumiPlugin({
       generate(page) {
-        const compact = page.url === "/en" || page.url === "/zh";
+        const compact = /^\/(en|zh|de|fr|ja)$/.test(page.url);
         return {
           node: docsOgCard({
             title: page.data.title,

@@ -150,7 +150,7 @@ rc rm rustfs/celld-demo/ --recursive --force
 
 ## Troubleshooting
 
-### `bind --listen 127.0.0.0.1:8080 ... Address already in use`
+### `bind --listen 127.0.0.1:8080 ... Address already in use`
 
 Port 8080 is commonly taken (a local GitLab registry or dev server). Move the Worker listener: `--listen 0.0.0.0:18080`.
 

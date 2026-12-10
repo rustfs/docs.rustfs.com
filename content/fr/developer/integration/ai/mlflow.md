@@ -146,7 +146,7 @@ Ouvrez la Console RustFS à l’adresse `http://localhost:9001` pour voir les ar
 
 Créez le script client — il s’exécute dans l’image MLflow, qui livre toutes les dépendances :
 
-```bash title="train_demo.py" {12}
+```python title="train_demo.py" {12}
 import mlflow
 
 mlflow.set_tracking_uri("http://localhost:5000")
@@ -176,7 +176,7 @@ docker compose exec -w /tmp mlflow python train_demo.py
 
 Relisez l’artefact via le serveur de suivi, puis listez le même objet dans RustFS. Enregistrez ce qui suit sous le nom `verify.py`, remplacez `<your-run-id>` par l’identifiant affiché à l’étape 3, et exécutez-le de la même façon :
 
-```bash title="verify.py" {5}
+```python title="verify.py" {5}
 import mlflow
 
 mlflow.set_tracking_uri("http://localhost:5000")
