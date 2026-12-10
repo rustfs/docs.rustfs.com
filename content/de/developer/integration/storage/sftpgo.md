@@ -26,11 +26,11 @@ docker run -d --name sftpgo --hostname sftpgo --network oo-rustfs_default \
   drakkan/sftpgo:latest
 ```
 
-`SFTPGO_COMMON__TEMP_PATH` ist wichtig: bei S3-Backends streamt SFTPGo Uploads über eine lokale Pipe-Datei, und der Standard-Temporärpfad existiert möglicherweise nicht oder ist nicht beschreibbar.
+`SFTPGO_COMMON__TEMP_PATH` ist wichtig: Bei S3-Backends streamt SFTPGo Uploads über eine lokale Pipe-Datei, und der Standard-Temporärpfad existiert möglicherweise nicht oder ist nicht beschreibbar.
 
 ## 2. Den Admin-Benutzer anlegen
 
-Das Image legt den Admin nicht automatisch an. Öffnen Sie einmal `http://localhost:8080/web/admin/setup` und senden Sie das Formular ab, oder steuern Sie es mit curl:
+Das Image legt den Admin nicht automatisch an. Öffnen Sie einmal `http://localhost:8080/web/admin/setup` und senden Sie das Formular ab, oder führen Sie das Setup über curl durch:
 
 ```bash
 FORM=$(curl -s -c /tmp/sg-cookie.txt http://localhost:8080/web/admin/setup)
@@ -49,7 +49,7 @@ setup: 302
 
 ## 3. Einen Benutzer mit S3-Backend anlegen
 
-Holen Sie ein API-Token und legen Sie den Benutzer an. Drei Angaben sind wichtig: `home_dir` muss ein vorhandenes beschreibbares Verzeichnis im Container sein (`/tmp` funktioniert), `force_path_style` muss für RustFS `true` sein, damit pfadbasierte Adressierung (Path-Style) verwendet wird, und `access_secret` ist ein KMS-Objekt. Übergeben Sie das Geheimnis in `{"status": "Plain", "payload": ...}`:
+Rufen Sie ein API-Token ab und legen Sie den Benutzer an. Drei Angaben sind wichtig: `home_dir` muss ein vorhandenes beschreibbares Verzeichnis im Container sein (`/tmp` funktioniert), `force_path_style` muss für RustFS `true` sein, damit pfadbasierte Adressierung (Path-Style) verwendet wird, und `access_secret` ist ein KMS-Objekt. Übergeben Sie das Geheimnis in `{"status": "Plain", "payload": ...}`:
 
 ```json title="sftpgo-user.json"
 {
@@ -118,9 +118,9 @@ rc cat rustfs/sftpgo-demo/home/demo/sftp-test.txt
 uploaded via sftpgo to rustfs
 ```
 
-Der Objektschlüssel ist der virtuelle Pfad des Benutzers unter `key_prefix`. Das ist eine einfache Abbildung.
+Der Objektschlüssel ist der virtuelle Pfad des Benutzers unter `key_prefix` — eine direkte Abbildung.
 
-![In der RustFS-Console gespeicherte SFTPGo-Dateien](./images/rustfs-sftpgo-home.png)
+![In der RustFS Console gespeicherte SFTPGo-Dateien](./images/rustfs-sftpgo-home.png)
 
 ## 6. Stoppen oder zurücksetzen
 
@@ -133,11 +133,11 @@ rc rm rustfs/sftpgo-demo/ --recursive --force
 
 ### `create resource error` oder `InvalidAccessKeyId` beim Upload
 
-Prüfen Sie drei Punkte der Reihe nach: `force_path_style` muss `true` sein (das AWS-SDK von SFTPGo verwendet standardmäßig Adressierung im Virtual-Hosted-Stil, die an IP-Endpunkten scheitert), `access_secret` muss die KMS-Objektform verwenden, und `home_dir` muss auf ein beschreibbares Verzeichnis zeigen (SFTPGo leitet S3-Uploads darüber).
+Prüfen Sie drei Punkte der Reihe nach: `force_path_style` muss `true` sein (das AWS-SDK von SFTPGo verwendet standardmäßig Adressierung im Virtual-Hosted-Stil, die bei IP-Endpunkten fehlschlägt), `access_secret` muss die KMS-Objektform verwenden, und `home_dir` muss auf ein beschreibbares Verzeichnis zeigen (SFTPGo leitet S3-Uploads über dieses Verzeichnis weiter).
 
 ### `unknown command init` oder die Admin-Anmeldung wird abgelehnt
 
-Das Admin-Konto existiert erst, nachdem das Web-Setup-Formular einmal abgesendet wurde. Wiederholen Sie Schritt 2. Verwenden Sie kein altes Browser-Cookie-Archiv wieder.
+Das Admin-Konto existiert erst, nachdem das Web-Setup-Formular einmal abgesendet wurde. Wiederholen Sie Schritt 2. Verwenden Sie keine alte Browser-Cookie-Datei erneut.
 
 ### Die API antwortet mit `405 Method Not allowed` auf das Token
 
@@ -146,5 +146,5 @@ Der Token-Endpunkt akzeptiert nur `GET` mit Basic Auth: `GET /api/v2/token`.
 ## Nächste Schritte
 
 - Lesen Sie die [S3-Kompatibilitätshinweise](/de/administration/protocols/s3), bevor Sie weitere SFTPGo-Backends einsetzen.
-- Erstellen Sie dedizierte Produktions-Zugangsdaten über die [Zugriffsschlüssel-Verwaltung](/de/security-compliance/iam/access-token).
-- Folgen Sie der [SFTPGo-Dokumentation](https://github.com/drakkan/sftpgo/blob/main/README.md), um WebDAV- und FTP-Listener, Kontingente je Benutzer und Zwei-Faktor-Authentifizierung auf demselben Bucket hinzuzufügen.
+- Erstellen Sie dedizierte Zugangsdaten für den Produktivbetrieb über die [Zugriffsschlüssel-Verwaltung](/de/security-compliance/iam/access-token).
+- Folgen Sie der [SFTPGo-Dokumentation](https://github.com/drakkan/sftpgo/blob/main/README.md), um WebDAV- und FTP-Listener, Kontingente je Benutzer und Zwei-Faktor-Authentifizierung mit demselben Bucket hinzuzufügen.

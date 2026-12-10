@@ -3,7 +3,7 @@ title: "Hive"
 description: "Speichern Sie Hive-Tabellendaten über S3A auf RustFS."
 ---
 
-In dieser Anleitung verbinden Sie [Apache Hive](https://github.com/apache/hive) — das klassische Data Warehouse — über das Dateisystem S3A mit **RustFS**. Sie betreiben das Docker-Image von Hive 4.0.1 mit einem Metastore und HiveServer2, konfigurieren S3A in drei Konfigurationsschichten, legen eine externe Tabelle über einem RustFS-Speicherort an und laden Daten und fragen sie ab. Der Ablauf wurde mit Hive 4.0.1 gegen `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
+In dieser Anleitung verbinden Sie [Apache Hive](https://github.com/apache/hive) — das klassische Data Warehouse — über das Dateisystem S3A mit **RustFS**. Sie betreiben das Docker-Image von Hive 4.0.1 mit einem Metastore und HiveServer2, konfigurieren S3A in drei Konfigurationsschichten, legen eine externe Tabelle über einem RustFS-Speicherort an, laden Daten und fragen sie ab. Der Ablauf wurde mit Hive 4.0.1 mit `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
 
 Sie benötigen Docker (zwei Container: Metastore und HiveServer2).
 
@@ -28,7 +28,7 @@ docker run -d --name hive-server --hostname hive-server --network oo-rustfs_defa
   -e SERVICE_NAME=hiveserver2 -e DB_DRIVER=derby apache/hive:4.0.1
 ```
 
-Der Metastore braucht 1–2 Minuten, um sein Derby-Schema zu initialisieren. HiveServer2 lauscht auf 10000, der Metastore auf 9083.
+Der Metastore braucht 1–2 Minuten, um sein Derby-Schema zu initialisieren. HiveServer2 lauscht auf Port 10000, der Metastore auf Port 9083.
 
 ## 2. S3A an drei Stellen konfigurieren
 
@@ -61,7 +61,7 @@ docker exec hive-server bash -c \
 docker restart hive-server
 ```
 
-Das JAR `hadoop-aws` liegt in `/opt/hadoop/share/hadoop/tools/lib`. Der Export `HADOOP_CLASSPATH` setzt es auf den Abfrage-Classpath. `mkdir /home/hive/.beeline` unterdrückt einen harmlosen Fehler zum Home-Verzeichnis von Beeline.
+Das JAR `hadoop-aws` liegt in `/opt/hadoop/share/hadoop/tools/lib`. Der Export `HADOOP_CLASSPATH` nimmt es in den Abfrage-Classpath auf. `mkdir /home/hive/.beeline` unterdrückt einen harmlosen Fehler zum Home-Verzeichnis von Beeline.
 
 ## 3. Eine externe Tabelle anlegen
 
@@ -113,7 +113,7 @@ warehouse/events/hive-load_copy_1.txt
 warehouse/events/hive-load_copy_2.txt
 ```
 
-![In der RustFS-Console gespeicherte Dateien des Hive-Warehouses](./images/rustfs-hive-warehouse.png)
+![In der RustFS Console gespeicherte Dateien des Hive-Warehouses](./images/rustfs-hive-warehouse.png)
 
 ## 6. Stoppen oder zurücksetzen
 
@@ -126,7 +126,7 @@ rc rm rustfs/hive-demo/ --recursive --force
 
 ### `NoClassDefFoundError: org.apache.tez.mapreduce.hadoop.InputSplitInfo` bei INSERT
 
-Die Tez-JARs fehlen auf dem Abfrage-Classpath. Fügen Sie den Export `HADOOP_CLASSPATH` aus Schritt 2 (tools lib, tez und tez lib) in `/opt/hive/conf/hive-env.sh` ein.
+Die Tez-JARs fehlen im Abfrage-Classpath. Fügen Sie den Export `HADOOP_CLASSPATH` aus Schritt 2 (tools lib, tez und tez lib) in `/opt/hive/conf/hive-env.sh` ein.
 
 ### `NoAwsCredentialsException: SimpleAWSCredentialsProvider: No AWS credentials in the Hadoop configuration`
 

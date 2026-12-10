@@ -12,7 +12,7 @@ Der Operator installiert zwei Custom Resource Definitions (CRDs):
 
 Ein Operator kann mehrere Tenants über Namespaces hinweg verwalten. Jeder Tenant hat eigenen Speicher, eigene Zugangsdaten, eigene S3- und Console-Services (Weboberfläche) sowie einen eigenen Lebenszyklus. Der Operator erzeugt pro Pool ein StatefulSet, sodass Sie Kapazität hinzufügen können, indem Sie einen Pool anhängen, ohne den Cluster neu aufzubauen. Er meldet außerdem die Conditions `Ready`, `Progressing` oder `Degraded` sowie Kubernetes-Events und stellt Endpunkte für Integrität und Metriken zur Cluster-Überwachung bereit.
 
-Dieselbe API deckt kleine Testcluster und verteilte Bereitstellungen ab. Sensible Zugangsdaten und KMS-Material bleiben in Kubernetes-Secrets, während Tenant-Manifeste in der Versionsverwaltung nur Secret-Referenzen enthalten. Dadurch werden Bereitstellungen wiederholbar, GitOps-Abläufe werden unterstützt, und Routineaufgaben wie Mehrmandantenverwaltung, Speicherpool-Erweiterung, TLS und Verschlüsselung bleiben in Kubernetes-nativen Werkzeugen.
+Dieselbe API deckt kleine Testcluster und verteilte Bereitstellungen ab. Sensible Zugangsdaten und KMS-Schlüsselmaterial bleiben in Kubernetes-Secrets, während Tenant-Manifeste in der Versionsverwaltung nur Secret-Referenzen enthalten. Dadurch werden Bereitstellungen wiederholbar, GitOps-Abläufe werden unterstützt, und Routineaufgaben wie Mehrmandantenverwaltung, Speicherpool-Erweiterung, TLS und Verschlüsselung lassen sich vollständig mit Kubernetes-nativen Werkzeugen abbilden.
 
 ## Abläufe mit dem Operator
 

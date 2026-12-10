@@ -9,7 +9,7 @@ Diese Seite beschreibt, wie Sie das offizielle RustFS-Image mit Docker betreiben
 
 * Docker Engine (≥ 20.10) ist installiert, und Sie können Images abrufen und Container ausführen
 * Die Host-Ports 9000 (S3-API) und 9001 (Console, Weboberfläche) sind frei, oder Sie verwenden die Ports, die Sie vorgesehen haben
-* Wenn Sie ein Host-Verzeichnis per Bind-Mount einhängen, muss der Eigentümer des Verzeichnisses dem Container-Benutzer entsprechen — siehe [Host-Verzeichnis per Bind-Mount einbinden](#bind-mount-a-host-directory)
+* Wenn Sie ein Host-Verzeichnis per Bind-Mount einhängen, muss der Eigentümer des Verzeichnisses dem Container-Benutzer entsprechen – siehe [Host-Verzeichnis per Bind-Mount einbinden](#bind-mount-a-host-directory)
 
 ## 2. Image abrufen
 
@@ -73,7 +73,7 @@ docker run -d \
 
 ## 5. Host-Verzeichnis per Bind-Mount einbinden [#bind-mount-a-host-directory]
 
-Das benannte Volume oben braucht keine weitere Vorbereitung. Wenn Sie stattdessen ein Host-Verzeichnis einhängen (`-v /path/on/host:/data`), läuft der Container als Benutzer `rustfs` ohne Root-Rechte mit der ID `10001`. Der Eigentümer des Host-Verzeichnisses muss `10001` sein, sonst treten Fehler `permission denied` auf:
+Das benannte Volume oben braucht keine weitere Vorbereitung. Wenn Sie stattdessen ein Host-Verzeichnis einhängen (`-v /path/on/host:/data`), läuft der Container als Benutzer `rustfs` ohne Root-Rechte mit der ID `10001`. Der Eigentümer des Host-Verzeichnisses muss `10001` sein, andernfalls treten Fehler wegen fehlender Berechtigungen („permission denied“) auf:
 
 ```bash
 chown -R 10001:10001 /path/to/host_directory
@@ -104,7 +104,7 @@ Führen Sie den Befehl im Wurzelverzeichnis des Repositorys aus:
 docker compose --profile observability up -d
 ```
 
-Die Compose-Datei verwendet einen Initialisierungscontainer, der `rustfs` die richtigen Zugriffsrechte einräumt. Der Dienst `rustfs_perms` setzt den Eigentümer der eingehängten Volumes auf `10001`, bevor `rustfs` startet. Über `depends_on` wartet `rustfs`, bis dieser Dienst abgeschlossen ist. Damit die Logs dauerhaft gespeichert und zugänglich bleiben, wird das Logverzeichnis auf dem Host auf den Pfad `/var/log/rustfs/` im Container abgebildet:
+Die Compose-Datei verwendet einen Initialisierungscontainer, der `rustfs` die richtigen Zugriffsrechte einräumt. Der Dienst `rustfs_perms` setzt den Eigentümer der eingehängten Volumes auf `10001`, bevor `rustfs` startet; über `depends_on` wartet der Dienst, bis dieser Schritt abgeschlossen ist. Damit die Logs dauerhaft gespeichert und zugänglich bleiben, wird das Logverzeichnis auf dem Host auf den Pfad `/var/log/rustfs/` im Container abgebildet:
 
 ```yaml title="docker-compose.yml"
   services:
@@ -140,7 +140,7 @@ Wenn Sie nur RustFS ohne Grafana, Prometheus und die übrigen Observability-Dien
 docker compose -f docker-compose.yml up -d rustfs
 ```
 
-Damit startet nur der Container `rustfs-server`. Egal, ob Sie nur `rustfs-server` oder alle Dienste starten: Die S3-API ist unter `http://localhost:9000` erreichbar, die RustFS Console unter `http://localhost:9001`. Öffnen Sie die Console im Browser und melden Sie sich mit dem Zugriffsschlüssel und dem geheimen Zugriffsschlüssel an, die Sie oben festgelegt haben. Erzeugen Sie ein starkes Geheimnis, zum Beispiel mit `openssl rand -base64 24`, und übernehmen Sie die Platzhalterwerte nicht in die Produktion.
+Damit startet nur der Container `rustfs-server`. Egal, ob Sie nur `rustfs-server` oder alle Dienste starten: Die S3-API ist unter `http://localhost:9000` erreichbar, die RustFS Console unter `http://localhost:9001`. Öffnen Sie die Console im Browser und melden Sie sich mit dem Zugriffsschlüssel und dem geheimen Zugriffsschlüssel an, die Sie oben festgelegt haben. Erzeugen Sie einen starken geheimen Zugriffsschlüssel, zum Beispiel mit `openssl rand -base64 24`, und übernehmen Sie die Platzhalterwerte nicht in die Produktion.
 
 Legen Sie für Docker Compose eindeutige Werte für `RUSTFS_ACCESS_KEY` und `RUSTFS_SECRET_KEY` in der Umgebung des Dienstes `rustfs` oder in der Umgebungsdatei für die Variablenersetzung fest. Erstellen Sie den Dienst anschließend mit `docker compose up -d rustfs` neu.
 
@@ -186,7 +186,7 @@ Wenn Sie [TLS verwenden](../../integration/tls-configured.md), hängen Sie das Z
 
 ## Vor dem Produktivbetrieb
 
-Arbeiten Sie die [Checklisten vor der Installation](../requirement/checklists/index.md) durch — Hardware, Netzwerk, Software und Sicherheit —, bevor Sie in der Produktion bereitstellen. Verwenden Sie eine Bereitstellung auf mehreren Knoten, [aktivieren Sie TLS](../../integration/tls-configured.md), konfigurieren Sie die Logrotation und planen Sie regelmäßige Sicherungen.
+Arbeiten Sie die [Checklisten vor der Installation](../requirement/checklists/index.md) durch – Hardware, Netzwerk, Software und Sicherheit –, bevor Sie in der Produktion bereitstellen. Verwenden Sie eine Bereitstellung auf mehreren Knoten, [aktivieren Sie TLS](../../integration/tls-configured.md), konfigurieren Sie die Logrotation und planen Sie regelmäßige Sicherungen.
 
 ## Nächste Schritte
 

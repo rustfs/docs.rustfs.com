@@ -15,7 +15,7 @@ flowchart LR
 	Z -->|".zpln files"| RustFS["RustFS :9000"]
 ```
 
-Mit der Speicherklasse `S3NotebookRepo` wird jede Notiz als JSON-Datei `.zpln` unter dem Präfix `user/notebook/` des Buckets persistiert. Zeppelin liest und schreibt den Bucket direkt, daher überstehen Notizen Container-Neustarts und lassen sich zwischen Instanzen teilen.
+Mit der Speicherklasse `S3NotebookRepo` wird jede Notiz als JSON-Datei `.zpln` unter dem Präfix `user/notebook/` des Buckets persistiert. Zeppelin liest und schreibt direkt in den Bucket, daher überstehen Notizen Container-Neustarts und lassen sich zwischen Instanzen teilen.
 
 ## 1. Zeppelin starten
 
@@ -67,7 +67,7 @@ Die Notiz liegt als JSON-Datei, benannt nach der Notiz und ihrer ID:
 user/notebook/rustfs-demo_2N4PY7UY5.zpln
 ```
 
-![In der RustFS-Console gespeicherte Zeppelin-Notebooks](./images/rustfs-zeppelin-notebook.png)
+![In der RustFS Console gespeicherte Zeppelin-Notebooks](./images/rustfs-zeppelin-notebook.png)
 
 Notizen überstehen einen Neustart, weil Zeppelin sie aus dem Bucket lädt:
 
@@ -94,7 +94,7 @@ rc rm rustfs/my-bucket/user/notebook/ --recursive --force
 
 ## Fehlerbehebung
 
-### Zeppelin startet, Notizen erscheinen aber nie im Bucket
+### Zeppelin startet, Notizen erscheinen aber nicht im Bucket
 
 Prüfen Sie, dass die drei Variablen `ZEPPELIN_NOTEBOOK_S3_*` gesetzt sind und dass die Umgebungsvariablen der Zugangsdaten den Container erreichen. Das S3-Repository wird beim Start initialisiert, daher muss der Container nach jeder Änderung neu erstellt werden.
 

@@ -3,7 +3,7 @@ title: "SeaTunnel"
 description: "Verschieben Sie Daten zwischen SeaTunnel und RustFS mit dem Connector S3File."
 ---
 
-In dieser Anleitung verbinden Sie [Apache SeaTunnel](https://github.com/apache/seatunnel) — die Datenintegrations-Engine — über den Connector S3File mit **RustFS**. Sie führen einen Batch-Job aus, der mit FakeSource Zeilen erzeugt und sie als JSON-Dateien in einen RustFS-Bucket schreibt. Der Ablauf wurde mit SeaTunnel 2.3.12 gegen `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
+In dieser Anleitung verbinden Sie [Apache SeaTunnel](https://github.com/apache/seatunnel) — die Datenintegrations-Engine — über den Connector S3File mit **RustFS**. Sie führen einen Batch-Job aus, der mit FakeSource Zeilen erzeugt und sie als JSON-Dateien in einen RustFS-Bucket schreibt. Der Ablauf wurde mit SeaTunnel 2.3.12 mit `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
 
 Sie benötigen Docker und den Client `rc`.
 
@@ -33,7 +33,7 @@ seatunnel-hadoop-aws.jar
 
 ## 2. Die Job-Konfiguration schreiben
 
-Der heikle Punkt: der Sink prüft `access_key` und `secret_key` zur Kompilierzeit, während der eigentliche S3A-Client die Schlüssel `fs.s3a.*` liest. Geben Sie beide an und lassen Sie das Schema im Endpunkt weg. Die gebündelte Hadoop-Version lehnt Endpunkte mit `http://` ab:
+Der heikle Punkt: Der Sink prüft `access_key` und `secret_key` zur Kompilierzeit, während der eigentliche S3A-Client die Schlüssel `fs.s3a.*` liest. Geben Sie beide an und lassen Sie das Schema im Endpunkt weg. Die gebündelte Hadoop-Version lehnt Endpunkte mit `http://` ab:
 
 ```text title="seatunnel-rustfs.conf"
 env {
@@ -98,7 +98,7 @@ out/T_1159846059493556225_2de3d99235_0_1_0.json
 
 Fünf Zeilen von FakeSource sind als eine JSON-Datei im Bucket gelandet.
 
-![In der RustFS-Console gespeicherte SeaTunnel-Ausgabedateien](./images/rustfs-seatunnel-out.png)
+![In der RustFS Console gespeicherte SeaTunnel-Ausgabedateien](./images/rustfs-seatunnel-out.png)
 
 ## 5. Stoppen oder zurücksetzen
 

@@ -3,7 +3,7 @@ title: "Go-SDK-Anleitung"
 description: "Führen Sie mit dem AWS SDK für Go v2 Operationen auf RustFS-Instanzen aus, einschließlich des Erstellens und Löschens von Buckets und Objekten."
 ---
 
-RustFS enthält kein eigenes Go-SDK. Der Dienst ist S3-kompatibel, daher verwenden Sie das offizielle AWS SDK für Go v2 und richten es auf Ihren RustFS-Server aus. Mit dem SDK erstellen und löschen Sie Buckets und laden Objekte hoch, herunter und löschen sie.
+RustFS enthält kein eigenes Go-SDK. Der Dienst ist S3-kompatibel, daher verwenden Sie das offizielle AWS SDK für Go v2 und konfigurieren es für Ihren RustFS-Server. Mit dem SDK erstellen und löschen Sie Buckets und laden Objekte hoch, herunter und löschen sie.
 
 ## Voraussetzungen
 
@@ -13,7 +13,7 @@ RustFS enthält kein eigenes Go-SDK. Der Dienst ist S3-kompatibel, daher verwend
 
 :::tip[Lokaler Test]
 
-Wenn Sie bei der Installation keine Anmeldedaten gesetzt haben, verwendet der Server standardmäßig `rustfsadmin` / `rustfsadmin`. Das reicht für einen wegwerfbaren lokalen Test, niemals für eine Instanz, die andere erreichen können.
+Wenn Sie bei der Installation keine Anmeldedaten gesetzt haben, verwendet der Server standardmäßig `rustfsadmin` / `rustfsadmin`. Das reicht für einen temporären lokalen Test, niemals jedoch für eine von außen erreichbare Instanz.
 
 :::
 
@@ -219,4 +219,4 @@ fmt.Println("content is :", string(data))
 content is : hello rustfs
 ```
 
-Weitere Operationen (vorsignierte URLs, mehrteilige Uploads und mehr) stehen in der [Dokumentation zum AWS SDK für Go v2](https://aws.github.io/aws-sdk-go-v2/docs/). Die meisten S3-Operationen funktionieren gegenüber RustFS auf dieselbe Weise. Ausnahmen stehen unter [S3-Kompatibilität](/de/reference/s3-compatibility).
+Weitere Operationen (vorsignierte URLs, mehrteilige Uploads und mehr) finden Sie in der [Dokumentation zum AWS SDK für Go v2](https://aws.github.io/aws-sdk-go-v2/docs/). Die meisten S3-Operationen funktionieren mit RustFS auf dieselbe Weise; Ausnahmen finden Sie unter [S3-Kompatibilität](/de/reference/s3-compatibility).

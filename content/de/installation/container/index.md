@@ -3,9 +3,9 @@ title: "Container"
 description: "Betreiben Sie das offizielle Container-Image von RustFS mit Docker oder Podman."
 ---
 
-RustFS ist ein quelloffenes, S3-kompatibles System für verteilten Objektspeicher. Im Modus mit einem einzelnen Knoten und einem Datenträger (SNSD) verwendet RustFS kein Erasure Coding und speichert keine redundanten Daten. Dieser Modus eignet sich daher nur für lokale Tests und kleine Arbeitslasten. Das offizielle RustFS-Image packt die RustFS-Binärdatei und ihre Laufzeitumgebung in einen Container, sodass Sie RustFS mit persistentem Speicher durch einen einzigen Befehl starten.
+RustFS ist ein quelloffener, S3-kompatibler verteilter Objektspeicher. Im Modus mit einem einzelnen Knoten und einem Datenträger (SNSD) verwendet RustFS kein Erasure Coding und speichert keine redundanten Daten. Dieser Modus eignet sich daher nur für lokale Tests und kleine Arbeitslasten. Das offizielle RustFS-Image packt die RustFS-Binärdatei und ihre Laufzeitumgebung in einen Container, sodass Sie RustFS mit persistentem Speicher durch einen einzigen Befehl starten.
 
-Der Container läuft als Benutzer `rustfs` ohne Root-Rechte mit der ID `10001`. Ein per Bind-Mount eingehängtes Host-Verzeichnis muss daher `10001` gehören, sonst treten Fehler `permission denied` auf.
+Der Container läuft als Benutzer `rustfs` ohne Root-Rechte mit der ID `10001`. Ein per Bind-Mount eingehängtes Host-Verzeichnis muss daher `10001` gehören, andernfalls treten Fehler wegen fehlender Berechtigungen („permission denied“) auf.
 
 ## Container-Laufzeiten
 

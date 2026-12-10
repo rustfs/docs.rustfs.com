@@ -3,7 +3,7 @@ title: "Tenant-Speicherpool erweitern"
 description: Erweitern Sie die Speicherkapazität eines RustFS-Tenants, indem Sie einen Speicherpool anhängen.
 ---
 
-Alle Pools eines Tenants bilden einen RustFS-Cluster. Erweitern Sie die Kapazität, indem Sie einen neuen Pool an `spec.pools` anhängen. Ändern Sie die Form eines bestehenden Pools nicht.
+Alle Pools eines Tenants bilden einen RustFS-Cluster. Erweitern Sie die Kapazität, indem Sie einen neuen Pool an `spec.pools` anhängen. Ändern Sie die Struktur eines bestehenden Pools nicht.
 
 :::warning[Bestehende Pools sind unveränderlich]
 
@@ -18,7 +18,7 @@ kubectl -n storage-a get tenant tenant-a
 kubectl -n storage-a get pods,pvc -l rustfs.tenant=tenant-a
 ```
 
-Prüfen Sie, dass der Tenant `Ready` ist und der Cluster genug Rechen- und Speicherkapazität hat.
+Stellen Sie sicher, dass der Tenant den Status `Ready` hat und der Cluster über ausreichend Rechen- und Speicherkapazität verfügt.
 
 ## 2. Pool hinzufügen
 
@@ -38,7 +38,7 @@ Hängen Sie den folgenden Eintrag an die bestehende Liste `spec.pools` in `tenan
           storage: 100Gi
 ```
 
-Dieser Pool erzeugt vier PVCs: zwei Server multipliziert mit zwei Volumes pro Server. Wenden Sie das vollständige Tenant-Manifest an:
+Dieser Pool erzeugt vier PVCs: zwei Server mit jeweils zwei Volumes. Wenden Sie das vollständige Tenant-Manifest an:
 
 ```bash
 kubectl apply -f tenant.yaml

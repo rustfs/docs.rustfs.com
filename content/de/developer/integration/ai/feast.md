@@ -1,6 +1,6 @@
 ---
 title: "Feast"
-description: "Feast-Feature-Registry und Offline-Parquet-Quellen in einem RustFS-Bucket halten."
+description: "Speichern Sie die Feast-Feature-Registry und Offline-Parquet-Quellen in einem RustFS-Bucket."
 ---
 
 In dieser Anleitung verbinden Sie [Feast](https://github.com/feast-dev/feast) — den Open-Source-Feature-Store — mit **RustFS**, und zwar in zwei Speicherrollen zugleich: Die Feature-Registry (`registry.db`) liegt in einem Bucket, und die Offline-Feature-Quelle ist eine Parquet-Datei im selben Bucket. Sie wenden ein Feature-Repository an, materialisieren Features aus RustFS in den Online-Store und lesen sie zurück. Der Ablauf wurde mit Feast `0.67.0` verifiziert.
@@ -17,7 +17,7 @@ flowchart LR
 	Query["get_online_features"] --> Online
 ```
 
-Der Registry-Store liest und schreibt `registry.db` im Bucket über boto3, und der File-Offline-Store liest Parquet über s3fs — beide honorieren eigene Endpunkte, sodass die gesamte Feature-Historie im Bucket liegt, während der Online-Store lokal bleibt.
+Der Registry-Store liest und schreibt `registry.db` im Bucket über boto3, und der File-Offline-Store liest Parquet über s3fs — beide unterstützen benutzerdefinierte Endpunkte, sodass die gesamte Feature-Historie im Bucket liegt, während der Online-Store lokal bleibt.
 
 ## 1. Feast mit S3-Unterstützung installieren
 
@@ -37,7 +37,7 @@ aws s3 cp driver_stats.parquet s3://my-bucket/feast/driver_stats.parquet \
 
 ## 2. Das Repository konfigurieren
 
-Erstellen Sie die Repository-Dateien. Die Registry ist eine einfache `s3://`-URI, und der Endpunkt-Override kommt aus der Umgebungsvariablen `FEAST_S3_ENDPOINT_URL`; die Datenquelle trägt ihr eigenes `s3_endpoint_override`:
+Erstellen Sie die Repository-Dateien. Die Registry ist eine einfache `s3://`-URI, und der benutzerdefinierte Endpunkt wird über die Umgebungsvariable `FEAST_S3_ENDPOINT_URL` gesetzt; die Datenquelle verwendet eine eigene Einstellung `s3_endpoint_override`:
 
 ```yaml title="feature_store.yaml"
 project: rustfs_demo
@@ -94,7 +94,7 @@ Created feature view driver_stats
 driver_stats from 2026-10-31 ... to 2026-11-02 00:00:00+00:00:
 ```
 
-Bestätigen Sie das Registry-Objekt in RustFS:
+Prüfen Sie das Registry-Objekt in RustFS:
 
 ```bash
 aws s3 ls s3://my-bucket/feast/ \
@@ -106,7 +106,7 @@ aws s3 ls s3://my-bucket/feast/ \
 2026-11-01 13:56:43       3680 driver_stats.parquet
 ```
 
-![Feast-Registry und Feature-Daten in der RustFS-Konsole](./images/rustfs-feast-registry.png)
+![Feast-Registry und Feature-Daten in der RustFS Console](./images/rustfs-feast-registry.png)
 
 ## 4. Features zurücklesen
 
@@ -128,11 +128,11 @@ conv_rate: 0.699999988079071
 avg_daily_trips: 130
 ```
 
-Die bereitgestellten Features wurden aus der Parquet-Datei materialisiert, die RustFS speichert.
+Die bereitgestellten Features wurden aus der in RustFS gespeicherten Parquet-Datei materialisiert.
 
-## 5. Anhalten oder Zurücksetzen
+## 5. Anhalten oder zurücksetzen
 
-Die Repository-Objekte löschen:
+So löschen Sie die Repository-Objekte:
 
 ```bash
 aws s3 rm s3://my-bucket/feast --recursive \
@@ -143,7 +143,7 @@ aws s3 rm s3://my-bucket/feast --recursive \
 
 ### `Could not import module 'feast.infra.registry.s3'`
 
-Der S3-Registry-Store benötigt `boto3`, das das Basispaket von Feast nicht installiert. `pip install boto3` (und `s3fs` für den Offline-Store) löst das.
+Der S3-Registry-Store benötigt `boto3`, das im Basispaket von Feast nicht enthalten ist. `pip install boto3` (und `s3fs` für den Offline-Store) behebt dieses Problem.
 
 ### `Install s3fs to access S3` bei der Materialisierung
 
@@ -151,14 +151,14 @@ Der File-Offline-Store liest Parquet über `s3fs`. Installieren Sie es zusammen 
 
 ### Der Registry-S3-Store ignoriert den Endpunkt
 
-Die Registry liest ihren Endpunkt nur aus der Umgebungsvariablen `FEAST_S3_ENDPOINT_URL` — ein einfaches `AWS_ENDPOINT_URL` wird dort nicht honoriert. Die `FileSource` trägt stattdessen ihr eigenes `s3_endpoint_override`; beides ist erforderlich.
+Die Registry liest ihren Endpunkt nur aus der Umgebungsvariablen `FEAST_S3_ENDPOINT_URL` — `AWS_ENDPOINT_URL` allein wird dort nicht ausgewertet. Die `FileSource` benötigt stattdessen eine eigene Einstellung `s3_endpoint_override`; beides ist erforderlich.
 
-### Eine Deprecation-Warnung zur Entity-Key-Serialisierung
+### Deprecation-Warnung zur Entity-Key-Serialisierung
 
 Setzen Sie `entity_key_serialization_version: 3` in `feature_store.yaml` — Versionen unter 3 werden für neue Online-Stores nicht mehr akzeptiert.
 
 ## Nächste Schritte
 
-- Lesen Sie, bevor Sie Produktions-Registries auf den Bucket zeigen lassen, die [S3-Kompatibilitätshinweise](/administration/protocols/s3).
-- Erstellen Sie dedizierte Produktionszugangsdaten mit [Zugangsdatenverwaltung](/security-compliance/iam/access-token).
+- Lesen Sie vor der Anbindung von Produktions-Registries an den Bucket die [S3-Kompatibilitätshinweise](/administration/protocols/s3).
+- Erstellen Sie dedizierte Produktions-Zugangsdaten über die [Zugriffsschlüssel-Verwaltung](/security-compliance/iam/access-token).
 - Folgen Sie der [Feast-Dokumentation](https://docs.feast.dev/) für Streaming-Quellen, Feature-Serving und Registry-Alternativen auf demselben Bucket.

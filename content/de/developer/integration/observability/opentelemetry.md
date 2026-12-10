@@ -1,11 +1,11 @@
 ---
 title: "OpenTelemetry"
-description: "Exportieren Sie Logs des OpenTelemetry Collectors mit dem AWS-S3-Exporter nach RustFS."
+description: "Exportieren Sie Logs des OpenTelemetry Collectors mit dem AWS-S3-Exporter in RustFS."
 ---
 
 In dieser Anleitung verbinden Sie den [OpenTelemetry Collector](https://opentelemetry.io/docs/collector/) — die Telemetrie-Pipeline der CNCF — über den Exporter `awss3` des Collectors mit **RustFS**. Sie betreiben den Contrib-Collector mit einem Empfänger `filelog`, übertragen die Zeilen einer Datei in den Bucket `otel-data` und prüfen die partitionierten Objekte in RustFS. Der Ablauf wurde mit `otel/opentelemetry-collector-contrib:0.138.0` und `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
 
-Sie benötigen Docker. Dieses Setup ist für lokale Integrationstests gedacht, nicht für den Produktivbetrieb.
+Sie benötigen Docker. Diese Bereitstellung ist für lokale Integrationstests gedacht, nicht für den Produktivbetrieb.
 
 ## Architektur
 
@@ -15,7 +15,7 @@ flowchart LR
 	Collector -->|awss3| RustFS["RustFS :9000"]
 ```
 
-Der Empfänger `filelog` liest die Logdatei fortlaufend, und der Exporter `awss3` lädt Stapel in den Bucket hoch, aufgeteilt in zeitbasierte Präfixe. Metriken und Traces können über denselben Exporter mit eigenen Pipelines geleitet werden.
+Der Empfänger `filelog` liest die Logdatei fortlaufend, und der Exporter `awss3` lädt Batches in den Bucket hoch, aufgeteilt in zeitbasierte Präfixe. Metriken und Traces können über denselben Exporter mit eigenen Pipelines geleitet werden.
 
 ## 1. Projektdateien anlegen
 
@@ -52,7 +52,7 @@ service:
       exporters: [awss3]
 ```
 
-Der Exporter liest die Zugangsdaten aus den Standard-Umgebungsvariablen `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` und `AWS_REGION`. `marshaler: body` schreibt jede Logzeile als einfachen Text. Lassen Sie die Einstellung weg, um stattdessen OTLP-JSON zu speichern. `s3_force_path_style` erzwingt pfadbasierte Adressierung (Path-Style). Zusammen mit `disable_ssl` ist das für einen Endpunkt mit unverschlüsseltem HTTP außerhalb von AWS erforderlich.
+Der Exporter liest die Zugangsdaten aus den Standard-Umgebungsvariablen `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` und `AWS_REGION`. `marshaler: body` schreibt jede Logzeile als einfachen Text. Lassen Sie die Einstellung weg, um stattdessen OTLP-JSON zu speichern. `s3_force_path_style` erzwingt pfadbasierte Adressierung (Path-Style). Zusammen mit `disable_ssl` ist dies für einen Nicht-AWS-Endpunkt über unverschlüsseltes HTTP erforderlich.
 
 Erstellen Sie die Compose-Datei:
 
@@ -85,7 +85,7 @@ docker compose up -d
 echo "second line after start" >> app.log
 ```
 
-Der Collector liest die Datei von Anfang an und lädt jeden Puffer hoch, wenn die Partition wechselt. Warten Sie nach der letzten Zeile etwa eine Minute, bevor Sie prüfen.
+Der Collector liest die Datei von Anfang an und lädt jeden Puffer hoch, wenn die Partition wechselt. Warten Sie nach der letzten Zeile etwa eine Minute, bevor Sie das Ergebnis prüfen.
 
 ## 3. Objekte in RustFS prüfen
 
@@ -101,7 +101,7 @@ Log-Datensätze werden unter zeitbasierten Partitionen mit dem konfigurierten Da
 year=2026/month=09/day=21/hour=15/minute=53/logs/applogs_288361608.txt
 ```
 
-Lesen Sie ein Objekt zurück, um zu prüfen, dass die Zeilen unversehrt angekommen sind:
+Rufen Sie ein Objekt ab, um zu prüfen, ob die Zeilen vollständig gespeichert wurden:
 
 ```bash
 rc cat rustfs/otel-data/year=2026/month=09/day=21/hour=15/minute=53/logs/applogs_288361608.txt
@@ -137,10 +137,10 @@ Das Schema des Exporters `awss3` unterscheidet sich zwischen Collector-Versionen
 
 ### Im Bucket erscheint nichts
 
-Stellen Sie sicher, dass die Umgebungsvariablen für die Zugangsdaten am Collector-Container gesetzt sind, dass `s3_force_path_style` den Wert `true` hat und dass der Exporter `http://rustfs:9000` aus dem Compose-Netzwerk erreichen kann. Schalten Sie den Exporter `debug` auf derselben Pipeline hinzu, um zu sehen, ob überhaupt Datensätze fließen.
+Stellen Sie sicher, dass die Umgebungsvariablen für die Zugangsdaten am Collector-Container gesetzt sind, dass `s3_force_path_style` den Wert `true` hat und dass der Exporter `http://rustfs:9000` aus dem Compose-Netzwerk erreichen kann. Fügen Sie den Exporter `debug` derselben Pipeline hinzu, um zu sehen, ob überhaupt Datensätze fließen.
 
 ## Nächste Schritte
 
 - Lesen Sie die [S3-Kompatibilitätshinweise](/de/administration/protocols/s3), bevor Sie weitere Collector-Operationen verwenden.
-- Erstellen Sie dedizierte Produktions-Zugangsdaten über die [Zugriffsschlüssel-Verwaltung](/de/security-compliance/iam/access-token).
+- Erstellen Sie dedizierte Zugangsdaten für den Produktivbetrieb über die [Zugriffsschlüssel-Verwaltung](/de/security-compliance/iam/access-token).
 - Folgen Sie der [Dokumentation zum AWS-S3-Exporter](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/exporter/awss3exporter), um Pipelines für Metriken und Traces hinzuzufügen.

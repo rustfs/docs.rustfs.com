@@ -75,9 +75,9 @@ Jeder `_layers`-Link zeigt auf ein Blob-Objekt im selben Bucket. Die Image-Daten
 
 ![In der RustFS Console gespeicherte Registry-Layer](./images/rustfs-registry-layers.png)
 
-## 4. Image zurück pullen
+## 4. Image erneut pullen
 
-Entfernen Sie die lokale Kopie und pullen Sie von der Registry. Die Layer kommen aus RustFS zurück:
+Entfernen Sie die lokale Kopie und pullen Sie das Image aus der Registry. Die Layer werden nun aus RustFS geladen:
 
 ```bash
 docker rmi localhost:5000/rustfs-demo/alpine:3.20
@@ -102,18 +102,18 @@ rc rm rustfs/registry-demo/ --recursive --force
 
 ### Der Push schlägt mit `unknown` oder einem leeren Digest fehl
 
-Stellen Sie sicher, dass `REGISTRY_STORAGE_S3_REGIONENDPOINT` gesetzt ist. Ohne diese Variable sendet die Registry Anfragen an das echte AWS. Prüfen Sie außerdem, dass der Bucket existiert.
+Stellen Sie sicher, dass `REGISTRY_STORAGE_S3_REGIONENDPOINT` gesetzt ist. Ohne diese Variable sendet die Registry Anfragen direkt an AWS. Prüfen Sie außerdem, dass der Bucket existiert.
 
 ### `InvalidAccessKeyId` beim Push
 
-Zugriffsschlüssel und geheimer Zugriffsschlüssel müssen über `REGISTRY_STORAGE_S3_ACCESSKEY` und `SECRETKEY` übergeben werden. Die Registry liest in diesem Treiber nicht die AWS-Kette der Umgebungs-Zugangsdaten.
+Zugriffsschlüssel und geheimer Zugriffsschlüssel müssen über `REGISTRY_STORAGE_S3_ACCESSKEY` und `SECRETKEY` übergeben werden. In diesem Treiber wertet die Registry nicht die Standardkette der AWS-Umgebungsvariablen für Zugangsdaten aus.
 
 ### Der Pull meldet `manifest unknown`, nachdem die Registry neu gestartet wurde
 
-Manifeste und Blobs liegen im Bucket, ein Neustart kann sie also nicht verlieren. Prüfen Sie, dass beide Registry-Instanzen auf denselben `REGISTRY_STORAGE_S3_BUCKET` und denselben `REGIONENDPOINT` zeigen.
+Manifeste und Blobs liegen im Bucket und gehen durch einen Neustart nicht verloren. Prüfen Sie, dass beide Registry-Instanzen auf denselben `REGISTRY_STORAGE_S3_BUCKET` und denselben `REGIONENDPOINT` zeigen.
 
 ## Nächste Schritte
 
-- Vergleichen Sie die Anleitung mit [Harbor](/de/developer/integration/registry/harbor), wenn Sie eine Oberfläche, RBAC oder Replikation auf demselben Bucket benötigen.
-- Erstellen Sie dedizierte Produktions-Zugangsdaten über die [Zugriffsschlüssel-Verwaltung](/de/security-compliance/iam/access-token).
-- Folgen Sie der [distribution-Dokumentation](https://distribution.github.io/distribution/) für die Abstimmung des Storage-Treibers und für Proxy-Caching-Setups.
+- Vergleichen Sie die Anleitung mit [Harbor](/de/developer/integration/registry/harbor), wenn Sie eine Weboberfläche, RBAC oder Replikation mit demselben Bucket benötigen.
+- Erstellen Sie dedizierte Zugangsdaten für den Produktivbetrieb über die [Zugriffsschlüssel-Verwaltung](/de/security-compliance/iam/access-token).
+- Folgen Sie der [distribution-Dokumentation](https://distribution.github.io/distribution/) für die Feinabstimmung des Speichertreibers und für Proxy-Caching-Konfigurationen.

@@ -80,7 +80,7 @@ docker node update --label-add rustfs-4=true <node-d>
 
 Platzieren Sie jeden Peer auf einem anderen Knoten: Peers auf demselben Knoten fallen gemeinsam mit diesem aus, und bei den vier Peers der Standardkonfiguration stoppt der Ausfall eines einzigen Knotens, auf dem zwei Peers laufen, die Schreibzugriffe. In einem Swarm mit nur einem Knoten versehen Sie diesen Knoten mit allen vier Labels; das eignet sich nur für die Entwicklung, da diese Konfiguration keine Verfügbarkeit bietet.
 
-Legen Sie den Modus und den Aufbau des Clusters ausdrücklich fest. Die Gesamtzahl der Laufwerke beträgt `cluster.peers * cluster.drivesPerPeer`.
+Legen Sie den Modus und den Aufbau des Clusters explizit fest. Die Gesamtzahl der Laufwerke beträgt `cluster.peers * cluster.drivesPerPeer`.
 
 :::warning[Wählen Sie die Topologie vor der Installation]
 
@@ -156,7 +156,7 @@ Ein Rollback stellt die Dienstdefinition dieser Revision erneut bereit; Daten st
 
 Übergeben Sie im verteilten Modus jedem Upgrade die Wertedatei, mit der Sie installiert haben, statt `--reuse-values` zu verwenden, und tragen Sie spätere Änderungen, etwa Erreichbarkeitseinstellungen, in diese Datei ein. Ein Upgrade, dessen Werte `mode: distributed` nicht enthalten, lässt die Peers unverändert und startet daneben einen Standalone-Dienst.
 
-SwarmCLI aktualisiert die Peers einzeln nacheinander: Es stoppt einen Peer, startet dessen neuen Task und wechselt erst dann zum nächsten Peer, wenn dieser Task läuft und seinen Überwachungszeitraum überstanden hat. Laufen alle vier Peers der Standardkonfiguration, bedient der Cluster währenddessen durchgehend Lese- und Schreibzugriffe, mit einem Peer weniger; ist bereits ein Peer ausgefallen, nimmt der Cluster immer dann keine Schreibzugriffe an, wenn das Upgrade einen weiteren Peer stoppt. Prüfen Sie daher zuerst mit den Befehlen aus Schritt 6, dass der Task jedes Peers läuft und der Cluster mit `200` antwortet; ein `200` allein zeigt nicht, dass jeder Peer läuft. Prüfen Sie dann das Upgrade vorab, wenden Sie es an und prüfen Sie den Cluster anschließend erneut:
+SwarmCLI aktualisiert die Peers einzeln nacheinander: Es stoppt einen Peer, startet dessen neuen Task und wechselt erst dann zum nächsten Peer, wenn dieser Task läuft und seinen Überwachungszeitraum überstanden hat. Laufen alle vier Peers der Standardkonfiguration, bedient der Cluster währenddessen durchgehend Lese- und Schreibzugriffe, mit einem Peer weniger; ist bereits ein Peer ausgefallen, nimmt der Cluster immer dann keine Schreibzugriffe an, wenn das Upgrade einen weiteren Peer stoppt. Stellen Sie daher zuerst mit den Befehlen aus Schritt 6 sicher, dass der Task jedes Peers läuft und der Cluster mit `200` antwortet; ein `200` allein zeigt nicht, dass jeder Peer läuft. Prüfen Sie dann das Upgrade vorab, wenden Sie es an und prüfen Sie den Cluster anschließend erneut:
 
 ```bash
 swarmcli charts diff upgrade rustfs swarmcli-charts/rustfs -f distributed-values.yaml
@@ -289,6 +289,6 @@ docker secret rm rustfs-access-key rustfs-secret-key
 
 ## Nächste Schritte
 
-- [RustFS Console](/administration/console)
+- [RustFS Console](/de/administration/console)
 - [S3-Client konfigurieren](../../developer/examples/aws-cli.md)
 - [Checklisten vor der Installation](../requirement/checklists/index.md)

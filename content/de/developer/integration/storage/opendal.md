@@ -3,7 +3,7 @@ title: "OpenDAL"
 description: "Greifen Sie aus Anwendungen über die Datenzugriffsschicht Apache OpenDAL auf RustFS-Objekte zu."
 ---
 
-In dieser Anleitung verbinden Sie [Apache OpenDAL](https://github.com/apache/opendal) — die einheitliche Datenzugriffsschicht — über den Dienst `s3` mit **RustFS**. Sie betreiben das Python-Binding von OpenDAL gegen RustFS, schreiben und lesen ein Objekt, listen ein Präfix auf und löschen es. Der Ablauf wurde mit dem Python-Paket `opendal` 0.46 auf `python:3.12-slim` und `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
+In dieser Anleitung verbinden Sie [Apache OpenDAL](https://github.com/apache/opendal) — die einheitliche Datenzugriffsschicht — über den Dienst `s3` mit **RustFS**. Sie nutzen das Python-Binding von OpenDAL mit RustFS, schreiben und lesen ein Objekt, listen ein Präfix auf und löschen es. Der Ablauf wurde mit dem Python-Paket `opendal` 0.46 auf `python:3.12-slim` und `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
 
 Sie benötigen Docker und Python 3.9 oder neuer. OpenDAL unterstützt denselben Dienst `s3` aus den Bindings für Rust, Java, Node.js und Go mit gleichwertigen Einstellungen.
 
@@ -15,7 +15,7 @@ flowchart LR
 	OpenDAL -->|"s3 service"| RustFS["RustFS :9000"]
 ```
 
-Ein OpenDAL-`Operator`, der an den Dienst `s3` gebunden ist, stellt eine einheitliche API bereit — `write`, `read`, `stat`, `list`, `delete` — über den Bucket. Derselbe Code läuft gegen S3, RustFS oder jeden anderen unterstützten Dienst, wenn Sie die Verbindungseinstellungen ändern.
+Ein OpenDAL-`Operator`, der an den Dienst `s3` gebunden ist, stellt eine einheitliche API bereit — `write`, `read`, `stat`, `list`, `delete` — über den Bucket. Derselbe Code funktioniert mit S3, RustFS oder jedem anderen unterstützten Dienst, indem Sie lediglich die Verbindungseinstellungen ändern.
 
 ## 1. Das Projekt einrichten
 
@@ -47,7 +47,7 @@ op.delete("opendal-demo/hello.txt")
 print("deleted:", not op.exists("opendal-demo/hello.txt"))
 ```
 
-Die Namen der Zugangsdatenoptionen sind `access_key_id` und `secret_access_key`. Die kürzeren Namen `access_key` existieren nicht und schlagen mit einem Signaturfehler fehl. Pfadbasierte Adressierung (Path-Style) ist der Standard für Endpunkte außerhalb von AWS.
+Die Namen der Zugangsdatenoptionen sind `access_key_id` und `secret_access_key`. Die kürzeren Namen `access_key` existieren nicht und schlagen mit einem Signaturfehler fehl. Pfadbasierte Adressierung (Path-Style) ist der Standard für Nicht-AWS-Endpunkte.
 
 ## 2. Die Demo ausführen
 
@@ -64,7 +64,7 @@ listed: opendal-demo/hello.txt
 deleted: True
 ```
 
-Der Rundlauf übt den vollständigen Objektlebenszyklus: `write` lädt die Bytes hoch, `read` holt sie zurück, `stat` liefert die Objektgröße, `list` zählt das Präfix auf und `delete` entfernt das Objekt.
+Dieser Durchlauf deckt den gesamten Objektlebenszyklus ab: `write` lädt die Bytes hoch, `read` ruft sie wieder ab, `stat` liefert die Objektgröße, `list` listet das Präfix auf und `delete` entfernt das Objekt.
 
 ## 3. Objekte in RustFS prüfen
 
@@ -79,9 +79,9 @@ hello.txt
 data/rows.csv
 ```
 
-![In der RustFS-Console gespeicherte OpenDAL-Objekte](./images/rustfs-opendal-objects.png)
+![In der RustFS Console gespeicherte OpenDAL-Objekte](./images/rustfs-opendal-objects.png)
 
-Die in der RustFS-Console sichtbaren Objekte sind genau die Pfade, die die OpenDAL-API geschrieben hat.
+Die in der RustFS Console sichtbaren Objekte sind genau die Pfade, die die OpenDAL-API geschrieben hat.
 
 ## 4. Stoppen oder zurücksetzen
 
@@ -104,5 +104,5 @@ Prüfen Sie, dass der Endpunkt Schema und Port enthält und von der Anwendung au
 ## Nächste Schritte
 
 - Lesen Sie die [S3-Kompatibilitätshinweise](/de/administration/protocols/s3), bevor Sie weitere OpenDAL-Operationen einsetzen.
-- Erstellen Sie dedizierte Produktions-Zugangsdaten über die [Zugriffsschlüssel-Verwaltung](/de/security-compliance/iam/access-token).
+- Erstellen Sie dedizierte Zugangsdaten für den Produktivbetrieb über die [Zugriffsschlüssel-Verwaltung](/de/security-compliance/iam/access-token).
 - Folgen Sie der [OpenDAL-Dokumentation](https://opendal.apache.org/docs/), um denselben Operator aus Rust, Java oder Node.js zu verwenden.

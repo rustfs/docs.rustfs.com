@@ -1,9 +1,9 @@
 ---
 title: "Bucket löschen"
-description: "Löschen Sie Buckets über die RustFS-Oberfläche, mit rc oder über die S3-API."
+description: "Löschen Sie Buckets über die RustFS-Console, mit rc oder über die S3-API."
 ---
 
-In dieser Anleitung löschen Sie Buckets über die RustFS-Oberfläche, mit `rc` oder über die S3-API.
+In dieser Anleitung löschen Sie Buckets über die RustFS-Console, mit `rc` oder über die S3-API.
 
 ## Voraussetzungen
 
@@ -16,7 +16,7 @@ Das Löschen eines Buckets lässt sich nicht rückgängig machen und kann Anwend
 
 :::
 
-## RustFS-Oberfläche verwenden
+## RustFS-Console verwenden
 
 1. Melden Sie sich an der RustFS-Console an.
 2. Wählen Sie auf der Startseite den Bucket, den Sie löschen möchten.

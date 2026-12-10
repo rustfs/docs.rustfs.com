@@ -3,7 +3,7 @@ title: "vLLM"
 description: "Stellen Sie LLM-Inferenz mit vLLM bereit, das die in RustFS gespeicherten Modellgewichte lädt."
 ---
 
-In dieser Anleitung verbinden Sie [vLLM](https://github.com/vllm-project/vllm) — die LLM-Inferenz-Engine mit hohem Durchsatz — mit **RustFS** als Speicher für die Modellgewichte. Sie laden ein Modell in einen RustFS-Bucket hoch, binden den Bucket auf dem vLLM-Host über ein rclone-Mount ein und stellen das Modell über die OpenAI-kompatible API bereit. Der Ablauf wurde auf einem Nur-CPU-Host mit `vllm/vllm-openai-cpu` (vLLM 0.30.0) verifiziert, das `facebook/opt-125m` aus einem von `rustfs/rustfs-x86-musl:v2.3.1` bereitgestellten RustFS-Bucket ausliefert.
+In dieser Anleitung verbinden Sie [vLLM](https://github.com/vllm-project/vllm) — die LLM-Inferenz-Engine mit hohem Durchsatz — mit **RustFS** als Speicher für die Modellgewichte. Sie laden ein Modell in einen RustFS-Bucket hoch, binden den Bucket auf dem vLLM-Host über ein rclone-Mount ein und stellen das Modell über die OpenAI-kompatible API bereit. Der Ablauf wurde auf einem reinen CPU-Host mit `vllm/vllm-openai-cpu` (vLLM 0.30.0) verifiziert, das `facebook/opt-125m` aus einem von `rustfs/rustfs-x86-musl:v2.3.1` bereitgestellten RustFS-Bucket ausliefert.
 
 Sie benötigen Docker und rclone auf dem Host, auf dem vLLM läuft. Dieses Setup ist für lokale Integrationstests gedacht, nicht für den Produktivbetrieb.
 
@@ -21,7 +21,7 @@ Der Bucket ist die einzige Kopie des Modells. Hosts, die das Modell bereitstelle
 
 :::note[Warum ein rclone-Mount]
 
-vLLM 0.30 lädt Modellpfade mit `s3://` über den RunAI Model Streamer. Dessen Lesezugriffe mit Byte-Ranges schlagen derzeit gegen eigene S3-Endpunkte wie RustFS fehl (der Loader meldet `File access error` bei jedem Offset ungleich null). Den Bucket als Dateisystem einzubinden ist der hier geprüfte Weg, die Gewichte in RustFS zu belassen, während vLLM sie als lokale Dateien liest.
+vLLM 0.30 lädt Modellpfade mit `s3://` über den RunAI Model Streamer. Dessen Lesezugriffe mit Byte-Ranges schlagen derzeit bei benutzerdefinierten S3-Endpunkten wie RustFS fehl (der Loader meldet `File access error` bei jedem Offset ungleich null). Den Bucket als Dateisystem einzubinden ist der hier geprüfte Weg, die Gewichte in RustFS zu belassen, während vLLM sie als lokale Dateien liest.
 
 :::
 
@@ -65,7 +65,7 @@ config.json  merges.txt  model.safetensors  tokenizer.json  vocab.json
 
 ## 3. vLLM ausführen
 
-Starten Sie das CPU-Image gegen die eingehängten Gewichte:
+Starten Sie das CPU-Image mit den eingebundenen Gewichten:
 
 ```bash
 docker run -d --name vllm -p 8000:8000 --shm-size=2g \
@@ -120,7 +120,7 @@ print(client.completions.create(
 
 ## 5. Anhalten oder zurücksetzen
 
-So bauen Sie die Demo ab und behalten die Objekte im Bucket:
+So stoppen und entfernen Sie die Demo und behalten die Objekte im Bucket:
 
 ```bash
 docker rm -f vllm
@@ -137,11 +137,11 @@ rclone purge rustfs:vllm-models
 
 ### `Cannot find any model weights with /models/...`
 
-Der Mount hatte einen veralteten Verzeichnis-Cache, oder die Gewichtsdateien sind nie im Bucket angekommen. Führen Sie `rclone copy` erneut aus und prüfen Sie die Dateien über das Mount mit `ls`, bevor Sie vLLM starten. Ein kurzes `--dir-cache-time` (zum Beispiel `10s`) hilft, solange Sie die Einrichtung anpassen.
+Das Mount hatte einen veralteten Verzeichnis-Cache, oder die Gewichtsdateien sind nie im Bucket angekommen. Führen Sie `rclone copy` erneut aus und prüfen Sie die Dateien über das Mount mit `ls`, bevor Sie vLLM starten. Ein kurzes `--dir-cache-time` (zum Beispiel `10s`) hilft, solange Sie die Einrichtung anpassen.
 
 ### `Unsupported CPU attention configuration: head_dim=...`
 
-Die CPU-Kernel von vLLM unterstützen nur eine feste Auswahl an Head-Dimensionen. Sehr kleine Testmodelle wie `hf-internal-testing/tiny-random-*` verwenden ungewöhnliche Formen, die erst zur Anfragezeit fehlschlagen. Verwenden Sie ein echtes kleines Modell wie `facebook/opt-125m`.
+Die CPU-Kernel von vLLM unterstützen nur eine feste Auswahl an Head-Dimensionen. Sehr kleine Testmodelle wie `hf-internal-testing/tiny-random-*` verwenden ungewöhnliche Formen, die erst bei einer Anfrage fehlschlagen. Verwenden Sie ein echtes kleines Modell wie `facebook/opt-125m`.
 
 ### `Insufficient space in /dev/shm`
 

@@ -3,7 +3,7 @@ title: "rclone-Beispiele"
 description: "Verbinden Sie rclone mit RustFS und führen Sie grundlegende Objektoperationen aus."
 ---
 
-[rclone](https://rclone.org/) ist ein Befehlszeilenprogramm zum Synchronisieren von Dateien mit Cloud-Speicher und spricht das S3-Protokoll, das RustFS implementiert.
+[rclone](https://rclone.org/) ist ein Befehlszeilenprogramm zum Synchronisieren von Dateien mit Cloud-Speicher und unterstützt das S3-Protokoll, das RustFS implementiert.
 
 ## Installation
 
@@ -56,4 +56,4 @@ rclone ls rustfs:my-bucket
 
 ## Nächste Schritte
 
-Schreiben Sie Anwendungen, die RustFS verwenden, mit einem [S3-SDK](../sdk/index.md), oder verwalten Sie Objekte mit [`rc`](/de/operations/rc).
+Entwickeln Sie Anwendungen für RustFS mit einem [S3-SDK](../sdk/index.md) oder verwalten Sie Objekte mit [`rc`](/de/operations/rc).

@@ -1,9 +1,9 @@
 ---
 title: "Apache Pulsar"
-description: "Kalten Pulsar-Topic-Backlog aus BookKeeper mit Tiered Storage in einen RustFS-Bucket auslagern."
+description: "Lagern Sie kalten Pulsar-Topic-Backlog aus BookKeeper mit Tiered Storage in einen RustFS-Bucket aus."
 ---
 
-In dieser Anleitung verbinden Sie [Apache Pulsar](https://github.com/apache/pulsar) über seinen Tiered-Storage-S3-Offloader mit **RustFS**. Sie betreiben einen Standalone-Broker, dessen Offloading auf einen RustFS-Bucket zeigt, produzieren Nachrichten, lösen eine Ledger-Auslagerung aus und lesen die ausgelagerten Nachrichten aus dem Bucket zurück. Der Ablauf wurde mit `apachepulsar/pulsar-all:4.0.4` verifiziert, das ein Topic nach RustFS auslagert und Kaltlesevorgänge daraus bedient.
+In dieser Anleitung verbinden Sie [Apache Pulsar](https://github.com/apache/pulsar) über seinen Tiered-Storage-S3-Offloader mit **RustFS**. Sie betreiben einen Standalone-Broker, dessen Offloading auf einen RustFS-Bucket verweist, produzieren Nachrichten, lösen eine Ledger-Auslagerung aus und lesen die ausgelagerten Nachrichten aus dem Bucket zurück. Der Ablauf wurde mit `apachepulsar/pulsar-all:4.0.4` verifiziert, das ein Topic nach RustFS auslagert und Kaltlesevorgänge daraus bedient.
 
 Sie benötigen Docker. Dieses Setup ist für lokale Integrationstests gedacht, nicht für den Produktivbetrieb.
 
@@ -17,7 +17,7 @@ flowchart LR
 	Consumer["pulsar-client consume"] -->|"cold reads"| Broker
 ```
 
-Alte Ledgers werden als `<offloader-id>-ledger-<n>`-Datenblöcke plus ein kleines `-index`-Objekt in den Bucket hochgeladen. Fordert ein Konsument Nachrichten an, die nicht mehr in BookKeeper liegen, liest der Broker sie transparent aus dem Bucket zurück.
+Alte Ledger werden als `<offloader-id>-ledger-<n>`-Datenblöcke sowie ein kleines `-index`-Objekt in den Bucket hochgeladen. Fordert ein Konsument Nachrichten an, die nicht mehr in BookKeeper liegen, liest der Broker sie transparent aus dem Bucket zurück.
 
 ## 1. Standalone-Broker mit Offloading starten
 
@@ -37,7 +37,7 @@ docker run -d --name pulsar -p 6650:6650 -p 8080:8080 \
   '
 ```
 
-Die beiden `managedLedger*`-Änderungen verkleinern die Ledgers, sodass ein Roll noch in der Demo passiert; der angehängte Block aktiviert das Offloading.
+Die beiden `managedLedger*`-Änderungen verkleinern die Ledger, sodass ein Rollover bereits während der Demo stattfindet; der angehängte Block aktiviert das Offloading.
 
 :::note[Der Treiber S3 liest managedLedgerOffload*-Schlüssel, nicht s3ManagedLedgerOffload*]
 
@@ -51,9 +51,9 @@ Warten Sie auf den Broker:
 docker logs -f pulsar 2>&1 | grep -m1 "The ledger offloader was created"
 ```
 
-## 2. Nachrichten produzieren und das Topic am Leben halten
+## 2. Nachrichten produzieren und das Topic aktiv halten
 
-Topics ohne Subscription löscht der Inactive-Topic-Aufräumdienst binnen Minuten, womit die Demo vorzeitig endet. Produzieren Sie eine erste Charge und legen Sie danach eine dauerhafte Subscription an, die das Topic registriert hält:
+Topics ohne Subscription löscht der Inactive-Topic-Aufräumdienst binnen Minuten, womit die Demo vorzeitig endet. Produzieren Sie einen ersten Stapel Nachrichten und legen Sie danach eine dauerhafte Subscription an, die das Topic registriert hält:
 
 ```bash
 docker exec pulsar bin/pulsar-client produce -m "hello rustfs offload" -n 300 \
@@ -71,7 +71,7 @@ timeout 30 docker exec pulsar bin/pulsar-client consume -s keepalive -n 1 -p Ear
 
 ## 3. Ledger rollen und Offloading auslösen
 
-Ein Ledger rollt nur, wenn nach Ablauf von `managedLedgerMinLedgerRolloverTimeMinutes` noch ein Schreibvorgang erfolgt — die Prüfung läuft beim Schreiben, nicht im Hintergrund. Warten Sie mindestens eine Minute, produzieren Sie eine weitere Charge, um das Rollen zu erzwingen, und lagern Sie alles vor dem letzten Kilobyte aus:
+Ein Ledger rollt nur, wenn nach Ablauf von `managedLedgerMinLedgerRolloverTimeMinutes` noch ein Schreibvorgang erfolgt — die Prüfung läuft beim Schreiben, nicht im Hintergrund. Warten Sie mindestens eine Minute, produzieren Sie einen weiteren Stapel Nachrichten, um das Rollen zu erzwingen, und lagern Sie alles vor dem letzten Kilobyte aus:
 
 ```bash
 sleep 65
@@ -97,7 +97,7 @@ docker exec pulsar bin/pulsar-admin topics offload-status \
 Offload was a success
 ```
 
-Bestätigen Sie, dass die Ledger-Objekte in RustFS gelandet sind — Datenblock plus Index, im Bucket-Wurzelverzeichnis:
+Prüfen Sie, ob die Ledger-Objekte in RustFS gespeichert wurden — Datenblock und Index im Stammverzeichnis des Buckets:
 
 ```bash
 aws s3 ls s3://my-bucket/ --recursive \
@@ -122,19 +122,19 @@ timeout 90 docker exec pulsar bin/pulsar-client consume -s coldread -n 420 -p Ea
 420
 ```
 
-Alle 420 Nachrichten — die 300 aus dem ausgelagerten Ledger plus die 120 aus dem aktiven — kommen über den Bucket zurück.
+Alle 420 Nachrichten — die 300 aus dem ausgelagerten Ledger und die 120 aus dem aktiven — werden über den Bucket zurückgeliefert.
 
-![Ausgelagerte Pulsar-Ledger-Objekte in der RustFS-Konsole](./images/rustfs-pulsar-offload.png)
+![Ausgelagerte Pulsar-Ledger-Objekte in der RustFS Console](./images/rustfs-pulsar-offload.png)
 
-## 5. Anhalten oder Zurücksetzen
+## 5. Anhalten oder zurücksetzen
 
-Broker abreißen und die Bucket-Objekte behalten:
+So stoppen und entfernen Sie den Broker und behalten die Objekte im Bucket:
 
 ```bash
 docker rm -f pulsar
 ```
 
-Ausgelagerte Ledgers löschen:
+So löschen Sie die ausgelagerten Ledger:
 
 ```bash
 aws s3 rm s3://my-bucket/ --recursive --exclude "*" --include "*ledger*" \
@@ -149,7 +149,7 @@ Das Image enthält die Offloader-NARs nicht. Verwenden Sie wie in Schritt 1 `apa
 
 ### `NullPointerException: endpoint` beim Offloading
 
-Der Offloader hat keinen Service-Endpoint gelesen — die Schlüssel `managedLedgerOffload*` fehlen oder wurden mit den Namen `s3ManagedLedgerOffload*` des `aws-s3`-Treibers geschrieben. Hängen Sie den Block aus Schritt 1 an und starten Sie neu.
+Der Offloader hat keinen Service-Endpunkt gelesen — die Schlüssel `managedLedgerOffload*` fehlen oder wurden mit den Namen `s3ManagedLedgerOffload*` des `aws-s3`-Treibers geschrieben. Hängen Sie den Block aus Schritt 1 an und starten Sie neu.
 
 ### `Couldn't get the access key id.` im Broker-Log
 
@@ -161,10 +161,10 @@ Der Inactive-Topic-Aufräumdienst hat das Topic gelöscht, weil es keine Subscri
 
 ### `Offload was a success`, aber keine Objekte erscheinen
 
-Hochgeladen werden nur geschlossene Ledgers unterhalb der Größenschwelle, und ein Ledger rollt beim nächsten Schreibvorgang nach Ablauf des Mindestalters. Produzieren Sie eine weitere Charge und lösen Sie das Offloading erneut aus.
+Hochgeladen werden nur geschlossene Ledger unterhalb der Größenschwelle, und ein Ledger rollt beim nächsten Schreibvorgang nach Ablauf des Mindestalters. Produzieren Sie einen weiteren Stapel Nachrichten und lösen Sie das Offloading erneut aus.
 
 ## Nächste Schritte
 
 - Lesen Sie vor automatischen Offload-Schwellwerten auf Namespaces die [S3-Kompatibilitätshinweise](/administration/protocols/s3).
-- Erstellen Sie dedizierte Produktionszugangsdaten mit [Zugangsdatenverwaltung](/security-compliance/iam/access-token).
-- Folgen Sie der [Pulsar-Tiered-Storage-Dokumentation](https://pulsar.apache.org/docs/next/cookbooks-tiered-storage/) für Namespace-Schwellwerte, Retention-Richtlinien und Multi-Node-Broker gegen denselben Bucket.
+- Erstellen Sie dedizierte Produktions-Zugangsdaten über die [Zugriffsschlüssel-Verwaltung](/security-compliance/iam/access-token).
+- Folgen Sie der [Pulsar-Tiered-Storage-Dokumentation](https://pulsar.apache.org/docs/next/cookbooks-tiered-storage/) für Namespace-Schwellwerte, Aufbewahrungsrichtlinien und Multi-Node-Broker auf demselben Bucket.

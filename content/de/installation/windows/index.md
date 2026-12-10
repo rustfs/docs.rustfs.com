@@ -1,9 +1,9 @@
 ---
 title: "RustFS unter Windows installieren"
-description: "Installieren Sie eine lokale RustFS-Instanz unter Windows mit RustFS Launcher oder der eigenständigen Server-Binary."
+description: "Installieren Sie eine lokale RustFS-Instanz unter Windows mit RustFS Launcher oder der eigenständigen Server-Binärdatei."
 ---
 
-Diese Anleitung zeigt zwei Wege, **RustFS** auf Windows zu betreiben: über die grafische Anwendung **RustFS Launcher** oder indem Sie die eigenständige Server-Binary herunterladen und in PowerShell ausführen. Beide Wege erzeugen eine lokale Einzelknoten-Instanz für Evaluierung, Entwicklung und Tests.
+Diese Anleitung zeigt zwei Wege, **RustFS** unter Windows zu betreiben: über die grafische Anwendung **RustFS Launcher** oder indem Sie die eigenständige Server-Binärdatei herunterladen und in PowerShell ausführen. Beide Wege erzeugen eine lokale Einzelknoten-Instanz für Evaluierung, Entwicklung und Tests.
 
 :::warning[Nur für Entwicklung und Fehlersuche]
 
@@ -17,7 +17,7 @@ Diese Verfahren führen RustFS als Desktop-Prozess aus, nicht als Windows-Dienst
 
 Stellen Sie vor dem Start Folgendes sicher:
 
-- Sie verwenden 64-Bit-Windows auf einem x86-64-Prozessor. Launcher bündelt derzeit die Windows-x86-64-Binary von RustFS.
+- Sie verwenden 64-Bit-Windows auf einem x86-64-Prozessor. Launcher bündelt derzeit die Windows-x86-64-Binärdatei von RustFS.
 - Sie dürfen Anwendungen installieren oder ausführen und in das gewählte Datenverzeichnis schreiben.
 - Die TCP-Ports `9000` und `9001` sind frei, oder Sie haben zwei andere ungenutzte Ports gewählt.
 - Sie haben ein eigenes Datenverzeichnis angelegt, zum Beispiel `D:\rustfs\data`.
@@ -33,7 +33,7 @@ Verwenden Sie ein leeres Verzeichnis auf einem Datenträger mit ausreichend frei
 | Methode | Geeignet, wenn | Verwaltungsmodell |
 | --- | --- | --- |
 | RustFS Launcher | Sie eine grafische Einrichtung und eine integrierte Protokollanzeige möchten. | Launcher startet und stoppt den mitgelieferten RustFS-Prozess. |
-| Eigenständige Binary | Sie explizite PowerShell-Befehle oder Skripte möchten. | Der RustFS-Prozess läuft in der PowerShell-Sitzung. |
+| Eigenständige Binärdatei | Sie explizite PowerShell-Befehle oder Skripte möchten. | Der RustFS-Prozess läuft in der PowerShell-Sitzung. |
 
 ## Mit RustFS Launcher installieren
 
@@ -44,7 +44,7 @@ Verwenden Sie ein leeres Verzeichnis auf einem Datenträger mit ausreichend frei
 3. Doppelklicken Sie auf das Installationsprogramm und folgen Sie den Eingabeaufforderungen.
 4. Öffnen Sie **RustFS Launcher** aus dem Startmenü, falls die Anwendung nicht automatisch startet.
 
-Wenn Microsoft Defender SmartScreen eine Warnung anzeigt, prüfen Sie, dass das Installationsprogramm von der offiziellen Release-Seite `rustfs/launcher` stammt, bevor Sie die Ausführung zulassen. Deaktivieren Sie Windows-Sicherheitsfunktionen nicht global.
+Wenn Microsoft Defender SmartScreen eine Warnung anzeigt, stellen Sie sicher, dass das Installationsprogramm von der offiziellen Release-Seite `rustfs/launcher` stammt, bevor Sie die Ausführung zulassen. Deaktivieren Sie Windows-Sicherheitsfunktionen nicht global.
 
 ### 4. Launcher konfigurieren
 
@@ -64,9 +64,9 @@ Wählen Sie das Datenverzeichnis mit **Browse** oder ziehen Sie es in Launcher. 
 
 Ersetzen Sie die Platzhalter für die Zugangsdaten durch eigene Werte. Launcher zeigt anfangs die standardmäßigen lokalen Test-Zugangsdaten an. Behalten Sie sie nicht auf einem Computer bei, auf den andere Benutzer zugreifen können.
 
-:::warning[Netzwerkexposition]
+:::warning[Erreichbarkeit im Netzwerk]
 
-Lassen Sie **Host** auf `127.0.0.1`, sofern nicht ein anderer Computer eine Verbindung zu RustFS herstellen muss. Jede Adresse außer `127.0.0.1` legt die API und die Console auf den zugehörigen Netzwerkschnittstellen offen. Konfigurieren Sie die Windows Defender Firewall und starke Zugangsdaten, bevor Sie Fernzugriff zulassen.
+Lassen Sie **Host** auf `127.0.0.1`, sofern nicht ein anderer Computer eine Verbindung zu RustFS herstellen muss. Eine Adresse außerhalb der Loopback-Schnittstelle macht die API und die Console auf den zugehörigen Netzwerkschnittstellen erreichbar. Konfigurieren Sie die Windows Defender Firewall und starke Zugangsdaten, bevor Sie Fernzugriff zulassen.
 
 :::
 
@@ -89,9 +89,9 @@ Wählen Sie **Stop RustFS**, bevor Sie die Konfiguration ändern, den Datenträg
 
 Wenn Sie das Launcher-Fenster schließen, wird es im Infobereich von Windows ausgeblendet. RustFS wird dadurch nicht angehalten. Um den verwalteten Prozess anzuhalten und Launcher zu beenden, klicken Sie mit der rechten Maustaste auf das Symbol im Infobereich und wählen Sie **Quit**. Wählen Sie **Show** oder klicken Sie mit der linken Maustaste auf das Symbol, um das Fenster wiederherzustellen.
 
-## Eigenständige Binary installieren
+## Eigenständige Binärdatei installieren
 
-### 7. Binary herunterladen und entpacken
+### 7. Binärdatei herunterladen und entpacken
 
 1. Öffnen Sie die [RustFS-Release-Seite](https://github.com/rustfs/rustfs/releases).
 2. Wählen Sie das benötigte Release und laden Sie das Windows-x86-64-ZIP-Archiv aus **Assets** herunter. Der Asset-Name beginnt mit `rustfs-windows-x86_64`.
@@ -108,7 +108,7 @@ New-Item -ItemType Directory -Force -Path D:\rustfs\data
 Expand-Archive -Path "$HOME\Downloads\rustfs-windows-x86_64-<version>.zip" -DestinationPath C:\rustfs\bin -Force
 ```
 
-5. Prüfen Sie, dass die entpackte Binary startet:
+5. Stellen Sie sicher, dass die entpackte Binärdatei startet:
 
 ```powershell
 Set-Location C:\rustfs\bin
@@ -137,7 +137,7 @@ Lassen Sie das PowerShell-Fenster geöffnet, solange RustFS läuft. Drücken Sie
 
 :::tip[Umgang mit Zugangsdaten]
 
-Sitzungs-Umgebungsvariablen vermeiden es, Zugangsdaten direkt in die Befehlszeile zu schreiben. Bevorzugen Sie für wiederholte oder automatisierte Nutzung die Umgebungsvariablen `RUSTFS_ACCESS_KEY_FILE` und `RUSTFS_SECRET_KEY_FILE` und schützen Sie diese Dateien mit den Windows-Zugriffssteuerungen.
+Sitzungs-Umgebungsvariablen vermeiden es, Zugangsdaten direkt in die Befehlszeile zu schreiben. Bevorzugen Sie für wiederholte oder automatisierte Nutzung die Umgebungsvariablen `RUSTFS_ACCESS_KEY_FILE` und `RUSTFS_SECRET_KEY_FILE` und schützen Sie diese Dateien mit Windows-Zugriffsrechten.
 
 :::
 
@@ -145,11 +145,11 @@ Sitzungs-Umgebungsvariablen vermeiden es, Zugangsdaten direkt in die Befehlszeil
 
 Öffnen Sie `http://localhost:9001` und melden Sie sich mit den konfigurierten Zugangsdaten an. Verwenden Sie `http://localhost:9000` als Endpunkt für S3-kompatible Clients. RustFS verwendet standardmäßig pfadbasierte Adressierung (Path-Style). Konfigurieren Sie die Clients entsprechend.
 
-Prüfen Sie den Ablauf durchgehend: Legen Sie einen Bucket namens `my-bucket` an, laden Sie `hello.txt` hoch und prüfen Sie, dass das Objekt im Bucket erscheint.
+Prüfen Sie den gesamten Ablauf: Legen Sie einen Bucket namens `my-bucket` an, laden Sie `hello.txt` hoch und stellen Sie sicher, dass das Objekt im Bucket erscheint.
 
 ## Erfolgreiche Installation bestätigen
 
-Nach der Anmeldung an der Console öffnet sich die Seite **Buckets**, unabhängig davon, ob Sie Launcher oder die eigenständige Binary verwendet haben. Von hier aus können Sie `my-bucket` anlegen und Objekte speichern.
+Nach der Anmeldung an der Console öffnet sich die Seite **Buckets**, unabhängig davon, ob Sie Launcher oder die eigenständige Binärdatei verwendet haben. Von hier aus können Sie `my-bucket` anlegen und Objekte speichern.
 
 ![Seite Buckets der RustFS Console nach erfolgreicher Anmeldung](./images/rustfs-console-login.png)
 
@@ -157,11 +157,11 @@ Nach der Anmeldung an der Console öffnet sich die Seite **Buckets**, unabhängi
 
 ### Windows blockiert das Installationsprogramm oder die ausführbare Datei
 
-Prüfen Sie, dass die Datei aus der offiziellen GitHub-Organisation von RustFS stammt. Öffnen Sie den Dialog **Properties** (Eigenschaften) der Datei. Wenn Windows die Option anbietet, wählen Sie **Unblock** (Zulassen) erst, nachdem Sie die Quelle geprüft haben.
+Stellen Sie sicher, dass die Datei aus der offiziellen GitHub-Organisation von RustFS stammt. Öffnen Sie den Dialog **Properties** (Eigenschaften) der Datei. Wenn Windows die Option anbietet, wählen Sie **Unblock** (Zulassen) erst, nachdem Sie die Quelle geprüft haben.
 
 ### Der Datenpfad wird abgelehnt
 
-Prüfen Sie, dass das Verzeichnis existiert und Ihr Windows-Konto Lese- und Schreibzugriff hat. Launcher legt das gewählte Datenverzeichnis nicht für Sie an.
+Stellen Sie sicher, dass das Verzeichnis existiert und Ihr Windows-Konto Lese- und Schreibzugriff hat. Launcher legt das gewählte Datenverzeichnis nicht für Sie an.
 
 ### Der API- oder Console-Port ist nicht verfügbar
 
@@ -175,7 +175,7 @@ Beenden Sie die kollidierende Anwendung oder wählen Sie freie Ports und starten
 
 ### Die Console öffnet sich nicht
 
-Prüfen Sie bei Launcher, dass **Console Endpoint** aktiviert ist. Prüfen Sie bei der eigenständigen Binary, dass der Prozess noch läuft und `--console-enable true` gesetzt ist. Der aktuelle Console-Standard ist Port `9001`. Die aktuelle Launcher-Konfiguration verwendet Port `7001` nicht.
+Prüfen Sie bei Launcher, ob **Console Endpoint** aktiviert ist. Prüfen Sie bei der eigenständigen Binärdatei, ob der Prozess noch läuft und `--console-enable true` gesetzt ist. Der aktuelle Console-Standard ist Port `9001`. Die aktuelle Launcher-Konfiguration verwendet Port `7001` nicht.
 
 ### Launcher meldet einen externen RustFS-Prozess
 

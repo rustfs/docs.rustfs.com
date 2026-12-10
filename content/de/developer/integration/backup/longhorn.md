@@ -16,7 +16,7 @@ flowchart LR
 	Backup -->|"blocks + config"| RustFS["RustFS :9000"]
 ```
 
-Longhorn speichert Backups im Präfix `backupstore/volumes/` des Ziel-Buckets als inhaltsadressierte Blöcke plus eine kleine Volume-Konfigurationsdatei. Die Wiederherstellung liest diese Objekte in ein neues Volume auf jedem Knoten zurück, der RustFS erreichen kann.
+Longhorn speichert Backups im Präfix `backupstore/volumes/` des Ziel-Buckets als inhaltsadressierte Blöcke sowie eine kleine Volume-Konfigurationsdatei. Die Wiederherstellung liest diese Objekte in ein neues Volume auf jedem Knoten zurück, der RustFS erreichen kann.
 
 ## 1. Backup-Bucket anlegen
 
@@ -50,7 +50,7 @@ spec:
   pollInterval: 5m'
 ```
 
-Der Abschnitt `@us-east-1` ist die Regionsangabe im S3-URL-Format. Er muss nicht zu einer echten Bereitstellungsregion passen.
+Der Abschnitt `@us-east-1` ist die Regionsangabe im S3-URL-Format. Er muss nicht mit einer realen Bereitstellungsregion übereinstimmen.
 
 Warten Sie, bis das Ziel verfügbar ist. Damit ist bestätigt, dass Longhorn den Bucket über das Secret erreicht hat:
 
@@ -66,7 +66,7 @@ default   s3://longhorn-backups@us-east-1/   rustfs-s3-secret   true        2026
 
 ## 3. Daten schreiben und ein Backup erstellen
 
-Legen Sie ein Test-Volume mit Daten an. Das folgende Manifest erzeugt eine PVC mit 1 GiB und einen Pod, der eine Marker-Datei schreibt:
+Legen Sie ein Test-Volume mit Daten an. Das folgende Manifest erzeugt einen PVC mit 1 GiB und einen Pod, der eine Marker-Datei schreibt:
 
 ```yaml title="demo.yaml"
 apiVersion: v1
@@ -176,7 +176,7 @@ spec:
 EOF
 ```
 
-Die Wiederherstellung läuft, wenn das Volume zum ersten Mal angehängt wird. Legen Sie eine PVC an, die über ein statisches PV an das wiederhergestellte Volume gebunden ist, und hängen Sie sie ein:
+Die Wiederherstellung läuft, wenn das Volume zum ersten Mal angehängt wird. Legen Sie einen PVC an, der über ein statisches PV an das wiederhergestellte Volume gebunden ist, und binden Sie ihn ein:
 
 ```bash
 kubectl apply -f - <<EOF
@@ -236,7 +236,7 @@ sleep 40
 kubectl logs restore-verify
 ```
 
-Die Ausgabe zeigt die Marker-Datei aus Schritt 3. Damit ist nachgewiesen, dass die Daten über RustFS und zurück übertragen wurden:
+Die Ausgabe zeigt die Marker-Datei aus Schritt 3. Damit ist nachgewiesen, dass die Daten erfolgreich nach RustFS gesichert und wiederhergestellt wurden:
 
 ```text
 longhorn rustfs demo
@@ -258,7 +258,7 @@ Das Backup in RustFS bleibt bestehen, bis Sie es in der Longhorn-Oberfläche ode
 
 ### `No available disk candidates to create a new replica`
 
-Longhorn hat auf dem Knoten keine Disk, auf der Replicas eingeplant werden können. Prüfen Sie, dass der Knoten seine Standardfestplatte registriert hat:
+Longhorn hat auf dem Knoten keinen Datenträger, auf dem Replikate eingeplant werden können. Prüfen Sie, dass der Knoten seine Standardfestplatte registriert hat:
 
 ```bash
 kubectl -n longhorn-system get nodes.longhorn.io -o jsonpath='{.items[0].status.diskStatus}'
@@ -279,9 +279,9 @@ spec:
 
 Das Backup lief, bevor das Standard-Backup-Ziel konfiguriert war. Schließen Sie Schritt 2 ab, stellen Sie sicher, dass `AVAILABLE` den Wert `true` hat, und erstellen Sie das Backup erneut.
 
-### Das Backup-Ziel wird nie verfügbar
+### Das Backup-Ziel wird nicht verfügbar
 
-Das Secret muss existieren, bevor das Ziel synchronisiert, und `AWS_ENDPOINTS` muss von den Knoten selbst erreichbar sein. Prüfen Sie die Logs von `longhorn-manager` auf S3-Fehler:
+Das Secret muss existieren, bevor das Ziel synchronisiert wird, und `AWS_ENDPOINTS` muss von den Knoten selbst erreichbar sein. Prüfen Sie die Logs von `longhorn-manager` auf S3-Fehler:
 
 ```bash
 kubectl -n longhorn-system logs -l app=longhorn-manager | grep -i s3 | tail

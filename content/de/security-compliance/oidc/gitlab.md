@@ -90,7 +90,7 @@ RUSTFS_IDENTITY_OPENID_ROLE_POLICY="consoleAdmin"
 
 Starten Sie RustFS neu, nachdem Sie die Konfiguration angewendet haben.
 
-`RUSTFS_BROWSER_REDIRECT_URL` muss das öffentliche Schema und die Authority (Host, optional mit Port) ohne Pfad enthalten. Die Variable steuert die Erfolgsweiterleitung der Console und die Ersatz-URL beim Abmelden. Die Callback-URL des Anbieters muss exakt der in GitLab registrierten URL entsprechen.
+`RUSTFS_BROWSER_REDIRECT_URL` muss das öffentliche Schema und die Authority (Host, optional mit Port) ohne Pfad enthalten. Die Variable steuert die Weiterleitung nach erfolgreicher Console-Anmeldung und die Fallback-URL beim Abmelden. Die Callback-URL des Anbieters muss exakt der in GitLab registrierten URL entsprechen.
 
 :::warning[Zugewiesene Richtlinie begrenzen]
 
@@ -98,7 +98,7 @@ Starten Sie RustFS neu, nachdem Sie die Konfiguration angewendet haben.
 
 :::
 
-Bewahren Sie bei einem Reverse-Proxy oder Load Balancer die Abfragezeichenfolge des Callbacks auf und leiten Sie Autorisierungs- und Callback-Anfragen an denselben RustFS-Knoten. Der laufende OIDC-`state` gilt nur auf diesem Knoten.
+Bewahren Sie bei einem Reverse-Proxy oder Load Balancer die Query-Parameter des Callbacks auf und leiten Sie Autorisierungs- und Callback-Anfragen an denselben RustFS-Knoten. Der laufende OIDC-`state` gilt nur auf diesem Knoten.
 
 ## Überprüfung
 
@@ -117,7 +117,7 @@ curl -fsS "https://gitlab.example.com/.well-known/openid-configuration" | jq '{
 }'
 ```
 
-Prüfen Sie Folgendes:
+Stellen Sie sicher, dass:
 
 - `issuer` den Wert `https://gitlab.example.com` hat.
 - `authorization_endpoint`, `token_endpoint` und `jwks_uri` vorhanden sind.

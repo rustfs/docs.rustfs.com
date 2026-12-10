@@ -3,9 +3,9 @@ title: "Java-SDK-Anleitung"
 description: "Verwenden Sie das offizielle AWS SDK für Java v2 mit RustFS."
 ---
 
-RustFS enthält kein eigenes Java-SDK. Der Dienst ist S3-kompatibel, daher verwenden Sie das offizielle AWS SDK für Java v2 und richten es auf Ihren RustFS-Server aus.
+RustFS enthält kein eigenes Java-SDK. Der Dienst ist S3-kompatibel, daher verwenden Sie das offizielle AWS SDK für Java v2 und konfigurieren es für Ihren RustFS-Server.
 
-## 1. Voraussetzungen
+## Voraussetzungen
 
 * Java 8 oder höher und Maven (oder Gradle)
 * Eine laufende RustFS-Instanz (siehe [Installationsanleitung](../../installation/index.md)). Die S3-API nimmt Verbindungen auf Port `9000` entgegen, die Console (Weboberfläche) auf Port `9001`
@@ -13,11 +13,11 @@ RustFS enthält kein eigenes Java-SDK. Der Dienst ist S3-kompatibel, daher verwe
 
 :::tip[Lokaler Test]
 
-Wenn Sie bei der Installation keine Anmeldedaten gesetzt haben, verwendet der Server standardmäßig `rustfsadmin` / `rustfsadmin`. Das reicht für einen wegwerfbaren lokalen Test, niemals für eine Instanz, die andere erreichen können.
+Wenn Sie bei der Installation keine Anmeldedaten gesetzt haben, verwendet der Server standardmäßig `rustfsadmin` / `rustfsadmin`. Das reicht für einen temporären lokalen Test, niemals jedoch für eine von außen erreichbare Instanz.
 
 :::
 
-### 1.1 Maven-Projekt einrichten
+### Maven-Projekt einrichten
 
 Legen Sie ein neues Maven-Projekt an:
 
@@ -32,7 +32,7 @@ rustfs-java-s3-demo/
                     └── RustfsS3Example.java
 ```
 
-### 1.2 Abhängigkeiten hinzufügen
+### Abhängigkeiten hinzufügen
 
 Fügen Sie die AWS-SDK-Abhängigkeiten in `pom.xml` hinzu:
 
@@ -50,9 +50,9 @@ Wir empfehlen das AWS SDK für Java v2. Es deckt mehr Funktionen ab und unterst�
 
 ---
 
-## 2. Verbindung mit RustFS
+## Verbindung mit RustFS
 
-### 2.1 Vollständiges Beispiel
+### Vollständiges Beispiel
 
 Die folgende Klasse kompiliert und läuft unverändert. Ersetzen Sie `localhost` durch die IP-Adresse Ihres Servers, wenn RustFS auf einem anderen Rechner läuft, und tragen Sie Ihre eigenen Zugriffsschlüssel ein:
 
@@ -133,20 +133,18 @@ Deleted hello.txt
 
 ---
 
-## 3. Fehlerbehebung
+## Häufige Fehler beheben
 
 | Problem | Ursache | Lösung |
 | --- | --- | --- |
 | `S3Exception: 301 Moved Permanently` | Pfadbasierte Adressierung (Path-Style) ist nicht aktiviert, oder die Region ist falsch | Setzen Sie `.forcePathStyle(true)` und verwenden Sie die Region `us-east-1` |
 | `ConnectException: Connection refused` | RustFS ist nicht gestartet, oder der Port ist falsch | Prüfen Sie den Status und den Port von RustFS |
 | `403 Forbidden` | Zugriffsschlüssel oder geheimer Zugriffsschlüssel ist falsch | Prüfen Sie Ihre Zugangsdaten |
-| Upload schlägt ohne Antwort fehl | Das SDK verwendet standardmäßig HTTPS, und RustFS unterstützt nur HTTP (oder benötigt Zertifikate) | Verwenden Sie eine Adresse mit `http://` und setzen Sie `endpointOverride` |
+| Upload hängt ohne Antwort | Das SDK verwendet standardmäßig HTTPS, aber RustFS liefert HTTP aus (oder TLS ist nicht konfiguriert) | Setzen Sie `endpointOverride` auf eine URL mit `http://` |
 
 ---
 
-## 4. Anhang
-
-### 4.1 Mit Maven paketieren und ausführen
+## Paketieren und ausführen
 
 Paketieren Sie das Projekt:
 
@@ -160,28 +158,18 @@ Führen Sie es aus:
 java -cp target/rustfs-java-s3-demo-1.0-SNAPSHOT.jar com.example.RustfsS3Example
 ```
 
-### 4.2 Empfohlene RustFS-Einstellungen
+### Empfohlene Einstellungen
 
-* Wenn RustFS unverschlüsseltes HTTP ausliefert, deaktivieren Sie die Prüfung von TLS-Zertifikaten im SDK.
-* Aktivieren Sie die CORS-Unterstützung, wenn Sie ein Web-Frontend verwenden.
-* Wir empfehlen, Grenzwerte wie `max_object_size` und `max_part_size` zu setzen, damit die Übertragung großer Dateien nicht fehlschlägt.
+* Wenn RustFS unverschlüsseltes HTTP ausliefert, benötigen Sie keine Prüfung von TLS-Zertifikaten. Richten Sie den Client auf einen Endpunkt mit `http://` aus.
+* Aktivieren Sie CORS, wenn ein Browser direkt auf RustFS zugreift. Weitere Informationen finden Sie unter [CORS](/de/administration/cors).
 
----
+## Fortgeschrittene Beispiele
 
-Die folgenden fortgeschrittenen Beispiele behandeln:
-
-* Erzeugen und Verwenden vorsignierter URLs
-* den vollständigen Ablauf eines mehrteiligen Uploads
-
----
-
-## 5. Fortgeschrittene Beispiele
-
-### 5.1 Vorsignierte URLs erzeugen und verwenden
+### Vorsignierte URLs erzeugen
 
 Vorsignierte URLs geben Clients zeitlich begrenzten Zugriff auf private Objekte, ohne Zugangsdaten offenzulegen. Sie werden häufig für direkte Uploads und Downloads aus einem Browser verwendet.
 
-#### 5.1.1 Download-Link erzeugen (GET)
+#### Download (GET)
 
 ```java
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
@@ -231,7 +219,7 @@ Presigned URL: http://localhost:9000/my-bucket/hello.txt?X-Amz-Algorithm=AWS4-HM
 
 Öffnen Sie die URL in einem Browser, um auf das Objekt zuzugreifen.
 
-#### 5.1.2 Vorsignierte Upload-URL (PUT)
+#### Upload (PUT)
 
 Sie können auch Upload-URLs erzeugen:
 
@@ -257,7 +245,7 @@ System.out.println("Upload URL: " + presignedPut.url());
 
 ---
 
-### 5.2 Mehrteiligen Upload implementieren
+### Objekt in Teilen hochladen (mehrteiliger Upload)
 
 Der mehrteilige Upload ist der empfohlene Weg, große Dateien hochzuladen. Bei einer Unterbrechung des Netzwerks können Sie fehlgeschlagene Teile erneut senden, statt den gesamten Upload neu zu starten.
 
@@ -271,7 +259,7 @@ import java.util.ArrayList;
 import java.util.List;
 ```
 
-#### 5.2.1 Mehrteiligen Upload starten
+#### Mehrteiligen Upload starten
 
 ```java
 CreateMultipartUploadRequest createRequest = CreateMultipartUploadRequest.builder()
@@ -283,7 +271,7 @@ CreateMultipartUploadResponse createResponse = s3.createMultipartUpload(createRe
 String uploadId = createResponse.uploadId();
 ```
 
-#### 5.2.2 Jeden Teil hochladen
+#### Jeden Teil hochladen
 
 ```java
 List<CompletedPart> completedParts = new ArrayList<>();
@@ -306,7 +294,7 @@ for (int i = 1; i <= 3; i++) {
 }
 ```
 
-#### 5.2.3 Mehrteiligen Upload abschließen
+#### Mehrteiligen Upload abschließen
 
 ```java
 CompletedMultipartUpload completedUpload = CompletedMultipartUpload.builder()
@@ -328,7 +316,7 @@ System.out.println("Multipart upload completed.");
 Multipart upload completed.
 ```
 
-#### 5.2.4 Upload bei einer Ausnahme abbrechen (optional)
+#### Upload im Fehlerfall abbrechen
 
 ```java
 AbortMultipartUploadRequest abortRequest = AbortMultipartUploadRequest.builder()
@@ -342,4 +330,4 @@ s3.abortMultipartUpload(abortRequest);
 
 ---
 
-Weitere Operationen (Objekt-Tagging, Bucket-Richtlinien und mehr) stehen in der [Dokumentation zum AWS SDK für Java v2](https://docs.aws.amazon.com/sdk-for-java/latest/developer-guide/). Die meisten S3-Operationen funktionieren gegenüber RustFS auf dieselbe Weise. Ausnahmen stehen unter [S3-Kompatibilität](/de/reference/s3-compatibility).
+Weitere Operationen (Objekt-Tagging, Bucket-Richtlinien und mehr) finden Sie in der [Dokumentation zum AWS SDK für Java v2](https://docs.aws.amazon.com/sdk-for-java/latest/developer-guide/). Die meisten S3-Operationen funktionieren mit RustFS auf dieselbe Weise; Ausnahmen finden Sie unter [S3-Kompatibilität](/de/reference/s3-compatibility).

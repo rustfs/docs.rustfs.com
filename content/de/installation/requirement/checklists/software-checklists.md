@@ -18,7 +18,7 @@ Stellen Sie vor der Bereitstellung sicher, dass die folgenden Anforderungen erf�
 ## Bereitstellung der Bin채rdatei
 
 - **Offizielle Bezugsquelle**: Laden Sie Bin채rdateien nur 체ber die offiziellen Kan채le von RustFS herunter.
-- **Pr체fsummenpr체fung**: Pr체fen Sie die SHA256-Pr체fsummen.
+- **Pr체fsummenvalidierung**: Pr체fen Sie die SHA256-Pr체fsummen.
 - **Einheitlichkeit**: Stellen Sie sicher, dass alle Knoten dieselbe RustFS-Version ausf체hren.
 - **Installationsort**: Legen Sie die Bin채rdateien unter `/usr/local/bin` ab und stellen Sie sicher, dass sie ausf체hrbar sind (`chmod +x`).
 
@@ -47,4 +47,4 @@ Stellen Sie vor der Bereitstellung sicher, dass die folgenden Anforderungen erf�
 ## Weiteres
 
 - **횥berwachung**: Konfigurieren Sie Prometheus und Grafana.
-- **R체cknahmeplan**: Bereiten Sie Sicherungen der Konfiguration und einen R체cknahmeplan vor.
+- **Rollback-Plan**: Bereiten Sie Sicherungen der Konfiguration und einen Rollback-Plan vor.

@@ -3,7 +3,7 @@ title: "ZeroFS"
 description: "Stellen Sie einen RustFS-Bucket mit ZeroFS als POSIX-Dateisystem über NFS bereit."
 ---
 
-In dieser Anleitung verbinden Sie [ZeroFS](https://github.com/Barre/ZeroFS) — das log-strukturierte Dateisystem, das S3-Buckets als POSIX-Dateisysteme bereitstellt — mit **RustFS** als Objektspeicher-Backend. Sie betreiben ZeroFS mit seinem LSM-Baum, dessen Wurzel in einem RustFS-Bucket liegt, hängen das Dateisystem über NFS auf einem Linux-Host ein, schreiben Dateien über den Mount und prüfen, dass sie einen Neustart von ZeroFS als Objekte im Bucket überstehen. Der Ablauf wurde mit ZeroFS v2.3.5 (ghcr.io/barre/zerofs) gegen `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
+In dieser Anleitung verbinden Sie [ZeroFS](https://github.com/Barre/ZeroFS) — das Log-strukturierte Dateisystem, das S3-Buckets als POSIX-Dateisysteme bereitstellt — mit **RustFS** als Objektspeicher-Backend. Sie betreiben ZeroFS mit seinem LSM-Baum, dessen Wurzel in einem RustFS-Bucket liegt, hängen das Dateisystem über NFS auf einem Linux-Host ein, schreiben Dateien über den Mount und prüfen, dass sie einen Neustart von ZeroFS als Objekte im Bucket überstehen. Der Ablauf wurde mit ZeroFS v2.3.5 (ghcr.io/barre/zerofs) gegen `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
 
 Sie benötigen Docker und einen Linux-Host mit NFS-Client (`nfs-common`). Diese Bereitstellung ist für lokale Integrationstests gedacht, nicht für den Produktivbetrieb.
 
@@ -15,7 +15,7 @@ flowchart LR
 	ZeroFS -->|"LSM SSTs, WAL, manifests"| RustFS["RustFS :9000"]
 ```
 
-ZeroFS übersetzt Dateisystemoperationen in einen LSM-Schlüssel-Wert-Baum, der im Bucket liegt: Schreibvorgänge landen in einem Write-Ahead-Log, werden in SST-Segmente geleert, und die Compaction läuft im Hintergrund. Clients sehen einen gewöhnlichen Verzeichnisbaum über NFS (oder 9P/NBD).
+ZeroFS übersetzt Dateisystemoperationen in einen LSM-Schlüssel-Wert-Baum, der im Bucket liegt: Schreibvorgänge landen in einem Write-Ahead-Log, werden in SST-Segmente ausgeschrieben (Flush), und die Compaction läuft im Hintergrund. Clients sehen einen gewöhnlichen Verzeichnisbaum über NFS (oder 9P/NBD).
 
 ## 1. Die Konfiguration erzeugen
 
@@ -96,7 +96,7 @@ dd if=/dev/urandom of=/mnt/zerofs/data/inner/blob.bin bs=1M count=8
 
 ## 4. Persistenz und Objekte in RustFS prüfen
 
-Schreiben Sie ausstehende Schreibvorgänge in den Bucket, starten Sie ZeroFS neu und hängen Sie erneut ein:
+Übertragen Sie ausstehende Schreibvorgänge in den Bucket (Flush), starten Sie ZeroFS neu und hängen Sie das Dateisystem erneut ein:
 
 ```bash
 docker exec zerofs zerofs flush -c /zerofs.toml
@@ -106,7 +106,7 @@ mount -t nfs -o async,nolock,rsize=1048576,wsize=1048576,tcp,port=2049,mountport
   127.0.0.1:/ /mnt/zerofs
 ```
 
-Alles, was vor dem Neustart geschrieben wurde, ist noch da:
+Alle vor dem Neustart geschriebenen Daten sind weiterhin vorhanden:
 
 ```bash
 cat /mnt/zerofs/hello.txt
@@ -132,18 +132,18 @@ zerofs-data/wal/00000000000000000001.sst
 
 Dateien werden nicht 1:1 gespeichert. Sie sind Schlüssel und Werte im LSM-Baum, und genau das erlaubt ZeroFS, einen Bucket als Dateisystem bereitzustellen.
 
-![In der RustFS-Console gespeicherte ZeroFS-LSM-Daten](./images/rustfs-zerofs-data.png)
+![In der RustFS Console gespeicherte ZeroFS-LSM-Daten](./images/rustfs-zerofs-data.png)
 
 ## 5. Stoppen oder zurücksetzen
 
-Um die Demo abzubauen und die Bucket-Objekte zu behalten:
+So beenden Sie die Demo, während die Objekte im Bucket erhalten bleiben:
 
 ```bash
 umount /mnt/zerofs
 docker rm -f zerofs
 ```
 
-Um die gespeicherten Daten zu löschen (damit löschen Sie das Dateisystem selbst):
+So löschen Sie die gespeicherten Daten (damit löschen Sie das Dateisystem selbst):
 
 ```bash
 rc rm rustfs/zerofs-demo/ --recursive --force
@@ -153,22 +153,22 @@ rc rm rustfs/zerofs-demo/ --recursive --force
 
 ### `Failed to parse config file: missing field uid` bei `[servers.webui]`
 
-ZeroFS v2.3.5 verlangt `uid` und `gid` im Abschnitt `[servers.webui]`, wenn er vorhanden ist. Fügen Sie entweder `uid = 1000` und `gid = 1000` hinzu oder löschen Sie den Abschnitt, wenn Sie die Weboberfläche nicht brauchen.
+ZeroFS v2.3.5 verlangt `uid` und `gid` im Abschnitt `[servers.webui]`, wenn er vorhanden ist. Fügen Sie entweder `uid = 1000` und `gid = 1000` hinzu oder löschen Sie den Abschnitt, wenn Sie die Weboberfläche nicht benötigen.
 
 ### `Permission denied` beim Anlegen des Cache-Verzeichnisses
 
 Der Container läuft als UID 1001. Führen Sie nach dem Einhängen des Cache-Volumes `chown -R 1001:1001 <cache-dir>` aus, bevor Sie den Container starten.
 
-### Der Mount scheitert oder hängt
+### Der Mount schlägt fehl oder hängt
 
 Prüfen Sie, dass das NFS-Client-Paket installiert ist (`nfs-common`) und dass ZeroFS auf `0.0.0.0:2049` in einem Netzwerk lauscht, das Ihr Client erreichen kann. Die Optionen `port=2049,mountport=2049` sind wichtig, weil ZeroFS den mountd-Verkehr auf demselben Port bereitstellt.
 
 ### Schreibvorgänge verschwinden nach einem Container-Absturz
 
-ZeroFS puffert Schreibvorgänge und leert sie periodisch. Führen Sie für die Demo `docker exec zerofs zerofs flush -c /zerofs.toml` aus. In der Produktion sollten Clients, die strenge Dauerhaftigkeit brauchen, fsync verwenden (oder den 9P-Mount, dessen fsync auf stabilen Speicher wartet).
+ZeroFS puffert Schreibvorgänge und schreibt sie periodisch aus (Flush). Führen Sie für die Demo `docker exec zerofs zerofs flush -c /zerofs.toml` aus. Im Produktivbetrieb sollten Clients, die strenge Persistenz (Durability) benötigen, fsync verwenden (oder den 9P-Mount, dessen fsync auf stabilen Speicher wartet).
 
 ## Nächste Schritte
 
 - Lesen Sie die [S3-Kompatibilitätshinweise](/de/administration/protocols/s3), bevor Sie weitere ZeroFS-Backends einsetzen.
-- Erstellen Sie dedizierte Produktions-Zugangsdaten über die [Zugriffsschlüssel-Verwaltung](/de/security-compliance/iam/access-token).
-- Folgen Sie dem [ZeroFS-Konfigurationsleitfaden](https://www.zerofs.net/configuration) für Cache-Größe, 9P-/NBD-Bereitstellung und Hochverfügbarkeits-Replikation über denselben Bucket.
+- Erstellen Sie dedizierte Zugangsdaten für den Produktivbetrieb über die [Zugriffsschlüssel-Verwaltung](/de/security-compliance/iam/access-token).
+- Folgen Sie dem [ZeroFS-Konfigurationsleitfaden](https://www.zerofs.net/configuration) für Cache-Größe, 9P-/NBD-Bereitstellung und Hochverfügbarkeits-Replikation mit demselben Bucket.

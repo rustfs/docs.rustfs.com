@@ -3,7 +3,7 @@ title: "Paimon"
 description: "Betreiben Sie Paimon-Lakehouse-Tabellen auf RustFS mit Spark."
 ---
 
-In dieser Anleitung verbinden Sie [Apache Paimon](https://github.com/apache/paimon) — das Streaming-Lakehouse-Tabellenformat — mit **RustFS** als Warehouse-Speicher. Sie legen mit Spark einen Paimon-Katalog über einem RustFS-Bucket an, schreiben eine Tabelle mit Primärschlüssel und lesen sie zurück. Der Ablauf wurde mit Paimon 1.2.0 auf Spark 3.5.6 gegen `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
+In dieser Anleitung verbinden Sie [Apache Paimon](https://github.com/apache/paimon) — das Streaming-Lakehouse-Tabellenformat — mit **RustFS** als Warehouse-Speicher. Sie legen mit Spark einen Paimon-Katalog über einem RustFS-Bucket an, schreiben eine Tabelle mit Primärschlüssel und lesen sie zurück. Der Ablauf wurde mit Paimon 1.2.0 auf Spark 3.5.6 mit `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
 
 Sie benötigen Docker und den Client `rc`.
 
@@ -76,7 +76,7 @@ warehouse/default.db/events/manifest/...
 
 Der Bucket enthält das vollständige Lakehouse-Layout: Schemas, Snapshots, Manifeste und Datendateien je Bucket.
 
-![In der RustFS-Console gespeichertes Paimon-Warehouse](./images/rustfs-paimon-warehouse.png)
+![In der RustFS Console gespeichertes Paimon-Warehouse](./images/rustfs-paimon-warehouse.png)
 
 ## 4. Stoppen oder zurücksetzen
 
@@ -89,7 +89,7 @@ rc rm rustfs/paimon-demo/ --recursive --force
 
 ### `UnsupportedSchemeException: Could not find a file io implementation for scheme 's3'`
 
-Das eigene FileIO von Paimon braucht sein S3-Plugin auf dem Classpath. Fügen Sie `org.apache.paimon:paimon-s3:1.2.0` in `--packages` neben dem Spark-Connector hinzu.
+Das eigene FileIO von Paimon benötigt sein S3-Plugin im Classpath. Fügen Sie `org.apache.paimon:paimon-s3:1.2.0` in `--packages` neben dem Spark-Connector hinzu.
 
 ### `When using Paimon, it is necessary to configure spark.sql.extensions...`
 

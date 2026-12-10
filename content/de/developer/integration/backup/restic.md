@@ -9,7 +9,7 @@ Sie benötigen eine laufende RustFS-Instanz, einen Bucket wie `my-bucket`, eine 
 
 :::note[Pfadbasierte Adressierung]
 
-Die S3-Backend-Konfiguration von Restic sollte für RustFS pfadbasierte Adressierung verwenden. Diese Anleitung setzt `-o s3.bucket-lookup=path` und verwendet den Bucket-Namen in der Repository-URL.
+Die S3-Backend-Konfiguration von Restic sollte für RustFS pfadbasierte Adressierung (Path-Style) verwenden. Diese Anleitung setzt `-o s3.bucket-lookup=path` und verwendet den Bucket-Namen in der Repository-URL.
 
 :::
 
@@ -22,7 +22,7 @@ flowchart LR
 	RustFS --> Bucket["my-bucket/restic"]
 ```
 
-Restic schreibt Repository-Metadaten und Sicherungssnapshots über die S3 API in RustFS. Das Repository-Präfix in dieser Anleitung lautet `restic`, der Bucket `my-bucket`.
+Restic schreibt Repository-Metadaten und Sicherungssnapshots über die S3-API in RustFS. Das Repository-Präfix in dieser Anleitung lautet `restic`, der Bucket `my-bucket`.
 
 ## 1. Bucket vorbereiten
 
@@ -34,7 +34,7 @@ Verwenden Sie für jeden Backup-Job einen eigenen Bucket. Der Screenshot zeigt d
 
 ## 2. Restic-Repository initialisieren
 
-Setzen Sie die Anmeldedaten, die Region, das Repository-Passwort und den Repository-Pfad:
+Setzen Sie die Zugangsdaten, die Region, das Repository-Passwort und den Repository-Pfad:
 
 ```bash
 export AWS_ACCESS_KEY_ID=<your-access-key>
@@ -44,7 +44,7 @@ export RESTIC_PASSWORD=<your-restic-password>
 export RESTIC_REPOSITORY=s3:http://localhost:9000/my-bucket/restic
 ```
 
-Führen Sie `restic init` mit pfadbasierter Bucket-Auswahl aus:
+Führen Sie `restic init` mit pfadbasierter Adressierung aus:
 
 ```bash
 restic -o s3.bucket-lookup=path init
@@ -66,7 +66,7 @@ Restic gibt nach Abschluss des Backups eine Snapshot-ID aus. Führen Sie den Bef
 
 ## 4. Snapshot wiederherstellen
 
-Stellen Sie den neuesten Snapshot in ein separates Verzeichnis wieder her:
+Stellen Sie den neuesten Snapshot in einem separaten Verzeichnis wieder her:
 
 ```bash
 mkdir -p ~/Documents/restic-restore

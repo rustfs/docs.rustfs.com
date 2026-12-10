@@ -3,7 +3,7 @@ title: "celld"
 description: "Betreiben Sie denoland celld — selbst gehostete Durable Objects — mit Fleet-Zustand auf RustFS."
 ---
 
-In dieser Anleitung verbinden Sie [celld](https://github.com/denoland/celld) — die selbst gehostete, verteilte Durable-Objects-Laufzeitumgebung von Denoland — mit **RustFS** als Fleet-Bucket. Sie führen `celld diagnose` gegen einen RustFS-Bucket aus (einschließlich der Prüfung auf bedingtes Schreiben), stellen einen Counter-Worker bereit, ändern den Zustand eines Durable Object über HTTP, starten celld neu und bestätigen, dass der Zustand erhalten bleibt. Der Ablauf wurde mit celld v0.6.2 gegen `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
+In dieser Anleitung verbinden Sie [celld](https://github.com/denoland/celld) — die selbst gehostete, verteilte Durable-Objects-Laufzeitumgebung von Denoland — mit **RustFS** als Fleet-Bucket. Sie führen `celld diagnose` für einen RustFS-Bucket aus (einschließlich der Prüfung auf bedingtes Schreiben), stellen einen Counter-Worker bereit, ändern den Zustand eines Durable Object über HTTP, starten celld neu und prüfen, dass der Zustand erhalten bleibt. Der Ablauf wurde mit celld v0.6.2 mit `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
 
 Sie benötigen die Binärdatei `celld`, `esbuild` (zum Bündeln) und Node.js, um den bereitgestellten Worker anzusteuern.
 
@@ -139,7 +139,7 @@ deploy/counter/bf5806589892a6cc/index.js
 deploy/counter/current.json
 ```
 
-![In der RustFS-Console gespeicherter celld-Zustand](./images/rustfs-celld-state.png)
+![In der RustFS Console gespeicherter celld-Zustand](./images/rustfs-celld-state.png)
 
 ## 7. Stoppen oder zurücksetzen
 
@@ -156,11 +156,11 @@ Port 8080 ist häufig belegt (eine lokale GitLab-Registry oder ein Entwicklungss
 
 ### `a non-loopback --listen requires an explicit --internal-listen`
 
-Das Binden einer öffentlichen Schnittstelle verlangt einen eigenen Peer-Listener: fügen Sie `--internal-listen 0.0.0.0:9099 --advertise 127.0.0.1:9099` hinzu.
+Das Binden einer öffentlichen Schnittstelle verlangt einen eigenen Peer-Listener: Fügen Sie `--internal-listen 0.0.0.0:9099 --advertise 127.0.0.1:9099` hinzu.
 
 ### `esbuild not found`
 
-`celld deploy` bündelt den Worker mit esbuild. Installieren Sie es global (`npm install -g esbuild`) oder zeigen Sie mit `CELLD_ESBUILD` auf die Binärdatei.
+`celld deploy` bündelt den Worker mit esbuild. Installieren Sie es global (`npm install -g esbuild`) oder verweisen Sie mit `CELLD_ESBUILD` auf die Binärdatei.
 
 ### `celld deploy` auf dem Beispiel gibt zur Laufzeit `unknown command init for argo` aus
 
@@ -170,4 +170,4 @@ Das bedeutet, dass der Executor-Container oder -Pod eine `argo`-CLI-Binärdatei 
 
 - Vergleichen Sie die Anleitung mit der [Cloudflare-Dokumentation zu Durable Objects](https://developers.cloudflare.com/durable-objects/). celld betreibt dasselbe Programmiermodell auf Ihrem eigenen Bucket.
 - Erstellen Sie dedizierte Produktions-Zugangsdaten über die [Zugriffsschlüssel-Verwaltung](/de/security-compliance/iam/access-token).
-- Folgen Sie der [celld-README](https://github.com/denoland/celld) für Fleets mit mehreren Knoten: richten Sie einen zweiten Knoten auf denselben Bucket aus und lassen Sie bedingte Schreibvorgänge den Eigentümer wählen.
+- Folgen Sie der [celld-README](https://github.com/denoland/celld) für Fleets mit mehreren Knoten: Richten Sie einen zweiten Knoten auf denselben Bucket aus und lassen Sie bedingte Schreibvorgänge den Eigentümer wählen.

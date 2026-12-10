@@ -12,7 +12,7 @@ Konfigurieren Sie TLS für den sicheren Zugriff. Setzen Sie die Umgebungsvariabl
 - Eine laufende RustFS-Instanz (siehe [Installationsanleitung](../installation/index.md)).
 - Ein TLS-Zertifikat und der zugehörige private Schlüssel.
 
-**Hinweis**: Die Zertifikate müssen `rustfs_cert.pem` und `rustfs_key.pem` heißen und im angegebenen Pfad liegen.
+**Hinweis**: Die Zertifikatsdateien müssen `rustfs_cert.pem` und `rustfs_key.pem` heißen und im angegebenen Pfad liegen.
 
 ### Linux
 
@@ -52,10 +52,10 @@ TLS gilt danach für beide Listener: die S3-API unter `https://rustfs.example.co
         rustfs/rustfs:latest
     ```
 
-2. Starten Sie den Container der RustFS-Instanz neu und greifen Sie anschließend auf die S3-API unter `https://rustfs.example.com:9000` und die Console unter `https://rustfs.example.com:9001` zu.
+2. Starten Sie den RustFS-Container neu und greifen Sie anschließend auf die S3-API unter `https://rustfs.example.com:9000` und die Console unter `https://rustfs.example.com:9001` zu.
 
-:::note[Zugehörigkeit der Zertifikatsdateien]
+:::note[Eigentümer der Zertifikatsdateien]
 
-Der RustFS-Container läuft standardmäßig als Benutzer `rustfs` (UID `10001`). Stellen Sie sicher, dass dieser Benutzer Eigentümer von `rustfs_key.pem` und `rustfs_cert.pem` ist. Andernfalls kann RustFS die Zertifikate nicht lesen und TLS startet nicht.
+Der RustFS-Container läuft standardmäßig als Benutzer `rustfs` (UID `10001`). Stellen Sie sicher, dass dieser Benutzer Eigentümer von `rustfs_key.pem` und `rustfs_cert.pem` ist. Andernfalls kann RustFS die Zertifikatsdateien nicht lesen, und TLS startet nicht.
 
 :::

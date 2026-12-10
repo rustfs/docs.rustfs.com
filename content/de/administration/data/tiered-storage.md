@@ -65,7 +65,7 @@ Füllen Sie das Formular aus:
 | Feld | Wert |
 | --- | --- |
 | **Name (A-Z,0-9,_)** | Geben Sie einen eindeutigen Stufennamen in Großbuchstaben ein, etwa `COLDTIER`. |
-| **Endpoint** | Geben Sie den S3-Endpunkt der Ziel-RustFS ein. |
+| **Endpoint** | Geben Sie den S3-Endpunkt der RustFS-Zielbereitstellung ein. |
 | **Access Key** | Geben Sie den Zugriffsschlüssel der Zielbereitstellung ein. |
 | **Secret Key** | Geben Sie den geheimen Zugriffsschlüssel der Zielbereitstellung ein. |
 | **Bucket** | Geben Sie den Namen des vorhandenen Ziel-Buckets ein, etwa `my-bucket`. |
@@ -82,7 +82,7 @@ Das Formular enthält einen geheimen Zugriffsschlüssel. Verwenden Sie Zugangsda
 
 ## 4. Stufe speichern
 
-Wählen Sie **Save** (Speichern). RustFS prüft das Backend, indem es ein kleines Objekt schreibt, liest und entfernt. Das Speichern schlägt fehl, wenn Endpunkt, Zugangsdaten, Bucket-Berechtigungen oder Backend-Konfiguration diese Prüfung nicht abschließen können.
+Wählen Sie **Save** (Speichern). RustFS validiert das Backend und testet es, indem es ein kleines Objekt schreibt, liest und entfernt. Das Speichern schlägt fehl, wenn diese Prüfung aufgrund des Endpunkts, der Zugangsdaten, der Bucket-Berechtigungen oder der Backend-Konfiguration nicht abgeschlossen werden kann.
 
 Nachdem die Stufe in der Liste **Tiers** (Stufen) erscheint, konfigurieren Sie eine Übergangsregel unter [Lebenszyklusverwaltung](/de/administration/data/lifecycle-management). Eine registrierte Stufe verschiebt keine Objekte, bis eine Lebenszyklusregel ihren Namen referenziert.
 
@@ -131,11 +131,11 @@ GET /rustfs/admin/v3/tier-stats?tier=COLDTIER HTTP/1.1
 Host: <hot-rustfs-endpoint>
 ```
 
-Überwachen Sie Übergangsfehler zusammen mit der Kapazität des Quellclusters und der Verfügbarkeit auf der Zielseite. Eine konfigurierte Stufe fügt den Zieldienst und den Netzwerkpfad dem Lesepfad für Objekte hinzu, die keine wiederhergestellte lokale Kopie haben.
+Überwachen Sie Übergangsfehler zusammen mit der Kapazität des Quellclusters und der Verfügbarkeit auf der Zielseite. Bei einer konfigurierten Stufe liegen der Zieldienst und der Netzwerkpfad im Lesepfad aller Objekte, für die keine wiederhergestellte lokale Kopie vorliegt.
 
 ## Stufe ändern oder entfernen
 
-Die Admin-API stellt diese ändernden Routen bereit. Alle erfordern `admin:SetTier`:
+Die Admin-API stellt diese Änderungsrouten bereit; alle erfordern `admin:SetTier`:
 
 | Operation | Route |
 | --- | --- |
@@ -146,11 +146,11 @@ Die Admin-API stellt diese ändernden Routen bereit. Alle erfordern `admin:SetTi
 Bevor Sie eine Stufe bearbeiten oder entfernen:
 
 1. Deaktivieren Sie Lebenszyklusregeln, die die Stufe referenzieren.
-2. Prüfen Sie, dass keine Übergangsaufträge sie noch verwenden.
-3. Prüfen Sie, dass keine Quellobjekte von Daten abhängen, die in ihrem Ziel-Bucket oder Präfix gespeichert sind.
+2. Stellen Sie sicher, dass keine Übergangsaufträge die Stufe noch verwenden.
+3. Stellen Sie sicher, dass keine Quellobjekte von Daten abhängen, die im Ziel-Bucket oder Präfix dieser Stufe gespeichert sind.
 4. Sichern Sie die Stufenkonfiguration und notieren Sie den Zielort.
 
-Normale Stufenänderungen prüfen die Backend-Nutzung und schützen nicht leere Ziele. Verwenden Sie eine `force`-Option nicht, um diese Prüfungen zu umgehen, es sei denn, Sie haben unabhängig nachgewiesen, dass jedes übertragene Objekt wiederherstellbar bleibt. Wenn Sie die Konfiguration einer aktiven Stufe entfernen, können übertragene Objekte vom Quellcluster aus unlesbar werden.
+Normale Stufenänderungen prüfen die Backend-Nutzung und schützen nicht leere Ziele. Verwenden Sie keine `force`-Option, um diese Prüfungen zu umgehen, es sei denn, Sie haben unabhängig nachgewiesen, dass jedes übertragene Objekt wiederherstellbar bleibt. Wenn Sie die Konfiguration einer aktiven Stufe entfernen, können übertragene Objekte vom Quellcluster aus unlesbar werden.
 
 :::warning[Stufenobjekte nicht direkt ändern]
 

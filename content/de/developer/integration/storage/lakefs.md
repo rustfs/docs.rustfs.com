@@ -52,9 +52,9 @@ logging:
   level: info
 ```
 
-`force_path_style: true` erzwingt pfadbasierte Adressierung (Path-Style) und ist erforderlich. Ohne diesen Wert baut lakeFS `lakefs-data.<hostname>` als Hostnamen, und jede Anfrage scheitert mit einem DNS-Fehler. Die Zugangsdaten kommen über die üblichen Umgebungsvariablen `AWS_ACCESS_KEY_ID` und `AWS_SECRET_ACCESS_KEY`.
+`force_path_style: true` erzwingt pfadbasierte Adressierung (Path-Style) und ist erforderlich. Ohne diesen Wert erstellt lakeFS den Hostnamen `lakefs-data.<hostname>`, und jede Anfrage schlägt mit einem DNS-Fehler fehl. Die Zugangsdaten werden über die üblichen Umgebungsvariablen `AWS_ACCESS_KEY_ID` und `AWS_SECRET_ACCESS_KEY` übergeben.
 
-Legen Sie die Umgebungsdatei für die Dienst-Zugangsdaten und den ersten Admin-Benutzer an und ersetzen Sie die Platzhalter:
+Legen Sie die Umgebungsdatei für die Dienstzugangsdaten und den ersten Admin-Benutzer an und ersetzen Sie die Platzhalter:
 
 ```ini title=".env"
 AWS_ACCESS_KEY_ID=<your-access-key>
@@ -101,7 +101,7 @@ curl -s -u <your-lakefs-access-key>:<your-lakefs-secret-key> \
   -d '{"message": "add hello"}'
 ```
 
-Lesen Sie das Objekt über die Branch-Referenz zurück. Der Antwortkörper ist der committete Inhalt:
+Rufen Sie das Objekt über die Branch-Referenz ab. Der Antwortinhalt (Response-Body) entspricht den committeten Daten:
 
 ```bash
 curl -s -u <your-lakefs-access-key>:<your-lakefs-secret-key> \
@@ -123,7 +123,7 @@ repo/_lakefs/19b2b26e37cb20fc6763c527f88eb5151891b04a2c8c9ddd32870c5c3f353281
 repo/data/fueia10jdra000e1c480/daots7ojdra000e1c490
 ```
 
-![In der RustFS-Console gespeicherte lakeFS-Objekte](./images/rustfs-lakefs-repo.png)
+![In der RustFS Console gespeicherte lakeFS-Objekte](./images/rustfs-lakefs-repo.png)
 
 ## 5. Die Bereitstellung stoppen oder zurücksetzen
 
@@ -133,7 +133,7 @@ Stoppen Sie lakeFS und behalten Sie die Daten:
 docker rm -f lakefs
 ```
 
-Die Repository-Metadaten und die Daten bleiben im Bucket `lakefs-data`, daher bringt ein Neustart von lakeFS mit derselben Konfiguration das Repository zurück. Um alles zu löschen, entfernen Sie den Bucket:
+Die Repository-Metadaten und die Daten bleiben im Bucket `lakefs-data`, daher steht das Repository nach einem Neustart von lakeFS mit derselben Konfiguration wieder vollständig zur Verfügung. Um alles zu löschen, entfernen Sie den Bucket:
 
 ```bash
 rc rb rustfs/lakefs-data --force
@@ -156,5 +156,5 @@ Der Container läuft als Benutzer ohne Root-Rechte und kann das Datenbankverzeic
 ## Nächste Schritte
 
 - Lesen Sie die [S3-Kompatibilitätshinweise](/de/administration/protocols/s3), bevor Sie weitere lakeFS-Operationen einsetzen.
-- Erstellen Sie dedizierte Produktions-Zugangsdaten über die [Zugriffsschlüssel-Verwaltung](/de/security-compliance/iam/access-token).
-- Folgen Sie der [lakeFS-Dokumentation zum S3-Blockstore](https://docs.lakefs.io/howto/using-s3.html), um das S3-Gateway für Werkzeuge zu konfigurieren, die das S3-Protokoll sprechen.
+- Erstellen Sie dedizierte Zugangsdaten für den Produktivbetrieb über die [Zugriffsschlüssel-Verwaltung](/de/security-compliance/iam/access-token).
+- Folgen Sie der [lakeFS-Dokumentation zum S3-Blockstore](https://docs.lakefs.io/howto/using-s3.html), um das S3-Gateway für Tools zu konfigurieren, die das S3-Protokoll unterstützen.

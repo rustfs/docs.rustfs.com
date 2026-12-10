@@ -11,7 +11,7 @@ description: "Diese Checkliste fasst die Sicherheitsanforderungen für Unternehm
   RustFS verwendet AWS Signature V4. Stellen Sie sicher, dass alle Anfragen mit einem gültigen Zugriffsschlüssel und einem gültigen geheimen Zugriffsschlüssel signiert sind.
 
 - **Richtlinienbasierte Zugriffskontrolle**
-  Definieren Sie Zugriffsrichtlinien nach dem Prinzip der geringsten Berechtigung. Legen Sie erlaubte Operationen ausdrücklich fest und verweigern Sie alle übrigen standardmäßig.
+  Definieren Sie Zugriffsrichtlinien nach dem Prinzip der geringsten Berechtigung. Legen Sie erlaubte Operationen explizit fest und verweigern Sie alle übrigen standardmäßig.
 
 ## Verschlüsselung (TLS/SSL)
 
@@ -21,16 +21,16 @@ description: "Diese Checkliste fasst die Sicherheitsanforderungen für Unternehm
 - **Zertifikatsverwaltung**
   Verwenden Sie Zertifikate vertrauenswürdiger CAs. Schützen Sie die privaten Schlüssel durch strikte Dateiberechtigungen.
 
-- **Mehrere Domänen und Verschlüsselungssuiten**
-  Verwenden Sie für jede Domäne ein eigenes Zertifikat. Verwenden Sie starke Schlüsselalgorithmen (zum Beispiel RSA mit 2048 Bit oder ECDSA P-256).
+- **Mehrere Domains und Cipher-Suites**
+  Verwenden Sie für jede Domain ein eigenes Zertifikat. Verwenden Sie starke Schlüsselalgorithmen (zum Beispiel RSA mit 2048 Bit oder ECDSA P-256).
 
 ## Schutz der Zugangsdaten
 
 - **Standardzugangsdaten ändern**
-  Belassen Sie die Beispielplatzhalter (`<your-access-key>` / `<your-secret-key>`) niemals in der Produktion. Legen Sie unmittelbar nach der Initialisierung einen eindeutigen Zugriffsschlüssel und einen starken, zufälligen geheimen Zugriffsschlüssel fest — erzeugen Sie einen zum Beispiel mit `openssl rand -base64 24`.
+  Belassen Sie die Beispielplatzhalter (`<your-access-key>` / `<your-secret-key>`) niemals in der Produktion. Legen Sie unmittelbar nach der Initialisierung einen eindeutigen Zugriffsschlüssel und einen starken, zufälligen geheimen Zugriffsschlüssel fest – erzeugen Sie einen zum Beispiel mit `openssl rand -base64 24`.
 
 - **Sichere Ablage**
-  Hinterlegen Sie Zugangsdaten nicht fest im Code. Verwenden Sie Umgebungsvariablen oder eine Geheimnisverwaltung (zum Beispiel Kubernetes Secrets).
+  Hinterlegen Sie Zugangsdaten nicht fest im Code. Verwenden Sie Umgebungsvariablen oder ein Secret-Management (zum Beispiel Kubernetes Secrets).
 
 ## Protokollierung und Audit
 
@@ -52,10 +52,10 @@ description: "Diese Checkliste fasst die Sicherheitsanforderungen für Unternehm
   Schränken Sie den Zugriff auf die S3-API (Port 9000) und die Console (Weboberfläche, Port 9001) mit Firewalls oder Sicherheitsgruppen ein.
 
 - **Netzwerkisolierung**
-  Verwenden Sie Reverse-Proxys (zum Beispiel Nginx), statt die Speicherknoten direkt offenzulegen.
+  Verwenden Sie Reverse-Proxys (zum Beispiel Nginx), statt die Speicherknoten direkt zugänglich zu machen.
 
 - **Unnötige Ports schließen**
-  Deaktivieren Sie ungenutzte Ports und legen Sie Verwaltungsschnittstellen nicht im öffentlichen Internet offen.
+  Deaktivieren Sie ungenutzte Ports und machen Sie Verwaltungsschnittstellen nicht über das öffentliche Internet erreichbar.
 
 ## WORM-Konformität
 
@@ -68,7 +68,7 @@ description: "Diese Checkliste fasst die Sicherheitsanforderungen für Unternehm
   Prüfen Sie regelmäßig auf Aktualisierungen von RustFS und spielen Sie sie ein.
 
 - **Unterbrechungsfreie Upgrades**
-  Verwenden Sie den fortlaufenden Neustart (Rolling Restart) für Upgrades ohne Ausfallzeit.
+  Verwenden Sie gestaffelte Neustarts (Rolling Restart) für Upgrades ohne Ausfallzeit.
 
 - **Betriebssystem und Abhängigkeiten**
   Halten Sie das Betriebssystem und die Abhängigkeiten (zum Beispiel OpenSSL) aktuell.

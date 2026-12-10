@@ -9,7 +9,7 @@ Bevor Sie beginnen, [installieren Sie `rc`](/de/operations/rc), konfigurieren Si
 
 :::note[Asynchrone Auswertung]
 
-Lebenszyklusregeln verarbeiten nicht jedes geeignete Objekt sofort. Der [Objekt-Scanner](/de/administration/data/object/scanner) wertet Lebenszyklusarbeit im Hintergrund aus.
+Lebenszyklusregeln verarbeiten nicht jedes infrage kommende Objekt sofort. Der [Objekt-Scanner](/de/administration/data/object/scanner) wertet Lebenszyklusaufgaben im Hintergrund aus.
 
 :::
 
@@ -35,7 +35,7 @@ rc bucket lifecycle rule add local/my-bucket \
 	--storage-class COLDTIER
 ```
 
-`--storage-class` muss mit einem registrierten Stufennamen übereinstimmen. Das Hinzufügen der Regel erstellt die Stufe nicht und prüft eine AWS-Speicherklassenbezeichnung nicht als RustFS-Stufe.
+`--storage-class` muss mit einem registrierten Stufennamen übereinstimmen. Das Hinzufügen der Regel erstellt die Stufe nicht und validiert keine AWS-Speicherklassenbezeichnung als RustFS-Stufe.
 
 Sie können Ablauf- und Übergangsoptionen in einer Regel kombinieren. Verwenden Sie die Optionen für nicht aktuelle Versionen nur bei einem versionierten Bucket:
 
@@ -80,7 +80,7 @@ Exportieren Sie die Lebenszykluskonfiguration des Buckets vor einer umfangreiche
 rc bucket lifecycle rule export local/my-bucket > lifecycle.json
 ```
 
-Der Import einer Datei ersetzt die Lebenszykluskonfiguration, die an den Bucket gesendet wird. Prüfen Sie das JSON, bevor Sie es anwenden:
+Beim Importieren einer Datei wird die an den Bucket übermittelte Lebenszykluskonfiguration ersetzt. Prüfen Sie das JSON, bevor Sie es anwenden:
 
 ```bash
 rc bucket lifecycle rule import local/my-bucket lifecycle.json
@@ -88,7 +88,7 @@ rc bucket lifecycle rule import local/my-bucket lifecycle.json
 
 ## Lebenszyklusübergang bestätigen
 
-Nachdem ein Objekt unter seiner Lebenszyklusregel geeignet geworden ist, rufen Sie seine Metadaten auf dem Quellcluster ab (Head):
+Sobald ein Objekt die Kriterien seiner Lebenszyklusregel erfüllt, rufen Sie seine Metadaten auf dem Quellcluster ab (Head):
 
 ```bash
 aws s3api head-object \
@@ -120,19 +120,19 @@ RustFS liest übertragene Daten über den Quell-Bucket und den Objektschlüssel.
 
 ## Lokale Kopie wiederherstellen
 
-Fordern Sie eine temporäre lokale Kopie eines übertragenen Objekts an und behalten Sie sie sieben Tage:
+Fordern Sie eine temporäre lokale Kopie eines übertragenen Objekts an und bewahren Sie sie sieben Tage lang auf:
 
 ```bash
 rc bucket lifecycle restore local/my-bucket/hello.txt --days 7
 ```
 
-Während das Rückkopieren läuft, meldet `HEAD` `x-amz-restore: ongoing-request="true"`. Nach dem Abschluss meldet es `ongoing-request="false"` mit einem Ablaufdatum. Eine zweite Wiederherstellung, die während einer laufenden Wiederherstellung gesendet wird, gibt `RestoreAlreadyInProgress` zurück.
+Während das Rückkopieren läuft, meldet `HEAD` `x-amz-restore: ongoing-request="true"`. Nach Abschluss meldet die Antwort `ongoing-request="false"` mit einem Ablaufdatum. Eine zweite Wiederherstellungsanfrage während einer laufenden Wiederherstellung gibt `RestoreAlreadyInProgress` zurück.
 
 Wenn der Wiederherstellungszeitraum abläuft, entfernt RustFS die lokale wiederhergestellte Kopie und ihre Wiederherstellungsmetadaten. Das übertragene Objekt bleibt über die entfernte Stufe verfügbar.
 
 ## Befehlskompatibilität
 
-Das aktuelle `rc` akzeptiert `rc ilm` zusätzlich als Kompatibilitätsalias. Wir empfehlen für neue Befehle und Skripte die Form `rc bucket lifecycle`, bei der das Substantiv voransteht:
+Das aktuelle `rc` akzeptiert `rc ilm` zusätzlich als Kompatibilitätsalias. Für neue Befehle und Skripte empfehlen wir die Befehlsform `rc bucket lifecycle` mit vorangestelltem Ressourcentyp:
 
 ```bash
 rc bucket lifecycle --help

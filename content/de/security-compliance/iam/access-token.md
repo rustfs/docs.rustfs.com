@@ -7,13 +7,13 @@ Zugriffsschlüssel sind die Zugangsdaten, mit denen Anwendungen und Tools sich b
 
 ## Voraussetzungen
 
-- Eine laufende RustFS-Instanz. Siehe die [Installationsanleitung](../../installation/index.md).
+- Eine laufende RustFS-Instanz (siehe [Installationsanleitung](../../installation/index.md)).
 
 ## Zugriffsschlüssel anlegen
 
 1. Melden Sie sich bei der RustFS Console an.
 2. Wählen Sie in der linken Navigationsleiste **Access Keys** (Zugriffsschlüssel).
-3. Klicken Sie auf der Seite der Zugriffsschlüssel oben rechts auf **Add Access Key** (Zugriffsschlüssel hinzufügen).
+3. Klicken Sie auf der Seite **Access Keys** oben rechts auf **Add Access Key** (Zugriffsschlüssel hinzufügen).
 4. Geben Sie **Expiration** (Ablauf), **Name** und **Description** (Beschreibung) für den Schlüssel ein und wählen Sie **Submit** (Absenden).
 5. (Empfohlen) Wählen Sie auf der angezeigten Seite **Copy** (Kopieren) oder **Export** (Exportieren), um den Schlüssel zu speichern.
 
@@ -23,7 +23,7 @@ Zugriffsschlüssel sind die Zugangsdaten, mit denen Anwendungen und Tools sich b
 
 1. Melden Sie sich bei der RustFS Console an.
 2. Wählen Sie in der linken Navigationsleiste **Access Keys**.
-3. Wählen Sie auf der Seite der Zugriffsschlüssel den Zugriffsschlüssel aus, den Sie löschen möchten.
+3. Wählen Sie auf der Seite **Access Keys** den Zugriffsschlüssel aus, den Sie löschen möchten.
 4. Wählen Sie **Delete** (Löschen) neben dem Zugriffsschlüssel oder **Delete Selected Items** (Ausgewählte Elemente löschen) oben rechts.
 
 ![Löschen eines Zugriffsschlüssels](images/access_token_deletion.png)

@@ -1,24 +1,23 @@
 ---
 title: "Laufwerksausfälle"
-description: "Ersetzen Sie ein ausgefallenes Laufwerk in einer RustFS-Bereitstellung und lassen Sie RustFS die Daten automatisch wiederherstellen."
+description: "Ersetzen Sie ein ausgefallenes Laufwerk und lassen Sie RustFS die fehlenden Daten automatisch wiederherstellen."
 ---
 
-RustFS verwendet Erasure Coding, damit Daten lesbar und schreibbar bleiben, wenn einzelne Laufwerke ausfallen. Nachdem Sie ein ausgefallenes Laufwerk ersetzt haben, stellt RustFS die fehlenden Daten automatisch darauf wieder her (Healing).
+RustFS verwendet Erasure Coding, damit Daten lesbar und schreibbar bleiben, wenn einzelne Laufwerke ausfallen. Nachdem Sie ein ausgefallenes Laufwerk ersetzt haben, stellt RustFS die fehlenden Daten automatisch darauf wieder her (Healing). Informationen zum Status der Datenwiederherstellung und zu manuellen Heal-Aufgaben finden Sie unter [Datenwiederherstellung von Knoten](/de/operations/high-availability/node-healing).
 
-<a id="unmount-failed-disk"></a>
+Ersetzen Sie `/data/rustfs0` und `/dev/sdb` durch den Einhängepunkt und das Gerät des ausgefallenen Laufwerks. Prüfen Sie den Gerätenamen, bevor Sie das Laufwerk formatieren. `mkfs.xfs` löscht alle Daten auf dem ausgewählten Gerät.
 
-### Ausgefallenes Laufwerk aushängen
+## 1. RustFS stoppen und das ausgefallene Laufwerk aushängen
 
-Hängen Sie das ausgefallene Laufwerk auf Betriebssystemebene aus, bevor Sie die physische Festplatte ersetzen. So vermeiden Sie I/O-Fehler im Dateisystem oder in RustFS während des Austauschs.
+Hängen Sie das ausgefallene Dateisystem aus. Wenn es mehrere Einhängepunkte hat, hängen Sie jeden davon aus.
 
 ```bash
 sudo umount /data/rustfs0
 ```
 
-:::note[Hinweise]
+:::note[Gerät ist belegt]
 
-* Wenn das Laufwerk mehrere Einhängepunkte hat, führen Sie `umount` für jeden aus.
-* Wenn Sie den Fehler „device is busy“ sehen, stoppen Sie zuerst den RustFS-Dienst:
+Wenn `umount` meldet, dass das Gerät belegt ist („device is busy“), stoppen Sie RustFS sowie alle anderen Prozesse, die den Einhängepunkt noch geöffnet halten, und führen Sie `umount` erneut aus.
 
 ```bash
 sudo systemctl stop rustfs
@@ -26,62 +25,42 @@ sudo systemctl stop rustfs
 
 :::
 
-<a id="replace-failed-disk"></a>
+## 2. Laufwerk ersetzen und vorbereiten
 
-### Ausgefallenes Laufwerk ersetzen
-
-Nachdem Sie das ausgefallene Laufwerk physisch ersetzt haben, partitionieren und formatieren Sie das neue Laufwerk und vergeben Sie dieselbe Bezeichnung wie beim ursprünglichen Laufwerk.
+Bauen Sie ein Ersatzlaufwerk ein, das mindestens so groß ist wie das ausgefallene Laufwerk. Verwenden Sie XFS – dasselbe Dateisystem wie auf den anderen RustFS-Laufwerken. Unter [Laufwerke vorbereiten](/de/installation/requirement/disk-preparation) erfahren Sie, wie Sie das Gerät identifizieren und eine eindeutige Bezeichnung wählen.
 
 ```bash
 sudo mkfs.xfs -f -i size=512 -n ftype=1 -L RUSTFS0 /dev/sdb
 ```
 
-:::note[Anforderungen]
+## 3. Ersatzlaufwerk am ursprünglichen Pfad einhängen
 
-* Das neue Laufwerk ist mindestens so groß wie das ursprüngliche Laufwerk.
-* Verwenden Sie dasselbe Dateisystem wie bei den anderen Laufwerken (XFS; siehe die [Installationsanleitung](../installation/linux/index.md)).
-* Wir empfehlen, Dateisysteme über die Bezeichnung (LABEL) oder die UUID einzuhängen, damit Einhängungen korrekt bleiben, wenn sich Gerätenamen nach einem Neustart ändern.
-
-:::
-
-<a id="update-etcfstab-or-rustfs-configuration"></a>
-
-### `/etc/fstab` oder die RustFS-Konfiguration aktualisieren
-
-Prüfen Sie, dass Bezeichnungen oder UUIDs in den Einträgen von `/etc/fstab` auf das neue Laufwerk zeigen. Der Einhängepunkt muss mit dem in `RUSTFS_VOLUMES` (in `/etc/default/rustfs`) genannten identisch bleiben, damit das wiederhergestellte Laufwerk dem Cluster unter demselben Pfad beitritt.
+Der Einhängepunkt muss mit dem in `RUSTFS_VOLUMES` (in `/etc/default/rustfs`) konfigurierten Pfad identisch bleiben. Hängen Sie das Laufwerk über die Dateisystem-UUID ein, damit nach einem Neustart nicht versehentlich das falsche Laufwerk eingebunden wird, falls sich Gerätenamen ändern.
 
 ```ini title="/etc/fstab"
 UUID=<filesystem-uuid> /data/rustfs0 xfs defaults,noatime,nodiratime 0 0
 ```
 
-:::tip[Tipps]
-
-* Bei Verwendung einer UUID:
+Lesen Sie die UUID nach dem Formatieren aus:
 
 ```bash
 sudo blkid -s UUID -o value /dev/sdb
 ```
 
-* Nachdem Sie `/etc/fstab` bearbeitet haben, prüfen Sie die Syntax:
+Prüfen Sie `/etc/fstab`, hängen Sie anschließend alle Einträge ein und bestätigen Sie den Pfad:
 
 ```bash
 sudo mount -a
 findmnt /data/rustfs0
 ```
 
-:::
-
-<a id="remount-new-disk"></a>
-
-### Neues Laufwerk wieder einhängen
-
-Führen Sie die folgenden Befehle aus, um alle konfigurierten Dateisysteme einzuhängen und RustFS zu starten:
+Starten Sie RustFS, nachdem das Ersatzlaufwerk eingehängt ist:
 
 ```bash
 sudo systemctl start rustfs
 ```
 
-Prüfen Sie, dass alle erwarteten Dateisysteme eingehängt sind:
+Bestätigen Sie, dass das Dateisystem über freien Speicherplatz verfügt:
 
 ```bash
 df -hT /data/rustfs0
@@ -89,43 +68,28 @@ df -hT /data/rustfs0
 
 :::note[Fehler beim Einhängen]
 
-Wenn ein Einhängen fehlschlägt, prüfen Sie, dass Bezeichnungen oder UUIDs in `/etc/fstab` denen des Zieldateisystems entsprechen.
+Wenn das Einhängen fehlschlägt, prüfen Sie, ob die UUID in `/etc/fstab` mit dem neuen Dateisystem übereinstimmt.
 
 :::
 
-<a id="trigger-and-monitor-data-healing"></a>
-
-### Datenwiederherstellung auslösen und beobachten
-
-Sobald RustFS an einem bekannten Einhängepunkt ein frisch formatiertes Laufwerk erkennt, stellt der Hintergrund-Scanner die fehlenden Daten automatisch darauf wieder her. Ein manueller Befehl ist nicht erforderlich. Bestätigen Sie, dass die Wiederherstellung begonnen hat, und verfolgen Sie den Fortschritt in den Dienstprotokollen:
+## 4. Datenwiederherstellung beobachten
 
 ```bash
 journalctl -u rustfs -f
 tail -f /var/log/rustfs/rustfs.log
 ```
 
-Sie können auch die RustFS Console öffnen und den Festplattenstatus des betroffenen Knotens prüfen.
+Sobald RustFS an einem bekannten Einhängepunkt ein frisch formatiertes Laufwerk erkennt, reiht es die Datenwiederherstellung für die fehlenden Daten automatisch ein. Sie können den Laufwerksstatus auch in der Console prüfen oder die Heal-Warteschlange mit `rc` verfolgen, wie unter [Datenwiederherstellung von Knoten](/de/operations/high-availability/node-healing) beschrieben.
 
-:::note[Hinweise]
+Die Datenwiederherstellung liest intakte Shards und schreibt rekonstruierte Daten, weshalb die Laufwerks- und Netzwerkauslastung währenddessen ansteigen kann. Nach Abschluss des Zyklus melden die Protokolle den Erfolg oder listen Objekte auf, deren Wiederherstellung fehlgeschlagen ist.
 
-* Die Datenwiederherstellung läuft im Hintergrund und wirkt sich in der Regel wenig auf Client-Anfragen aus.
-* Wenn die Datenwiederherstellung endet, melden die Protokolle den Erfolg oder listen Objekte, deren Wiederherstellung fehlgeschlagen ist.
+## 5. Anschlussprüfungen
 
-:::
+- Wenn mehrere Laufwerke derselben Fertigungscharge ausfallen, prüfen Sie die übrigen Laufwerke dieser Charge häufiger.
+- Proben Sie dieses Verfahren regelmäßig, damit das Team es bei einem Vorfall sicher ausführen kann.
+- Wenn mehrere Laufwerke gleichzeitig ausfallen, planen Sie ein Wartungsfenster ein, damit Austausch und Datenwiederherstellung nicht mit Spitzenlasten konkurrieren.
 
-<a id="follow-up-checks-and-notes"></a>
+## Nächste Schritte
 
-### Anschlussprüfungen und Hinweise
-
-1. **Leistungsüberwachung**
-
- * Die I/O-Last kann während der Datenwiederherstellung schwanken. Wir empfehlen, die Auslastung von Festplatte und Netzwerk zu überwachen.
-2. **Ausfälle einer Charge**
-
- * Wenn mehrere Laufwerke derselben Fertigungscharge ausfallen, prüfen Sie die übrigen Laufwerke dieser Charge häufiger.
-3. **Regelmäßige Ausfalltests**
-
- * Führen Sie regelmäßig Übungen zum Laufwerksausfall durch, damit Ihr Team das Wiederherstellungsverfahren proben kann.
-4. **Wartungsfenster**
-
- * Planen Sie bei hoher Ausfallrate eigene Wartungsfenster, um Austausch und Datenwiederherstellung zu beschleunigen.
+- [Ausgefallenen Knoten wiederherstellen](/de/troubleshooting/node)
+- [Datenwiederherstellung überwachen](/de/operations/high-availability/node-healing)

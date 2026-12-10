@@ -1,6 +1,6 @@
 ---
 title: "Bucket erstellen"
-description: "Erstellen Sie Buckets über die RustFS-Oberfläche, mit rc oder über die S3-API."
+description: "Erstellen Sie Buckets über die RustFS-Console, mit rc oder über die S3-API."
 ---
 
 In dieser Anleitung erstellen Sie Buckets über die RustFS-Console, mit `rc` oder über die S3-API.
@@ -49,4 +49,4 @@ aws s3api create-bucket \
   --endpoint-url http://localhost:9000
 ```
 
-Prüfen Sie in der RustFS-Console, dass der Bucket angezeigt wird.
+Stellen Sie in der RustFS-Console sicher, dass der Bucket angezeigt wird.

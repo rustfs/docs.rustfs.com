@@ -17,7 +17,7 @@ flowchart LR
 	Writer["Alluxio writes"] -->|"persist"| RustFS
 ```
 
-Einmal gelesene Objekte werden in der Ramdisk des Workers gecacht. Wiederholte Lesevorgänge werden aus dem Speicher bedient. Schreibvorgänge über Alluxio landen im Bucket als gewöhnliche Objekte.
+Einmal gelesene Objekte werden in der Ramdisk des Workers gecacht. Wiederholte Lesevorgänge werden aus dem Arbeitsspeicher bedient. Schreibvorgänge über Alluxio landen im Bucket als gewöhnliche Objekte.
 
 ## 1. Master und Worker starten
 
@@ -37,7 +37,7 @@ Capacity information for all workers:
     Total Capacity: 1024.00MB
 ```
 
-Wenn der Worker sofort mit `tmpfs is smaller than the configured size` endet, wurde der Container ohne `--shm-size` gestartet.
+Wenn der Worker sofort mit `tmpfs is smaller than the configured size` abbricht, wurde der Container ohne `--shm-size` gestartet.
 
 ## 2. Den RustFS-Bucket einhängen
 
@@ -57,7 +57,7 @@ docker exec alluxio alluxio fs mount \
 Mounted s3://alluxio-demo/ at /rustfs
 ```
 
-`disable.dns.buckets` erzwingt pfadbasierte Adressierung (Path-Style), die der Endpunkt im IP-Stil verlangt.
+`disable.dns.buckets` erzwingt pfadbasierte Adressierung (Path-Style), die ein über eine IP-Adresse angesprochener Endpunkt erfordert.
 
 ## 3. Über den Cache lesen
 
@@ -73,7 +73,7 @@ docker exec alluxio alluxio fs cat /rustfs/rustfs-test.txt
 hello from s3fs
 ```
 
-`PERSISTED` bedeutet, dass die Quelle der Wahrheit in RustFS liegt. Der Worker cacht Blöcke nach dem ersten Lesevorgang.
+`PERSISTED` bedeutet, dass die maßgebliche Datenquelle (Source of Truth) in RustFS liegt. Der Worker cacht Blöcke nach dem ersten Lesevorgang.
 
 ## 4. Über Alluxio schreiben
 
@@ -102,7 +102,7 @@ rc cat rustfs/alluxio-demo/alluxio-write.txt
 written via alluxio cache to rustfs
 ```
 
-![In der RustFS-Console gespeicherte, von Alluxio verwaltete Dateien](./images/rustfs-alluxio-mount.png)
+![In der RustFS Console gespeicherte, von Alluxio verwaltete Dateien](./images/rustfs-alluxio-mount.png)
 
 ## 5. Stoppen oder zurücksetzen
 
@@ -114,7 +114,7 @@ rc rm rustfs/alluxio-demo/ --recursive --force
 
 ## Fehlerbehebung
 
-### Der Worker endet mit `tmpfs is smaller than the configured size`
+### Der Worker bricht mit `tmpfs is smaller than the configured size` ab
 
 Der Worker legt seine Ramdisk in `/dev/shm` ab, das Docker standardmäßig auf 64 MB begrenzt. Starten Sie den Container mit `--shm-size 2g` oder senken Sie `alluxio.worker.ramdisk.size`.
 
@@ -124,10 +124,10 @@ Die Mount-Optionen verwendeten kurze Schlüsselnamen (`s3a.*`, `aws.*`). Der UFS
 
 ### `S3 client v2 does not support global bucket access`
 
-Die pfadbasierte Adressierung ist aus. Fügen Sie `--option alluxio.underfs.s3.disable.dns.buckets=true` hinzu. Der RustFS-Endpunkt im IP-Stil verlangt das.
+Die pfadbasierte Adressierung ist deaktiviert. Fügen Sie `--option alluxio.underfs.s3.disable.dns.buckets=true` hinzu, da ein über eine IP-Adresse angesprochener RustFS-Endpunkt dies erfordert.
 
 ## Nächste Schritte
 
 - Lesen Sie die [S3-Kompatibilitätshinweise](/de/administration/protocols/s3), bevor Sie weitere Alluxio-UFS-Typen einsetzen.
-- Erstellen Sie dedizierte Produktions-Zugangsdaten über die [Zugriffsschlüssel-Verwaltung](/de/security-compliance/iam/access-token).
-- Folgen Sie der [Alluxio-Dokumentation](https://docs.alluxio.io/os/user/stable/ufs/S3.html) für Cache-Policies, TTLs und mehrstufigen Speicher auf demselben Bucket.
+- Erstellen Sie dedizierte Zugangsdaten für den Produktivbetrieb über die [Zugriffsschlüssel-Verwaltung](/de/security-compliance/iam/access-token).
+- Folgen Sie der [Alluxio-Dokumentation](https://docs.alluxio.io/os/user/stable/ufs/S3.html) für Cache-Policies, TTLs und mehrstufigen Speicher mit demselben Bucket.

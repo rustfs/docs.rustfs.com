@@ -3,7 +3,7 @@ title: "Delta Lake"
 description: "Schreiben und lesen Sie Delta-Tabellen auf RustFS mit delta-rs."
 ---
 
-In dieser Anleitung verbinden Sie [Delta Lake](https://github.com/delta-io/delta) — das quelloffene Lakehouse-Tabellenformat — über delta-rs, die Rust-native Delta-Implementierung, mit **RustFS**. Sie schreiben aus Python eine Delta-Tabelle in einen RustFS-Bucket, lesen sie mit der ACID-Transaktionshistorie zurück und prüfen die Dateien `_delta_log` und Parquet im Bucket. Der Ablauf wurde mit dem Python-Paket `deltalake` (delta-rs) und pandas gegen `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
+In dieser Anleitung verbinden Sie [Delta Lake](https://github.com/delta-io/delta) — das quelloffene Lakehouse-Tabellenformat — über delta-rs, die Rust-native Delta-Implementierung, mit **RustFS**. Sie schreiben aus Python eine Delta-Tabelle in einen RustFS-Bucket, lesen sie mit der ACID-Transaktionshistorie zurück und prüfen die Dateien `_delta_log` und Parquet im Bucket. Der Ablauf wurde mit dem Python-Paket `deltalake` (delta-rs) und pandas mit `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
 
 Sie benötigen Python 3.9 oder neuer. Diese Bereitstellung ist für lokale Integrationstests gedacht, nicht für den Produktivbetrieb.
 
@@ -16,7 +16,7 @@ flowchart LR
 	Query["DeltaTable"] -->|"read / time travel"| RustFS
 ```
 
-delta-rs speichert jede Tabelle als Parquet-Dateien plus ein Transaktionsprotokoll (`_delta_log/`). Die gesamte Ein- und Ausgabe läuft über die Crate `object_store`, konfiguriert mit denselben AWS-Umgebungsvariablen wie andere S3-Clients.
+delta-rs speichert jede Tabelle als Parquet-Dateien sowie ein Transaktionsprotokoll (`_delta_log/`). Die gesamte Ein- und Ausgabe läuft über die Crate `object_store`, konfiguriert mit denselben AWS-Umgebungsvariablen wie andere S3-Clients.
 
 ## 1. Den Client installieren
 
@@ -75,7 +75,7 @@ read back: 3 rows
 version: 0
 ```
 
-Weil die Version im Transaktionsprotokoll geführt wird, unterstützt dieselbe Tabelle Time Travel mit `DeltaTable(..., version=N)` und Anhänge, die die Version erhöhen.
+Weil die Version im Transaktionsprotokoll geführt wird, unterstützt dieselbe Tabelle Time Travel mit `DeltaTable(..., version=N)` sowie Schreibvorgänge im Append-Modus, die die Version erhöhen.
 
 ## 4. Objekte in RustFS prüfen
 
@@ -94,7 +94,7 @@ events/part-00000-3859855e-45e4-4ae5-94ff-2d8eab5e7ebb-c000.snappy.parquet
 
 Jeder weitere Schreibvorgang fügt einen Protokolleintrag `NNNNNNNNNNNNNNNNNNNN.json` und Parquet-Teile hinzu. Leser spielen das Protokoll ab, um einen konsistenten Snapshot zu erhalten.
 
-![In der RustFS-Console gespeicherte Delta-Tabellendateien](./images/rustfs-delta-table.png)
+![In der RustFS Console gespeicherte Delta-Tabellendateien](./images/rustfs-delta-table.png)
 
 ## 5. Stoppen oder zurücksetzen
 
@@ -116,7 +116,7 @@ delta-rs committet, indem es temporäre Objekte kopiert und umbenennt. Dafür is
 
 ### `Unknown lengthy error: AWS connectivity or endpoint errors`
 
-Prüfen Sie, dass `AWS_ENDPOINT_URL` das Schema enthält und dass `AWS_ALLOW_HTTP` für Endpunkte mit unverschlüsseltem HTTP auf `"true"` steht. Ohne diesen Wert spricht der S3-Client nur HTTPS.
+Prüfen Sie, dass `AWS_ENDPOINT_URL` das Schema enthält und dass `AWS_ALLOW_HTTP` für Endpunkte mit unverschlüsseltem HTTP auf `"true"` steht. Ohne diesen Wert verwendet der S3-Client nur HTTPS.
 
 ## Nächste Schritte
 

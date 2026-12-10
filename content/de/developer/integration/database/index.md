@@ -17,4 +17,4 @@ Nutzen Sie **RustFS** als Objektspeicher-Backend für Datenbanken mit S3-kompati
 - [Databend](./databend.md)
 - [Vitess](./vitess.md)
 
-Halten Sie Datenbankdaten und Sicherungen in einem eigenen Bucket und unter einem eigenen Präfix und verwenden Sie Zugangsdaten, die auf die erforderlichen Bucket-Operationen beschränkt sind.
+Legen Sie Datenbankdaten und Sicherungen in einem eigenen Bucket und unter einem eigenen Präfix ab und verwenden Sie Zugangsdaten, die auf die erforderlichen Bucket-Operationen beschränkt sind.

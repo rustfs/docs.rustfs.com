@@ -1,9 +1,9 @@
 ---
 title: "CLI-Client (rc)"
-description: "Installieren Sie den RustFS-Kommandozeilenclient und nutzen Sie ihn, um eine Verbindung zu einem RustFS-Cluster herzustellen und den Cluster einzusehen."
+description: "Installieren Sie den RustFS-Kommandozeilenclient und nutzen Sie ihn, um eine Verbindung zu einem RustFS-Cluster herzustellen und den Cluster zu prüfen."
 ---
 
-`rc` ist der RustFS-Kommandozeilenclient für S3-Objektoperationen und die RustFS-Verwaltung. In dieser Anleitung installieren Sie `rc`, konfigurieren einen Cluster-Alias und lernen die wichtigsten Befehle zur Einsicht kennen. Die Download-Beispiele verwenden `v0.1.30`. Prüfen Sie vor der Installation die [RustFS-CLI-Releases](https://github.com/rustfs/cli/releases) auf eine neuere Version.
+`rc` ist der RustFS-Kommandozeilenclient für S3-Objektoperationen und die RustFS-Verwaltung. In dieser Anleitung installieren Sie `rc`, konfigurieren einen Cluster-Alias und lernen die wichtigsten Diagnose- und Abfragebefehle kennen. Die Download-Beispiele verwenden `v0.1.30`. Prüfen Sie vor der Installation die [RustFS-CLI-Releases](https://github.com/rustfs/cli/releases) auf eine neuere Version.
 
 ## Installation
 
@@ -36,7 +36,7 @@ sudo install -m 0755 rc /usr/local/bin/rc
 	</Tab>
 </Tabs>
 
-Wenn Ihre Umgebung ausdrücklich eine mit glibc gelinkte Binärdatei benötigt, wählen Sie auf der Release-Seite das Archiv `linux-amd64-gnu` oder `linux-arm64-gnu`.
+Wenn Ihre Umgebung explizit eine mit glibc gelinkte Binärdatei benötigt, wählen Sie auf der Release-Seite das Archiv `linux-amd64-gnu` oder `linux-arm64-gnu`.
 
 ### macOS
 
@@ -113,9 +113,9 @@ rc ping local
 rc ready local
 ```
 
-### Cluster einsehen
+### Cluster prüfen
 
-Nutzen Sie den administrativen Befehl für Clusterinformationen, um Clusterstatus, Server, Laufwerke und Speicherkapazität einzusehen:
+Nutzen Sie den administrativen Befehl für Clusterinformationen, um Clusterstatus, Server, Laufwerke und Speicherkapazität zu prüfen:
 
 ```bash
 rc admin info cluster local
@@ -129,9 +129,9 @@ rc admin pool list local
 
 Administrative Befehle erfordern Zugangsdaten mit den entsprechenden Berechtigungen der RustFS Admin API.
 
-### Buckets und Objekte einsehen
+### Buckets und Objekte anzeigen
 
-Bevorzugen Sie für neue Skripte die Befehlsgruppen, die mit dem Substantiv beginnen:
+Verwenden Sie für neue Skripte bevorzugt die objektbezogenen Befehlsgruppen (Substantiv vor Aktion):
 
 ```bash
 rc bucket list local/
@@ -151,7 +151,7 @@ rc bucket lifecycle restore local/my-bucket/hello.txt --days 7
 
 Mit den `rule`-Befehlen fügen Sie Bucket-Lebenszyklusregeln hinzu, bearbeiten, entfernen, exportieren oder importieren sie. Mit den `tier`-Befehlen fügen Sie eine entfernte Stufe hinzu, lesen sie aus, aktualisieren ihre Zugangsdaten oder entfernen sie. Die ältere Form `rc ilm` bleibt als Kompatibilitätsalias verfügbar. Wir empfehlen für neue Skripte `rc bucket lifecycle`.
 
-Siehe [Lebenszyklusverwaltung](/de/administration/data/lifecycle-management) für Abläufe zu Regeln und Wiederherstellung und [Gestufte Speicherung](/de/administration/data/tiered-storage) für Konfiguration und Wartung entfernter Stufen.
+Informationen zu Regeln und Wiederherstellungen finden Sie unter [Lebenszyklusverwaltung](/de/administration/data/lifecycle-management) sowie zu Konfiguration und Wartung entfernter Speicherstufen unter [Gestufte Speicherung](/de/administration/data/tiered-storage).
 
 ### Weitere Befehle anzeigen
 

@@ -29,7 +29,7 @@ SSE_C_KEY_MD5=$(printf '%s' "$SSE_C_KEY_HEX" | xxd -r -p \
 	| openssl dgst -md5 -binary | openssl base64 -A)
 ```
 
-Übernehmen Sie diese Werte in Ihren freigegebenen Ablauf zur Geheimnisverwaltung. Geben Sie sie nicht im Terminal oder in der Shell-Historie aus.
+Übernehmen Sie diese Werte in Ihren freigegebenen Prozess zur Secret-Verwaltung. Geben Sie sie nicht im Terminal oder in der Shell-Historie aus.
 
 ## Verschlüsseltes Objekt hochladen
 
@@ -65,7 +65,7 @@ Derselbe Ablauf wurde mit `rc 0.1.29` gegen RustFS geprüft: Ein Objekt wurde ho
 
 :::warning[Befehlsargumente schützen]
 
-Die allgemeine Methode `-H` schreibt expandierte Header-Werte in die Prozessargumente von `rc`. Andere Prozesse auf dem Host können sie dadurch sehen. Bevorzugen Sie für die Automatisierung in der Produktion ein S3-SDK, das SSE-C-Schlüsselmaterial über geschützten Speicher oder einen Anbieter für Zugangsdaten entgegennimmt und nicht über Befehlszeilenargumente.
+Die allgemeine Methode `-H` schreibt expandierte Header-Werte in die Prozessargumente von `rc`. Andere Prozesse auf dem Host können sie dadurch sehen. Bevorzugen Sie für die Automatisierung in der Produktion ein S3-SDK, das SSE-C-Schlüsselmaterial über geschützten Speicher oder einen Zugangsdaten-Provider entgegennimmt und nicht über Befehlszeilenargumente.
 
 :::
 
@@ -81,4 +81,4 @@ Eine Änderung des SSE-S3- oder SSE-KMS-Standards eines Buckets ändert SSE-C-Ob
 
 ## Nächste Schritte
 
-Vergleichen Sie [SSE-S3](./sse-s.md) für die vom Server verwaltete Verschlüsselung und [KMS](./kms.md) für die ausdrückliche Schlüsselverwaltung über KMS.
+Vergleichen Sie [SSE-S3](./sse-s.md) für die vom Server verwaltete Verschlüsselung und [KMS](./kms.md) für die explizite Schlüsselverwaltung über KMS.

@@ -22,4 +22,4 @@ Nutzen Sie **RustFS** als Objektspeicher-Backend für Datenanalysesysteme mit S3
 - [Hive](./hive.md)
 - [Zeppelin](./zeppelin.md)
 
-Halten Sie die Daten der Analyse-Workloads in einem eigenen Bucket und unter einem eigenen Präfix und verwenden Sie Zugangsdaten, die auf die erforderlichen Bucket-Operationen beschränkt sind.
+Legen Sie die Daten der Analyse-Workloads in einem eigenen Bucket und unter einem eigenen Präfix ab und verwenden Sie Zugangsdaten, die auf die erforderlichen Bucket-Operationen beschränkt sind.

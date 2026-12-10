@@ -22,7 +22,7 @@ Das Kontingent gilt für Objektdaten, nicht für die Anzahl der Objekte oder die
 
 :::note[Ersetzende Uploads]
 
-Die Kontingentprüfung reserviert die vollständige Größe des eingehenden Objekts gegen die aktuelle Nutzung des Buckets. Das Ersetzen eines vorhandenen Objektschlüssels kann deshalb genug freien Kontingentraum für das vollständige Ersatzobjekt erfordern.
+Die Kontingentprüfung reserviert die vollständige Größe des eingehenden Objekts gegen die aktuelle Nutzung des Buckets. Das Ersetzen eines vorhandenen Objektschlüssels kann deshalb genügend freie Kontingentkapazität für das vollständige Ersatzobjekt erfordern.
 
 :::
 
@@ -39,7 +39,7 @@ Die Kontingentprüfung reserviert die vollständige Größe des eingehenden Obje
 
 Um das Limit zu entfernen, öffnen Sie den Dialog erneut, deaktivieren Sie **Bucket Quota** und speichern Sie die Änderung.
 
-## `rc` verwenden
+## rc verwenden
 
 Konfigurieren Sie einen Alias für Ihre RustFS-Bereitstellung:
 
@@ -126,7 +126,7 @@ export BUCKET_NAME=my-bucket
 
 :::warning[Zugangsdaten schützen]
 
-Umgebungsvariablen sind für lokale Tests praktisch, können aber für Prozesse sichtbar sein, die als derselbe Betriebssystembenutzer laufen. Verwenden Sie in der Produktion die Geheimnisverwaltung Ihrer Plattform oder eine eingeschränkte Zugangsdatendatei.
+Umgebungsvariablen sind für lokale Tests praktisch, können aber für Prozesse sichtbar sein, die als derselbe Betriebssystembenutzer laufen. Verwenden Sie in der Produktion das Secret-Management Ihrer Plattform oder eine eingeschränkte Zugangsdatendatei.
 
 :::
 
@@ -151,7 +151,7 @@ curl --fail-with-body \
 }
 ```
 
-Die Nutzungswerte stammen aus der Datennutzungsabrechnung von RustFS. Warten Sie, bis diese Sicht sehr aktuelle Änderungen widerspiegelt, bevor Sie die Statistikantwort für externe Abrechnung oder Orchestrierung verwenden.
+Die Nutzungswerte stammen aus der Speichernutzungserfassung von RustFS. Warten Sie, bis diese Ansicht sehr aktuelle Änderungen widerspiegelt, bevor Sie die Statistikantwort für externe Abrechnung oder Orchestrierung verwenden.
 
 ### Geplanten Upload prüfen
 
@@ -183,7 +183,7 @@ rc object copy /tmp/quota-small.bin rustfs/my-bucket/hello.bin
 rc object copy /tmp/quota-large.bin rustfs/my-bucket/too-large.bin
 ```
 
-Das Objekt von 256 KiB gelingt. Das Objekt von 2 MiB überschreitet das Bucket-Kontingent von 1 MiB. Deshalb endet `rc` mit einem Fehler, und RustFS erstellt `too-large.bin` nicht.
+Der Upload des 256-KiB-Objekts gelingt. Das 2-MiB-Objekt überschreitet das Bucket-Kontingent von 1 MiB; deshalb bricht `rc` mit einem Fehler ab, und RustFS legt `too-large.bin` nicht an.
 
 Löschen Sie das erste Objekt und entfernen Sie das Testkontingent:
 
@@ -193,7 +193,7 @@ rc bucket quota clear rustfs/my-bucket
 rc bucket quota info rustfs/my-bucket
 ```
 
-Prüfen Sie, dass die letzte Abfrage `Quota: unlimited` meldet.
+Stellen Sie sicher, dass die letzte Abfrage `Quota: unlimited` meldet.
 
 Wenn die Kontingentdurchsetzung ihre interne Konfiguration nicht lesen oder auswerten kann, protokolliert RustFS `Bucket quota check degraded to allow` und lässt den Schreibvorgang zu. Überwachen Sie diese Warnung, weil sie bedeutet, dass die Kontingentdurchsetzung vorübergehend nicht verfügbar ist.
 

@@ -14,7 +14,7 @@ flowchart LR
 	Client["terraform init / apply"] -->|"state + lock objects"| RustFS["RustFS :9000"]
 ```
 
-Das S3-Backend speichert die State-Datei unter dem Präfix `key` im Bucket. Mit `use_lockfile = true` schreibt Terraform ein Objekt `<key>.tflock`, solange ein Lauf die Sperre hält. Das ersetzt für dieses Setup die frühere Sperre auf Basis von DynamoDB.
+Das S3-Backend speichert die State-Datei unter dem Präfix `key` im Bucket. Mit `use_lockfile = true` schreibt Terraform ein Objekt `<key>.tflock`, solange ein Lauf die Sperre hält. Dies ersetzt für diese Konfiguration die frühere Sperre auf Basis von DynamoDB.
 
 ## 1. Projektdateien anlegen
 
@@ -54,7 +54,7 @@ resource "local_file" "demo" {
 }
 ```
 
-`force_path_style` und `insecure` wählen pfadbasierte Adressierung (Path-Style) über unverschlüsseltes HTTP. Genau das erwartet RustFS für den lokalen Endpunkt. `use_lockfile` aktiviert die native S3-State-Sperre, damit parallele Läufe den State nicht beschädigen können.
+Mit `force_path_style` und `insecure` aktivieren Sie pfadbasierte Adressierung (Path-Style) über unverschlüsseltes HTTP – genau das, was RustFS für den lokalen Endpunkt erwartet. `use_lockfile` aktiviert die native S3-State-Sperre, damit parallele Läufe den State nicht beschädigen können.
 
 ## 2. Backend initialisieren
 
@@ -72,7 +72,7 @@ use this backend unless the backend configuration changes.
 
 ## 3. Konfiguration anwenden
 
-Legen Sie die Ressource an und schreiben Sie den State nach RustFS:
+Legen Sie die Ressource an und schreiben Sie den State in RustFS:
 
 ```bash
 terraform apply -auto-approve -input=false
@@ -102,7 +102,7 @@ Sie können das Präfix auch in der RustFS Console (Weboberfläche) durchsuchen:
 
 ![Die in der RustFS Console gespeicherte Terraform-State-Datei](./images/rustfs-terraform-state.png)
 
-## 5. Prüfen, dass der State aus RustFS neu geladen wird
+## 5. Überprüfen, dass der State aus RustFS geladen wird
 
 Führen Sie einen Plan aus. Terraform liest den State aus RustFS und vergleicht ihn mit der Konfiguration:
 
@@ -115,11 +115,11 @@ terraform plan -input=false
 No changes. Your infrastructure matches the configuration.
 ```
 
-Der Plan meldet keine Änderungen, weil der State aus RustFS zurückgelesen wurde und nicht aus einer lokalen Datei.
+Der Plan meldet keine Änderungen, weil der State aus RustFS geladen wurde und nicht aus einer lokalen Datei.
 
-## 6. Zerstören und zurücksetzen
+## 6. Ressourcen entfernen und zurücksetzen
 
-Bauen Sie die Ressource ab. Die State-Aktualisierung wird auf dieselbe Weise nach RustFS geschrieben:
+Entfernen Sie die Ressource; die State-Aktualisierung wird auf dieselbe Weise in RustFS geschrieben:
 
 ```bash
 terraform destroy -auto-approve -input=false
@@ -135,7 +135,7 @@ Der `endpoint` muss von dem Rechner aus erreichbar sein, auf dem Terraform läuf
 
 ### „Bucket cannot have ACLs set“ oder Signaturfehler
 
-`skip_credentials_validation`, `skip_region_validation`, `skip_metadata_api_check`, `skip_requesting_account_id`, `force_path_style` und `insecure` sind für einen Nicht-AWS-Endpunkt alle erforderlich. Fehlt eine davon, spricht das Backend die AWS-Standardwerte an statt RustFS.
+`skip_credentials_validation`, `skip_region_validation`, `skip_metadata_api_check`, `skip_requesting_account_id`, `force_path_style` und `insecure` sind für einen Nicht-AWS-Endpunkt alle erforderlich. Fehlt eine dieser Optionen, verwendet das Backend die AWS-Standardendpunkte statt RustFS.
 
 ### Der State erscheint nicht im Bucket
 
@@ -144,5 +144,5 @@ Stellen Sie sicher, dass der Bucket existiert und die Zugangsdaten mit den RustF
 ## Nächste Schritte
 
 - Lesen Sie die [S3-Kompatibilitätshinweise](/de/administration/protocols/s3), bevor Sie weitere S3-Operationen verwenden.
-- Erstellen Sie dedizierte Produktions-Zugangsdaten über die [Zugriffsschlüssel-Verwaltung](/de/security-compliance/iam/access-token).
-- Folgen Sie der [Dokumentation zum Terraform-S3-Backend](https://developer.hashicorp.com/terraform/language/backend/s3) für Optionen wie Workspace-Präfixe und die Annahme von Rollen.
+- Erstellen Sie dedizierte Zugangsdaten für den Produktivbetrieb über die [Zugriffsschlüssel-Verwaltung](/de/security-compliance/iam/access-token).
+- Folgen Sie der [Dokumentation zum Terraform-S3-Backend](https://developer.hashicorp.com/terraform/language/backend/s3) für Optionen wie Workspace-Präfixe und das Übernehmen von IAM-Rollen (Role Assumption).

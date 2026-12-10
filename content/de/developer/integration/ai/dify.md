@@ -1,9 +1,9 @@
 ---
 title: "Dify"
-description: "Dify-Uploads, Knowledge-Base-Dateien und Systemzustand in einem RustFS-Bucket speichern."
+description: "Speichern Sie Dify-Uploads, Knowledge-Base-Dateien und den Systemzustand in einem RustFS-Bucket."
 ---
 
-In dieser Anleitung verbinden Sie [Dify](https://github.com/langgenius/dify) — die Open-Source-Plattform für LLM-Anwendungen — über sein OpenDAL-Storage-Backend mit **RustFS**. Sie stellen die Dateispeicherung von lokalen Datenträgern auf einen RustFS-Bucket um, starten den Stack, laden ein Dokument in eine Knowledge Base hoch und bestätigen das Objekt im Bucket. Der Ablauf wurde mit Dify `1.18.0` in Docker Compose verifiziert.
+In dieser Anleitung verbinden Sie [Dify](https://github.com/langgenius/dify) — die Open-Source-Plattform für LLM-Anwendungen — über sein OpenDAL-Speicher-Backend mit **RustFS**. Sie stellen die Dateispeicherung von lokalen Datenträgern auf einen RustFS-Bucket um, starten den Stack, laden ein Dokument in eine Knowledge Base hoch und prüfen das Objekt im Bucket. Der Ablauf wurde mit Dify `1.18.0` in Docker Compose verifiziert.
 
 Sie benötigen Docker Compose. Dieses Setup ist für lokale Integrationstests gedacht, nicht für den Produktivbetrieb.
 
@@ -15,9 +15,9 @@ flowchart LR
 	RustFS -->|"upload_files, secrets"| API["api / worker"]
 ```
 
-Dify persistiert hochgeladene Dokumente, Knowledge-Base-Dateien und seinen Bootstrap-Secret (`.dify_secret_key`, Workspace-Schlüssel) über das konfigurierte Storage-Backend. Ist das Backend ein Bucket, liegt nichts davon auf Container-Festplatten.
+Dify persistiert hochgeladene Dokumente, Knowledge-Base-Dateien und das Bootstrap-Secret (`.dify_secret_key`, Workspace-Schlüssel) über das konfigurierte Speicher-Backend. Ist das Backend ein Bucket, liegt nichts davon auf lokalen Container-Datenträgern.
 
-## 1. Storage für RustFS konfigurieren
+## 1. Speicher für RustFS konfigurieren
 
 Schalten Sie in `docker/.env` (kopiert aus `.env.example`) OpenDAL auf das S3-Schema um:
 
@@ -41,13 +41,13 @@ aws s3 mb s3://dify --endpoint-url http://<your-rustfs-endpoint>:9000
 
 :::note[RustFS an das Compose-Netzwerk anbinden]
 
-Der Compose-Stack läuft in seinem eigenen Bridge-Netzwerk, und Docker isoliert Bridges voneinander — ein Endpunkt wie `http://172.17.0.2:9000` läuft im `api`-Container in einen Timeout. Verbinden Sie den RustFS-Container mit einem Alias zum Compose-Netzwerk und verwenden Sie den Alias als Endpoint-Host:
+Der Compose-Stack läuft in seinem eigenen Bridge-Netzwerk, und Docker isoliert Bridges voneinander — ein Endpunkt wie `http://172.17.0.2:9000` läuft im `api`-Container in ein Timeout. Verbinden Sie den RustFS-Container über einen Alias mit dem Compose-Netzwerk und verwenden Sie diesen Alias als Endpunkt-Host:
 
 ```bash
 docker network connect --alias rustfs <compose-network> <rustfs-container>
 ```
 
-Erstellen Sie den Stack nach der `.env`-Änderung neu — `docker compose restart` übernimmt die alten Umgebungsvariablen.
+Erstellen Sie den Stack nach der `.env`-Änderung neu — `docker compose restart` behält die alten Umgebungsvariablen bei.
 
 :::
 
@@ -58,7 +58,7 @@ cd dify/docker
 docker compose up -d
 ```
 
-Warten Sie auf den Health-Check des `api`-Dienstes und legen Sie das Admin-Konto in der Web-UI an (`http://localhost:80`). Dify schreibt sofort seinen Bootstrap-Zustand in den Bucket:
+Warten Sie auf die Integritätsprüfung des `api`-Dienstes und legen Sie das Admin-Konto in der Web-UI an (`http://localhost:80`). Dify schreibt sofort seinen Bootstrap-Zustand in den Bucket:
 
 ```bash
 aws s3 ls s3://dify/ --recursive \
@@ -70,11 +70,11 @@ aws s3 ls s3://dify/ --recursive \
 2026-11-01 14:33:06       1674 privkeys/<tenant-id>/private.pem
 ```
 
-Secret-Schlüssel und Workspace-Schlüssel liegen jetzt in RustFS — in den Containern bleibt kein relevanter Zustand.
+Der geheime Schlüssel und die Workspace-Schlüssel liegen jetzt in RustFS — in den Containern verbleibt kein relevanter Zustand.
 
 ## 3. Knowledge-Base-Dokument hochladen
 
-Erstellen Sie eine Knowledge Base im UI und laden Sie ein Dokument hoch. Der Upload landet im Bucket unter `upload_files/<tenant-id>/`:
+Erstellen Sie eine Knowledge Base in der Web-UI und laden Sie ein Dokument hoch. Der Upload landet im Bucket unter `upload_files/<tenant-id>/`:
 
 ```bash
 aws s3 ls s3://dify/upload_files/ --recursive \
@@ -85,13 +85,13 @@ aws s3 ls s3://dify/upload_files/ --recursive \
 2026-11-01 15:25:53        128 upload_files/<tenant-id>/0ae369a1-70ed-40e8-b3d9-0f12d0b7c699.txt
 ```
 
-Das Objekt erscheint im Moment des Upload-Abschlusses — die Indizierung läuft gegen die Bucket-Kopie.
+Das Objekt erscheint, sobald der Upload abgeschlossen ist — die Indexierung greift direkt auf die Kopie im Bucket zu.
 
-![Dify-Uploads in der RustFS-Konsole](./images/rustfs-dify-uploads.png)
+![Dify-Uploads in der RustFS Console](./images/rustfs-dify-uploads.png)
 
-## 4. Anhalten oder Zurücksetzen
+## 4. Anhalten oder zurücksetzen
 
-Stack abbauen und die Bucket-Objekte behalten:
+So fahren Sie den Stack herunter und behalten die Objekte im Bucket:
 
 ```bash
 docker compose down
@@ -106,30 +106,30 @@ aws s3 rm s3://dify --recursive \
 
 :::warning[Beim Zurücksetzen Bind-Mounts leeren]
 
-Difys Compose-Datei bind-mountet Datenbank und Storage unter `docker/volumes/`. `docker compose down -v` entfernt Bind-Mounts nicht — löschen Sie `docker/volumes/` explizit, wenn Sie einen sauberen Zustand brauchen, sonst überleben das alte Admin-Konto und der Verschlüsselungszustand.
+Die Compose-Datei von Dify bindet Datenbank und Speicher per Bind-Mount unter `docker/volumes/` ein. `docker compose down -v` entfernt Bind-Mounts nicht — löschen Sie `docker/volumes/` explizit, wenn Sie einen sauberen Ausgangszustand benötigen, da andernfalls das alte Admin-Konto und der Verschlüsselungszustand erhalten bleiben.
 
 :::
 
 ## Fehlerbehebung
 
-### Startup-Logs zeigen `tcp connect error: Connection timed out` gegen den Bucket
+### Startup-Logs zeigen `tcp connect error: Connection timed out` beim Zugriff auf den Bucket
 
-Der Stack erreicht die RustFS-Adresse nicht — Netzwerkisolation zwischen Docker-Bridges. Verbinden Sie RustFS wie in Schritt 1 mit einem Alias zum Compose-Netzwerk.
+Der Stack erreicht die RustFS-Adresse nicht — Netzwerkisolation zwischen Docker-Bridges. Verbinden Sie RustFS wie in Schritt 1 über einen Alias mit dem Compose-Netzwerk.
 
 ### Login schlägt mit `Invalid encrypted data` fehl
 
-Das Admin-Passwortfeld wird vom Frontend Base64-kodiert; ein Klartext-Passwort über die Console-API scheitert. Nutzen Sie das Web-UI für Konto- und Passwortoperationen, oder kodieren Sie das Feld wie das Frontend.
+Das Admin-Passwortfeld wird vom Frontend Base64-kodiert; ein Klartext-Passwort über die Console-API schlägt fehl. Nutzen Sie die Web-UI für Konto- und Passwortoperationen oder kodieren Sie das Feld wie das Frontend.
 
 ### `Default model not found for text-embedding` beim Anlegen von Dokumenten
 
-Der `high-quality`-Indizierungsmodus braucht einen in Dify konfigurierten Embedding-Modell-Provider. Für einen reinen Storage-Test `economy`-Indizierung verwenden oder zuerst einen Model-Provider konfigurieren.
+Der `high-quality`-Indexierungsmodus benötigt einen in Dify konfigurierten Embedding-Modell-Provider. Verwenden Sie für einen reinen Speichertest die `economy`-Indexierung oder konfigurieren Sie zuerst einen Modell-Provider.
 
 ### Uploads landen weiterhin auf lokaler Festplatte
 
-Die Container `api` und `worker` stammen aus der Zeit vor der `.env`-Änderung. Erstellen Sie den ganzen Stack mit `docker compose up -d --force-recreate` neu, damit jeder Dienst die neue Storage-Konfiguration liest.
+Die Container `api` und `worker` stammen aus der Zeit vor der `.env`-Änderung. Erstellen Sie den gesamten Stack mit `docker compose up -d --force-recreate` neu, damit jeder Dienst die neue Speicherkonfiguration liest.
 
 ## Nächste Schritte
 
 - Lesen Sie vor großen Knowledge Bases die [S3-Kompatibilitätshinweise](/administration/protocols/s3).
-- Erstellen Sie dedizierte Produktionszugangsdaten mit [Zugangsdatenverwaltung](/security-compliance/iam/access-token).
-- Folgen Sie der [Dify-Umgebungsvariablen-Referenz](https://docs.dify.ai/en/self-host/deploy/configuration/environments) für die separaten S3-Einstellungen des Plugin-Daemons und Multipart-Tuning auf demselben Bucket.
+- Erstellen Sie dedizierte Produktions-Zugangsdaten über die [Zugriffsschlüssel-Verwaltung](/security-compliance/iam/access-token).
+- Folgen Sie der [Dify-Umgebungsvariablen-Referenz](https://docs.dify.ai/en/self-host/deploy/configuration/environments) für die separaten S3-Einstellungen des Plugin-Daemons und die Optimierung mehrteiliger Uploads auf demselben Bucket.

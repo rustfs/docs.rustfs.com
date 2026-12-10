@@ -1,9 +1,9 @@
 ---
-title: "Object Lock"
+title: "Object Lock (Objektsperre)"
 description: "Schützen Sie versionierte Objekte mit Aufbewahrungszeiträumen und Legal Holds vor dem Löschen."
 ---
 
-Object Lock von RustFS schützt einzelne Objektversionen nach dem Prinzip Write once, read many. Verwenden Sie Aufbewahrungszeiträume für einen zeitlich begrenzten Schutz und Legal Hold für einen Schutz ohne vorgegebenes Ablaufdatum.
+Object Lock (Objektsperre) von RustFS schützt einzelne Objektversionen nach dem Write-Once-Read-Many-Prinzip. Verwenden Sie Aufbewahrungszeiträume für einen zeitlich begrenzten Schutz und Legal Hold für einen Schutz ohne vorgegebenes Ablaufdatum.
 
 ## Überblick
 
@@ -11,7 +11,7 @@ Object Lock erfordert die Bucket-Versionierung. Sie können es beim Erstellen ei
 
 | Schutz | Verhalten |
 | --- | --- |
-| `GOVERNANCE`-Aufbewahrung | Blockiert das Löschen und das Verkürzen der Aufbewahrung, es sei denn, der Aufrufer hat die Bypass-Berechtigung und fordert einen Bypass ausdrücklich an. Die Aufbewahrung kann ohne Bypass verlängert werden. |
+| `GOVERNANCE`-Aufbewahrung | Blockiert das Löschen und das Verkürzen der Aufbewahrung, es sei denn, der Aufrufer hat die Bypass-Berechtigung und fordert einen Bypass explizit an. Die Aufbewahrung kann ohne Bypass verlängert werden. |
 | `COMPLIANCE`-Aufbewahrung | Blockiert das Löschen auch mit Governance-Bypass. Das Datum kann verlängert, aber nicht verkürzt werden. |
 | Legal Hold | Blockiert das Löschen, bis der Hold auf `OFF` gesetzt wird. Er hat kein Ablaufdatum, und ein Governance-Bypass setzt ihn nicht außer Kraft. |
 
@@ -38,7 +38,7 @@ Die Console zeigt anfangs `180` Tage an, wenn die Standardaufbewahrung aktiviert
 
 Um ein geschütztes Objekt anzuzeigen, öffnen Sie den Bucket, wählen Sie den Objektnamen und verwenden Sie die Registerkarten **Versions** (Versionen) und **Info**. Die Registerkarte Info zeigt die Felder **Legal Hold** und **RetentionPolicy**.
 
-## `rc` verwenden
+## rc verwenden
 
 Konfigurieren Sie einen Alias, bevor Sie diese Beispiele ausführen:
 
@@ -84,7 +84,7 @@ rc object stat rustfs/my-bucket/hello.txt \
 1. Laden Sie ein Testobjekt mit GOVERNANCE-Aufbewahrung oder Legal Hold hoch.
 2. Notieren Sie seine Versions-ID mit `rc bucket version list`.
 3. Versuchen Sie, genau diese Version über einen S3-Client ohne Bypass zu löschen. RustFS muss `AccessDenied` zurückgeben, solange der Schutz aktiv ist.
-4. Prüfen Sie, dass die Version in der Console und über `rc object stat --version-id` sichtbar bleibt.
+4. Stellen Sie sicher, dass die Version in der Console und über `rc object stat --version-id` sichtbar bleibt.
 
 Testen Sie den Bypass bei GOVERNANCE-Aufbewahrung nur mit einer eigenen administrativen Identität, die `s3:BypassGovernanceRetention` besitzt. COMPLIANCE-Aufbewahrung und Legal Hold bleiben vor einem Governance-Bypass geschützt.
 
@@ -92,7 +92,7 @@ Testen Sie den Bypass bei GOVERNANCE-Aufbewahrung nur mit einer eigenen administ
 
 - Die Standardaufbewahrung des Buckets wird berechnet, wenn eine neue Objektversion oder ein mehrteiliger Upload begonnen wird.
 - Das Kopieren eines Objekts erzeugt eine neue Zielversion. Die Aufbewahrungsrichtlinie des Ziels gilt unabhängig.
-- Das Aussetzen der Versionierung ist für einen Object-Lock-Bucket nicht geeignet.
+- Das Aussetzen der Versionierung ist für einen Object-Lock-Bucket nicht angebracht.
 - Der Lebenszyklusablauf kann eine Version nicht entfernen, solange Aufbewahrung oder Legal Hold das Löschen blockieren.
 - Replikationsziele für gesperrte Objekte müssen ein kompatibles Object-Lock-Verhalten unterstützen.
 

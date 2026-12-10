@@ -50,9 +50,9 @@ Konfigurieren Sie das Gateway mit Umgebungsvariablen, bevor Sie RustFS starten:
 | `RUSTFS_WEBDAV_ADDRESS` | Bind-Adresse für WebDAV-Verbindungen. | `0.0.0.0:8080` |
 | `RUSTFS_WEBDAV_TLS_ENABLED` | Aktiviert TLS für den WebDAV-Listener. | `true` |
 | `RUSTFS_WEBDAV_CERTS_DIR` | Zertifikatsverzeichnis, das die TLS-Laufzeit von RustFS verwendet. Erforderlich, wenn TLS aktiviert ist. | Nicht gesetzt |
-| `RUSTFS_WEBDAV_MAX_BODY_SIZE` | Maximale Größe des Anfragekörpers in Bytes. Muss größer als null sein. | `5368709120` (5 GiB) |
+| `RUSTFS_WEBDAV_MAX_BODY_SIZE` | Maximale Größe des Request-Bodys in Bytes. Muss größer als null sein. | `5368709120` (5 GiB) |
 
-Der Standard-Build von RustFS aktiviert das WebDAV-Feature zur Build-Zeit. Wenn Sie RustFS mit `--no-default-features` bauen, nehmen Sie das Feature ausdrücklich auf:
+Der Standard-Build von RustFS aktiviert das WebDAV-Feature zur Build-Zeit. Wenn Sie RustFS mit `--no-default-features` bauen, nehmen Sie das Feature explizit auf:
 
 ```bash
 cargo build --release --features webdav
@@ -95,7 +95,7 @@ Lassen Sie eingehenden TCP-Verkehr zum konfigurierten WebDAV-Port zu. Dieser Lis
 
 Die folgenden Befehle verwenden einen HTTP-Endpunkt für lokale Tests. Ersetzen Sie den Endpunkt und die Zugangsdaten durch Ihren HTTPS-WebDAV-Endpunkt und einen IAM-Benutzer mit den erforderlichen Bucket- und Objektberechtigungen.
 
-Setzen Sie wiederverwendbare Shell-Variablen, ohne das Geheimnis direkt in jeden Befehl zu schreiben:
+Setzen Sie wiederverwendbare Shell-Variablen, ohne den geheimen Schlüssel direkt in jeden Befehl zu schreiben:
 
 ```bash
 export WEBDAV_URL=http://127.0.0.1:8080
@@ -199,7 +199,7 @@ Verwenden Sie den WebDAV-Endpunkt in einem Client, der Basic-Authentifizierung u
 | macOS Finder | `http://<host>:8080/` oder `https://<host>:8080/` |
 | Windows-Explorer | `https://<host>:8080/` |
 
-Geben Sie den RustFS-Zugriffsschlüssel und den geheimen Zugriffsschlüssel ein, wenn der Client nach Anmeldedaten fragt. Das Verhalten des Clients und die unterstützten WebDAV-Methoden unterscheiden sich. Verwenden Sie `curl`, um serverseitige Fehler bei der Fehlerbehebung einzugrenzen.
+Geben Sie den RustFS-Zugriffsschlüssel und den geheimen Zugriffsschlüssel ein, wenn der Client nach Zugangsdaten fragt. Das Verhalten des Clients und die unterstützten WebDAV-Methoden unterscheiden sich. Verwenden Sie `curl`, um serverseitige Fehler bei der Fehlerbehebung einzugrenzen.
 
 ## Nächste Schritte
 

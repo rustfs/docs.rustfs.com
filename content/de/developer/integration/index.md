@@ -19,4 +19,4 @@ In diesem Abschnitt verbinden Sie **RustFS** über die S3-kompatible API mit Inf
 - [Registry](./registry/index.md) behandelt Docker Registry und Harbor.
 - [DevOps](./devops/index.md) behandelt Elasticsearch, Gitea, Jenkins, OpenSearch und Terraform.
 
-Jede Anleitung nennt den RustFS-Endpunkt und die Adressierungsanforderungen, die Sie beim Konfigurieren des angebundenen Systems verwenden.
+Jede Anleitung nennt den RustFS-Endpunkt und die Adressierungsanforderungen, die Sie für die Konfiguration des jeweiligen Systems benötigen.

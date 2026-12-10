@@ -10,13 +10,13 @@ Der Key Management Service (KMS) von RustFS erzeugt und umhüllt Datenverschlüs
 - Installieren und konfigurieren Sie [`rc`](/de/operations/rc) für den Ablauf zur Prüfung der Verschlüsselung.
 - Sichern Sie alle vorhandenen Daten und das KMS-Schlüsselmaterial, bevor Sie die Verschlüsselungskonfiguration ändern.
 - Verwenden Sie auf jedem RustFS-Knoten dasselbe KMS-Backend und dieselbe Standard-Schlüssel-ID.
-- Verwenden Sie einen Prozess- oder Secret-Manager, der Geheimnisse einbindet, ohne sie in die Versionsverwaltung zu übernehmen.
+- Verwenden Sie einen Prozess- oder Secret-Manager, der Secrets einbindet, ohne sie in die Versionsverwaltung zu übernehmen.
 - Aktivieren Sie für Vault die erforderlichen Secrets Engines, erstellen Sie ein Token mit geringsten Rechten und stellen Sie sicher, dass Vault von jedem RustFS-Knoten erreichbar ist.
 - Legen Sie einen KMS-Hauptschlüssel an, bevor Sie seine ID als Standardschlüssel von RustFS konfigurieren.
 
 :::warning[Ohne den Schlüssel sind verschlüsselte Objekte nicht lesbar]
 
-RustFS speichert keine wiederherstellbare Kopie Ihres KMS-Hauptschlüssels außerhalb des konfigurierten Backends. Sichern Sie lokale Schlüsseldateien und ihren Hauptschlüssel oder schützen Sie Vault-Daten und Wiederherstellungs-Anmeldedaten, bevor Sie verschlüsselte Objekte schreiben.
+RustFS speichert keine wiederherstellbare Kopie Ihres KMS-Hauptschlüssels außerhalb des konfigurierten Backends. Sichern Sie lokale Schlüsseldateien und ihren Hauptschlüssel oder schützen Sie Vault-Daten und Wiederherstellungs-Zugangsdaten, bevor Sie verschlüsselte Objekte schreiben.
 
 :::
 
@@ -47,7 +47,7 @@ RUSTFS_KMS_KEY_DIR=/var/lib/rustfs/kms
 RUSTFS_KMS_LOCAL_MASTER_KEY=<your-kms-master-key>
 ```
 
-`RUSTFS_KMS_KEY_DIR` ist im Startpfad des RustFS-Servers erforderlich. Das lokale Backend schreibt Schlüsseldateien mit Rechten nur für den Eigentümer. RustFS lehnt Entwicklungsstandards wie ein temporäres Schlüsselverzeichnis oder einen fehlenden lokalen Hauptschlüssel ab, es sei denn, Sie setzen ausdrücklich `RUSTFS_KMS_ALLOW_INSECURE_DEV_DEFAULTS=true`. Aktivieren Sie diese Überschreibung in der Produktion nicht.
+`RUSTFS_KMS_KEY_DIR` ist im Startpfad des RustFS-Servers erforderlich. Das lokale Backend schreibt Schlüsseldateien mit Rechten nur für den Eigentümer. RustFS lehnt Entwicklungsstandards wie ein temporäres Schlüsselverzeichnis oder einen fehlenden lokalen Hauptschlüssel ab, es sei denn, Sie setzen explizit `RUSTFS_KMS_ALLOW_INSECURE_DEV_DEFAULTS=true`. Aktivieren Sie diese Überschreibung in der Produktion nicht.
 
 Starten Sie RustFS nach der Änderung der Umgebung neu. Dadurch startet das KMS-Backend, ein Hauptschlüssel wird jedoch nicht angelegt:
 
@@ -89,7 +89,7 @@ RUSTFS_KMS_VAULT_MOUNT_PATH=transit
 
 Vault Transit behält historische Schlüsselversionen. Die Rotation eines Transit-Schlüssels allein macht Objekte, die mit einer älteren Version umhüllt wurden, nicht unlesbar. Lassen Sie alte Versionen so lange aktiviert, wie Objekte von ihnen abhängen.
 
-Eine vollständige OpenBao-Anleitung — TLS-Setup, Secrets-Engines, minimal berechtigte Policy und Ende-zu-Ende-SSE-KMS-Verifizierung — finden Sie unter [OpenBao](./openbao.md). OpenBao behält die Vault-API-Oberfläche, daher gilt dasselbe `vault-transit`-Backend.
+Eine vollständige OpenBao-Anleitung – TLS-Setup, Secrets-Engines, minimal berechtigte Policy und Ende-zu-Ende-Überprüfung von SSE-KMS – finden Sie unter [OpenBao](./openbao.md). OpenBao behält die Vault-API-Oberfläche bei, daher gilt dasselbe `vault-transit`-Backend.
 
 
 ## Standardschlüssel anlegen und auswählen
@@ -120,7 +120,7 @@ vault write -f transit/keys/rustfs-default-key
 
 :::note[Anforderungen an die rc-Version]
 
-`rc 0.1.29` enthält `rc admin kms` nicht. Es unterstützt nur die unten verwendeten Befehle zur Bucket- und Objektverschlüsselung. Führen Sie `rc admin --help` aus, bevor Sie den Befehlen für den Schlüssel-Lebenszyklus folgen. Fehlt die KMS-Befehlsfamilie, verwenden Sie eine neuere `rc`-Version, die sie enthält, oder legen Sie den Schlüssel über die native RustFS KMS Admin API an.
+`rc 0.1.29` enthält `rc admin kms` nicht. Es unterstützt nur die unten verwendeten Befehle zur Bucket- und Objektverschlüsselung. Führen Sie `rc admin --help` aus, bevor Sie den Befehlen für den Schlüssel-Lebenszyklus folgen. Fehlt die KMS-Befehlsgruppe, verwenden Sie eine neuere `rc`-Version, die sie enthält, oder legen Sie den Schlüssel über die native RustFS KMS Admin API an.
 
 :::
 

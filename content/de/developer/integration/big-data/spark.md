@@ -15,7 +15,7 @@ flowchart LR
 	Init["init-bucket job"] -->|"create my-bucket"| RustFS
 ```
 
-Spark spricht über das `hadoop-aws`-S3A-Dateisystem mit RustFS. Die Connector-Einstellungen — Endpunkt, pfadbasierte Adressierung (Path-Style), Plain HTTP und Zugangsdaten — werden als `spark.hadoop.fs.s3a.*`-Properties übergeben.
+Spark kommuniziert über das `hadoop-aws`-S3A-Dateisystem mit RustFS. Die Connector-Einstellungen — Endpunkt, pfadbasierte Adressierung (Path-Style), unverschlüsseltes HTTP und Zugangsdaten — werden als `spark.hadoop.fs.s3a.*`-Properties übergeben.
 
 ## 1. Projektdateien anlegen
 
@@ -177,19 +177,19 @@ Sie können das Präfix auch in der RustFS Console anzeigen:
 
 ## 4. RustFS S3 Tables verwenden
 
-RustFS S3 Tables bietet einen integrierten Apache-Iceberg-REST-Katalog, sodass Spark einen Tabellen-Bucket als verwaltetes Iceberg-Warehouse nutzen kann, während die Daten in RustFS bleiben. Aktivieren Sie einen Tabellen-Bucket und verbinden Sie den Iceberg-REST-Katalog von Spark wie in [S3 Tables](/de/administration/data/s3-tables) beschrieben: Die REST-Katalog-URI ist `http://<rustfs-host>:9000/iceberg`, das Warehouse ist der Bucket-Name, und sowohl Kataloganfragen (AWS Signature Version 4, Signing-Name `s3`) als auch der S3-Dateizugriff verwenden pfadbasierte Adressierung (Path-Style).
+RustFS S3 Tables bietet einen integrierten Apache-Iceberg-REST-Katalog, sodass Spark einen Tabellen-Bucket als verwaltetes Iceberg-Warehouse nutzen kann, während die Daten in RustFS bleiben. Aktivieren Sie einen Tabellen-Bucket und verbinden Sie den Iceberg-REST-Katalog von Spark wie in [S3 Tables](/de/administration/data/s3-tables) beschrieben: Die REST-Katalog-URI ist `http://<rustfs-host>:9000/iceberg`, das Warehouse ist der Bucket-Name, und sowohl Kataloganfragen (AWS Signature Version 4, Signing-Name `s3`) als auch der S3-Dateizugriff verwenden pfadbasierte Adressierung.
 
-Laut der S3-Tables-Support-Matrix validieren Sie die exakten Spark- und Iceberg-Versionen Ihrer Bereitstellung gegen den Katalog, bevor Sie diesen Pfad in Produktion übernehmen.
+Prüfen Sie gemäß der S3-Tables-Support-Matrix die genauen Spark- und Iceberg-Versionen Ihrer Bereitstellung am Katalog, bevor Sie diesen Weg im Produktivbetrieb einsetzen.
 
 ## 5. Stack stoppen oder zurücksetzen
 
-Stoppen Sie die Container und behalten Sie das RustFS-Datenvolumen:
+Stoppen Sie die Container und behalten Sie das RustFS-Datenvolume:
 
 ```bash
 docker compose down
 ```
 
-Um das Dataset zu löschen und mit einem leeren RustFS-Volumen zu beginnen, fügen Sie ausdrücklich `--volumes` hinzu:
+Um das Dataset zu löschen und mit einem leeren RustFS-Volume zu beginnen, fügen Sie ausdrücklich `--volumes` hinzu:
 
 ```bash
 docker compose down --volumes
@@ -199,7 +199,7 @@ docker compose down --volumes
 
 ### NumberFormatException: For input string: "60s"
 
-Die `hadoop-aws`-Version passt nicht zur Hadoop-Version im Spark-Image. Spark-4.x-Images benötigen `hadoop-aws` 3.4.x; diese Anleitung pinnt `apache/spark:3.5.6` zusammen mit `hadoop-aws:3.3.4`.
+Die `hadoop-aws`-Version passt nicht zur Hadoop-Version im Spark-Image. Spark-4.x-Images benötigen `hadoop-aws` 3.4.x; diese Anleitung legt `apache/spark:3.5.6` zusammen mit `hadoop-aws:3.3.4` fest.
 
 ### Verbindungsfehler zu `rustfs:9000`
 

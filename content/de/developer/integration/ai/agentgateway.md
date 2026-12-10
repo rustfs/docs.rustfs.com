@@ -1,9 +1,9 @@
 ---
 title: "agentgateway"
-description: "RustFS-Speicheroperationen über das agentgateway AI-Gateway als entfernte MCP-Tools bereitstellen."
+description: "Stellen Sie RustFS-Speicheroperationen über das KI-Gateway agentgateway als entfernte MCP-Tools bereit."
 ---
 
-[agentgateway](https://github.com/agentgateway/agentgateway) ist ein KI-nativer Proxy für MCP-, A2A- und LLM-Traffic. Sein MCP-Gateway föderiert MCP-Server und stellt sie über das Netzwerk mit Authentifizierung, Policies und OpenTelemetry-Observability bereit. [RustFS bringt einen eigenen MCP-Server mit](https://github.com/rustfs/mcp), der Speicheroperationen als Tools exponiert — jedoch nur über stdio, also als lokaler Subprozess und nicht fernzugreifbar. Diese Anleitung verbindet beide: agentgateway startet den RustFS-MCP-Server als stdio-Target und serviert ihn als entfernten MCP-Endpunkt, sodass jeder MCP-Client RustFS-Speicher über das Gateway bedienen kann. Der Ablauf wurde mit agentgateway `1.7.0`, dem `rustfs/mcp`-Server und RustFS `1.0.6` verifiziert.
+[agentgateway](https://github.com/agentgateway/agentgateway) ist ein KI-nativer Proxy für MCP-, A2A- und LLM-Datenverkehr. Sein MCP-Gateway föderiert MCP-Server und stellt sie über das Netzwerk mit Authentifizierung, Richtlinien und OpenTelemetry-Observability bereit. [RustFS bringt einen eigenen MCP-Server mit](https://github.com/rustfs/mcp), der Speicheroperationen als Tools bereitstellt — jedoch nur über stdio, also als lokalen Subprozess ohne direkten Netzwerkzugriff. Diese Anleitung verbindet beide Komponenten: agentgateway startet den RustFS-MCP-Server als stdio-Ziel und stellt ihn als entfernten MCP-Endpunkt bereit, sodass jeder MCP-Client über das Gateway auf den RustFS-Speicher zugreifen kann. Der Ablauf wurde mit agentgateway `1.7.0`, dem `rustfs/mcp`-Server und RustFS `1.0.6` verifiziert.
 
 Sie benötigen Docker auf dem Gateway-Host und einen erreichbaren RustFS-Server.
 
@@ -16,11 +16,11 @@ flowchart LR
 	MCP -->|"S3 API"| RustFS["RustFS :9000"]
 ```
 
-Das Gateway startet `rustfs-mcp` als Kindprozess und übersetzt zwischen dessen stdio-Transport und dem MCP-Streamable-HTTP-Listener auf Port 3000. Speicheroperationen fließen durch das Gateway — dessen Policies, Rate Limiting und Telemetrie gelten damit auch für Objektspeicher-Toolaufrufe.
+Das Gateway startet `rustfs-mcp` als Kindprozess und übersetzt zwischen dessen stdio-Transport und dem MCP-Streamable-HTTP-Listener auf Port 3000. Speicheroperationen laufen über das Gateway — dessen Richtlinien, Rate Limiting und Telemetrie gelten damit auch für Tool-Aufrufe auf den Objektspeicher.
 
 :::note[Warum ein Gateway für einen stdio-Server]
 
-Ein stdio-MCP-Server ist nur von der Maschine erreichbar, die ihn startet. agentgateway ergänzt den fehlenden Transport — entfernte Clients verbinden sich über HTTP, während die S3-Zugangsdaten auf dem Gateway-Host bleiben.
+Ein stdio-MCP-Server ist nur von dem Host aus erreichbar, der ihn startet. agentgateway ergänzt die fehlende Transportschicht — entfernte Clients verbinden sich über HTTP, während die S3-Zugangsdaten auf dem Gateway-Host verbleiben.
 
 :::
 
@@ -33,11 +33,11 @@ git clone https://github.com/rustfs/mcp.git rustfs-mcp
 docker build -t rustfs/rustfs-mcp:latest rustfs-mcp
 ```
 
-Das Build ergibt ein Image, das den MCP-Server über stdio ausführt und über die Standard-`AWS_*`-Umgebungsvariablen mit jedem S3-kompatiblen Endpunkt spricht.
+Beim Bauen entsteht ein Image, das den MCP-Server über stdio ausführt und über die Standard-`AWS_*`-Umgebungsvariablen mit jedem S3-kompatiblen Endpunkt kommuniziert.
 
 ## 2. agentgateway konfigurieren
 
-Erstellen Sie die Gateway-Konfiguration. Das Target startet das MCP-Image als Subprozess; der Volume-Mount legt ein Host-Verzeichnis für das Upload-Tool offen, und der Endpunkt zeigt über die Docker-Bridge-Gateway-Adresse auf RustFS:
+Erstellen Sie die Gateway-Konfiguration. Das Ziel startet das MCP-Image als Subprozess; der Volume-Mount bindet ein Host-Verzeichnis für das Upload-Tool ein, und der Endpunkt verweist über die Docker-Bridge-Gateway-Adresse auf RustFS:
 
 ```yaml title="config.yaml"
 mcp:
@@ -65,7 +65,7 @@ mcp:
 
 :::note[Endpunkt-Adressierung aus dem MCP-Container]
 
-Der MCP-Server läuft in einem Container — `127.0.0.1:9000` auf dem RustFS-Host ist für ihn nicht erreichbar. Verwenden Sie die Docker-Bridge-Gateway-Adresse `172.17.0.1:9000` (oder einen gemeinsamen Netzwerk-Alias). Läuft RustFS selbst in Docker in einem eigenen Bridge-Netzwerk, isoliert Docker die Bridges voneinander — hängen Sie beide Container an dasselbe Netzwerk und verwenden Sie den Containernamen.
+Der MCP-Server läuft in einem Container — `127.0.0.1:9000` auf dem RustFS-Host ist für ihn nicht erreichbar. Verwenden Sie die Docker-Bridge-Gateway-Adresse `172.17.0.1:9000` (oder einen gemeinsamen Netzwerk-Alias). Läuft RustFS selbst in Docker in einem eigenen Bridge-Netzwerk, isoliert Docker die Bridges voneinander — verbinden Sie beide Container mit demselben Netzwerk und verwenden Sie den Containernamen.
 
 :::
 
@@ -75,13 +75,13 @@ Starten Sie das Gateway mit dem Konfigurationsinhalt:
 agentgateway -c "$(cat config.yaml)"
 ```
 
-Das Log bestätigt die Listener: das MCP-Bind auf Port 3000, die Admin-UI unter `http://localhost:15000/ui` und einen Stats-Endpunkt auf 15020.
+Das Protokoll bestätigt die Listener: die MCP-Bindung auf Port 3000, die Admin-Weboberfläche unter `http://localhost:15000/ui` und einen Statistik-Endpunkt auf Port 15020.
 
 ![agentgateway-UI-Startseite mit einem konfigurierten MCP-Server auf Port 3000](./images/agentgateway-ui.png)
 
 ## 3. RustFS-Tools über das Gateway aufrufen
 
-Der MCP-Inspector treibt das Gateway für die manuelle Verifizierung an:
+Mit dem MCP-Inspector prüfen Sie das Gateway manuell:
 
 ```bash
 npx @modelcontextprotocol/inspector --cli http://localhost:3000/mcp --method tools/list
@@ -110,13 +110,13 @@ npx @modelcontextprotocol/inspector --cli http://localhost:3000/mcp \
 
 :::note[Der Upload-Pfad liegt auf der MCP-Server-Seite]
 
-`upload_file` liest `local_file_path` aus dem Dateisystem des Prozesses, der den MCP-Server ausführt — also aus dem Container heraus. Der Volume-Mount `-v /data/agentgateway/demo:/demo` aus Schritt 2 legt ein Host-Verzeichnis als `/demo` im Container offen, weshalb das Tool die Datei lesen kann.
+`upload_file` liest `local_file_path` aus dem Dateisystem des Prozesses, der den MCP-Server ausführt — also innerhalb des Containers. Der Volume-Mount `-v /data/agentgateway/demo:/demo` aus Schritt 2 bindet ein Host-Verzeichnis als `/demo` in den Container ein, sodass das Tool die Datei lesen kann.
 
 :::
 
-## 4. Die Objekte in RustFS bestätigen
+## 4. Objekte in RustFS prüfen
 
-Das über das Gateway geschriebene Objekt landet wie jeder S3-Schreibvorgang im Bucket. Bestätigen Sie es mit der S3-API und ersetzen Sie alle Verbindungsplatzhalter:
+Das über das Gateway geschriebene Objekt landet wie jeder S3-Schreibvorgang im Bucket. Prüfen Sie es über die S3-API und ersetzen Sie alle Verbindungsplatzhalter:
 
 ```bash
 aws s3api list-objects --bucket agw-demo \
@@ -135,7 +135,7 @@ aws s3api list-objects --bucket agw-demo \
 }
 ```
 
-Lesen Sie es über das Gateway zurück und schließen Sie den Kreis:
+Lesen Sie das Objekt über das Gateway wieder aus, um den vollständigen Durchlauf abzuschließen:
 
 ```bash
 npx @modelcontextprotocol/inspector --cli http://localhost:3000/mcp \
@@ -145,16 +145,16 @@ npx @modelcontextprotocol/inspector --cli http://localhost:3000/mcp \
 
     Content: hello from rustfs-mcp via agentgateway
 
-![RustFS-Konsole mit dem über agentgateway hochgeladenen hello.txt-Objekt](./images/rustfs-agentgateway-bucket.png)
+![RustFS Console mit dem über agentgateway hochgeladenen Objekt hello.txt](./images/rustfs-agentgateway-bucket.png)
 
-## Verifizierungsergebnisse
+## Ergebnisse der Überprüfung
 
 | Prüfung | Erwartetes Ergebnis |
 | --- | --- |
 | MCP-Handshake über das Gateway | `serverInfo.name` meldet `rustfs-mcp-server` mit Protokoll `2025-03-26` |
-| `tools/list` | Alle sechs Speicher-Tools föderiert: `create_bucket`, `delete_bucket`, `get_object`, `list_buckets`, `list_objects`, `upload_file` |
+| `tools/list` | Alle sechs Speicher-Tools werden föderiert: `create_bucket`, `delete_bucket`, `get_object`, `list_buckets`, `list_objects`, `upload_file` |
 | `create_bucket` über das Gateway | Bucket erscheint in RustFS |
-| `upload_file` über das Gateway | Objekt landet im Bucket; sichtbar in der Konsole und über die S3-API |
+| `upload_file` über das Gateway | Objekt landet im Bucket; sichtbar in der Console und über die S3-API |
 | `get_object` über das Gateway | Inhalt stimmt byteweise mit der hochgeladenen Datei überein |
 | Gateway-Admin-UI | Zeigt den konfigurierten MCP-Server und Port |
 
@@ -162,22 +162,22 @@ npx @modelcontextprotocol/inspector --cli http://localhost:3000/mcp \
 
 ### `Error: invalid config: invalid type: string "config.yaml"`
 
-Der Config-Parameter erwartet den Konfigurationsinhalt, nicht einen Pfad. Übergeben Sie den Dateiinhalt: `agentgateway -c "$(cat config.yaml)"`.
+Der Konfigurationsparameter erwartet den Konfigurationsinhalt, nicht einen Dateipfad. Übergeben Sie den Dateiinhalt: `agentgateway -c "$(cat config.yaml)"`.
 
-### MCP-Tools laufen in Timeout oder melden Verbindungsfehler
+### MCP-Tools laufen in ein Timeout oder melden Verbindungsfehler
 
-Der MCP-Container erreicht die RustFS-Adresse nicht. `127.0.0.1:9000` im Container ist der Container selbst — verwenden Sie `172.17.0.1:9000` (Docker-Bridge-Gateway) oder einen gemeinsamen Netzwerk-Alias, siehe Schritt 2.
+Der MCP-Container erreicht die RustFS-Adresse nicht. `127.0.0.1:9000` im Container ist der Container selbst — verwenden Sie `172.17.0.1:9000` (Docker-Bridge-Gateway) oder einen gemeinsamen Netzwerk-Alias (siehe Schritt 2).
 
-### `upload_file` schlägt mit fehlender lokaler Datei fehl
+### `upload_file` schlägt fehl, weil die lokale Datei nicht gefunden wird
 
-Der Pfad wird im MCP-Server-Container aufgelöst. Mounten Sie das Host-Verzeichnis mit `-v` in den Container und referenzieren Sie den gemounteten Pfad, siehe Schritt 2.
+Der Pfad wird im MCP-Server-Container aufgelöst. Binden Sie das Host-Verzeichnis mit `-v` in den Container ein und geben Sie den eingebundenen Pfad an (siehe Schritt 2).
 
 ### `GET /mcp` liefert `406 Not Acceptable`
 
-Erwartet: Der Streamable-HTTP-Endpunkt akzeptiert nur `POST`-Anfragen mit `Accept: application/json, text/event-stream`-Headern — verwenden Sie einen MCP-Client wie den Inspector statt eines Browsers.
+Dieses Verhalten ist erwartet: Der Streamable-HTTP-Endpunkt akzeptiert nur `POST`-Anfragen mit dem Header `Accept: application/json, text/event-stream` — verwenden Sie einen MCP-Client wie den Inspector statt eines Browsers.
 
 ## Nächste Schritte
 
 - Die Referenz des [RustFS-MCP-Servers](/developer/mcp) enthält das vollständige Tool-Set.
-- Erstellen Sie dedizierte Zugangsdaten mit der [Zugangsdatenverwaltung](/security-compliance/iam/access-token) für die Gateway-Identität.
-- Folgen Sie der [agentgateway-Dokumentation](https://agentgateway.dev/docs/) für Authentifizierungs-Policies, Rate Limiting und OpenTelemetry auf demselben Gateway.
+- Erstellen Sie dedizierte Zugangsdaten über die [Zugriffsschlüssel-Verwaltung](/security-compliance/iam/access-token) für die Gateway-Identität.
+- Folgen Sie der [agentgateway-Dokumentation](https://agentgateway.dev/docs/) für Authentifizierungsrichtlinien, Rate Limiting und OpenTelemetry auf demselben Gateway.

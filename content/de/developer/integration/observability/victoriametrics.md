@@ -5,7 +5,7 @@ description: "Sichern Sie VictoriaMetrics-Snapshots mit vmbackup in RustFS."
 
 In dieser Anleitung verbinden Sie [VictoriaMetrics](https://github.com/VictoriaMetrics/VictoriaMetrics) — die Prometheus-kompatible Zeitreihendatenbank — über `vmbackup` und `vmrestore` mit **RustFS**. Sie betreiben eine Einzelknoten-Instanz, importieren Metriken, erstellen einen sofortigen Snapshot, sichern ihn in einen RustFS-Bucket und stellen die Daten in einem neuen Verzeichnis wieder her. Der Ablauf wurde mit den Images `victoria-metrics`, `vmbackup` und `vmrestore` in Version v1.x gegen `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
 
-Sie benötigen Docker. Dieses Setup ist für lokale Integrationstests gedacht, nicht für den Produktivbetrieb.
+Sie benötigen Docker. Diese Bereitstellung ist für lokale Integrationstests gedacht, nicht für den Produktivbetrieb.
 
 ## Architektur
 
@@ -17,7 +17,7 @@ flowchart LR
 	RustFS -->|"restore"| Restore["vmrestore"]
 ```
 
-`vmbackup` lädt einen konsistenten Snapshot zu einem festen Zeitpunkt vom Speicherverzeichnis an jeden S3-kompatiblen Endpunkt hoch. `vmrestore` kehrt den Vorgang um und erzeugt ein Datenverzeichnis, das eine VictoriaMetrics-Instanz direkt öffnen kann.
+`vmbackup` lädt einen konsistenten Zeitpunkt-Snapshot (Point-in-Time-Snapshot) aus dem Speicherverzeichnis auf jeden S3-kompatiblen Endpunkt hoch. `vmrestore` kehrt den Vorgang um und erzeugt ein Datenverzeichnis, das eine VictoriaMetrics-Instanz direkt öffnen kann.
 
 ## 1. VictoriaMetrics ausführen
 
@@ -65,7 +65,7 @@ curl -s http://localhost:8428/snapshot/create
 {"status":"ok","snapshot":"20260929112134-18D9C6C76704F913"}
 ```
 
-## 4. Snapshot nach RustFS sichern
+## 4. Snapshot in RustFS sichern
 
 Führen Sie `vmbackup` für dasselbe Speicher-Volume aus und ersetzen Sie die Platzhalter für die Zugangsdaten. Der Snapshot-Name stammt aus Schritt 3:
 
@@ -86,7 +86,7 @@ docker run --rm --network oo-rustfs_default \
 backup ... to S3{bucket: "vm-backups", dir: "demo/"} is complete; uploaded 760 bytes
 ```
 
-`-customS3Endpoint` leitet das AWS SDK auf RustFS um. Eigene Endpunkte werden automatisch mit pfadbasierter Adressierung (Path-Style) angesprochen. Setzen Sie `AWS_EC2_METADATA_DISABLED=true` auf Hosts ohne EC2-Metadatendienst, um Verzögerungen bei der Suche nach Zugangsdaten zu überspringen.
+`-customS3Endpoint` leitet das AWS SDK auf RustFS um. Eigene Endpunkte werden automatisch mit pfadbasierter Adressierung (Path-Style) angesprochen. Setzen Sie `AWS_EC2_METADATA_DISABLED=true` auf Hosts ohne EC2-Metadatendienst, um Verzögerungen bei der Suche nach Zugangsdaten zu vermeiden.
 
 ## 5. Prüfen und wiederherstellen
 
@@ -128,7 +128,7 @@ Das wiederhergestellte Verzeichnis enthält `data/`, `metadata/` und eine Lock-D
 
 ## 6. Anhalten oder zurücksetzen
 
-So bauen Sie die Demo ab und behalten die Objekte im Bucket:
+So beenden Sie die Demo, während die Objekte im Bucket erhalten bleiben:
 
 ```bash
 docker rm -f vm
@@ -145,7 +145,7 @@ rc rm rustfs/vm-backups/ --recursive --force
 
 ### `vmbackup` hängt beim Start oder findet keine Zugangsdaten
 
-Das AWS SDK fragt den EC2-Metadatendienst ab, wenn keine Umgebungs-Zugangsdaten vorhanden sind. Exportieren Sie auf Rechnern ohne IMDS `AWS_EC2_METADATA_DISABLED=true` neben den Schlüsselvariablen.
+Das AWS SDK fragt den EC2-Metadatendienst ab, wenn keine Zugangsdaten über Umgebungsvariablen bereitgestellt werden. Exportieren Sie auf Rechnern ohne IMDS zusätzlich zu den Schlüsselvariablen `AWS_EC2_METADATA_DISABLED=true`.
 
 ### Backup-Teile werden bei jedem Lauf erneut hochgeladen
 
@@ -153,10 +153,10 @@ Das AWS SDK fragt den EC2-Metadatendienst ab, wenn keine Umgebungs-Zugangsdaten 
 
 ### Die Abfrage liefert direkt nach dem Import nichts zurück
 
-Importe werden asynchron angenommen, und der Endpunkt für Sofortabfragen kann auf einem ausgelasteten Einzelknoten nachlaufen. Prüfen Sie mit `/api/v1/export` (oder warten Sie einige Sekunden), bevor Sie den Snapshot erstellen.
+Importe werden asynchron angenommen, und der Endpunkt für Sofortabfragen kann auf einem ausgelasteten Einzelknoten leicht verzögert reagieren. Prüfen Sie mit `/api/v1/export` (oder warten Sie einige Sekunden), bevor Sie den Snapshot erstellen.
 
 ## Nächste Schritte
 
 - Lesen Sie die [S3-Kompatibilitätshinweise](/de/administration/protocols/s3), bevor Sie weitere VictoriaMetrics-Komponenten verwenden.
-- Erstellen Sie dedizierte Produktions-Zugangsdaten über die [Zugriffsschlüssel-Verwaltung](/de/security-compliance/iam/access-token).
+- Erstellen Sie dedizierte Zugangsdaten für den Produktivbetrieb über die [Zugriffsschlüssel-Verwaltung](/de/security-compliance/iam/access-token).
 - Folgen Sie der [vmbackup-Dokumentation](https://docs.victoriametrics.com/vmbackup/), um Backups zu planen und alte Snapshots zu bereinigen.

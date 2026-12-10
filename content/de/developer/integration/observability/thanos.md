@@ -3,9 +3,9 @@ title: "Thanos"
 description: "Betreiben Sie Thanos mit RustFS als S3-Objektspeicher-Backend für Prometheus-Blöcke, bereitgestellt mit Docker Compose."
 ---
 
-In dieser Anleitung verbinden Sie [Thanos](https://github.com/thanos-io/thanos) — die hochverfügbare Prometheus-Einrichtung mit Langzeitspeicher — mit **RustFS** als Objektspeicher. Sie betreiben Prometheus mit einem Thanos-Sidecar, der TSDB-Blöcke nach RustFS hochlädt, und fragen die historischen Daten anschließend über ein Store Gateway und ein Query-Frontend ab. Der Ablauf wurde mit `thanosio/thanos:v0.37.2`, `prom/prometheus:v2.53.1` und `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
+In dieser Anleitung verbinden Sie [Thanos](https://github.com/thanos-io/thanos) — die hochverfügbare Prometheus-Architektur mit Langzeitspeicher — mit **RustFS** als Objektspeicher. Sie betreiben Prometheus mit einem Thanos-Sidecar, der TSDB-Blöcke in RustFS hochlädt, und fragen die historischen Daten anschließend über ein Store Gateway und ein Query-Frontend ab. Der Ablauf wurde mit `thanosio/thanos:v0.37.2`, `prom/prometheus:v2.53.1` und `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
 
-Sie benötigen Docker mit dem Compose-Plugin. Dieses Setup ist für lokale Integrationstests gedacht, nicht für den Produktivbetrieb.
+Sie benötigen Docker mit dem Compose-Plugin. Diese Bereitstellung ist für lokale Integrationstests gedacht, nicht für den Produktivbetrieb.
 
 ## Architektur
 
@@ -18,7 +18,7 @@ flowchart LR
 	Query -->|gRPC| Store
 ```
 
-Der Sidecar beobachtet das Prometheus-TSDB-Verzeichnis und lädt jeden Zwei-Stunden-Block in den Bucket `thanos-data` in RustFS hoch. Das Store Gateway liest denselben Bucket und beantwortet Abfragen zu historischen Blöcken. Query bezieht damit sowohl die Live-Daten über den Sidecar als auch die älteren Daten über das Store Gateway.
+Der Sidecar überwacht das Prometheus-TSDB-Verzeichnis und lädt jeden Zwei-Stunden-Block in den Bucket `thanos-data` in RustFS hoch. Das Store Gateway liest denselben Bucket und beantwortet Abfragen zu historischen Blöcken. Query bezieht damit sowohl die Live-Daten über den Sidecar als auch die älteren Daten über das Store Gateway.
 
 ## 1. Projektdateien anlegen
 
@@ -214,9 +214,9 @@ docker compose logs sidecar | grep "external labels"
 
 Die Thanos-Query-Oberfläche antwortet unter `http://localhost:9091`, die RustFS Console (Weboberfläche) läuft unter `http://localhost:9001`.
 
-## 3. Block nach RustFS hochladen
+## 3. Block in RustFS hochladen
 
-Der Sidecar lädt einen Block hoch, wenn Prometheus einen kompaktiert. Das geschieht an einer Blockgrenze von zwei Stunden. Um sofort einen Block zu erzeugen, erstellen Sie einen Snapshot der TSDB über die Admin-API. Bei deaktivierter Kompaktierung liefert der Sidecar den Snapshot des Head-Blocks direkt aus:
+Der Sidecar lädt einen Block hoch, sobald Prometheus einen Block kompaktiert. Das geschieht an einer Blockgrenze von zwei Stunden. Um sofort einen Block zu erzeugen, erstellen Sie einen Snapshot der TSDB über die Admin-API. Bei deaktivierter Kompaktierung lädt der Sidecar den Snapshot des Head-Blocks direkt hoch:
 
 ```bash
 curl -s -XPOST http://localhost:9090/api/v1/admin/tsdb/snapshot | head -c 200
@@ -266,7 +266,7 @@ Listen Sie den Bucket auf:
 docker compose exec rustfs /usr/bin/rc ls local/thanos-data/ -r
 ```
 
-Jeder Block wird als drei Objekte gespeichert: die Chunk-Dateien, der Index und `meta.json`:
+Jeder Block wird in Form von drei Objekten gespeichert: den Chunk-Dateien, dem Index und `meta.json`:
 
 ```text
 01M31EPTZC5E0SETZTP0SPFY79/chunks/000001
@@ -284,17 +284,17 @@ Stoppen Sie die Container und behalten Sie alle Daten:
 docker compose down
 ```
 
-Das RustFS-Volume behält die hochgeladenen Blöcke, daher beantwortet das Store Gateway historische Abfragen nach einem Neustart erneut. Um alles zu löschen, einschließlich der Blöcke in RustFS, fügen Sie `--volumes` hinzu.
+Im RustFS-Volume bleiben die hochgeladenen Blöcke erhalten, sodass das Store Gateway historische Abfragen auch nach einem Neustart wieder beantworten kann. Um alles zu löschen, einschließlich der Blöcke in RustFS, fügen Sie `--volumes` hinzu.
 
 ## Fehlerbehebung
 
 ### Der Sidecar protokolliert `Compaction needs to be disabled`
 
-Prometheus muss mit `--storage.tsdb.min-block-duration` gleich `--storage.tsdb.max-block-duration` laufen. Setzen Sie beide wie in der Compose-Datei auf `2h`. Andernfalls kann der Sidecar nicht garantieren, dass lokale Blöcke unverändert bleiben, und verweigert den Upload.
+Prometheus muss mit identischen Werten für `--storage.tsdb.min-block-duration` und `--storage.tsdb.max-block-duration` laufen. Setzen Sie beide wie in der Compose-Datei auf `2h`. Andernfalls kann der Sidecar nicht garantieren, dass lokale Blöcke unverändert bleiben, und verweigert den Upload.
 
 ### `The specified bucket does not exist`
 
-Thanos legt keine Buckets an. Prüfen Sie, dass der Dienst `create-bucket` erfolgreich abgeschlossen wurde:
+Thanos legt keine Buckets an. Prüfen Sie, dass der Dienst `create-bucket` erfolgreich durchgelaufen ist:
 
 ```bash
 docker compose logs create-bucket
@@ -307,5 +307,5 @@ Stellen Sie sicher, dass das Store Gateway mindestens einen Block geladen hat (`
 ## Nächste Schritte
 
 - Lesen Sie die [S3-Kompatibilitätshinweise](/de/administration/protocols/s3), bevor Sie weitere Thanos-Komponenten verwenden.
-- Erstellen Sie dedizierte Produktions-Zugangsdaten über die [Zugriffsschlüssel-Verwaltung](/de/security-compliance/iam/access-token).
+- Erstellen Sie dedizierte Zugangsdaten für den Produktivbetrieb über die [Zugriffsschlüssel-Verwaltung](/de/security-compliance/iam/access-token).
 - Folgen Sie der [Thanos-Dokumentation](https://thanos.io/tip/thanos/getting-started.md), um Compactor, Ruler oder Receive für eine Produktivtopologie hinzuzufügen.

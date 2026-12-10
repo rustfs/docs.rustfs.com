@@ -70,7 +70,7 @@ spec:
     defaultKeyId: tenant-default
 ```
 
-Jeder Tenant-Pod muss den Vault-Endpunkt auflösen und erreichen können und seinem Zertifikat vertrauen.
+Jeder Tenant-Pod muss den Vault-Endpunkt auflösen und erreichen können sowie dessen Zertifikat vertrauen.
 
 ## Konfiguration anwenden
 

@@ -3,7 +3,7 @@ title: "Linux-Voraussetzungen und Diensteinrichtung"
 description: "Diese Seite beschreibt die gemeinsamen Voraussetzungen, die Datenträgervorbereitung, die Installation der Binärdatei und die Einrichtung des systemd-Dienstes für alle Linux-Bereitstellungsmodi von RustFS."
 ---
 
-Diese Seite enthält die gemeinsamen Voraussetzungen und die Schritte zur Diensteinrichtung für alle drei Linux-Bereitstellungsmodi — [SNSD](./single-node-single-disk.md), [SNMD](./single-node-multiple-disk.md) und [MNMD](./multiple-node-multiple-disk.md). Schließen Sie diese Schritte zuerst ab und kehren Sie anschließend zur Seite Ihres Modus zurück, um die Umgebungsdatei zu konfigurieren und den Dienst zu starten.
+Diese Seite enthält die gemeinsamen Voraussetzungen und die Schritte zur Diensteinrichtung für alle drei Linux-Bereitstellungsmodi – [SNSD](./single-node-single-disk.md), [SNMD](./single-node-multiple-disk.md) und [MNMD](./multiple-node-multiple-disk.md). Schließen Sie diese Schritte zuerst ab und kehren Sie anschließend zur Seite Ihres Modus zurück, um die Umgebungsdatei zu konfigurieren und den Dienst zu starten.
 
 ## Betriebssystemversion
 
@@ -40,16 +40,16 @@ RustFS benötigt mindestens 2 GB Arbeitsspeicher für eine Testumgebung; Produkt
 
 ## Zeitsynchronisation
 
-Alle Knoten in einer verteilten RustFS-Bereitstellung **müssen** synchronisierte Uhren haben. RustFS ist auf Zeitstempel für Anfragesignaturen, Objektversionierung, verteilte Sperren (Locks) und Replikation angewiesen. Eine erhebliche Uhrenabweichung zwischen Knoten kann Folgendes verursachen:
+Alle Knoten in einer verteilten RustFS-Bereitstellung **müssen** synchronisierte Uhren haben. RustFS ist auf Zeitstempel für Anfragesignaturen, Objektversionierung, verteilte Sperren (Locks) und Replikation angewiesen. Eine erhebliche Zeitabweichung zwischen Knoten kann Folgendes verursachen:
 
-- **Fehler bei Anfragesignaturen** — Die Prüfung der S3-Signatur hängt von genauen Zeitstempeln ab.
-- **Replikations- und Konsistenzprobleme** — Uhrenversatz kann zu veralteten oder widersprüchlichen Objektversionen führen.
-- **Sperrkonflikte** — Verteilte Sperren (Locks) verwenden Zeitstempel für den Ablauf der Lease.
-- **Fehler beim Starten des Dienstes** — RustFS verweigert den Start, wenn der Uhrenversatz zwischen den Knoten die sicheren Schwellenwerte überschreitet.
+- **Fehler bei Anfragesignaturen** – Die Prüfung der S3-Signatur hängt von genauen Zeitstempeln ab.
+- **Replikations- und Konsistenzprobleme** – Zeitabweichungen können zu veralteten oder widersprüchlichen Objektversionen führen.
+- **Sperrkonflikte** – Verteilte Sperren (Locks) verwenden Zeitstempel für den Ablauf der Lease.
+- **Fehler beim Starten des Dienstes** – RustFS verweigert den Start, wenn die Zeitabweichung zwischen den Knoten die sicheren Schwellenwerte überschreitet.
 
 :::warning
 
-Die Uhrenabweichung zwischen zwei beliebigen Knoten sollte **15 Minuten** nicht überschreiten. Für Produktionsumgebungen empfehlen wir, die Abweichung unter **1 Sekunde** zu halten.
+Die Zeitabweichung zwischen zwei beliebigen Knoten sollte **15 Minuten** nicht überschreiten. Für Produktionsumgebungen empfehlen wir, die Abweichung unter **1 Sekunde** zu halten.
 
 :::
 
@@ -111,7 +111,7 @@ sudo systemctl start systemd-timesyncd
 
 #### ntpd (veraltet)
 
-Der klassische `ntpd` aus der NTP-Referenzimplementierung ist noch weit verbreitet. Verwenden Sie `chrony`, es sei denn, Ihre Umgebung erfordert ausdrücklich `ntpd`.
+Der klassische `ntpd` aus der NTP-Referenzimplementierung ist noch weit verbreitet. Verwenden Sie `chrony`, es sei denn, Ihre Umgebung erfordert explizit `ntpd`.
 
 ```bash
 # RHEL / CentOS / Rocky Linux
@@ -148,9 +148,9 @@ chronyc tracking
 
 Wichtige Felder:
 
-- **Leap status** — Sollte `Normal` sein (nicht `Not synchronised`).
-- **System time** — Der Offset zum Referenzserver. Sollte nahe bei `0.000000000 seconds` liegen.
-- **Root delay** — Laufzeit zum Referenzserver und zurück.
+- **Leap status** – Sollte `Normal` sein (nicht `Not synchronised`).
+- **System time** – Der Offset zum Referenzserver. Sollte nahe bei `0.000000000 seconds` liegen.
+- **Root delay** – Laufzeit zum Referenzserver und zurück.
 
 Listen Sie die aktuellen NTP-Quellen und deren Status auf:
 
@@ -160,10 +160,10 @@ chronyc sources -v
 
 Spalten, auf die Sie achten sollten:
 
-- **`*`** — Die aktuell gewählte Synchronisationsquelle.
-- **`+`** — Weitere akzeptable Quellen.
-- **`-`** — Vom Auswahlalgorithmus abgelehnte Quellen.
-- **`?`** — Quellen, deren Konnektivität unklar ist.
+- **`*`** – Die aktuell gewählte Synchronisationsquelle.
+- **`+`** – Weitere akzeptable Quellen.
+- **`-`** – Vom Auswahlalgorithmus abgelehnte Quellen.
+- **`?`** – Quellen, deren Konnektivität unklar ist.
 
 Für `ntpd`:
 
@@ -200,7 +200,7 @@ Bei der Planung der Objektspeicherkapazität empfehlen wir, Folgendes zu berück
 - Planungshorizont: Wie lange soll diese Hardwareplanung tragen? (empfohlen: 3 Jahre)
 - Die Erneuerungs- und Aktualisierungszyklen der Hardware in Ihrem Unternehmen
 
-Lesen Sie die [EC-Konfiguration](../requirement/ec-configuration.md), um die nutzbare Kapazität zu berechnen, die automatischen Parity-Standardwerte zu verstehen und eine ausdrücklich gesetzte Parity oder die Breite des Erasure-Sets vor der Bereitstellung zu prüfen.
+Lesen Sie die [EC-Konfiguration](../requirement/ec-configuration.md), um die nutzbare Kapazität zu berechnen, die automatischen Paritäts-Standardwerte zu verstehen und eine explizit gesetzte Parität oder die Breite des Erasure-Sets vor der Bereitstellung zu prüfen.
 
 ## Datenträgerplanung
 
@@ -210,7 +210,7 @@ Die Gründe dafür sind:
 
 - **Höhere Leistung:** Die Erasure-Coding-Engine von RustFS ist stark optimiert und liest und schreibt mehrere Datenträger gleichzeitig. Sie erreicht damit einen höheren Durchsatz als Hardware-RAID-Controller. Hardware-RAID wird zum Leistungsengpass.
 - **Geringere Kosten:** Teure RAID-Controller sind nicht erforderlich, die Beschaffungskosten sinken.
-- **Einfachere Verwaltung:** RustFS verwaltet die Datenträger einheitlich und vereinfacht Betrieb und Wartung der Speicherschicht.
+- **Einfachere Verwaltung:** RustFS verwaltet die Datenträger direkt über die Einhängepfade in `RUSTFS_VOLUMES` und vereinfacht so Betrieb und Wartung der Speicherschicht.
 - **Schnellere Wiederherstellung nach Ausfällen:** Der Healing-Prozess von RustFS (Datenwiederherstellung) ist schneller als ein klassischer RAID-Rebuild und beeinträchtigt die Cluster-Leistung weniger.
 
 Wir empfehlen NVMe-SSDs als Speichermedium, wenn Sie höhere Leistung und höheren Durchsatz benötigen.

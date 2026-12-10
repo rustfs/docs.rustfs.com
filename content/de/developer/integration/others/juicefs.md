@@ -1,9 +1,9 @@
 ---
 title: "JuiceFS"
-description: "Bauen Sie mit JuiceFS und S3-Objektspeicher auf RustFS ein POSIX-Dateisystem."
+description: "Richten Sie mit JuiceFS ein POSIX-Dateisystem auf Basis von RustFS als S3-Objektspeicher ein."
 ---
 
-In dieser Anleitung verbinden Sie [JuiceFS](https://github.com/juicedata/juicefs) — das cloud-native verteilte POSIX-Dateisystem — mit **RustFS** als Objektspeicher-Backend. Sie formatieren ein Volume, dessen Daten-Chunks in einem RustFS-Bucket liegen, hängen es lokal ein und lesen und schreiben Dateien über den Mount. Der Ablauf wurde mit `juicefs v1.3.1` (Community Edition, SQLite-Metadaten-Engine) gegen `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
+In dieser Anleitung verbinden Sie [JuiceFS](https://github.com/juicedata/juicefs) — das cloudnative verteilte POSIX-Dateisystem — mit **RustFS** als Objektspeicher-Backend. Sie formatieren ein Volume, dessen Daten-Chunks in einem RustFS-Bucket liegen, hängen es lokal ein und lesen und schreiben Dateien über den Mount. Der Ablauf wurde mit `juicefs v1.3.1` (Community Edition, SQLite-Metadaten-Engine) gegen `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
 
 Sie benötigen die JuiceFS-Binärdatei, eine Metadaten-Engine und FUSE (`fuse3` unter Linux). Diese Bereitstellung ist für lokale Integrationstests gedacht, nicht für den Produktivbetrieb.
 
@@ -16,11 +16,11 @@ flowchart LR
 	JuiceFS -->|"data chunks"| RustFS["RustFS :9000"]
 ```
 
-JuiceFS teilt jede Datei in Chunks und speichert sie als Objekte unter `chunks/` im Bucket, während die Metadaten-Engine Namen, Inodes und das Layout führt. Das Dateisystem verhält sich wie eine lokale Platte, hält lokal aber keine Daten.
+JuiceFS teilt jede Datei in Chunks und speichert sie als Objekte unter `chunks/` im Bucket, während die Metadaten-Engine Namen, Inodes und das Layout führt. Das Dateisystem verhält sich wie eine lokale Festplatte, speichert lokal aber keine Daten.
 
 ## 1. Das Volume formatieren
 
-Legen Sie den Bucket an und formatieren Sie ein JuiceFS-Volume auf RustFS. Ersetzen Sie alle Verbindungsplatzhalter. Die Bucket-URL trägt den Endpunkt und wählt damit pfadbasierte Adressierung (Path-Style):
+Legen Sie den Bucket an und formatieren Sie ein JuiceFS-Volume auf RustFS. Ersetzen Sie alle Verbindungsplatzhalter. Die Bucket-URL enthält den Endpunkt und aktiviert damit pfadbasierte Adressierung (Path-Style):
 
 ```bash
 rc mb rustfs/jfs-demo
@@ -39,7 +39,7 @@ Data use s3://<your-rustfs-endpoint>:9000/jfs-demo/rustfs-jfs/
 <STATUS> OK, rustfs-jfs is ready
 ```
 
-`sqlite3:///opt/juicefs/jfs.db` ist die Metadaten-Engine für diesen Test. Verwenden Sie in der Produktion stattdessen Redis, MySQL oder PostgreSQL, damit mehrere Clients dasselbe Volume einhängen können.
+`sqlite3:///opt/juicefs/jfs.db` ist die Metadaten-Engine für diesen Test. Verwenden Sie im Produktivbetrieb stattdessen Redis, MySQL oder PostgreSQL, damit mehrere Clients dasselbe Volume einhängen können.
 
 ## 2. Das Volume einhängen
 
@@ -99,7 +99,7 @@ rustfs-jfs/chunks/0/0/4_0_7
 
 Der Chunk-Name kodiert Inode, Chunk-Index und Größe. `3_0_3145728` ist zum Beispiel die 3-MiB-Datei aus Schritt 3.
 
-![In der RustFS-Console gespeicherte JuiceFS-Daten-Chunks](./images/rustfs-juicefs-chunks.png)
+![In der RustFS Console gespeicherte JuiceFS-Daten-Chunks](./images/rustfs-juicefs-chunks.png)
 
 ## 5. Stoppen oder zurücksetzen
 
@@ -119,7 +119,7 @@ Das Hintergrund-Flag hat einen einzelnen Bindestrich: `juicefs mount -d`. Ohne d
 
 ### `fusermount3: mount failed: Permission denied`
 
-Das Einhängen braucht das FUSE-Gerät. Fügen Sie in einem Container `--device /dev/fuse --cap-add SYS_ADMIN` hinzu (oder `--privileged`). Installieren Sie auf einem Host `fuse3` und prüfen Sie, dass `/dev/fuse` existiert.
+Für das Einhängen wird das FUSE-Gerät benötigt. Fügen Sie in einem Container `--device /dev/fuse --cap-add SYS_ADMIN` hinzu (oder `--privileged`). Installieren Sie auf einem Host `fuse3` und prüfen Sie, dass `/dev/fuse` existiert.
 
 ### Der Mount hängt oder erreicht den Speicher nicht
 
@@ -128,5 +128,5 @@ Der Client muss sowohl die Metadaten-Engine als auch den Bucket-Endpunkt erreich
 ## Nächste Schritte
 
 - Lesen Sie die [S3-Kompatibilitätshinweise](/de/administration/protocols/s3), bevor Sie weitere JuiceFS-Speicher-Backends einsetzen.
-- Erstellen Sie dedizierte Produktions-Zugangsdaten über die [Zugriffsschlüssel-Verwaltung](/de/security-compliance/iam/access-token).
+- Erstellen Sie dedizierte Zugangsdaten für den Produktivbetrieb über die [Zugriffsschlüssel-Verwaltung](/de/security-compliance/iam/access-token).
 - Folgen Sie der [JuiceFS-Dokumentation](https://juicefs.com/docs/community/quick_start_guide/), um die Metadaten-Engine auf Redis umzustellen und das Volume von mehreren Clients einzuhängen.

@@ -1,6 +1,6 @@
 ---
 title: "Rebalancing"
-description: "Verteilen Sie vorhandene Objekte über aktive RustFS-Speicherpools neu, über die Console oder mit rc."
+description: "Verteilen Sie vorhandene Objekte über die Console oder mit rc auf alle aktiven RustFS-Speicherpools neu."
 ---
 
 ## Überblick
@@ -81,4 +81,4 @@ rc admin rebalance status rustfs
 rc admin pool list rustfs
 ```
 
-Prüfen Sie, dass der Rebalancing-Status `Completed` ist, die Zahl der verbleibenden Buckets null ist und kein Fehler gemeldet wird. Vergleichen Sie die Nutzungsverhältnisse je Speicherpool mit den vor dem Vorgang notierten Werten. Lesen Sie anschließend ein vorhandenes Objekt und schreiben Sie ein neues Testobjekt über den S3-Endpunkt.
+Prüfen Sie, dass der Rebalancing-Status `Completed` ist, die Anzahl der verbleibenden Buckets null ist und kein Fehler gemeldet wird. Vergleichen Sie die Auslastungsverhältnisse je Speicherpool mit den vor dem Vorgang notierten Werten. Lesen Sie anschließend ein vorhandenes Objekt und schreiben Sie ein neues Testobjekt über den S3-Endpunkt.

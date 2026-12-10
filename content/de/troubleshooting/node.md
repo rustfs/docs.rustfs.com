@@ -3,9 +3,9 @@ title: "Knotenausfälle"
 description: "Bereiten Sie einen Ersatzknoten vor, aktualisieren Sie seine Konfiguration, stellen Sie die Cluster-Mitgliedschaft wieder her und prüfen Sie die Datenwiederherstellung."
 ---
 
-Ein verteiltes RustFS-Cluster verwendet Erasure Coding, um lesbar und schreibbar zu bleiben, wenn einzelne Knoten ausfallen, und stellt Daten automatisch wieder her (Healing), wenn ein Knoten wieder beitritt. In dieser Anleitung führen Sie die folgenden Schritte aus:
+Ein verteilter RustFS-Cluster verwendet Erasure Coding, um lesbar und schreibbar zu bleiben, wenn einzelne Knoten ausfallen, und stellt Daten automatisch wieder her (Healing), wenn ein Knoten wieder beitritt. In dieser Anleitung führen Sie die folgenden Schritte aus:
 
-1. Starten Sie den Ersatzknoten und gleichen Sie seine Softwareumgebung an das Cluster an.
+1. Starten Sie den Ersatzknoten und gleichen Sie seine Softwareumgebung an den Cluster an.
 2. Aktualisieren Sie DNS oder `/etc/hosts`, damit der bisherige Hostname auf den neuen Knoten zeigt.
 3. Installieren Sie dieselbe RustFS-Version wie auf den anderen Knoten.
 4. Starten Sie die Ersatzknoten, damit sie dem Cluster wieder beitreten und die Datenwiederherstellung beginnt.
@@ -22,7 +22,7 @@ Ein verteiltes RustFS-Cluster verwendet Erasure Coding, um lesbar und schreibbar
 
 ## 2. Hostname und Namensauflösung aktualisieren
 
-* **DNS- und Hosts-Konfiguration**
+* **DNS oder `/etc/hosts`**
   Wenn die IP-Adresse des Ersatzknotens von der des ausgefallenen Knotens abweicht, lassen Sie den bisherigen Hostnamen (zum Beispiel `rustfs-node-2.example.net`) auf die IP-Adresse des neuen Knotens zeigen, damit die Knoten des Clusters einander weiterhin unter demselben Namen erreichen.
 
  ```bash
@@ -60,13 +60,13 @@ Ein verteiltes RustFS-Cluster verwendet Erasure Coding, um lesbar und schreibbar
  ```
 
 * **Beobachtungen aus der Community**
-  In Tests der Community stellt RustFS nach dem Offline-Gehen und Wiederbeitritt eines Knotens nur diesen Knoten wieder her, statt das gesamte Cluster neu zu verteilen (Rebalancing). Das vermeidet unnötige Spitzen bei Netzwerk und I/O.
+  In Tests der Community stellt RustFS nach dem Ausfall und Wiederbeitritt eines Knotens nur diesen Knoten wieder her, statt den gesamten Cluster neu zu verteilen (Rebalancing). Das vermeidet unnötige Spitzen bei Netzwerk und I/O.
 
 ## 5. Anschlussprüfungen und bewährte Vorgehensweisen
 
 * **Überwachung und Alarme**
 
- * Überwachen Sie während der Datenwiederherstellung die Last von Festplatte und Netzwerk, damit das Cluster seine Anforderungen an Lesezugriff, Schreibzugriff und Bandbreite weiterhin erfüllt.
+ * Überwachen Sie während der Datenwiederherstellung die Last von Festplatte und Netzwerk, damit der Cluster seine Anforderungen an Lesezugriff, Schreibzugriff und Bandbreite weiterhin erfüllt.
  * Richten Sie Alarme ein, die Betriebsteams benachrichtigen, wenn die Datenwiederherstellung eines Knotens fehlschlägt oder der Fortschritt über festgelegte Schwellen hinaus stockt.
 
 * **Regelmäßige Ausfalltests**

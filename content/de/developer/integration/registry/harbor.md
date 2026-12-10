@@ -1,11 +1,11 @@
 ---
 title: "Harbor"
-description: "Speichern Sie nach Harbor gepushte Container-Images über den S3-Storage-Treiber der Registry in RustFS, bereitgestellt mit Docker Compose."
+description: "Speichern Sie nach Harbor gepushte Container-Images über den S3-Speichertreiber der Registry in RustFS, bereitgestellt mit Docker Compose."
 ---
 
-Diese Anleitung verbindet [Harbor](https://github.com/goharbor/harbor) — die bei der CNCF graduierte, cloud-native Registry — mit **RustFS**. Harbor persistiert Image-Layer, Manifeste und andere OCI-Artefakte über seine eingebettete Registry-Komponente, die den S3-Storage-Treiber des [distribution](https://distribution.github.io/distribution/)-Projekts implementiert. Sie betreiben diese Registry-Komponente mit Docker Compose und RustFS als Speicher, pushen ein Image, pullen es zurück und prüfen die Objekte in RustFS. Dasselbe Speicher-Setup gilt für eine vollständige Harbor-Bereitstellung. Der Ablauf wurde mit `goharbor/registry-photon:v2.12.2` und `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
+Diese Anleitung verbindet [Harbor](https://github.com/goharbor/harbor) — die bei der CNCF graduierte cloudnative Registry — mit **RustFS**. Harbor persistiert Image-Layer, Manifeste und andere OCI-Artefakte über seine eingebettete Registry-Komponente, die den S3-Speichertreiber des [distribution](https://distribution.github.io/distribution/)-Projekts implementiert. Sie betreiben diese Registry-Komponente mit Docker Compose und RustFS als Speicher, pushen ein Image, pullen es erneut und prüfen die Objekte in RustFS. Dieselbe Speicherkonfiguration gilt für eine vollständige Harbor-Bereitstellung. Der Ablauf wurde mit `goharbor/registry-photon:v2.12.2` und `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
 
-Sie benötigen Docker mit dem Compose-Plugin. Dieses Setup ist für lokale Integrationstests gedacht, nicht für den Produktivbetrieb.
+Sie benötigen Docker mit dem Compose-Plugin. Diese Bereitstellung ist für lokale Integrationstests gedacht, nicht für den Produktivbetrieb.
 
 ## Architektur
 
@@ -16,7 +16,7 @@ flowchart LR
 	Init["init-bucket job"] -->|"create my-bucket"| RustFS
 ```
 
-Die Registry speichert alle Blobs, Manifeste und Repository-Links über den S3-Storage-Treiber unterhalb von `docker/registry/v2/` im Bucket. Die Treibereinstellungen `regionendpoint`, `secure: false` und `skipverify: true` richten den von der Registry verwendeten AWS-S3-Client auf den RustFS-Endpunkt mit pfadbasierter Adressierung (Path-Style) über unverschlüsseltes HTTP (Plain HTTP) aus.
+Die Registry speichert alle Blobs, Manifeste und Repository-Links über den S3-Speichertreiber unterhalb von `docker/registry/v2/` im Bucket. Die Treibereinstellungen `regionendpoint`, `secure: false` und `skipverify: true` richten den von der Registry verwendeten AWS-S3-Client auf den RustFS-Endpunkt mit pfadbasierter Adressierung (Path-Style) über unverschlüsseltes HTTP aus.
 
 ## 1. Projektdateien anlegen
 
@@ -64,7 +64,7 @@ health:
     threshold: 3
 ```
 
-`regionendpoint` leitet den Treiber zu RustFS statt zu AWS, `secure: false` wählt Plain HTTP innerhalb des Compose-Netzwerks, und `redirect.disable: true` lässt die Registry die Blobs selbst ausliefern — Harbor setzt dieselbe Option für Backends ohne Redirect-Unterstützung.
+`regionendpoint` leitet den Treiber zu RustFS statt zu AWS, `secure: false` aktiviert unverschlüsseltes HTTP innerhalb des Compose-Netzwerks, und `redirect.disable: true` lässt die Registry die Blobs selbst ausliefern — Harbor setzt dieselbe Option für Backends ohne Redirect-Unterstützung.
 
 Erstellen Sie die Compose-Datei:
 
@@ -173,9 +173,9 @@ docker push localhost:5000/demo/app:v1
 v1: digest: sha256:1cfa4e2b09e127b9c4ed43578d3f3c18e7d44ea47b9ea98475c0cbe9086525f8 size: 527
 ```
 
-## 4. Das Image zurückpullen
+## 4. Das Image erneut pullen
 
-Entfernen Sie die lokalen Tags und pullen Sie das Image aus der Registry — die Layer kommen jetzt aus RustFS:
+Entfernen Sie die lokalen Tags und pullen Sie das Image aus der Registry — die Layer werden nun aus RustFS geladen:
 
 ```bash
 docker rmi localhost:5000/demo/app:v1
@@ -228,17 +228,17 @@ persistence:
       skipverify: true
 ```
 
-Legen Sie beim Harbor-Installer mit einer `harbor.yml`-Datei dieselben Treiberschlüssel unter `storage_service.s3` ab. Beide Dateien akzeptieren die Storage-Treiber-Optionen, die im [distribution-Projekt](https://distribution.github.io/distribution/about/configuration/) dokumentiert sind — genau diese Konfigurationsoberfläche wurde in dieser Anleitung verifiziert.
+Legen Sie beim Harbor-Installer mit einer `harbor.yml`-Datei dieselben Treiberschlüssel unter `storage_service.s3` ab. Beide Dateien akzeptieren die Speichertreiber-Optionen, die im [distribution-Projekt](https://distribution.github.io/distribution/about/configuration/) dokumentiert sind — genau diese Konfigurationsoberfläche wurde in dieser Anleitung verifiziert.
 
 ## 7. Stack stoppen oder zurücksetzen
 
-Stoppen Sie die Container und behalten Sie das RustFS-Datenvolumen:
+Stoppen Sie die Container und behalten Sie das RustFS-Datenvolume:
 
 ```bash
 docker compose down
 ```
 
-Um die gespeicherten Artefakte zu löschen und mit einem leeren RustFS-Volumen zu beginnen, fügen Sie ausdrücklich `--volumes` hinzu:
+Um die gespeicherten Artefakte zu löschen und mit einem leeren RustFS-Volume zu beginnen, fügen Sie ausdrücklich `--volumes` hinzu:
 
 ```bash
 docker compose down --volumes
@@ -246,7 +246,7 @@ docker compose down --volumes
 
 ## Fehlerbehebung
 
-### Die Registry startet nicht oder meldet einen Storage-Fehler
+### Die Registry startet nicht oder meldet einen Speicherfehler
 
 Prüfen Sie die Registry-Logs auf Meldungen des S3-Treibers:
 
@@ -256,13 +256,13 @@ docker compose logs registry
 
 `regionendpoint` muss aus dem Registry-Container erreichbar sein. Verwenden Sie innerhalb des Compose-Netzwerks `http://rustfs:9000`; für einen Prozess auf dem Host `http://localhost:9000`.
 
-### TLS- oder Zertifikatsfehler mit einem Plain-HTTP-Endpunkt
+### TLS- oder Zertifikatsfehler mit einem unverschlüsselten HTTP-Endpunkt
 
-`secure: false` wählt Plain HTTP für den RustFS-Endpunkt. Ohne diese Einstellung versucht der Treiber HTTPS und schlägt mit einem Verbindungs- oder Zertifikatsfehler fehl. Bei einem TLS-Endpunkt mit selbstsigniertem Zertifikat belassen Sie `secure: true`, setzen `skipverify: true` und stellen das CA-Bundle über die `ca_bundle`-Option bereit, die Harbor in `harbor.yml` anbietet.
+`secure: false` aktiviert unverschlüsseltes HTTP für den RustFS-Endpunkt. Ohne diese Einstellung versucht der Treiber HTTPS und schlägt mit einem Verbindungs- oder Zertifikatsfehler fehl. Bei einem TLS-Endpunkt mit selbstsigniertem Zertifikat belassen Sie `secure: true`, setzen `skipverify: true` und stellen das CA-Bundle über die `ca_bundle`-Option bereit, die Harbor in `harbor.yml` anbietet.
 
 ### AccessDenied- oder 403-Antworten
 
-Stellen Sie sicher, dass die Zugangsdaten in `config.yml` mit den RustFS-Zugangsdaten übereinstimmen und dass der Dienst `create-bucket` erfolgreich abgeschlossen wurde:
+Stellen Sie sicher, dass die Zugangsdaten in `config.yml` mit den RustFS-Zugangsdaten übereinstimmen und dass der Dienst `create-bucket` erfolgreich durchgelaufen ist:
 
 ```bash
 docker compose logs create-bucket
@@ -275,5 +275,5 @@ Der Treiber schreibt unterhalb von `docker/registry/v2/` im Bucket. Listen Sie d
 ## Nächste Schritte
 
 - Lesen Sie die [S3-Kompatibilitätshinweise](/de/administration/protocols/s3), bevor Sie weitere S3-Operationen verwenden.
-- Erstellen Sie dedizierte Produktions-Zugangsdaten über die [Zugriffsschlüssel-Verwaltung](/de/security-compliance/iam/access-token).
-- Folgen Sie der [Harbor-Dokumentation](https://goharbor.io/docs/), um eine vollständige Harbor-Bereitstellung mit Replikation, Vulnerability-Scanning und RBAC zu konfigurieren.
+- Erstellen Sie dedizierte Zugangsdaten für den Produktivbetrieb über die [Zugriffsschlüssel-Verwaltung](/de/security-compliance/iam/access-token).
+- Folgen Sie der [Harbor-Dokumentation](https://goharbor.io/docs/), um eine vollständige Harbor-Bereitstellung mit Replikation, Schwachstellen-Scanning und RBAC zu konfigurieren.

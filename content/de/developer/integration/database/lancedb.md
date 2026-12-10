@@ -1,9 +1,9 @@
 ---
 title: "LanceDB"
-description: "Speichern und fragen Sie LanceDB-Vektortabellen direkt auf RustFS ab."
+description: "Speichern Sie LanceDB-Vektortabellen direkt in RustFS und fragen Sie sie dort ab."
 ---
 
-In dieser Anleitung verbinden Sie [LanceDB](https://github.com/lancedb/lancedb) — die quelloffene Vektordatenbank auf dem spaltenorientierten Format Lance — mit **RustFS** als Speicher-Backend. Sie legen eine Vektortabelle direkt an einem Speicherort `s3://` an, fügen Zeilen hinzu, führen eine Vektorsuche aus und prüfen die Lance-Tabellendateien im Bucket. Der Ablauf wurde mit dem Python-Paket `lancedb` gegen `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
+In dieser Anleitung verbinden Sie [LanceDB](https://github.com/lancedb/lancedb) — die quelloffene Vektordatenbank auf dem spaltenorientierten Format Lance — mit **RustFS** als Speicher-Backend. Sie legen eine Vektortabelle direkt an einem Speicherort `s3://` an, fügen Zeilen hinzu, führen eine Vektorsuche aus und prüfen die Lance-Tabellendateien im Bucket. Der Ablauf wurde mit dem Python-Paket `lancedb` mit `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
 
 Sie benötigen Python 3.9 oder neuer. Diese Bereitstellung ist für lokale Integrationstests gedacht, nicht für den Produktivbetrieb.
 
@@ -15,7 +15,7 @@ flowchart LR
 	LanceDB -->|"Lance fragments + manifests"| RustFS["RustFS :9000"]
 ```
 
-LanceDB ist eingebettet: es gibt keinen Server, den Sie starten müssten. Der Client in Python, Rust oder JavaScript spricht den Bucket direkt an und speichert jede Tabelle als Verzeichnis `*.lance` mit Datenfragmenten, Versionsmanifesten und Transaktionsprotokollen.
+LanceDB ist eingebettet: Es gibt keinen Server, den Sie starten müssten. Der Client in Python, Rust oder JavaScript greift direkt auf den Bucket zu und speichert jede Tabelle als Verzeichnis `*.lance` mit Datenfragmenten, Versionsmanifesten und Transaktionsprotokollen.
 
 ## 1. Den Client installieren
 
@@ -25,7 +25,7 @@ pip install lancedb
 
 ## 2. Eine Tabelle auf RustFS anlegen
 
-Verbinden Sie sich direkt mit dem Bucket und legen Sie eine Tabelle an. Ersetzen Sie alle Verbindungsplatzhalter. Die Schlüssel in `storage_options` folgen den Object-Store-Konventionen von Lance. Eigene Endpunkte verwenden pfadbasierte Adressierung (Path-Style):
+Verbinden Sie sich direkt mit dem Bucket und legen Sie eine Tabelle an. Ersetzen Sie alle Verbindungsplatzhalter. Die Schlüssel in `storage_options` folgen den Object-Store-Konventionen von Lance. Benutzerdefinierte Endpunkte verwenden pfadbasierte Adressierung (Path-Style):
 
 ```python title="lance_s3.py"
 import lancedb
@@ -74,7 +74,7 @@ top3: [(99, 'query-target'), (4, 'row-4'), (3, 'row-3')]
 version: 2
 ```
 
-Der nächste Nachbar ist die Zeile aus dem vorherigen Schritt, und der Versionszähler spiegelt die beiden Commits (Anlegen und Hinzufügen).
+Der nächste Nachbar ist die Zeile aus dem vorherigen Schritt, und der Versionszähler spiegelt die beiden Commits (Anlegen und Hinzufügen) wider.
 
 ## 4. Objekte in RustFS prüfen
 
@@ -92,9 +92,9 @@ tables/events.lance/_versions/18446744073709551613.manifest
 tables/events.lance/data/101101011110110010000100e7a149411b847dbad6ebc7d47e.lance
 ```
 
-Mehrere Tabellen teilen sich den Bucket unter dem Präfix `tables/`, daher kann ein Bucket einen gesamten LanceDB-Workspace tragen.
+Mehrere Tabellen teilen sich den Bucket unter dem Präfix `tables/`, daher kann ein Bucket einen gesamten LanceDB-Workspace aufnehmen.
 
-![In der RustFS-Console gespeicherte LanceDB-Tabellendateien](./images/rustfs-lancedb-table.png)
+![In der RustFS Console gespeicherte LanceDB-Tabellendateien](./images/rustfs-lancedb-table.png)
 
 ## 5. Stoppen oder zurücksetzen
 

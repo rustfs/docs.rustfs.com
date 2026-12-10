@@ -5,16 +5,16 @@ description: "Stellen Sie RustFS hinter dem Apache HTTP Server mit TLS-Terminier
 
 Verwenden Sie **Apache HTTP Server** (httpd), um TLS zu terminieren und getrennte Hostnamen zur RustFS-S3-API und zur Console (Weboberfläche) zu leiten. In dieser Bereitstellung betreiben Sie httpd und eine RustFS-Instanz mit einem Knoten unter Docker Compose. Sie benötigen Docker Engine, Docker Compose, zwei DNS-Einträge und ein TLS-Zertifikat, das beide Hostnamen abdeckt.
 
-Diese Anleitung verwendet diese Beispiel-Hostnamen:
+Diese Anleitung verwendet die folgenden Beispiel-Hostnamen:
 
 - `s3.example.com` für die S3-API
 - `console.example.com` für die Console
 
 Ersetzen Sie sie durch Hostnamen, die auf den Docker-Host zeigen.
 
-:::warning[S3 vom Wurzelpfad bereitstellen]
+:::warning[S3 unter dem Wurzelpfad bereitstellen]
 
-Veröffentlichen Sie die S3-API nicht unter einem Pfad wie `/s3/`. AWS Signature Version 4 enthält den Anfragepfad und den Host, daher kann das Umschreiben eines der beiden Werte signierte Anfragen ungültig machen. Apache schreibt weitergeleitete URLs um, solange Sie die Kanonisierung nicht abschalten. Diese Konfiguration tut das mit `nocanon`.
+Veröffentlichen Sie die S3-API nicht unter einem Pfad wie `/s3/`. AWS Signature Version 4 enthält den Anfragepfad und den Host, daher kann das Umschreiben eines der beiden Werte signierte Anfragen ungültig machen. Apache schreibt weitergeleitete URLs um, solange Sie die Kanonisierung nicht abschalten. Diese Konfiguration deaktiviert sie mit `nocanon`.
 
 :::
 
@@ -161,7 +161,7 @@ LimitRequestBody 0
 </VirtualHost>
 ```
 
-`Listen 443` ist erforderlich, weil die mitgelieferte `httpd.conf` nur Port `80` öffnet. Virtuelle Hosts allein öffnen keine Ports. Die beiden Blöcke `VirtualHost *:80` leiten den gesamten unverschlüsselten HTTP-Verkehr mit ausdrücklichen Ziel-Hostnamen auf HTTPS um.
+`Listen 443` ist erforderlich, weil die mitgelieferte `httpd.conf` nur Port `80` öffnet. Virtuelle Hosts allein öffnen keine Ports. Die beiden Blöcke `VirtualHost *:80` leiten den gesamten unverschlüsselten HTTP-Verkehr mit expliziten Ziel-Hostnamen auf HTTPS um.
 
 ## 5. Die Compose-Datei anlegen
 
@@ -226,7 +226,7 @@ Nur httpd veröffentlicht Host-Ports. Die RustFS-Ports `9000` und `9001` bleiben
 
 ## 6. Die Bereitstellung prüfen und starten
 
-Rendern Sie die Compose-Konfiguration und starten Sie RustFS:
+Prüfen Sie die Compose-Konfiguration und starten Sie RustFS:
 
 ```bash
 docker compose config
@@ -246,7 +246,7 @@ docker compose up -d httpd
 docker compose ps
 ```
 
-Wenn ein Dienst nicht gesund wird, prüfen Sie seine Logs:
+Wenn ein Dienst die Integritätsprüfung nicht besteht, prüfen Sie seine Logs:
 
 ```bash
 docker compose logs httpd
@@ -266,11 +266,11 @@ Konfigurieren Sie S3-Clients mit `https://s3.example.com` als Endpunkt und aktiv
 
 :::note[Wurzelpfad der Console]
 
-In RustFS v2.x wird die Console unter dem Pfadpräfix `/rustfs/console/` bereitgestellt. Eine Anfrage an den Wurzelpfad des Console-Hostnamens liefert eine XML-Antwort im S3-Stil mit Zugriffsverweigerung. Das ist erwartet.
+In RustFS v2.x wird die Console unter dem Pfadpräfix `/rustfs/console/` bereitgestellt. Eine Anfrage an den Wurzelpfad des Console-Hostnamens liefert eine XML-Antwort im S3-Stil mit Zugriffsverweigerung. Dies entspricht dem erwarteten Verhalten.
 
 :::
 
-Wenn Sie ein erneuertes Zertifikat oder einen Schlüssel in `certs/` ersetzen, prüfen Sie die Konfiguration und laden Sie httpd graceful neu, ohne aktive Transfers abzubrechen:
+Wenn Sie ein erneuertes Zertifikat oder einen Schlüssel in `certs/` ersetzen, prüfen Sie die Konfiguration und laden Sie httpd ohne Verbindungsabbruch (graceful) neu, ohne aktive Transfers abzubrechen:
 
 ```bash
 docker compose exec httpd httpd -t
@@ -279,7 +279,7 @@ docker compose exec httpd httpd -k graceful
 
 ## So erhält diese Konfiguration S3-Signaturen
 
-AWS Signature Version 4 signiert die HTTP-Methode, den Header `Host` und den rohen Anfragepfad. Jede der folgenden Direktiven hält einen dieser Werte bytegleich zwischen Client und RustFS:
+AWS Signature Version 4 signiert die HTTP-Methode, den Header `Host` und den rohen Anfragepfad. Jede der folgenden Direktiven hält einen dieser Werte bytegenau unverändert zwischen Client und RustFS:
 
 - **`ProxyPreserveHost On`** behält den Header `Host` des Clients. Mit dem Standard (`Off`) schreibt Apache `Host` auf den Backend-Host um, und RustFS antwortet mit `SignatureDoesNotMatch`.
 - **`nocanon`** in der Zeile `ProxyPass` übergibt den Anfragepfad ohne URL-Kanonisierung an RustFS. Ohne diesen Wert schreibt Apache Pfade bei der Weiterleitung um (zum Beispiel durch das Zusammenziehen von `//`), und ein signierter Pfad passt nicht mehr.
@@ -290,45 +290,45 @@ Vorsignierte URLs, mehrteilige Uploads und Browser-POST-Uploads beruhen auf ders
 
 Der virtuelle Host der Console fügt `upgrade=websocket` zu seiner Zeile `ProxyPass` hinzu, damit WebSocket-Upgrades Ende zu Ende getunnelt werden. Seit 2.4.47 übernimmt `mod_proxy_http` das Upgrade selbst und tunnelt nur Verbindungen, die das Backend mit `101 Switching Protocols` annimmt. Das ältere Modul `mod_proxy_wstunnel` ist veraltet.
 
-## Anfragekörper, große Objekte und Timeouts
+## Request-Bodys, große Objekte und Timeouts
 
-Apache leitet Anfragekörper ohne Größengrenze und ohne sie auf die Platte des Proxys zu schreiben an RustFS weiter. Körper, die mit einem `Content-Length` ankommen (das senden AWS CLI, AWS-SDKs und `mc`), werden gestreamt, sobald sie eintreffen. Körper mit `Transfer-Encoding: chunked` werden ebenfalls als Chunked Encoding weitergeleitet, was RustFS ablehnt. Siehe die Warnungen unten.
+Apache leitet Request-Bodys ohne Größengrenze und ohne Zwischenspeicherung auf der Festplatte des Proxys an RustFS weiter. Request-Bodys, die mit einem `Content-Length`-Header eintreffen (dies senden AWS CLI, AWS-SDKs und `mc`), werden gestreamt, sobald sie eintreffen. Request-Bodys mit `Transfer-Encoding: chunked` werden ebenfalls als Chunked Encoding weitergeleitet, was RustFS ablehnt. Beachten Sie die folgenden Warnhinweise.
 
-Die Timeout-Direktiven tauschen Sicherheit gegen lange Transfers:
+Die Timeout-Direktiven wägen den Schutz vor blockierenden Verbindungen gegen lange Übertragungen ab:
 
-- **`Timeout 600`** deckt die Verbindungs-Ein-/Ausgabe in beide Richtungen ab, damit langsame Downloads und Uploads nicht mitten im Transfer abbrechen.
-- **`ProxyTimeout 600`** wendet dasselbe Budget auf die Verbindung mit RustFS an.
-- **`RequestReadTimeout`** begrenzt langsame Clients, ohne stetige zu bestrafen: eine Anfrage wird nur verworfen, wenn Header stocken oder die Körperrate unter `MinRate` fällt.
-- **`LimitRequestBody 0`** nennt den Standard ausdrücklich: Anfragekörper beliebiger Größe werden akzeptiert.
+- **`Timeout 600`** deckt die Verbindungs-I/O in beide Richtungen ab, damit langsame Downloads und Uploads nicht mitten im Transfer abbrechen.
+- **`ProxyTimeout 600`** wendet denselben Zeitrahmen auf die Verbindung mit RustFS an.
+- **`RequestReadTimeout`** begrenzt langsame Clients, ohne stetige Clients zu benachteiligen: Eine Anfrage wird nur verworfen, wenn Header stocken oder die Übertragungsrate des Request-Bodys unter `MinRate` fällt.
+- **`LimitRequestBody 0`** nennt den Standard ausdrücklich: Request-Bodys beliebiger Größe werden akzeptiert.
 
-:::warning[Uploads müssen ein Content-Length tragen]
+:::warning[Uploads müssen einen Content-Length-Header enthalten]
 
-RustFS lehnt als `Transfer-Encoding: chunked` weitergeleitete Anfragekörper mit `400 UnexpectedContent` ab (`This request does not support content.`). Clients müssen mit einem `Content-Length` hochladen. Alle gängigen S3-Clients tun das von sich aus, daher betrifft das nur selbst geschriebene HTTP-Skripte, die aus einer Pipe streamen. Die Standardbehandlung von Körpern in Apache wandelt kleine Chunked-Körper im Speicher in `Content-Length` um, leitet große aber als Chunked weiter. Ein solcher Client kann bei kleinen Dateien funktionieren und bei großen scheitern. `SetEnv proxy-sendcl 1` wandelt Chunked-Körper als Rückfall in `Content-Length` um, zum Preis, dass jeder Körper zuerst auf die Platte des Proxys geschrieben wird.
+RustFS lehnt als `Transfer-Encoding: chunked` weitergeleitete Request-Bodys mit `400 UnexpectedContent` ab (`This request does not support content.`). Clients müssen mit einem `Content-Length`-Header hochladen. Alle gängigen S3-Clients senden diesen automatisch, daher betrifft dies nur selbst geschriebene HTTP-Skripte, die aus einer Pipe streamen. Die Standardbehandlung von Request-Bodys in Apache wandelt kleine Chunked-Bodys im Arbeitsspeicher in `Content-Length` um, leitet große aber als Chunked weiter. Ein solcher Client kann bei kleinen Dateien funktionieren und bei großen fehlschlagen. `SetEnv proxy-sendcl 1` wandelt Chunked-Bodys als Fallback in `Content-Length` um — allerdings mit dem Nachteil, dass jeder Request-Body zuerst auf der Festplatte des Proxys zwischengespeichert wird.
 
 :::
 
 :::warning[Vorsignierte URLs und der Header Content-Type]
 
-Eine vorsignierte URL legt die Header fest, die ihre Signatur abdeckt. Wenn die URL ohne `Content-Type` erzeugt wurde, darf der Upload keinen hinzufügen. RustFS antwortet mit `403 SignatureDoesNotMatch` für den unsignierten Header. `curl -d` und `curl --data-binary` fügen von sich aus `Content-Type: application/x-www-form-urlencoded` hinzu. Wenn der Upload einen `Content-Type` sendet, signieren Sie die URL mit demselben Wert (der Parameter `ContentType` in den AWS-SDKs) vor und lassen Sie die Anfrage genau dazu passen.
+Eine vorsignierte URL legt die Header fest, die ihre Signatur abdeckt. Wenn die URL ohne `Content-Type` erzeugt wurde, darf der Upload keinen hinzufügen. RustFS antwortet mit `403 SignatureDoesNotMatch` für den unsignierten Header. `curl -d` und `curl --data-binary` fügen von sich aus `Content-Type: application/x-www-form-urlencoded` hinzu. Wenn der Upload einen `Content-Type` sendet, signieren Sie die URL mit demselben Wert (über den Parameter `ContentType` in den AWS-SDKs) vor und stellen Sie sicher, dass die Anfrage exakt denselben Wert sendet.
 
 :::
 
-## Einstellungen, die nicht zu RustFS passen
+## Mit RustFS inkompatible Einstellungen
 
 Die folgenden Apache-Standardwerte und Optionen brechen die S3-Semantik oder verschwenden Ressourcen. Diese Konfiguration vermeidet sie alle.
 
 | Einstellung | Auswirkung auf RustFS |
 | --- | --- |
-| `ProxyPreserveHost Off` (Standard) | Schreibt `Host` um; signierte Anfragen scheitern mit `SignatureDoesNotMatch`. |
+| `ProxyPreserveHost Off` (Standard) | Schreibt `Host` um; signierte Anfragen schlagen mit `SignatureDoesNotMatch` fehl. |
 | `ProxyPass` ohne `nocanon` | Kanonisiert den Anfragepfad; signierte Pfade lassen sich nicht prüfen. |
 | `AllowEncodedSlashes Off` (Standard) | Liefert `404` für Objektschlüssel, die `%2F` enthalten. |
 | Pfadpräfixe (`ProxyPass /s3/`, `Alias`, Rewrite-Regeln) | Schreibt den Anfragepfad um; belassen Sie die S3-API auf dem Wurzelpfad. |
 | `ProxyErrorOverride On` | Ersetzt S3-XML-Fehler von RustFS durch Apache-Fehlerseiten; S3-SDKs können sie nicht lesen. |
-| `SetEnv proxy-sendcl 1`, `SetEnv force-proxy-request-1.0 1` | Erzwingt upstream ein `Content-Length` und schreibt Chunked-Anfragekörper vor der Weiterleitung auf die Platte. Das rettet Clients, die nur Chunked können, fügt großen Uploads aber Platten-Ein-/Ausgabe hinzu. |
+| `SetEnv proxy-sendcl 1`, `SetEnv force-proxy-request-1.0 1` | Erzwingt upstream einen `Content-Length`-Header und speichert Chunked-Request-Bodys vor der Weiterleitung auf der Festplatte zwischen. Dies unterstützt Clients, die nur Chunked Encoding beherrschen, verursacht bei großen Uploads aber zusätzliche Festplatten-I/O. |
 | `SetEnv proxy-sendchunked 1` | Erzwingt upstream Chunked Encoding, das RustFS mit `400 UnexpectedContent` ablehnt. |
 | `mod_proxy_wstunnel` (`ProxyPass ... ws://`) | Seit 2.4.47 veraltet; verwenden Sie `upgrade=websocket` auf `mod_proxy_http`. |
 
-Zwei Grenzen auf der RustFS-Seite sollten markiert bleiben, weil keine Proxy-Einstellung sie aufheben kann:
+Zwei Einschränkungen auf Seiten von RustFS bleiben unabhängig von der Proxy-Konfiguration bestehen:
 
 - Objektschlüssel mit leeren (`//`) oder Punkt-Pfadsegmenten (`.`) werden auch ohne Proxy mit `InvalidArgument` abgelehnt.
 - In RustFS v2.x liegt die Console unter `/rustfs/console/`. Der Wurzelpfad der Console antwortet mit XML im S3-Stil.

@@ -13,4 +13,4 @@ Verwenden Sie **RustFS** als Objektspeicher-Backend für Backup-Tools, die Repos
 - [Longhorn](./longhorn.md)
 - [Veeam](./veeam.md)
 
-Halten Sie Backup-Jobs in einem eigenen Bucket und Präfix und verwenden Sie Zugangsdaten, die auf die erforderlichen Bucket-Operationen beschränkt sind.
+Legen Sie Backup-Jobs in einem eigenen Bucket und Präfix ab und verwenden Sie Zugangsdaten, die auf die erforderlichen Bucket-Operationen beschränkt sind.

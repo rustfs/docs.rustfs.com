@@ -3,7 +3,7 @@ title: "Apache Doris"
 description: "Sichern Sie Apache-Doris-Tabellen über ein S3-Repository nach RustFS und stellen Sie sie wieder her."
 ---
 
-In dieser Anleitung verbinden Sie [Apache Doris](https://github.com/apache/doris) — das analytische Data Warehouse für Echtzeit — über ein S3-Backup-Repository mit **RustFS**. Sie starten einen All-in-one-Container von Doris, legen ein S3-Repository an, das auf einen RustFS-Bucket zeigt, sichern eine Tabelle, löschen sie und stellen sie aus RustFS wieder her. Der Ablauf wurde mit `apache/doris:all-in-one-4.1.3` und `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
+In dieser Anleitung verbinden Sie [Apache Doris](https://github.com/apache/doris) — das analytische Echtzeit-Data-Warehouse — über ein S3-Backup-Repository mit **RustFS**. Sie starten einen All-in-one-Container von Doris, legen ein S3-Repository an, das auf einen RustFS-Bucket verweist, sichern eine Tabelle, löschen sie und stellen sie aus RustFS wieder her. Der Ablauf wurde mit `apache/doris:all-in-one-4.1.3` und `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
 
 Sie benötigen Docker. Diese Bereitstellung ist für lokale Integrationstests gedacht, nicht für den Produktivbetrieb.
 
@@ -33,7 +33,7 @@ docker run -d --name doris --network oo-rustfs_default \
   -p 8030:8030 -p 9030:9030 apache/doris:all-in-one-4.1.3
 ```
 
-Warten Sie, bis das Frontend gesund ist, und verbinden Sie sich dann über das MySQL-Protokoll (Port 9030, Benutzer `root`, im All-in-one-Image ohne Passwort).
+Warten Sie, bis das Frontend betriebsbereit ist, und verbinden Sie sich dann über das MySQL-Protokoll (Port 9030, Benutzer `root`, im All-in-one-Image ohne Passwort).
 
 Legen Sie eine Testtabelle mit Zeilen an:
 
@@ -97,7 +97,7 @@ rustfs-repo/__palo_repository_rustfs_repo/__ss_demo_snapshot/__meta.d50ecf9b...
 rustfs-repo/__palo_repository_rustfs_repo/__ss_demo_snapshot/__ss_content/.../...dat...
 ```
 
-![In der RustFS-Console gespeicherte Doris-Backup-Objekte](./images/rustfs-doris-backup.png)
+![In der RustFS Console gespeicherte Doris-Backup-Objekte](./images/rustfs-doris-backup.png)
 
 ## 4. Die Tabelle aus RustFS wiederherstellen
 
@@ -144,15 +144,15 @@ rc rb rustfs/doris-backups --force
 
 ### `UnknownHostException: doris-backups.rustfs` beim Anlegen des Repositorys
 
-Doris baut aus Bucket und Endpunkt einen Hostnamen für die Adressierung im Virtual-Hosted-Stil. Verwenden Sie die IP-Adresse des RustFS-Containers in `AWS_ENDPOINT` zusammen mit `AWS_PATH_STYLE_ACCESS = "true"`, wie oben gezeigt.
+Doris setzt aus Bucket und Endpunkt einen Hostnamen für die Adressierung im Virtual-Hosted-Stil zusammen. Verwenden Sie die IP-Adresse des RustFS-Containers in `AWS_ENDPOINT` zusammen mit `AWS_PATH_STYLE_ACCESS = "true"`, wie oben gezeigt.
 
 ### Das Backup bleibt lange in `SNAPSHOTING`
 
-Das Backend lädt die Tablet-Dateien hoch. Prüfen Sie, dass das Backend gesund ist (`SHOW BACKENDS;`) und den Endpunkt erreichen kann. Das All-in-one-Image braucht nach dem Start ein bis zwei Minuten, bis beide Prozesse Bereitschaft melden.
+Das Backend lädt die Tablet-Dateien hoch. Prüfen Sie, dass das Backend betriebsbereit ist (`SHOW BACKENDS;`) und den Endpunkt erreichen kann. Das All-in-one-Image braucht nach dem Start ein bis zwei Minuten, bis beide Prozesse Bereitschaft melden.
 
 ### `Failed to create repository: ... file status`
 
-Der Bucket existiert nicht oder die Zugangsdaten sind falsch. Legen Sie `doris-backups` mit `rc mb` an und prüfen Sie das Zugriffsschlüssel-Paar erneut.
+Der Bucket existiert nicht oder die Zugangsdaten sind falsch. Legen Sie `doris-backups` mit `rc mb` an und prüfen Sie das Zugriffsschlüsselpaar erneut.
 
 ## Nächste Schritte
 

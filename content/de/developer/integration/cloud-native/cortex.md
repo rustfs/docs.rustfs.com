@@ -88,7 +88,7 @@ alertmanager_storage:
     <<: *s3
 ```
 
-Cortex nennt das Bucket-Feld `bucket_name` und wählt mit `bucket_lookup_type: path` pfadbasierte Adressierung (Path-Style). `insecure: true` erlaubt den Endpunkt mit unverschlüsseltem HTTP. Die Werte `block_ranges_period` und `ship_interval` verkürzen den Blockzyklus, damit der Test schnell Objekte erzeugt. Behalten Sie in der Produktion die Standardwerte.
+Cortex nennt das Bucket-Feld `bucket_name` und wählt mit `bucket_lookup_type: path` pfadbasierte Adressierung (Path-Style). `insecure: true` erlaubt den Endpunkt mit unverschlüsseltem HTTP. Die Werte `block_ranges_period` und `ship_interval` verkürzen den Blockzyklus, damit der Test schnell Objekte erzeugt. Behalten Sie im Produktivbetrieb die Standardwerte bei.
 
 ## 2. Cortex starten
 
@@ -109,7 +109,7 @@ ts=... caller=cortex.go:469 level=info msg="Cortex started"
 
 ## 3. Metriken und Regeln senden
 
-Starten Sie einen Prometheus, der sich selbst scrapt und per Remote Write nach Cortex schreibt:
+Starten Sie eine Prometheus-Instanz, die sich selbst scrapt und per Remote Write nach Cortex schreibt:
 
 ```yaml title="prometheus.yml"
 global:
@@ -151,7 +151,7 @@ curl -s -o /dev/null -w "%{http_code}\n" \
 202
 ```
 
-Fragen Sie die aufgenommenen Serien zurück:
+Fragen Sie die erfassten Zeitreihen wieder ab:
 
 ```bash
 curl -s "http://localhost:9009/prometheus/api/v1/query?query=up"
@@ -181,17 +181,17 @@ fake/01M35WWS2YCC7FBK1JSBKFQGRP/meta.json
 rules/fake/cnVzdGZzLWRlbW8=/cnVzdGZzLWRlbW8=
 ```
 
-![In der RustFS-Console gespeicherte Cortex-Blöcke und Regeln](./images/rustfs-cortex-blocks.png)
+![In der RustFS Console gespeicherte Cortex-Blöcke und Regeln](./images/rustfs-cortex-blocks.png)
 
 ## 5. Stoppen oder zurücksetzen
 
-Um die Demo abzubauen und die Bucket-Objekte zu behalten:
+So stoppen und entfernen Sie die Demo und behalten die Objekte im Bucket:
 
 ```bash
 docker rm -f cortex prom-writer
 ```
 
-Um die gespeicherten Daten zu löschen:
+So löschen Sie die gespeicherten Daten:
 
 ```bash
 rc rm rustfs/cortex/ --recursive --force
@@ -203,7 +203,7 @@ rc rm rustfs/cortex/ --recursive --force
 
 Cortex verwendet `bucket_name`, nicht `bucket`. Die pfadbasierte Adressierung setzen Sie mit `bucket_lookup_type: path`. Den Schlüssel `force_path_style`, den Thanos verwendet, gibt es in Cortex nicht.
 
-### Blöcke erscheinen nie im Bucket
+### Blöcke erscheinen nicht im Bucket
 
 Der Ingester liefert einen Block erst aus, nachdem der Head an einer Grenze von `block_ranges_period` kompaktiert wurde (Standard 2h). Setzen Sie für Tests einen kleinen Bereich wie `[15m]` zusammen mit `ship_interval: 30s` und warten Sie eine Periode ab.
 

@@ -5,14 +5,14 @@ description: "Stellen Sie RustFS hinter Caddy mit automatischem HTTPS für getre
 
 Verwenden Sie **Caddy**, um TLS-Zertifikate automatisch zu beziehen und zu erneuern und getrennte Hostnamen zur RustFS-S3-API und zur Console (Weboberfläche) zu leiten. In dieser Bereitstellung betreiben Sie Caddy und eine RustFS-Instanz mit einem Knoten unter Docker Compose. Sie benötigen Docker Engine, Docker Compose, einen öffentlichen Server und zwei DNS-Einträge, die auf diesen Server zeigen.
 
-Diese Anleitung verwendet diese Beispiel-Hostnamen:
+Diese Anleitung verwendet die folgenden Beispiel-Hostnamen:
 
 - `s3.example.com` für die S3-API
 - `console.example.com` für die Console
 
 Ersetzen Sie sie durch Ihre öffentlichen Hostnamen. Die Standard-ACME-Challenges von Caddy verlangen eingehenden Zugriff auf die Ports `80` und `443`.
 
-:::warning[S3 vom Wurzelpfad bereitstellen]
+:::warning[S3 unter dem Wurzelpfad bereitstellen]
 
 Veröffentlichen Sie die S3-API nicht unter einem Pfad wie `/s3/`. AWS Signature Version 4 enthält den Anfragepfad und den Host, daher kann das Umschreiben eines der beiden Werte signierte Anfragen ungültig machen.
 
@@ -39,7 +39,7 @@ RUSTFS_ACCESS_KEY=<your-access-key>
 RUSTFS_SECRET_KEY=<your-secret-key>
 ```
 
-Verwenden Sie eine E-Mail-Adresse, die Zertifikatshinweise empfängt. Nehmen Sie `.env` nicht in die Versionsverwaltung auf.
+Verwenden Sie eine E-Mail-Adresse, unter der Sie Zertifikatshinweise empfangen. Nehmen Sie `.env` nicht in die Versionsverwaltung auf.
 
 ## 3. Caddy konfigurieren
 
@@ -140,7 +140,7 @@ Das persistente Volume `caddy-data` speichert Zertifikate, private Schlüssel un
 
 ## 5. Die Bereitstellung prüfen und starten
 
-Rendern Sie die Compose-Konfiguration und starten Sie RustFS:
+Prüfen Sie die Compose-Konfiguration und starten Sie RustFS:
 
 ```bash
 docker compose config
@@ -161,7 +161,7 @@ docker compose ps
 docker compose logs --follow caddy
 ```
 
-Caddy bezieht Zertifikate im Hintergrund und leitet HTTP-Anfragen auf HTTPS um. Wenn die Ausstellung scheitert, prüfen Sie, dass beide DNS-Einträge auf diesen Host zeigen, dass die Ports `80` und `443` erreichbar sind und dass das Volume `caddy-data` beschreibbar ist.
+Caddy bezieht Zertifikate im Hintergrund und leitet HTTP-Anfragen auf HTTPS um. Wenn die Zertifikatsausstellung fehlschlägt, prüfen Sie, dass beide DNS-Einträge auf diesen Host zeigen, dass die Ports `80` und `443` erreichbar sind und dass das Volume `caddy-data` beschreibbar ist.
 
 ## 6. Beide Endpunkte prüfen
 

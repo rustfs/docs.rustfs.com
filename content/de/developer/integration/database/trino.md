@@ -1,6 +1,6 @@
 ---
 title: "Trino"
-description: "Abfragen von CSV- und Parquet-Daten im RustFS-Objektspeicher mit Trino und dem File-Metastore des hive-Connectors."
+description: "Fragen Sie CSV- und Parquet-Daten im RustFS-Objektspeicher mit Trino und dem File-Metastore des hive-Connectors ab."
 ---
 
 Diese Anleitung verbindet [Trino](https://github.com/trinodb/trino) — die verteilte SQL-Abfrage-Engine — über den hive-Connector mit seinem File-Metastore und das native S3-Dateisystem mit **RustFS**. Sie erstellen ein Schema und eine Tabelle, fügen Zeilen ein, lesen sie zurück und prüfen die Objekte in RustFS. Sowohl Tabellenmetadaten als auch Datendateien liegen in RustFS. Der Ablauf wurde mit `trinodb/trino:435` und `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
@@ -17,7 +17,7 @@ flowchart LR
 	Init["init-bucket job"] -->|"create my-bucket"| RustFS
 ```
 
-Der hive-Connector mit `hive.metastore=file` hält Schema- und Tabellenmetadaten als JSON-Objekte unter dem Katalogverzeichnis, und das native S3-Dateisystem (`fs.s3.enabled`) speichert Metadaten und Datendateien in RustFS mit pfadbasierter Adressierung (Path-Style) über unverschlüsseltes HTTP (Plain HTTP).
+Der hive-Connector mit `hive.metastore=file` hält Schema- und Tabellenmetadaten als JSON-Objekte unter dem Katalogverzeichnis, und das native S3-Dateisystem (`fs.s3.enabled`) speichert Metadaten und Datendateien in RustFS mit pfadbasierter Adressierung (Path-Style) über unverschlüsseltes HTTP.
 
 ## 1. Projektdateien anlegen
 
@@ -51,7 +51,7 @@ s3.aws-access-key=<your-access-key>
 s3.aws-secret-key=<your-secret-key>
 ```
 
-`hive.metastore.catalog.dir` richtet den File-Metastore in den Bucket, sodass Metadaten und Daten beide in RustFS liegen. `fs.s3.enabled` aktiviert das native S3-Dateisystem; `s3.path-style-access` ist für den Container-Netzwerk-Endpunkt erforderlich.
+`hive.metastore.catalog.dir` richtet den File-Metastore auf den Bucket aus, sodass sowohl Metadaten als auch Daten in RustFS liegen. `fs.s3.enabled` aktiviert das native S3-Dateisystem; `s3.path-style-access` ist für den Container-Netzwerk-Endpunkt erforderlich.
 
 Erstellen Sie die Compose-Datei:
 
@@ -203,19 +203,19 @@ Sie können das Präfix auch in der RustFS Console anzeigen:
 
 ## 6. RustFS S3 Tables verwenden
 
-RustFS S3 Tables bietet einen integrierten Apache-Iceberg-REST-Katalog, sodass Trino einen Tabellen-Bucket als verwaltetes Iceberg-Warehouse nutzen kann, während die Daten in RustFS bleiben. Aktivieren Sie einen Tabellen-Bucket und verbinden Sie den Iceberg-Connector von Trino mit dem REST-Katalog, wie in [S3 Tables](/de/administration/data/s3-tables) beschrieben: Die REST-Katalog-URI ist `http://<rustfs-host>:9000/iceberg`, das Warehouse ist der Bucket-Name, und sowohl Kataloganfragen (AWS Signature Version 4, Signing-Name `s3`) als auch der S3-Dateizugriff verwenden pfadbasierte Adressierung (Path-Style).
+RustFS S3 Tables bietet einen integrierten Apache-Iceberg-REST-Katalog, sodass Trino einen Tabellen-Bucket als verwaltetes Iceberg-Warehouse nutzen kann, während die Daten in RustFS bleiben. Aktivieren Sie einen Tabellen-Bucket und verbinden Sie den Iceberg-Connector von Trino mit dem REST-Katalog, wie in [S3 Tables](/de/administration/data/s3-tables) beschrieben: Die REST-Katalog-URI ist `http://<rustfs-host>:9000/iceberg`, das Warehouse ist der Bucket-Name, und sowohl Kataloganfragen (AWS Signature Version 4, Signing-Name `s3`) als auch der S3-Dateizugriff verwenden pfadbasierte Adressierung.
 
-Laut der S3-Tables-Support-Matrix wurde Trino nur als Read-only-Probe gegen den Katalog geprüft; validieren Sie die Schreibkompatibilität und die exakte Trino-Version Ihrer Bereitstellung, bevor Sie diesen Pfad in Produktion übernehmen.
+Gemäß der S3-Tables-Support-Matrix wurde Trino bislang nur mit einem Nur-Lese-Test am Katalog geprüft; validieren Sie die Schreibkompatibilität und die genaue Trino-Version Ihrer Bereitstellung, bevor Sie diesen Weg im Produktivbetrieb einsetzen.
 
 ## 7. Stack stoppen oder zurücksetzen
 
-Stoppen Sie die Container und behalten Sie das RustFS-Datenvolumen:
+Stoppen Sie die Container und behalten Sie das RustFS-Datenvolume:
 
 ```bash
 docker compose down
 ```
 
-Um die gespeicherten Metadaten und Daten zu löschen und mit einem leeren RustFS-Volumen zu beginnen, fügen Sie ausdrücklich `--volumes` hinzu:
+Um die gespeicherten Metadaten und Daten zu löschen und mit einem leeren RustFS-Volume zu beginnen, fügen Sie ausdrücklich `--volumes` hinzu:
 
 ```bash
 docker compose down --volumes
@@ -225,11 +225,11 @@ docker compose down --volumes
 
 ### Konfigurationsfehler für `fs.native-s3.enabled` oder `fs.s3.enabled`
 
-Der Property-Name des nativen S3-Dateisystems hat sich zwischen Trino-Versionen geändert: Trino 435 verwendet `fs.native-s3.enabled`, neuere Releases `fs.s3.enabled`. Diese Anleitung pinnt `trinodb/trino:435`, daher verwenden Sie `fs.native-s3.enabled`.
+Der Property-Name des nativen S3-Dateisystems hat sich zwischen Trino-Versionen geändert: Trino 435 verwendet `fs.native-s3.enabled`, neuere Releases `fs.s3.enabled`. Diese Anleitung legt `trinodb/trino:435` fest, verwenden Sie daher `fs.native-s3.enabled`.
 
 ### "Table directory must be ..." beim Erstellen einer Tabelle
 
-Mit dem File-Metastore müssen Tabellen-Locations unter `hive.metastore.catalog.dir` bleiben. Erstellen Sie das Schema ohne explizite Location, oder zeigen Sie die Schema-Location auf ein Verzeichnis innerhalb desselben Bucket-Präfixes.
+Mit dem File-Metastore müssen Tabellen-Locations unter `hive.metastore.catalog.dir` bleiben. Erstellen Sie das Schema ohne explizite Location oder richten Sie die Schema-Location auf ein Verzeichnis innerhalb desselben Bucket-Präfixes aus.
 
 ### Das CSV-Speicherformat von Hive unterstützt nur VARCHAR
 

@@ -3,7 +3,7 @@ title: "Rust-SDK-Anleitung"
 description: "Erstellen und löschen Sie Buckets und Objekte in RustFS mit dem AWS SDK für Rust."
 ---
 
-RustFS enthält kein eigenes Rust-Client-Crate. Der Dienst ist S3-kompatibel, daher verwenden Sie das offizielle AWS SDK für Rust (`aws-sdk-s3`) und richten es auf Ihren RustFS-Server aus. Mit dem SDK erstellen und löschen Sie Buckets und laden Objekte hoch, herunter und löschen sie.
+RustFS enthält kein eigenes Rust-Client-Crate. Der Dienst ist S3-kompatibel, daher verwenden Sie das offizielle AWS SDK für Rust (`aws-sdk-s3`) und konfigurieren es für Ihren RustFS-Server. Mit dem SDK erstellen und löschen Sie Buckets und laden Objekte hoch, herunter und löschen sie.
 
 ## Voraussetzungen
 
@@ -13,7 +13,7 @@ RustFS enthält kein eigenes Rust-Client-Crate. Der Dienst ist S3-kompatibel, da
 
 :::tip[Lokaler Test]
 
-Wenn Sie bei der Installation keine Anmeldedaten gesetzt haben, verwendet der Server standardmäßig `rustfsadmin` / `rustfsadmin`. Das reicht für einen wegwerfbaren lokalen Test, niemals für eine Instanz, die andere erreichen können.
+Wenn Sie bei der Installation keine Anmeldedaten gesetzt haben, verwendet der Server standardmäßig `rustfsadmin` / `rustfsadmin`. Das reicht für einen temporären lokalen Test, niemals jedoch für eine von außen erreichbare Instanz.
 
 :::
 
@@ -223,7 +223,7 @@ Total objects number is 1
 Object: Some("hello.txt")
 ```
 
-## Datei hochladen
+## Objekt hochladen
 
 Fügen Sie diese Imports am Anfang von `src/main.rs` hinzu:
 
@@ -284,4 +284,4 @@ match rustfs_client
 Object content: hello rustfs
 ```
 
-Weitere Operationen (vorsignierte URLs, mehrteilige Uploads und mehr) stehen in der [Dokumentation zum AWS SDK für Rust](https://docs.aws.amazon.com/sdk-for-rust/latest/dg/). Die meisten S3-Operationen funktionieren gegenüber RustFS auf dieselbe Weise. Ausnahmen stehen unter [S3-Kompatibilität](/de/reference/s3-compatibility).
+Weitere Operationen (vorsignierte URLs, mehrteilige Uploads und mehr) finden Sie in der [Dokumentation zum AWS SDK für Rust](https://docs.aws.amazon.com/sdk-for-rust/latest/dg/). Die meisten S3-Operationen funktionieren mit RustFS auf dieselbe Weise; Ausnahmen finden Sie unter [S3-Kompatibilität](/de/reference/s3-compatibility).

@@ -16,7 +16,7 @@ flowchart LR
 	Server -->|"metadata"| DB["SQLite"]
 ```
 
-Der Tracking-Server hält Experiment- und Lauf-Metadaten in SQLite und speichert Artefakte — Modelldateien, Plots und Berichte — über die Artefakt-Wurzel `s3://` direkt in RustFS. Der Client benötigt dieselben RustFS-Zugangsdaten, weil er die Artefakte selbst mit boto3 und der Einstellung `MLFLOW_S3_ENDPOINT_URL` hochlädt.
+Der Tracking-Server hält Experiment- und Lauf-Metadaten in SQLite und speichert Artefakte — Modelldateien, Plots und Berichte — über den Artefakt-Stammpfad `s3://` direkt in RustFS. Der Client benötigt dieselben RustFS-Zugangsdaten, weil er die Artefakte selbst mit boto3 und der Einstellung `MLFLOW_S3_ENDPOINT_URL` hochlädt.
 
 ## 1. Projektdateien anlegen
 
@@ -134,7 +134,7 @@ docker compose up -d
 docker compose ps
 ```
 
-Der Dienst `create-bucket` sollte mit dem Code `0` enden, und die MLflow-Oberfläche sollte unter `http://localhost:5000` antworten:
+Der Dienst `create-bucket` sollte mit Exit-Code `0` beendet werden, und die MLflow-Oberfläche sollte unter `http://localhost:5000` antworten:
 
 ```bash
 curl -sf http://localhost:5000/ >/dev/null && echo ready
@@ -207,7 +207,7 @@ docker compose restart mlflow
 docker compose exec -w /tmp mlflow python verify.py
 ```
 
-Der Aufruf `list_artifacts` gelingt am neu gestarteten Server erneut und liest dieselben Objekte aus RustFS.
+Der Aufruf `list_artifacts` ist auf dem neu gestarteten Server erneut erfolgreich und liest dieselben Objekte aus RustFS.
 
 ## 5. Bereitstellung anhalten oder zurücksetzen
 

@@ -3,7 +3,7 @@ title: "Upgrade"
 description: "Planen und führen Sie RustFS-Upgrades aus und erhalten Sie dabei die Verfügbarkeit des Clusters."
 ---
 
-Wählen Sie den Upgrade-Ablauf, der zu Ihrer RustFS-Bereitstellung passt. Ersetzen Sie in Clustern mit mehreren Knoten jeweils einen Knoten oder ein Pod und warten Sie, bis er Bereitschaft meldet, bevor Sie fortfahren.
+Wählen Sie den Upgrade-Ablauf, der zu Ihrer RustFS-Bereitstellung passt. Ersetzen Sie in Clustern mit mehreren Knoten jeweils einen Knoten oder einen Pod und warten Sie, bis er Bereitschaft meldet, bevor Sie fortfahren.
 
 ## Bereitstellungsmethoden
 

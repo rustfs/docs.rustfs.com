@@ -11,7 +11,7 @@ RustFS liefert ein offizielles Helm-Chart, das entweder eine Einzelknoten-Instan
 - Helm 3
 - RustFS-Image-Version `>= 1.0.0-alpha.69` (Anforderung des Charts)
 - Eine StorageClass mit funktionierendem Provisioner. Das Chart verwendet standardmäßig [`local-path`](https://github.com/rancher/local-path-provisioner). Setzen Sie `storageclass.name`, um Ihre eigene StorageClass zu verwenden.
-- [`rc`](/de/operations/rc) ist auf dem Verwaltungshost installiert, bevor Sie die Speicherpool-Befehle in dieser Anleitung verwenden
+- [`rc`](/de/operations/rc) ist auf dem Administrationshost installiert, bevor Sie die Speicherpool-Befehle in dieser Anleitung verwenden
 
 Das Chart liegt im RustFS-Quell-Repository unter `helm/rustfs`:
 
@@ -69,7 +69,7 @@ Das Chart unterstützt zwei Modi, die Sie über die `mode`-Values auswählen:
 | Standalone | `mode.standalone.enabled=true`, `mode.distributed.enabled=false` | Deployment | 1 Pod, 1 Daten-PVC (ein Knoten, eine Festplatte) |
 
 - **Standalone** entspricht einem einzelnen Knoten mit einer Festplatte: Es gibt keine Erasure-Coding-Redundanz über Knoten hinweg. Verwenden Sie diesen Modus für Entwicklung, Tests oder kleine Umgebungen, in denen der zugrunde liegende Speicher selbst für Dauerhaftigkeit sorgt. Vorhandene PVCs lassen sich über `mode.standalone.existingClaim.dataClaim` und `mode.standalone.existingClaim.logsClaim` wiederverwenden.
-- **Verteilt** verhält sich wie [mehrere Knoten, mehrere Festplatten](../linux/multiple-node-multiple-disk.md): Objekte werden per Erasure Coding über Pods und PVCs verteilt. `replicaCount` legt die Anzahl der Pods fest (`>= 2`) und `drivesPerNode` die Anzahl der Daten-PVCs pro Pod (`>= 1`). Daraus ergeben sich insgesamt `replicaCount * drivesPerNode` Laufwerke. Wenn `drivesPerNode` nicht gesetzt ist (`null`), leitet das Chart `4` Daten-PVCs pro Pod ab, wenn `replicaCount` den Wert `4` hat (insgesamt 16 Laufwerke), und `1` Daten-PVC pro Pod für jeden anderen Wert von `replicaCount` (etwa `replicaCount: 16` für 16 Pods mit je einem PVC). Setzen Sie `replicaCount` und `drivesPerNode` ausdrücklich (zum Beispiel `replicaCount: 4` und `drivesPerNode: 2` für 8 Laufwerke), um einen anderen Aufbau zu wählen.
+- **Verteilt** verhält sich wie [mehrere Knoten, mehrere Festplatten](../linux/multiple-node-multiple-disk.md): Objekte werden per Erasure Coding über Pods und PVCs verteilt. `replicaCount` legt die Anzahl der Pods fest (`>= 2`) und `drivesPerNode` die Anzahl der Daten-PVCs pro Pod (`>= 1`). Daraus ergeben sich insgesamt `replicaCount * drivesPerNode` Laufwerke. Wenn `drivesPerNode` nicht gesetzt ist (`null`), leitet das Chart `4` Daten-PVCs pro Pod ab, wenn `replicaCount` den Wert `4` hat (insgesamt 16 Laufwerke), und `1` Daten-PVC pro Pod für jeden anderen Wert von `replicaCount` (etwa `replicaCount: 16` für 16 Pods mit je einem PVC). Setzen Sie `replicaCount` und `drivesPerNode` explizit (zum Beispiel `replicaCount: 4` und `drivesPerNode: 2` für 8 Laufwerke), um einen anderen Aufbau zu wählen.
 
 ```bash
 # Standalone mode
@@ -91,7 +91,7 @@ storageclass:
   logStorageSize: 256Mi   # per logs PVC
 ```
 
-:::warning[Die Standard-PVC-Größe ist 256Mi — ändern Sie sie]
+:::warning[Die Standard-PVC-Größe ist 256Mi – ändern Sie sie]
 
 Die Standardgröße des Charts für die Daten- und Protokoll-Volumes beträgt **256Mi**. Das reicht nur, um zu prüfen, ob das Chart funktioniert. Setzen Sie für jede reale Last bei der Installation `storageclass.dataStorageSize` (zum Beispiel `1Ti`) und `storageclass.logStorageSize` (zum Beispiel `1Gi`). Im verteilten Modus gilt die Datengröße für **jedes** Daten-PVC (`replicaCount * drivesPerNode`, standardmäßig 16 PVCs).
 
@@ -120,7 +120,7 @@ Standardmäßig deaktiviert. Aktivieren Sie es, damit freiwillige Evictions (Nod
 
 ### Anti-Affinität und Topology Spread
 
-`affinity.podAntiAffinity.enabled` ist standardmäßig `true` mit `topologyKey: kubernetes.io/hostname` und verteilt Pods auf unterschiedliche Nodes. Für eine Verteilung auf Zonenebene aktivieren Sie `topologySpreadConstraints.enabled` und tragen die Constraint-Einträge unverarbeitet unter `topologySpreadConstraints.constraints` ein. Sie gelten für das verteilte StatefulSet.
+`affinity.podAntiAffinity.enabled` ist standardmäßig `true` mit `topologyKey: kubernetes.io/hostname` und verteilt Pods auf unterschiedliche Nodes. Für eine Verteilung auf Zonenebene aktivieren Sie `topologySpreadConstraints.enabled` und tragen die Constraint-Einträge unverändert unter `topologySpreadConstraints.constraints` ein. Sie gelten für das verteilte StatefulSet.
 
 ### mTLS zwischen Pods (cert-manager)
 
@@ -162,7 +162,7 @@ pools:
         dataStorageSize: 10Gi
 ```
 
-Wenden Sie die Änderung anschließend mit `helm upgrade` an. Jeder Eintrag kann `replicaCount` (`>= 2`), einen Block `storageclass` oder beides setzen. Ausgelassene Felder erben die Werte der obersten Ebene. Wenn `drivesPerNode` auf oberster Ebene ausdrücklich gesetzt ist, gilt diese Laufwerkszahl für jeden Pool. Wenn `drivesPerNode` nicht gesetzt ist (`null`), leitet das Chart die Laufwerkszahl pro Pool aus dem `replicaCount` dieses Pools ab (`4` Laufwerke pro Pod, wenn `replicaCount` den Wert `4` hat, sonst `1` Laufwerk pro Pod). Weitere Pools werden als StatefulSets `<fullname>-pool<N>` erzeugt. Alle Pools teilen sich den Headless Service, den Haupt-Service, die Konfiguration und die Zugangsdaten.
+Wenden Sie die Änderung anschließend mit `helm upgrade` an. Jeder Eintrag kann `replicaCount` (`>= 2`), einen Block `storageclass` oder beides setzen. Ausgelassene Felder erben die Werte der obersten Ebene. Wenn `drivesPerNode` auf oberster Ebene explizit gesetzt ist, gilt diese Laufwerkszahl für jeden Pool. Wenn `drivesPerNode` nicht gesetzt ist (`null`), leitet das Chart die Laufwerkszahl pro Pool aus dem `replicaCount` dieses Pools ab (`4` Laufwerke pro Pod, wenn `replicaCount` den Wert `4` hat, sonst `1` Laufwerk pro Pod). Weitere Pools werden als StatefulSets `<fullname>-pool<N>` erzeugt. Alle Pools teilen sich den Headless Service, den Haupt-Service, die Konfiguration und die Zugangsdaten.
 
 :::warning[Pools lassen sich nur anhängen]
 
@@ -172,7 +172,7 @@ Der Listenindex bestimmt den Namen des StatefulSet. Entfernen Sie Einträge nich
 
 Was während des Rollouts zu erwarten ist, laut Dokumentation des Charts:
 
-- **Rechnen Sie mit Neustarts.** Pods starten neu, bis jeder Pod in jedem Pool auflösbar ist. Der Server startet nicht, wenn Peer-Adressen nicht aufgelöst werden können. Erwarten Sie daher einige Crash-Loops, bevor der Cluster konvergiert. Das ist unbedenklich.
+- **Rechnen Sie mit Neustarts.** Pods starten neu, bis jeder Pod in jedem Pool auflösbar ist. Der Server startet nicht, wenn Peer-Adressen nicht aufgelöst werden können. Rechnen Sie daher mit einigen Crash-Loops, bevor der Cluster konvergiert. Das ist unbedenklich.
 - **Führen Sie anschließend ein Rebalancing aus.** Nachdem der Cluster konvergiert ist, führen Sie `rc admin rebalance start <alias>` aus, um vorhandene Objekte auf den neuen Pool zu verteilen.
 - Das PodDisruptionBudget umfasst alle Pools. Mit dem Standard `pdb.maxUnavailable: 1` darf höchstens ein Pod des gesamten Clusters gleichzeitig entfernt werden.
 
@@ -190,12 +190,12 @@ helm uninstall rustfs -n rustfs
 
 :::note
 
-Helm löscht keine PVCs, die aus Volume-Claim-Templates eines StatefulSet entstanden sind. Wenn Sie die Daten verwerfen möchten, entfernen Sie die PVCs ausdrücklich (`kubectl -n rustfs delete pvc -l app.kubernetes.io/name=rustfs`). Andernfalls hängt eine spätere Neuinstallation mit demselben Release-Namen sie wieder an.
+Helm löscht keine PVCs, die aus Volume-Claim-Templates eines StatefulSet entstanden sind. Wenn Sie die Daten verwerfen möchten, entfernen Sie die PVCs explizit (`kubectl -n rustfs delete pvc -l app.kubernetes.io/name=rustfs`). Andernfalls hängt eine spätere Neuinstallation mit demselben Release-Namen sie wieder an.
 
 :::
 
 ## Nächste Schritte
 
-- [Speicherpool-Erweiterung](../../operations/scaling/storage-pool-expansion.md) — wie die Erweiterung von Speicherpools auf Cluster-Ebene funktioniert
-- [Kubernetes-Upgrade](../../operations/upgrade/kubernetes/index.md) — Upgrade von Bereitstellungen, die Helm oder der Operator verwaltet
-- [TLS-Konfiguration](../../integration/tls-configured.md) — durchgehende TLS-Optionen
+- [Speicherpool-Erweiterung](../../operations/scaling/storage-pool-expansion.md) – wie die Erweiterung von Speicherpools auf Cluster-Ebene funktioniert
+- [Kubernetes-Upgrade](../../operations/upgrade/kubernetes/index.md) – Upgrade von Bereitstellungen, die Helm oder der Operator verwaltet
+- [TLS-Konfiguration](../../integration/tls-configured.md) – durchgängige TLS-Optionen

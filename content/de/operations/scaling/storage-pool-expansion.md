@@ -47,7 +47,7 @@ Die Console zeigt Speicherpools an, fügt der Starttopologie des Servers aber ke
 
 Hängen Sie bei einer Helm-Bereitstellung den neuen Eintrag an `pools.list` an und führen Sie `helm upgrade` aus. Entfernen Sie vorhandene Einträge nicht und ändern Sie ihre Reihenfolge nicht.
 
-### Erweiterung mit rc einsehen
+### Erweiterung mit rc prüfen
 
 Konfigurieren Sie einen Alias mit Zugangsdaten, die Cluster- und Speicherpoolstatus lesen können:
 
@@ -69,7 +69,7 @@ Listen Sie die Speicherpools erneut auf, nachdem der Cluster wieder verfügbar i
 rc admin pool list rustfs
 ```
 
-Verwenden Sie eine nullbasierte Pool-ID, um den neuen Speicherpool im Detail einzusehen:
+Verwenden Sie eine nullbasierte Pool-ID, um den neuen Speicherpool im Detail anzuzeigen:
 
 ```bash
 rc admin pool status rustfs 1 --by-id
@@ -90,7 +90,7 @@ Bestätigen Sie Folgendes:
 - Die Poolliste zeigt den ursprünglichen und den neuen Speicherpool.
 - Jeder erwartete Knoten und jedes erwartete Laufwerk ist online.
 - Der neue Speicherpool meldet die erwartete Gesamt- und verfügbare Kapazität.
-- Der Cluster meldet keine beeinträchtigten Knoten, bevor Sie den normalen Verkehr wieder aufnehmen.
+- Der Cluster meldet keine beeinträchtigten Knoten, bevor Sie den regulären Datenverkehr wieder aufnehmen.
 
 ### Erweiterung mit rc prüfen
 
