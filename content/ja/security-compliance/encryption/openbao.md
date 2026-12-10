@@ -1,6 +1,6 @@
 ---
 title: "OpenBao"
-description: "Vault Transit バックエンド経由で OpenBao を RustFS SSE-KMS の外部 KMS としてデプロイする。"
+description: "Vault Transit バックエンド経由で OpenBao を RustFS SSE-KMS の外部 KMS としてデプロイする方法を説明します。"
 ---
 
 [OpenBao](https://github.com/openbao/openbao) は HashiCorp Vault のオープンソースフォークです。RustFS は Vault Transit バックエンドで外部 KMS を介して SSE-KMS キーを管理し、OpenBao は同じ API サーフェスを維持しています。そのため RustFS のコード変更は不要で、統合は設定のみで完結します。このガイドでは OpenBao をデプロイし、シークレットエンジンと最小権限トークンを準備し、RustFS を設定して、SSE-KMS をエンドツーエンドで検証します。このワークフローは RustFS `1.0.5` と OpenBao `2.7.2` で検証しました。
@@ -21,7 +21,7 @@ RustFS はオブジェクトごとのデータキーをローカルで生成し�
 
 ## 1. TLS と raft ストレージ付きで OpenBao をデプロイする
 
-RustFS は KMS への平文 HTTP を拒否します。起動時に `Vault Transit requires HTTPS outside explicit development mode` で失敗します。最初から OpenBao に TLS を設定してください。ディレクトリ構成と、統合 raft ストレージを使う設定を作成します：
+RustFS は KMS への平文 HTTP を拒否します。起動時に `Vault Transit requires HTTPS outside explicit development mode` で失敗するため、最初から OpenBao に TLS を設定します。ディレクトリ構成と、統合 raft ストレージを使う設定を作成します。
 
 ```bash
 mkdir -p /data/openbao/{data,config,tls}
@@ -54,7 +54,7 @@ disable_mlock = true
 ui            = false
 ```
 
-データ・設定・TLS ディレクトリをマウントしてコンテナを起動します。各バインドマウントはコンテナプロセスから書き込み可能である必要があります：
+データ・設定・TLS ディレクトリをマウントしてコンテナを起動します。各バインドマウントはコンテナプロセスから書き込み可能である必要があります。
 
 ```bash
 chmod -R a+rX /data/openbao/tls
@@ -67,14 +67,14 @@ docker run -d --name openbao --restart unless-stopped \
   openbao/openbao:2.7.2 server
 ```
 
-キーシェア 1 つで初期化し、アンシールします。アンシールキーとルートトークンは一度しか表示されないため、安全に保管してください：
+キーシェア 1 つで初期化し、アンシールします。アンシールキーとルートトークンは一度しか表示されないため、安全に保管してください。
 
 ```bash
 docker exec -e BAO_ADDR=https://127.0.0.1:8200 -e BAO_CACERT=/openbao/tls/ca.pem \
   openbao bao operator init -key-shares=1 -key-threshold=1 -format=json
 ```
 
-コンテナを再起動するたびに再度アンシールします：
+コンテナを再起動するたびに再度アンシールします。
 
 ```bash
 docker exec -e BAO_ADDR=https://127.0.0.1:8200 -e BAO_CACERT=/openbao/tls/ca.pem \
@@ -83,7 +83,7 @@ docker exec -e BAO_ADDR=https://127.0.0.1:8200 -e BAO_CACERT=/openbao/tls/ca.pem
 
 ## 2. シークレットエンジンを有効化し、スコープ限定トークンを作成する
 
-RustFS には 2 つのエンジンが必要です。キー操作のための Transit と、RustFS が管理するキーメタデータのための KV v2 です。専用のマウントを作成します：
+RustFS には 2 つのエンジンが必要です。キー操作のための Transit と、RustFS が管理するキーメタデータのための KV v2 です。専用のマウントを作成します。
 
 ```bash
 docker exec -e BAO_ADDR=https://127.0.0.1:8200 -e BAO_CACERT=/openbao/tls/ca.pem \
@@ -94,7 +94,7 @@ docker exec -e BAO_ADDR=https://127.0.0.1:8200 -e BAO_CACERT=/openbao/tls/ca.pem
   bao secrets enable -path=rustfs-meta -version=2 kv
 ```
 
-RustFS の KMS クライアントが必要とする権限だけを与えるポリシーを書きます。Transit キー管理（起動プローブが依存する LIST を含む）、暗号化操作、設定したプレフィックスに対応する KV v2 の data と metadata パスです：
+RustFS の KMS クライアントが必要とする権限だけを付与するポリシーを作成します。対象は、Transit キー管理（起動プローブが依存する LIST を含む）、暗号化操作、設定したプレフィックスに対応する KV v2 の data と metadata パスです。
 
 ```hcl title="rustfs-kms.hcl"
 path "rustfs-transit/keys" {
@@ -126,7 +126,7 @@ path "rustfs-meta/metadata/rustfs/kms/keys/*" {
 }
 ```
 
-ポリシーを読み込み、orphan トークンを発行します：
+ポリシーを読み込み、orphan トークンを発行します。
 
 ```bash
 docker cp rustfs-kms.hcl openbao:/tmp/rustfs-kms.hcl
@@ -138,7 +138,7 @@ docker exec -e BAO_ADDR=https://127.0.0.1:8200 -e BAO_CACERT=/openbao/tls/ca.pem
   bao token create -policy=rustfs-kms -orphan -format=json
 ```
 
-トークンを RustFS ホストに保存します。ファイルは所有者のみが読める権限で、`rustfs` サービスアカウントの所有である必要があります。グループやその他の読み取りビットがあると RustFS は拒否します：
+トークンを RustFS ホストに保存します。ファイルは所有者のみが読める権限で、`rustfs` サービスアカウントの所有である必要があります。グループやその他の読み取りビットがあると RustFS は拒否します。
 
 ```bash
 install -d -m 0755 -o rustfs -g rustfs /data/rustfs/kms
@@ -149,7 +149,7 @@ cp /data/openbao/tls/ca.pem /data/rustfs/kms/openbao-ca.pem
 
 ## 3. RustFS を設定する
 
-KMS 設定を RustFS の環境ファイルに追加して再起動します：
+KMS 設定を RustFS の環境ファイルに追加して再起動します。
 
 ```ini title="/etc/default/rustfs"
 RUSTFS_KMS_ENABLE=true
@@ -166,7 +166,7 @@ RUSTFS_KMS_VAULT_CA_CERT=/data/rustfs/kms/openbao-ca.pem
 sudo systemctl restart rustfs
 ```
 
-バックエンドの検証に失敗すると、RustFS は起動を拒否し、ログに具体的な原因を出力します。[トラブルシューティング](#トラブルシューティング)を参照してください。起動すれば、コンソールの **SSE 設定**または管理 API で KMS の状態を確認できます：
+バックエンドの検証に失敗すると、RustFS は起動を拒否し、ログに具体的な原因を出力します。対処法は[トラブルシューティング](#トラブルシューティング)を参照してください。起動後は、Console（管理画面）の **SSE Settings**（SSE 設定）または管理 API で KMS の状態を確認できます。
 
 ```bash
 curl -s http://localhost:9000/rustfs/admin/v3/kms/service-status
@@ -176,21 +176,21 @@ curl -s http://localhost:9000/rustfs/admin/v3/kms/service-status
 
 ## 4. キーを作成し、デフォルトを選択する
 
-コンソールの **SSE 設定** には KMS のライフサイクル全体が用意されています。状態概要、キー管理（作成、二段階削除）、バックエンド設定、既存オブジェクトの再暗号化スイープです。
+Console の **SSE Settings** には、状態概要、キー管理（作成・二段階削除）、バックエンド設定、既存オブジェクトの再暗号化スイープといった KMS ライフサイクル全体が用意されています。
 
-**KMS Keys Management** でキーを作成すると、RustFS は OpenBao 内の対応する Transit キーと、KV v2 マウント内のメタデータレコードを同時に作成します。その後、コンソールまたは環境変数で **デフォルト SSE キー** を設定します：
+**KMS Keys Management** でキーを作成すると、RustFS は OpenBao 内の対応する Transit キーと、KV v2 マウント内のメタデータレコードを同時に作成します。その後、Console または環境変数で **Default SSE Key**（デフォルト SSE キー）を設定します。
 
 ```ini title="/etc/default/rustfs"
 RUSTFS_KMS_DEFAULT_KEY_ID=rustfs-e2e-key
 ```
 
-デフォルトを変更したら RustFS を再起動してください。RustFS を経由せずに OpenBao で直接キーを作成すると、KV v2 のメタデータレコードが欠落します。キーは RustFS 側から作成してください。
+デフォルトを変更したら RustFS を再起動します。RustFS を経由せずに OpenBao で直接キーを作成すると、KV v2 のメタデータレコードが欠落するため、キーは必ず RustFS 側から作成してください。
 
-![VaultTransit バックエンド・キーリスト・KMS 設定を示す RustFS コンソールの SSE 設定ページ](./images/rustfs-kms-console.png)
+![VaultTransit バックエンド・キーリスト・KMS 設定を示す RustFS Console の SSE Settings ページ](./images/rustfs-kms-console.png)
 
 ## 5. SSE-KMS をエンドツーエンドで検証する
 
-バケットのデフォルトを設定するか、書き込みごとにキーを指定します。アップロードのレスポンスは暗号化アルゴリズムとキー ID を返し、ダウンロードは元のバイト列を返します：
+バケットのデフォルトを設定するか、書き込みごとにキーを指定します。アップロードのレスポンスは暗号化アルゴリズムとキー ID を返し、ダウンロードは元のバイト列を返します。
 
 ```bash
 aws s3api put-object \
@@ -217,7 +217,7 @@ aws s3api get-object \
 
 ## 検証結果
 
-以下の検査は稼働中の OpenBao 2.7.2 デプロイに対して実施したもので、健全な環境では同じ結果になります：
+以下の検査は稼働中の OpenBao 2.7.2 デプロイに対して実施したもので、健全な環境では同じ結果になります。
 
 | 検査 | 期待される結果 |
 | --- | --- |
@@ -229,17 +229,17 @@ aws s3api get-object \
 | ストレージ上の暗号文の改ざん | 読み取りが失敗し、削除も拒否される。平文へのフォールバックなし |
 | 誤った暗号化コンテキスト | Transit の復号がメッセージ認証エラーで失敗する |
 
-ストレージレイアウトに関する注記：小さいオブジェクトは暗号化済みバイトを各ディスクの `xl.meta` ファイルにインラインで格納します。そのためオブジェクトディレクトリへの平文 grep は、データが存在してもヒットしません。
+ストレージレイアウトに関する注記: 小さいオブジェクトは暗号化済みバイト列を各ディスクの `xl.meta` ファイルにインラインで格納します。そのため、オブジェクトディレクトリに対して暗号文を grep しても、データが存在するにもかかわらず検出されません。
 
 ## トラブルシューティング
 
 ### 起動が `Vault Transit requires HTTPS outside explicit development mode` で失敗する
 
-KMS アドレスが HTTPS ではありません。OpenBao に TLS を設定し、`RUSTFS_KMS_VAULT_CA_CERT` でその CA を信頼してください。逃げ道の `RUSTFS_KMS_ALLOW_INSECURE_DEV_DEFAULTS=true` は開発専用です。
+KMS アドレスが HTTPS ではありません。OpenBao に TLS を設定し、`RUSTFS_KMS_VAULT_CA_CERT` でその CA を信頼するよう設定します。回避策としての `RUSTFS_KMS_ALLOW_INSECURE_DEV_DEFAULTS=true` は開発専用です。
 
 ### 起動が `Vault token file ... has insecure permissions 0o644` で失敗する
 
-トークンファイルは `0600` 権限（グループとその他のビットなし）で、RustFS サービスアカウントの所有である必要があります：
+トークンファイルは `0600` 権限（グループとその他のビットなし）で、RustFS サービスアカウントの所有である必要があります。
 
 ```bash
 chown rustfs:rustfs /data/rustfs/kms/openbao-token
@@ -248,22 +248,22 @@ chmod 600 /data/rustfs/kms/openbao-token
 
 ### OpenBao が sealed の間に読み取りが `ServiceUnavailable` で失敗する
 
-想定された動作です。暗号化読み取りには外部 KMS が必要です。OpenBao をアンシールしてください。RustFS は次の KMS プローブで自動的に回復し、RustFS の再起動は不要です。
+想定された動作です。暗号化読み取りには外部 KMS が必要です。OpenBao をアンシールすると、RustFS は次の KMS プローブで自動的に回復するため、RustFS の再起動は不要です。
 
-### OpenBao transit が誤った `context` パラメータでも復号できる
+### OpenBao transit が誤った `context` パラメーターでも復号できる
 
-派生なしキーでは、transit は `context` を無視し、S3 の暗号化コンテキストを `associated_data` としてバインドします。誤った `associated_data` は `cipher: message authentication failed` で失敗します。`bao` で手動テストする際は `context` ではなく `associated_data` を渡してください。
+派生なしキーでは、transit は `context` を無視し、S3 の暗号化コンテキストを `associated_data` としてバインドします。誤った `associated_data` は `cipher: message authentication failed` で失敗します。`bao` で手動テストする際は `context` ではなく `associated_data` を渡します。
 
 ### 改ざんされた暗号化オブジェクトが読めず、削除もできない
 
-どちらの経路も設計どおり失敗します。削除時にも保存されたメタデータが検証されます。RustFS を停止してから全ディスクのオブジェクトディレクトリを削除し、再起動してください。
+どちらの経路も設計どおり失敗します。削除時にも保存されたメタデータが検証されます。RustFS を停止してから全ディスクのオブジェクトディレクトリを削除し、再起動します。
 
 ## 本番の注意点
 
-上記のシングルノード OpenBao はアンシールが手動で、ストレージもローカルです。本番では、統合ストレージレプリケーションまたはオートアンシール機構を備えたクラスターで OpenBao を実行し、アンシール credentials と raft データのバックアップを RustFS のバックアップとは独立に保護し、OpenBao のバージョンを固定してください。OpenBao をアップグレードする前に、そのバージョンに対して vaultrs クライアントを検証してください。
+上記のシングルノード OpenBao はアンシールが手動で、ストレージもローカルです。本番環境では、統合ストレージレプリケーションまたはオートアンシール機構を備えたクラスター構成で OpenBao を実行し、アンシール用の認証情報と raft データのバックアップを RustFS のバックアップとは独立して保護したうえで、OpenBao のバージョンを固定してください。OpenBao をアップグレードする前には、対象バージョンに対して vaultrs クライアントの動作を検証します。
 
 ## 次のステップ
 
 - バックエンドの概要とバケットデフォルト暗号化は [SSE-KMS](./kms.md) を参照してください。
-- さらなる SSE 機能を採用する前に [S3 互換性についての注意](/administration/protocols/s3) を確認してください。
-- [アクセスキー管理](/security-compliance/iam/access-token) で本番用の専用認証情報を作成してください。
+- さらなる SSE 機能を採用する前に、[S3 互換性についての注意](/administration/protocols/s3) を確認してください。
+- 本番用の専用認証情報は、[アクセスキー管理](/security-compliance/iam/access-token) で作成してください。

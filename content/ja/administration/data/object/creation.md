@@ -28,9 +28,9 @@ description: "RustFS UI、rc、または S3 API を使ってオブジェクト�
 
 ### `rc` を使う
 
-インストールとエイリアスの設定は、[`rc` ガイド](/ja/operations/rc)を参照します。
+インストールとエイリアスの設定については、[`rc` ガイド](/ja/operations/rc) を参照してください。
 
-ファイルをアップロードします。
+ローカルファイルをアップロードします。
 
 ```bash
 rc object copy /path/to/hello.txt rustfs/my-bucket/hello.txt
@@ -41,13 +41,13 @@ RustFS Console でアップロードを確認します。
 
 ### API を使う
 
-API でファイルをアップロードします。
+API を使ってファイルをオブジェクトとしてアップロードします。
 
 ```http
 PUT /{bucketName}/{objectName} HTTP/1.1
 ```
 
-S3 リクエストは AWS Signature V4 で署名する必要があります。ヘッダーを手作業で組み立てず、S3 クライアントを使います。アクセスキーを設定した [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) では、次のように実行します。
+S3 リクエストは AWS Signature Version 4（SigV4）で署名する必要があります。ヘッダーを手作業で組み立てず、S3 クライアントを使用します。アクセスキーを設定した [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) では、次のように実行します。
 
 ```bash
 aws s3api put-object \
@@ -61,7 +61,7 @@ RustFS Console でアップロードを確認します。
 
 ## オブジェクトの削除
 
-[オブジェクトの削除](./deletion.md)を参照します。
+[オブジェクトの削除](./deletion.md) を参照してください。
 
 S3 API でオブジェクトを削除するには、次を使います。
 

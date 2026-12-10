@@ -3,7 +3,7 @@ title: "Jenkins"
 description: "Artifact Manager on S3 プラグインを使い、Jenkins のビルドアーティファクトを RustFS に保存します。"
 ---
 
-このガイドでは、自動化サーバーである [Jenkins](https://github.com/jenkinsci/jenkins) を、Artifact Manager on S3 プラグイン経由で **RustFS** に接続します。プラグインを入れた Jenkins を起動し、アーティファクトマネージャーを RustFS のバケットに向け、アーティファクトをアーカイブするジョブを実行して、アーティファクトが RustFS に保存されることを確認します。この流れは `jenkins/jenkins:lts-jdk17`（Jenkins 2.5xx LTS）と `rustfs/rustfs-x86-musl:v2.3.1` で検証済みです。
+このガイドでは、自動化サーバーである [Jenkins](https://github.com/jenkinsci/jenkins) を、Artifact Manager on S3 プラグイン経由で **RustFS** に接続します。プラグインをインストールした Jenkins を起動し、アーティファクトマネージャーの保存先に RustFS バケットを指定したうえで、アーティファクトをアーカイブするジョブを実行し、RustFS に保存されることを確認します。この手順は `jenkins/jenkins:lts-jdk17`（Jenkins 2.5xx LTS）と `rustfs/rustfs-x86-musl:v2.3.1` で検証済みです。
 
 Docker が必要です。このデプロイはローカルでの統合テストを目的としており、本番環境向けではありません。
 
@@ -35,7 +35,7 @@ RUN jenkins-plugin-cli --plugins artifact-manager-s3 aws-credentials
 USER jenkins
 ```
 
-`artifact-manager-s3` プラグインは必要な AWS 認証情報サポートを取り込みます。`aws-credentials` を明示すると、その認証情報タイプを利用できます。
+`artifact-manager-s3` プラグインは必要な AWS 認証情報サポートを依存関係として含みますが、`aws-credentials` を明示的に指定しておくことで、対象の認証情報タイプを確実に利用できます。
 
 RustFS と同じ Docker ネットワーク上で Jenkins をビルドして起動します。
 
@@ -65,7 +65,7 @@ docker run -d --name jenkins --network oo-rustfs_default \
 - **Use Insecure HTTP**（非セキュア HTTP を使用）: 有効
 - **Disable Session Token**（セッショントークンを無効化）: 有効
 
-TLS のない非 AWS エンドポイントでは、パススタイルアクセスと平文 HTTP が必要です。セッショントークンを無効にすると、プラグインは AWS STS を呼ばなくなります。単なるアクセスキーの組では STS に応答できません。**Validate S3 Bucket configuration**（S3 バケット設定の検証）をクリックして設定を確認し、保存します。
+TLS を使用しない非 AWS エンドポイントでは、パススタイルアクセスと平文 HTTP が必要です。セッショントークンを無効化すると、プラグインによる AWS STS の呼び出しを防げます（静的なアクセスキーのペアでは STS リクエストに応答できません）。**Validate S3 Bucket configuration**（S3 バケット設定の検証）をクリックして設定を確認し、保存します。
 
 ## 3. アーティファクトをアーカイブするジョブを実行する
 
@@ -89,11 +89,11 @@ pipeline {
 }
 ```
 
-ビルドを実行し、完了を待ちます。アーティファクトのアップロードは透過的に RustFS へ送られます。ジョブ設定に S3 は一切出てきません。
+ビルドを実行し、完了を待ちます。アーティファクトのアップロードは透過的に RustFS へ送られるため、ジョブ設定に S3 関連の記述は不要です。
 
 ## 4. RustFS 内のオブジェクトを確認する
 
-バケットを一覧します。
+バケット内のオブジェクトを一覧表示します。
 
 ```bash
 rc ls rustfs/jenkins-artifacts/ -r
@@ -107,7 +107,7 @@ artifacts/s3-artifacts-demo/3/artifacts/report.txt
 
 ![RustFS Console に保存された Jenkins のアーティファクト](./images/rustfs-jenkins-artifacts.png)
 
-ビルドページからアーティファクトをダウンロードすると、RustFS から読み戻されます。
+ビルドページからアーティファクトをダウンロードすると、RustFS から読み込まれます。
 
 ## 5. デプロイを停止またはリセットする
 
@@ -127,7 +127,7 @@ rc rb rustfs/jenkins-artifacts --force
 
 ### `StsException: The security token included in the request is invalid`
 
-プラグインはセッション認証情報を得るために AWS STS を呼んでいます。S3 設定で **Disable Session Token** を有効にします。静的なアクセスキーの組では STS 呼び出しに応答できません。
+プラグインはセッション認証情報を取得するために AWS STS を呼び出しています。S3 設定で **Disable Session Token** を有効にします。静的なアクセスキーのペアでは STS 呼び出しに対応できません。
 
 ### `UnknownHostException: jenkins-artifacts.rustfs`
 
@@ -139,6 +139,6 @@ S3 バケット設定を使う**前に**、AWS Configuration ページで認証�
 
 ## 次のステップ
 
-- 追加の Jenkins 連携を採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認してください。
-- [アクセスキー管理](/ja/security-compliance/iam/access-token)で本番用の専用認証情報を作成してください。
-- [Artifact Manager on S3 プラグインのドキュメント](https://plugins.jenkins.io/artifact-manager-s3/)に従い、stash のサポートとクリーンアップのオプションを確認してください。
+- 追加の Jenkins 連携を採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認します。
+- 本番環境向けの専用認証情報は、[アクセスキー管理](/ja/security-compliance/iam/access-token)で作成します。
+- stash のサポートやクリーンアップのオプションについては、[Artifact Manager on S3 プラグインのドキュメント](https://plugins.jenkins.io/artifact-manager-s3/)を参照してください。

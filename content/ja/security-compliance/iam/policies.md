@@ -12,7 +12,7 @@ description: "RustFS の IAM ユーザーとグループの管理、ポリシー
 
 ## ユーザーの管理
 
-ユーザーは Console（左ナビゲーションの **Identity**）、`rc admin`、または管理用 REST API から管理できます。ネイティブの管理エンドポイントは `/rustfs/admin/v3` プレフィックスの下にあります。リクエストは、対応する `admin:*` アクションをポリシーで許可された認証情報によって署名する必要があります（AWS Signature V4）。
+ユーザーは Console（左ナビゲーションの **Identity**）、`rc admin`、または管理用 REST API から管理できます。ネイティブの管理エンドポイントは `/rustfs/admin/v3` プレフィックスの下にあります。リクエストは、対応する `admin:*` アクションをポリシーで許可された認証情報で署名する必要があります（AWS Signature V4）。
 
 | 操作 | メソッドとパス | 説明 |
 | --- | --- | --- |
@@ -56,7 +56,7 @@ description: "RustFS の IAM ユーザーとグループの管理、ポリシー
 
 ## ポリシーの割り当て
 
-ポリシーの割り当ては、名前付きポリシーをユーザーまたはグループに接続します。
+ポリシーの割り当てにより、名前付きポリシーをユーザーまたはグループにアタッチします。
 
 | 操作 | メソッドとパス | 説明 |
 | --- | --- | --- |
@@ -69,7 +69,7 @@ description: "RustFS の IAM ユーザーとグループの管理、ポリシー
 
 | 操作 | メソッドとパス | 説明 |
 | --- | --- | --- |
-| ポリシーの一覧 | `GET /rustfs/admin/v3/list-canned-policies` | 詳細を得るには `admin:GetPolicy` の範囲が必要です。 |
+| ポリシーの一覧 | `GET /rustfs/admin/v3/list-canned-policies` | 詳細を取得するには `admin:GetPolicy` 権限が必要です。 |
 | ポリシーの詳細 | `GET /rustfs/admin/v3/info-canned-policy?name=<policy>` | JSON ドキュメントを返します。 |
 | ポリシーの作成または置換 | `PUT /rustfs/admin/v3/add-canned-policy?name=<policy>` | リクエスト本文はポリシーの JSON ドキュメントです。`admin:CreatePolicy` が必要です。 |
 | ポリシーの削除 | `DELETE /rustfs/admin/v3/remove-canned-policy?name=<policy>` | `admin:DeletePolicy` が必要です。 |
@@ -139,7 +139,7 @@ description: "RustFS の IAM ユーザーとグループの管理、ポリシー
 }
 ```
 
-### 例: フルアクセスだが削除は拒否
+### 例: 削除のみ拒否するフルアクセス
 
 ```json
 {

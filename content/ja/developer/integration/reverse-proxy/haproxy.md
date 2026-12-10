@@ -1,6 +1,6 @@
 ---
 title: "HAProxy"
-description: "S3 API と Console を別々の HTTPS ルートで公開する HAProxy の背後に RustFS をデプロイします。"
+description: "HAProxy をリバースプロキシとして構成し、S3 API と Console を別々の HTTPS ルートで公開する RustFS をデプロイします。"
 ---
 
 **HAProxy** で TLS を終端し、別々のホスト名を RustFS の S3 API と Console へ振り分けます。このデプロイでは、Docker Compose で HAProxy とシングルノードの RustFS を動かします。Docker Engine、Docker Compose、DNS レコード 2 件、および両方のホスト名をカバーする TLS 証明書が必要です。
@@ -10,7 +10,7 @@ description: "S3 API と Console を別々の HTTPS ルートで公開する HAP
 - S3 API 用の `s3.example.com`
 - Console 用の `console.example.com`
 
-Docker ホストへ解決するホスト名に置き換えます。
+Docker ホストに解決されるホスト名に置き換えます。
 
 :::warning[S3 はルートパスから公開する]
 
@@ -38,14 +38,14 @@ chmod 600 certs/rustfs.pem
 
 ## 2. RustFS の認証情報を設定する
 
-環境ファイルを作成し、認証情報のプレースホルダーを両方とも置き換えます。
+環境変数ファイルを作成し、認証情報のプレースホルダーを両方とも置き換えます。
 
 ```ini title=".env"
 RUSTFS_ACCESS_KEY=<your-access-key>
 RUSTFS_SECRET_KEY=<your-secret-key>
 ```
 
-このファイルと証明書の秘密鍵は、ソース管理にコミットしないでください。
+このファイルと証明書の秘密鍵は、バージョン管理にコミットしないでください。
 
 ## 3. HAProxy を設定する
 
@@ -98,7 +98,7 @@ backend rustfs_console
 
 明示的に書き換えない限り、HAProxy は受信したホストとリクエストパスを保持します。クライアント、サーバー、トンネルのタイムアウトを長くしてあるのは、ストリーミングの S3 操作と Console の WebSocket 接続に合わせるためです。
 
-Console のバックエンドにはアフィニティ用の Cookie を設定します。RustFS サーバーが 1 台のときはルーティングへの影響はありませんが、基本設定に含めておくと、ノードを追加したときの動作が揃います。
+Console のバックエンドにはアフィニティ用の Cookie を設定します。RustFS サーバーが 1 台のときはルーティングへの影響はありませんが、基本設定に含めておけば、ノードを追加した際にも一貫した挙動を維持できます。
 
 ## 4. Compose ファイルを作成する
 
@@ -177,7 +177,7 @@ docker compose up -d haproxy
 docker compose ps
 ```
 
-サービスが正常にならない場合は、ログを確認します。
+サービスが正常に起動しない場合は、ログを確認します。
 
 ```bash
 docker compose logs haproxy
@@ -227,10 +227,10 @@ backend rustfs_console
 		server node4 node4.example.net:9001 check inter 10s fall 3 rise 2 cookie node4
 ```
 
-Console の Cookie により、進行中の OpenID Connect ログインは、その `state` を作成した RustFS ノードに留まります。ノード間の内部 RPC は同じリスナーを使うため、RustFS ノード間ではポート `9000` を直接開けたままにします。
+Console の Cookie によるセッションアフィニティにより、進行中の OpenID Connect ログインは、`state` を発行した RustFS ノードへ確実にルーティングされます。ノード間の内部 RPC は同じリスナーを使うため、RustFS ノード間ではポート `9000` を直接開けたままにします。
 
 ## 次のステップ
 
 - [S3 クライアントを設定する](/ja/developer/examples/aws-cli)
 - [仮想ホスト形式のバケット URL を有効にする](/ja/integration/virtual)
-- [ヘルスと準備完了のエンドポイントを確認する](/ja/operations/status-check)
+- [ヘルスチェックと Readiness エンドポイントを確認する](/ja/operations/status-check)

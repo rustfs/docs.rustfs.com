@@ -13,7 +13,7 @@ pip install boto3
 
 ## 設定
 
-クライアントを RustFS のエンドポイントに向けます。`http://localhost:9000` を実際のサーバーアドレスに置き換え、独自の[アクセスキー](../../security-compliance/iam/access-token.md)を使います。RustFS ではパススタイルアクセスが必要です。botocore の `Config` で設定します。
+クライアントの接続先に RustFS のエンドポイントを指定します。`http://localhost:9000` を実際のサーバーアドレスに置き換え、作成した[アクセスキー](../../security-compliance/iam/access-token.md)を使います。RustFS ではパススタイルアクセスが必要なため、botocore の `Config` で設定します。
 
 ```python
 import boto3
@@ -31,7 +31,7 @@ s3 = boto3.client(
 
 ## 検証
 
-バケットを作成し、ファイルをアップロードして、バケットを一覧表示します。
+バケットを作成し、ファイルをアップロードして、バケット内のオブジェクトを一覧表示します。
 
 ```python
 s3.create_bucket(Bucket="my-bucket")
@@ -50,4 +50,4 @@ hello.txt 12
 
 ## 次のステップ
 
-他の言語については [S3 SDK の概要](../sdk/index.md)を参照するか、[`rc`](/ja/operations/rc) でオブジェクトを管理します。ネイティブの非同期処理と完全な型付けを備えた、コミュニティ主導の SDK を使う場合は、[capo（Python）](../integration/others/capo.md)を参照します。
+他の言語については [S3 SDK の概要](../sdk/index.md)を参照するか、[`rc`](/ja/operations/rc) でオブジェクトを管理できます。ネイティブの非同期処理と完全な型付けを備えたコミュニティ主導の SDK を使う場合は、[capo（Python）](../integration/others/capo.md)を参照してください。

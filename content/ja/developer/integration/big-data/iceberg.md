@@ -158,7 +158,7 @@ Apache Iceberg のクイックスタートイメージは、アップストリ�
 
 ## 2. デプロイを検証して起動する
 
-コンテナを起動する前に、Compose ファイルを解決します。
+コンテナを起動する前に、Compose ファイルの構文と設定内容を検証します。
 
 ```bash
 docker compose config
@@ -171,7 +171,7 @@ docker compose up -d
 docker compose ps -a
 ```
 
-`create-bucket` サービスは終了コード `0` になるはずです。完了しない場合はログを確認します。
+`create-bucket` サービスは終了コード `0` で終了するはずです。完了しない場合はログを確認します。
 
 ```bash
 docker compose logs create-bucket
@@ -272,4 +272,4 @@ REST カタログのプロパティでは、`CATALOG_IO__IMPL` と `CATALOG_S3_P
 
 - ほかの Iceberg 操作を採用する前に、[S3 互換性に関する注意](/ja/administration/protocols/s3)を確認します。
 - [アクセスキーの管理](/ja/security-compliance/iam/access-token)で、本番用の専用認証情報を作成します。
-- 既存の Spark 環境を設定するには、[Apache Iceberg の Spark ドキュメント](https://iceberg.apache.org/docs/latest/spark-getting-started/)に従ってください。
+- 既存の Spark 環境を設定するには、[Apache Iceberg の Spark ドキュメント](https://iceberg.apache.org/docs/latest/spark-getting-started/)を参照します。

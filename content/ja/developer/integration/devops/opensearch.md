@@ -3,7 +3,7 @@ title: "OpenSearch"
 description: "repository-s3 プラグインで、OpenSearch インデックスのスナップショットを RustFS に保存します。"
 ---
 
-このガイドでは、Elasticsearch から派生したオープンソースの検索・分析スイートである [OpenSearch](https://github.com/opensearch-project/OpenSearch) を、`repository-s3` プラグイン経由で **RustFS** に接続します。RustFS のバケットをバックエンドとする S3 スナップショットリポジトリを登録し、インデックスのスナップショットを取得して復元します。この流れは `opensearchproject/opensearch:3.8.0` と同梱の `repository-s3` プラグインを、`rustfs/rustfs-x86-musl:v2.3.1` に対して検証済みです。
+このガイドでは、Elasticsearch から派生したオープンソースの検索・分析スイートである [OpenSearch](https://github.com/opensearch-project/OpenSearch) を、`repository-s3` プラグイン経由で **RustFS** に接続します。RustFS のバケットをバックエンドとする S3 スナップショットリポジトリを登録し、インデックスのスナップショットを取得して復元します。この手順は、`rustfs/rustfs-x86-musl:v2.3.1` に対して `opensearchproject/opensearch:3.8.0` と同梱の `repository-s3` プラグインで検証済みです。
 
 Docker、またはプラグインをインストールして設定を編集できる OpenSearch ノードが必要です。このデプロイはローカルでの統合テストを目的としており、本番環境向けではありません。
 
@@ -34,7 +34,7 @@ docker run -d --name opensearch --network oo-rustfs_default -p 9200:9200 \
 
 ## 2. repository-s3 プラグインをインストールする
 
-S3 リポジトリプラグインは事前に読み込まれていません。インストールしてノードを再起動します。
+S3 リポジトリプラグインはプリインストールされていません。インストールしてからノードを再起動します。
 
 ```bash
 docker exec opensearch bin/opensearch-plugin install --batch repository-s3
@@ -89,7 +89,7 @@ curl -sX PUT "http://localhost:9200/_snapshot/rustfs-repo" -H "Content-Type: app
   -d '{"type":"s3","settings":{"bucket":"opensearch-snapshots","region":"us-east-1","server_side_encryption_type":"bucket_default"}}'
 ```
 
-`server_side_encryption_type: bucket_default` の設定が重要です。これがないとプラグインは SSE-S3 を要求し、サーバー側の暗号化のマスターキーがないセルフホストの RustFS は拒否します。
+`server_side_encryption_type: bucket_default` の設定が重要です。これを指定しない場合、プラグインは SSE-S3 を要求するため、サーバー側の暗号化のマスターキーが未設定のセルフホスト RustFS ではリクエストが拒否されます。
 
 スナップショットを取得し、完了を待ちます。
 
@@ -104,7 +104,7 @@ curl -sX PUT "http://localhost:9200/_snapshot/rustfs-repo/snapshot-1?wait_for_co
 
 ## 5. オブジェクトを確認して復元する
 
-バケットを一覧します。
+バケット内のオブジェクトを一覧表示します。
 
 ```bash
 rc ls rustfs/opensearch-snapshots/ -r
@@ -157,16 +157,16 @@ rc rm rustfs/opensearch-snapshots/ --recursive --force
 
 プラグインはデフォルトで SSE-S3 によりアップロードを暗号化します。手順 4 のとおり `"server_side_encryption_type": "bucket_default"` でリポジトリを登録し、暗号化ヘッダーを送らないようにします。
 
-### 起動時に `unknown setting [s3.client.default.access_key]` が出る
+### 起動時に `unknown setting [s3.client.default.access_key]` が発生する
 
-この設定は repository-s3 プラグインを参照します。設定がある状態でノードが起動に失敗する場合、そのコンテナにプラグインが入っていません。手順 2 をやり直します。新しいコンテナでは、`docker exec` でインストールしたプラグインは失われます。
+この設定は repository-s3 プラグインが提供する項目です。設定が存在する状態でノードの起動に失敗する場合、そのコンテナにプラグインがインストールされていません。手順 2 をやり直します（新しく作成したコンテナでは、`docker exec` でインストールしたプラグインは引き継がれません）。
 
 ### リポジトリ検証が `path is not accessible` で失敗する
 
-ノードがバケットに到達できません。`s3.client.default.endpoint` がコンテナから到達できること、`path_style_access` が `"true"` であること、キーストアの認証情報が読み込まれていることを確認します。認証情報は起動時に読まれるため、追加したあとは再起動します。
+ノードがバケットに到達できません。`s3.client.default.endpoint` がコンテナから到達可能であること、`path_style_access` が `"true"` であること、キーストアの認証情報が読み込まれていることを確認します。認証情報は起動時に読み込まれるため、追加後はノードを再起動します。
 
 ## 次のステップ
 
-- 追加の OpenSearch リポジトリを採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認してください。
-- [アクセスキー管理](/ja/security-compliance/iam/access-token)で本番用の専用認証情報を作成してください。
-- [OpenSearch のスナップショットドキュメント](https://docs.opensearch.org/docs/latest/tuning-your-cluster/availability-and-recovery/snapshots/index/)に従い、Snapshot Management（SM）ポリシーでスナップショットを自動化してください。
+- 追加の OpenSearch リポジトリを採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認します。
+- 本番環境向けの専用認証情報は、[アクセスキー管理](/ja/security-compliance/iam/access-token)で作成します。
+- Snapshot Management（SM）ポリシーによるスナップショット自動化の方法は、[OpenSearch のスナップショットドキュメント](https://docs.opensearch.org/docs/latest/tuning-your-cluster/availability-and-recovery/snapshots/index/)を参照してください。

@@ -44,7 +44,7 @@ export RESTIC_PASSWORD=<your-restic-password>
 export RESTIC_REPOSITORY=s3:http://localhost:9000/my-bucket/restic
 ```
 
-`restic init` をパススタイルのバケット参照で実行します。
+パススタイルアクセスを指定して `restic init` を実行します。
 
 ```bash
 restic -o s3.bucket-lookup=path init
@@ -73,7 +73,7 @@ mkdir -p ~/Documents/restic-restore
 restic -o s3.bucket-lookup=path restore latest --target ~/Documents/restic-restore
 ```
 
-必要に応じて、特定のスナップショット ID を復元して以前の版を戻せます。
+必要に応じて特定のスナップショット ID を指定し、過去のバージョンを復元することもできます。
 
 ## 5. RustFS でリポジトリを確認する
 

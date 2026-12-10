@@ -3,7 +3,7 @@ title: "Docker Registry"
 description: "Docker Registry のコンテナイメージを RustFS に保存します。"
 ---
 
-このガイドでは、オープンソースの [Docker Registry](https://github.com/distribution/distribution)（distribution）を、S3 ストレージのバックエンドとして **RustFS** に接続します。すべてのレイヤーとマニフェストを RustFS のバケットに保存するレジストリを実行し、イメージを push および pull します。手順は `registry:2` と `rustfs/rustfs-x86-musl:v2.3.1` の組み合わせで確認済みです。
+このガイドでは、オープンソースの [Docker Registry](https://github.com/distribution/distribution)（distribution）を、S3 ストレージバックエンドとして **RustFS** に接続します。すべてのレイヤーとマニフェストを RustFS のバケットに保存するレジストリを起動し、イメージをプッシュおよびプルします。この手順は `registry:2` と `rustfs/rustfs-x86-musl:v2.3.1` で検証済みです。
 
 レジストリのホストに Docker が必要です。
 
@@ -15,7 +15,7 @@ flowchart LR
 	Reg -->|"blobs + manifests"| RustFS["RustFS :9000"]
 ```
 
-レジストリは、すべての blob（レイヤーと設定）とマニフェストを、バケット内の `docker/registry/v2/` 配下のオブジェクトとして保存します。コンテナ自体はステートレスなので、同じバケットに対してレジストリのノードを水平にスケールできます。
+レジストリは、すべての blob（レイヤーと設定）とマニフェストを、バケット内の `docker/registry/v2/` 配下のオブジェクトとして保存します。コンテナ自体はステートレスであるため、同じバケットに対してレジストリのノードを水平にスケールできます。
 
 ## 1. レジストリを実行する
 
@@ -42,9 +42,9 @@ curl -s -o /dev/null -w "%{http_code}\n" http://localhost:5000/v2/
 200
 ```
 
-## 2. イメージを push する
+## 2. イメージをプッシュする
 
-ローカルの任意のイメージにレジストリ用のタグを付け、push します。
+ローカルの任意のイメージにレジストリ用のタグを付け、プッシュします。
 
 ```bash
 docker pull alpine:3.20
@@ -68,13 +68,13 @@ _repositories/rustfs-demo/alpine/_manifests/revisions/sha256/c64c687c.../link
 _repositories/rustfs-demo/alpine/_manifests/tags/3.20/current/link
 ```
 
-各 `_layers` リンクは、同じバケットに保存された blob オブジェクトを指します。イメージデータ自体は RustFS にあり、レジストリのホスト上にはありません。
+各 `_layers` リンクは、同じバケットに保存された blob オブジェクトを指します。イメージデータ自体はレジストリホストではなく RustFS に保存されます。
 
 ![RustFS Console に保存されたレジストリのレイヤー](./images/rustfs-registry-layers.png)
 
-## 4. イメージを pull し直す
+## 4. イメージを再プルする
 
-ローカルのコピーを削除し、レジストリから pull します。レイヤーは RustFS から戻ってきます。
+ローカルのコピーを削除し、レジストリからプルします。レイヤーは RustFS から取得されます。
 
 ```bash
 docker rmi localhost:5000/rustfs-demo/alpine:3.20
@@ -96,20 +96,20 @@ rc rm rustfs/registry-demo/ --recursive --force
 
 ## トラブルシューティング
 
-### push が `unknown` または空のダイジェストで失敗する
+### プッシュが `unknown` または空のダイジェストで失敗する
 
-`REGISTRY_STORAGE_S3_REGIONENDPOINT` が設定されていることを確認します。未設定だと、レジストリは実際の AWS へリクエストを送ります。バケットが存在することも確認します。
+`REGISTRY_STORAGE_S3_REGIONENDPOINT` が設定されていることを確認します。未設定の場合、レジストリは実際の AWS へリクエストを送信します。バケットが存在することも確認します。
 
-### push 時の `InvalidAccessKeyId`
+### プッシュ時の `InvalidAccessKeyId`
 
-アクセスキーとシークレットキーは、`REGISTRY_STORAGE_S3_ACCESSKEY` と `SECRETKEY` で渡す必要があります。このドライバーは、AWS 認証情報の環境変数チェーンを読みません。
+アクセスキーとシークレットキーは、`REGISTRY_STORAGE_S3_ACCESSKEY` と `SECRETKEY` で渡す必要があります。このドライバーは、AWS 認証情報の環境変数チェーンを読み込みません。
 
-### レジストリ再起動後の pull が `manifest unknown` を返す
+### レジストリ再起動後のプルが `manifest unknown` を返す
 
-マニフェストと blob はバケットにあるため、再起動で失われることはありません。両方のレジストリインスタンスが、同じ `REGISTRY_STORAGE_S3_BUCKET` と `REGIONENDPOINT` を指していることを確認します。
+マニフェストと blob はバケットに保存されているため、再起動で失われることはありません。両方のレジストリインスタンスが、同じ `REGISTRY_STORAGE_S3_BUCKET` と `REGIONENDPOINT` を指していることを確認します。
 
 ## 次のステップ
 
-- UI、RBAC、または同じバケット上のレプリケーションが必要な場合は、[Harbor](/ja/developer/integration/registry/harbor) のガイドと比較します。
-- [アクセスキーの管理](/ja/security-compliance/iam/access-token)で、本番用の専用認証情報を作成します。
-- ストレージドライバーの調整とプロキシキャッシュの構成については、[distribution のドキュメント](https://distribution.github.io/distribution/)に従います。
+- 同じバケット上で UI、RBAC、またはレプリケーションが必要な場合は、[Harbor](/ja/developer/integration/registry/harbor) のガイドと比較します。
+- 本番環境向けの専用認証情報は、[アクセスキー管理](/ja/security-compliance/iam/access-token)で作成します。
+- ストレージドライバーのチューニングやプロキシキャッシュの構成については、[distribution のドキュメント](https://distribution.github.io/distribution/)を参照してください。

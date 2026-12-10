@@ -10,15 +10,15 @@ RustFS のイベント通知は、S3 バケットのアクティビティを外�
 イベント通知は、互いに独立した 2 つの部分で構成されます。
 
 - **通知ターゲット**は、RustFS がイベントを送る先を定義します。
-- **バケット通知設定**は、1 つのバケットについて、ターゲット、イベント種別、任意のオブジェクトキーフィルタを選びます。
+- **バケット通知設定**は、1 つのバケットについて、ターゲット、イベント種別、任意のオブジェクトキーフィルターを選びます。
 
-RustFS は、Webhook、Kafka、MQTT、MySQL、PostgreSQL、NATS、Redis、AMQP、Pulsar のターゲット系統をサポートします。以下の Webhook の手順は、HTTP サービス、サーバーレス関数、連携プラットフォームに向いています。
+RustFS は、Webhook、Kafka、MQTT、MySQL、PostgreSQL、NATS、Redis、AMQP、Pulsar の各ターゲット種別をサポートします。以下の Webhook の手順は、HTTP サービス、サーバーレス関数、連携プラットフォームに適しています。
 
-バケットのルールは、S3 の `PutBucketNotificationConfiguration` と `GetBucketNotificationConfiguration` API を使います。RustFS が現在受け付けるのはキュー設定です。AWS SNS のトピックと Lambda 関数の設定はサポートしていません。
+バケットのルールは、S3 の `PutBucketNotificationConfiguration` と `GetBucketNotificationConfiguration` API を使用します。RustFS が現在受け付けるのはキュー設定のみであり、AWS SNS トピックおよび Lambda 関数の設定はサポートしていません。
 
-主なイベントの系統は次のとおりです。
+主なイベント種別は次のとおりです。
 
-| イベントの系統 | 例 |
+| イベント種別 | 例 |
 | --- | --- |
 | オブジェクトの作成 | `s3:ObjectCreated:Put`、`s3:ObjectCreated:Copy`、`s3:ObjectCreated:CompleteMultipartUpload` |
 | オブジェクトの削除 | `s3:ObjectRemoved:Delete`、`s3:ObjectRemoved:DeleteMarkerCreated` |
@@ -26,7 +26,7 @@ RustFS は、Webhook、Kafka、MQTT、MySQL、PostgreSQL、NATS、Redis、AMQP�
 | オブジェクトのタグ付け | `s3:ObjectTagging:Put`、`s3:ObjectTagging:Delete` |
 | ライフサイクルと階層化 | 有効期限切れ、復元、レプリケーション、移行の各イベント |
 
-系統内のすべてのイベントを購読するには、`s3:ObjectCreated:*` のようなワイルドカードを使います。
+同じ種別内のすべてのイベントを購読するには、`s3:ObjectCreated:*` のようなワイルドカードを使います。
 
 ## 設定
 
@@ -58,15 +58,15 @@ RustFS は、エンドポイントのオリジンのルートパス（`https://e
 | `RUSTFS_NOTIFY_WEBHOOK_CLIENT_CERT_PRIMARY` | 相互 TLS（mTLS）用のクライアント証明書 |
 | `RUSTFS_NOTIFY_WEBHOOK_CLIENT_KEY_PRIMARY` | クライアント証明書と対になる秘密鍵 |
 | `RUSTFS_NOTIFY_WEBHOOK_CLIENT_CA_PRIMARY` | 受信側の検証に使う認証局 |
-| `RUSTFS_NOTIFY_WEBHOOK_SKIP_TLS_VERIFY_PRIMARY` | サーバー証明書の検証を無効にします |
+| `RUSTFS_NOTIFY_WEBHOOK_SKIP_TLS_VERIFY_PRIMARY` | サーバー証明書の検証を無効化 |
 
 :::warning[証明書の検証は有効のままにする]
 
-本番では `RUSTFS_NOTIFY_WEBHOOK_SKIP_TLS_VERIFY_PRIMARY` を有効にしないでください。受信側がプライベート認証局を使う場合は、`RUSTFS_NOTIFY_WEBHOOK_CLIENT_CA_PRIMARY` を設定します。mTLS を使う場合は、クライアント証明書と秘密鍵の両方を指定します。
+本番環境では `RUSTFS_NOTIFY_WEBHOOK_SKIP_TLS_VERIFY_PRIMARY` を有効にしないでください。受信側がプライベート認証局を使う場合は、`RUSTFS_NOTIFY_WEBHOOK_CLIENT_CA_PRIMARY` を設定します。mTLS を使う場合は、クライアント証明書と秘密鍵の両方を指定します。
 
 :::
 
-すべてのターゲット系統と、ターゲット固有のキーについては、[環境変数](/ja/reference/environment-variables#event--audit-targets)を参照します。
+すべてのターゲット種別とターゲット固有のキーについては、[環境変数](/ja/reference/environment-variables#event--audit-targets)を参照してください。
 
 ## 使い方
 
@@ -120,11 +120,11 @@ aws --endpoint-url http://localhost:9000 \
 	--bucket my-bucket
 ```
 
-プレフィックスとサフィックスのフィルタは大文字と小文字を区別し、AND 条件で組み合わせます。1 つのルールに含められるプレフィックスフィルタとサフィックスフィルタは、それぞれ最大 1 つです。
+プレフィックスとサフィックスのフィルターは大文字と小文字を区別し、AND 条件で組み合わされます。1 つのルールに含められるプレフィックスフィルターとサフィックスフィルターは、それぞれ最大 1 つです。
 
 ### rc でルールを管理する
 
-`rc` クライアントでは、バケット通知ルールの追加、一覧、削除ができます。通知モジュールの設定や、基盤となる Webhook、ブローカー、データベースのターゲット作成は行いません。それらは先に、環境変数または Console（管理画面）で設定します。
+`rc` クライアントでは、バケット通知ルールの追加、一覧表示、削除ができます。通知モジュールの設定や、基盤となる Webhook、ブローカー、データベースのターゲット作成は行いません。これらは先に環境変数または Console（管理画面）で設定します。
 
 `primary` ターゲットに、作成イベントと削除イベントを追加します。
 
@@ -135,7 +135,7 @@ rc bucket event add \
 	--event put,delete
 ```
 
-有効なルールを一覧します。
+有効なルールを一覧表示します。
 
 ```bash
 rc --json bucket event list rustfs/my-bucket
@@ -149,7 +149,7 @@ rc bucket event remove \
 	arn:rustfs:sqs:us-east-1:primary:webhook
 ```
 
-現在の `rc bucket event add` コマンドには、プレフィックスやサフィックスのフィルタオプションがありません。ルールでオブジェクトキーをフィルタする必要がある場合は、AWS CLI を使います。
+現在の `rc bucket event add` コマンドには、プレフィックスやサフィックスのフィルターオプションがありません。ルールでオブジェクトキーをフィルタリングする必要がある場合は、AWS CLI を使います。
 
 ### イベントを発生させて確認する
 
@@ -184,7 +184,7 @@ Webhook は S3 互換の JSON エンベロープを受け取ります。重要�
 }
 ```
 
-オブジェクトキーは、使う前に URL エンコードされたデータとしてデコードします。あわせて、コンシューマーは冪等であることを推奨します。キュー経由の配信は蓄積転送による回復を提供しますが、受信側は同じイベントを複数回観測できます。
+オブジェクトキーは、使用する前に URL エンコードされた文字列としてデコードしてください。あわせて、コンシューマーは冪等に設計することを推奨します。キュー経由の配信はストアアンドフォワードによる復旧を提供しますが、受信側では同じイベントを複数回受け取る可能性があります。
 
 ### ルールを置き換える、または削除する
 
@@ -202,4 +202,4 @@ aws --endpoint-url http://localhost:9000 \
 
 ## 次のステップ
 
-バケット単位のオブジェクトイベントではなく、リクエスト単位のセキュリティとコンプライアンスの記録が必要な場合は、[監査ターゲット](/ja/security-compliance/audit-logs)を設定します。RustFS サービスを監視するには、[オブザーバビリティ](/ja/operations/observability)を確認します。
+バケット単位のオブジェクトイベントではなく、リクエスト単位のセキュリティとコンプライアンスの記録が必要な場合は、[監査ターゲット](/ja/security-compliance/audit-logs)を設定してください。RustFS サービスの監視については、[オブザーバビリティ](/ja/operations/observability)を参照してください。

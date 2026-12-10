@@ -1,9 +1,9 @@
 ---
 title: "Gitea"
-description: "Docker Compose でデプロイし、LFS オブジェクトと添付ファイルの S3 ストレージバックエンドとして RustFS を使って Gitea を実行します。"
+description: "Docker Compose を使用して、LFS オブジェクトと添付ファイルの S3 ストレージバックエンドに RustFS を指定した Gitea を実行します。"
 ---
 
-このガイドでは、セルフホストの Git サービスである [Gitea](https://github.com/go-gitea/gitea) を、Gitea の `minio` ストレージタイプ経由で **RustFS** に接続します。Docker Compose で Gitea を起動し、リポジトリを作成し、Git LFS オブジェクトを push し、Issue にファイルを添付して、LFS オブジェクトと添付ファイルの両方が RustFS に保存されることを確認します。この流れは `gitea/gitea:1.24.4` と `rustfs/rustfs-x86-musl:v2.3.1` で検証済みです。
+このガイドでは、セルフホストの Git サービスである [Gitea](https://github.com/go-gitea/gitea) を、Gitea の `minio` ストレージタイプ経由で **RustFS** に接続します。Docker Compose で Gitea を起動し、リポジトリを作成して Git LFS オブジェクトをプッシュしたあと、Issue にファイルを添付し、LFS オブジェクトと添付ファイルの両方が RustFS に保存されることを確認します。この手順は `gitea/gitea:1.24.4` と `rustfs/rustfs-x86-musl:v2.3.1` で検証済みです。
 
 Docker と Compose プラグイン、およびワークステーション上の `git` と `git-lfs` クライアントが必要です。このデプロイはローカルでの統合テストを目的としており、本番環境向けではありません。
 
@@ -15,7 +15,7 @@ flowchart LR
 	Gitea -->|"LFS + attachments"| RustFS["RustFS :9000"]
 ```
 
-Gitea は Git リポジトリ自体をローカルディスクに保持し、`minio` ストレージタイプが大きなファイル（LFS オブジェクト、Issue の添付ファイル、アバター、リポジトリアーカイブ、パッケージ、Actions のアーティファクト）を RustFS の `gitea-data` バケットへ送ります。バケットが存在しない場合、Gitea は起動時に作成します。
+Gitea は Git リポジトリ本体をローカルディスクに保持し、`minio` ストレージタイプによって大容量ファイル（LFS オブジェクト、Issue の添付ファイル、アバター、リポジトリアーカイブ、パッケージ、Actions のアーティファクト）を RustFS の `gitea-data` バケットへ格納します。バケットが存在しない場合、Gitea は起動時に自動作成します。
 
 ## 1. プロジェクトファイルを作成する
 
@@ -26,16 +26,16 @@ mkdir rustfs-gitea
 cd rustfs-gitea
 ```
 
-環境変数ファイルを作成し、2 つの認証情報プレースホルダーを置き換えます。
+環境変数ファイルを作成し、認証情報のプレースホルダーを両方とも置き換えます。
 
 ```ini title=".env"
 RUSTFS_ACCESS_KEY=<your-access-key>
 RUSTFS_SECRET_KEY=<your-secret-key>
 ```
 
-`gitea-data` バケットには専用の認証情報を使用してください。`.env` をバージョン管理にコミットしないでください。
+`gitea-data` バケットには専用の認証情報を使用し、`.env` はバージョン管理にコミットしないでください。
 
-Gitea の設定を作成し、2 つの認証情報プレースホルダーを `.env` と同じ値に置き換えます。グローバルな `minio` ストレージタイプは、LFS、添付ファイル、アバター、リポジトリアーカイブ、パッケージ、Actions のアーティファクトに適用されます。
+Gitea の設定ファイルを作成し、認証情報のプレースホルダーを `.env` と同じ値に置き換えます。グローバルな `minio` ストレージタイプは、LFS、添付ファイル、アバター、リポジトリアーカイブ、パッケージ、Actions のアーティファクトに適用されます。
 
 ```ini title="app.ini"
 APP_NAME = RustFS Gitea
@@ -70,7 +70,7 @@ INSTALL_LOCK = true
 SECRET_KEY = change-me-to-a-random-string
 ```
 
-`LFS_START_SERVER` は Git LFS の HTTP API を有効にします。`MINIO_ENDPOINT` は Compose 内部のホスト名 `rustfs` を使います。エンドポイントへはデフォルトでパススタイルのリクエストが送られます。
+`LFS_START_SERVER` は Git LFS の HTTP API を有効にします。`MINIO_ENDPOINT` には Compose 内部のホスト名 `rustfs` を指定します。エンドポイントへのリクエストは、デフォルトでパススタイルアクセスが使用されます。
 
 Compose ファイルを作成します。
 
@@ -123,11 +123,11 @@ volumes:
   gitea-data:
 ```
 
-ボリューム上の `/data` ディレクトリは、コンテナを再起動しても SQLite データベースと Git リポジトリを保持します。LFS オブジェクトと添付ファイルは RustFS にあります。
+ボリューム上の `/data` ディレクトリは、コンテナを再起動しても SQLite データベースと Git リポジトリを保持します。一方、LFS オブジェクトと添付ファイルは RustFS に保存されます。
 
 ## 2. デプロイを検証して開始する
 
-コンテナを起動する前に Compose ファイルを解決します。
+コンテナを起動する前に、Compose ファイルの設定を展開・検証します。
 
 ```bash
 docker compose config
@@ -140,19 +140,19 @@ docker compose up -d
 docker compose ps
 ```
 
-すべてのストレージバックエンドが Minio タイプを報告するまで、Gitea のログを確認します。
+すべてのストレージバックエンドで Minio タイプが出力されるまで、Gitea のログを確認します。
 
 ```bash
 docker compose logs gitea | grep "Initialising"
 ```
 
-出力には `Attachment`、`Avatar`、`LFS`、および残りのストレージセクションが並び、それぞれに `Creating Minio storage at rustfs:9000:gitea-data` の行が続くはずです。
+出力には `Attachment`、`Avatar`、`LFS` などの各ストレージセクションが表示され、それぞれに `Creating Minio storage at rustfs:9000:gitea-data` の行が続きます。
 
-`http://localhost:3000` を開いて管理者アカウントを作成し、続けて `http://localhost:9001` の RustFS Console（管理画面）を開きます。`gitea-data` バケットは、最初のストレージ操作のあとに現れます。
+`http://localhost:3000` を開いて管理者アカウントを作成し、続けて `http://localhost:9001` の RustFS Console（管理画面）を開きます。`gitea-data` バケットは、最初のストレージ操作の後に作成されます。
 
-## 3. Git LFS オブジェクトを push する
+## 3. Git LFS オブジェクトをプッシュする
 
-Gitea の Web UI で `rustfs-demo` というリポジトリを作成し、ワークステーションから LFS で追跡するファイルを push します。
+Gitea の Web UI で `rustfs-demo` というリポジトリを作成し、ワークステーションから LFS 追跡対象のファイルをプッシュします。
 
 ```bash
 mkdir lfs-demo && cd lfs-demo
@@ -169,7 +169,7 @@ git remote add origin http://localhost:3000/<your-username>/rustfs-demo.git
 git push origin main
 ```
 
-`git push` は Gitea の LFS API 経由で LFS オブジェクトをアップロードし、API がそれを RustFS に書き込みます。リポジトリを別のディレクトリに clone し、`git lfs pull` を実行します。ダウンロードした `dataset.bin` は、元のファイルとバイト単位で同一である必要があります。
+`git push` を実行すると、LFS オブジェクトが Gitea の LFS API 経由でアップロードされ、RustFS に書き込まれます。リポジトリを別のディレクトリにクローンして `git lfs pull` を実行すると、ダウンロードされた `dataset.bin` は元のファイルとバイト単位で一致している必要があります。
 
 ```bash
 sha256sum dataset.bin
@@ -184,13 +184,13 @@ cd ../lfs-demo-clone && git lfs pull && sha256sum dataset.bin
 
 ## 5. RustFS 内のオブジェクトを確認する
 
-[`rc` クライアント](https://github.com/rustfs/cli)でバケットを一覧します。
+[`rc` クライアント](https://github.com/rustfs/cli)でバケット内のオブジェクトを一覧表示します。
 
 ```bash
 docker compose exec rustfs /usr/bin/rc ls local/gitea-data/ -r
 ```
 
-出力には `lfs/` 配下の LFS オブジェクトと、`attachments/` 配下の添付ファイルが含まれるはずです。
+出力には、`lfs/` 配下の LFS オブジェクトと `attachments/` 配下の添付ファイルが含まれます。
 
 ```text
 attachments/9/2/92fdd48d-531c-4cba-8b3f-4e2004a10fc7
@@ -217,7 +217,7 @@ RustFS のボリュームは `gitea-data` バケットを保持するため、LF
 
 設定ファイルはコンテナ内の `/data/gitea/conf/app.ini` に存在する必要があります。マウントパスが誤っていると、Gitea はデフォルト設定で起動し、インストールウィザードを表示します。Compose の例のとおりにファイルをマウントして再起動します。
 
-### push が LFS エラーまたは 403 で失敗する
+### プッシュが LFS エラーまたは 403 で失敗する
 
 `app.ini` の認証情報が RustFS の認証情報と一致していること、および `rustfs` ホスト名が Compose ネットワーク内で解決できることを確認します。
 
@@ -225,12 +225,12 @@ RustFS のボリュームは `gitea-data` バケットを保持するため、LF
 docker compose logs gitea | grep -i minio
 ```
 
-### オブジェクトが RustFS ではなくローカルストレージに入る
+### オブジェクトが RustFS ではなくローカルストレージに保存される
 
 環境変数 `GITEA__storage__STORAGE_TYPE: minio` と `app.ini` の `[storage]` セクションは一致している必要があります。どちらかを変更したら Gitea を再起動し、`Initialising` のログ行を再度確認します。
 
 ## 次のステップ
 
-- 追加の Gitea ストレージターゲットを採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認してください。
-- [アクセスキー管理](/ja/security-compliance/iam/access-token)で本番用の専用認証情報を作成してください。
-- [Gitea のストレージドキュメント](https://docs.gitea.com/administration/storage-configurations)に従い、パッケージ、Actions のアーティファクト、または個別のストレージセクションを別々のバケットへ移してください。
+- 追加の Gitea ストレージターゲットを採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認します。
+- 本番環境向けの専用認証情報は、[アクセスキー管理](/ja/security-compliance/iam/access-token)で作成します。
+- パッケージ、Actions のアーティファクト、または個別のストレージセクションを別々のバケットへ分離する方法は、[Gitea のストレージドキュメント](https://docs.gitea.com/administration/storage-configurations)を参照してください。

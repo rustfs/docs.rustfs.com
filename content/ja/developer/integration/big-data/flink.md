@@ -233,9 +233,9 @@ docker compose run --rm --entrypoint /bin/sh create-bucket -c \
 [2026-09-21 01:34:52]       41 B flink-out/part-f759f9e8-3d1b-46a1-a92e-53e9b727e831-task-0-file-0
 ```
 
-RustFS コンソールでこのプレフィックスを参照することもできます。
+RustFS Console でこのプレフィックスを参照することもできます。
 
-![RustFS コンソールに保存された Flink の出力ファイル](./images/rustfs-flink-objects.png)
+![RustFS Console に保存された Flink の出力ファイル](./images/rustfs-flink-objects.png)
 
 ## 6. RustFS S3 Tables を使用する
 
@@ -269,10 +269,10 @@ S3 プラグインは `flink-conf.yaml` の `s3.*` プロパティから認証�
 
 ### 失敗したストリーミング書き込みが "Stream closed" で復帰しない
 
-失敗後の進行中 S3 アップロードのリカバリでライターが復帰不能な状態になることがあります。バケット内のジョブ出力プレフィックスを削除してジョブを再投入するか、本ガイドのように一回限りの書き込みにはバッチモードを使用してください。
+失敗後の進行中 S3 アップロードのリカバリーでライターが復帰不能な状態になることがあります。バケット内のジョブ出力プレフィックスを削除してジョブを再投入するか、このガイドのように一回限りの書き込みにはバッチモードを使用してください。
 
 ## 次のステップ
 
-- 追加の S3 オペレーションを採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認してください。
-- [アクセスキー管理](/ja/security-compliance/iam/access-token)で本番用の専用認証情報を作成してください。
-- [Apache Flink ドキュメント](https://nightlies.apache.org/flink/flink-docs-stable/)で、パーティショニングやコンパクションなど filesystem コネクタのオプションを確認してください。
+- 追加の S3 オペレーションを採用する前に、[S3 互換性に関する注意](/ja/administration/protocols/s3)を確認します。
+- [アクセスキー管理](/ja/security-compliance/iam/access-token)で本番用の専用認証情報を作成します。
+- [Apache Flink ドキュメント](https://nightlies.apache.org/flink/flink-docs-stable/)で、パーティショニングやコンパクションなど filesystem コネクタのオプションを確認します。

@@ -50,7 +50,7 @@ console:
     type: ClusterIP
 ```
 
-`-f values.yaml` でこのファイルを適用します。チャートはこれらの値から `OPERATOR_*` 変数を生成します。`operator.env` の下へ同じ内容を重複して定義してはなりません。
+`-f values.yaml` でこのファイルを適用します。チャートはこれらの値から `OPERATOR_*` 変数を生成するため、`operator.env` 配下に同じ内容を重複して定義しないでください。
 
 ## 2. インストールを確認する
 
@@ -80,7 +80,7 @@ kubectl -n rustfs-system port-forward \
 
 :::note[ローカルの HTTP アクセス]
 
-ブラウザーが HTTP 上のログインを保持しない場合は、ローカルテストに限り `console.env` で `CONSOLE_COOKIE_SECURE=false` を設定します。HTTPS では、セキュア Cookie を有効のままにする必要があります。
+ブラウザが HTTP 上のログインを保持しない場合は、ローカルテストに限り `console.env` で `CONSOLE_COOKIE_SECURE=false` を設定します。HTTPS では、セキュア Cookie を有効のままにする必要があります。
 
 :::
 

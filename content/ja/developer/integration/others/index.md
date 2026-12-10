@@ -1,9 +1,9 @@
 ---
 title: "その他"
-description: "ほかのカテゴリに入らない RustFS の連携です。capo SDK、rclone、tusd、JuiceFS、Nextcloud を扱います。"
+description: "capo SDK、rclone、tusd、JuiceFS、Nextcloud など、その他のツールやプラットフォームと RustFS の連携方法を解説します。"
 ---
 
-ほかのカテゴリに分類されない連携ガイドです。
+その他のツールやプラットフォームと RustFS を連携するためのガイドです。
 
 ## ガイド
 
@@ -11,4 +11,4 @@ description: "ほかのカテゴリに入らない RustFS の連携です。capo
 - [rclone](./rclone.md) — コマンドラインから RustFS のバケットを同期、マウント、公開します。
 - [tusd](./tusd.md) — tus プロトコルで、再開可能なアップロードを RustFS のバケットに受け付けます。
 - [JuiceFS](./juicefs.md) — RustFS のバケットをバックエンドにした POSIX ファイルシステムをマウントします。
-- [Nextcloud](./nextcloud.md) — Nextcloud のファイル向け S3 外部ストレージとして RustFS を使います。
+- [Nextcloud](./nextcloud.md) — Nextcloud の S3 外部ストレージバックエンドとして RustFS を使用します。

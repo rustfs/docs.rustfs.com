@@ -7,15 +7,15 @@ description: "読み取りまたはバックフィルで、外部ソースの欠
 
 ## 1. 概要
 
-オンデマンド移行は受信方向の取り込みです。クライアントがローカルバケットにないキーを読むと、RustFS は設定済みソースからそのオブジェクトを読み、クライアントへ返し、ローカルへ保存します。まだクライアントが要求していないキーを取り込むバックフィルも開始できます。有効化フォームには、RustFS がソースへ書き込まず、削除もしないと書かれています。移行ページには、RustFS 上の新しい `PUT` と `DELETE` はソースへ同期されないこと、ソース側のその後の変更はローカルコピーを更新しないことが書かれています。オンデマンド移行は、ソースからの継続的なレプリケーションではありません。
+オンデマンド移行は受信方向（インバウンド）の取り込み機能です。クライアントがローカルバケットにないキーを読み取ると、RustFS は設定済みソースからそのオブジェクトを取得してクライアントへ返しつつ、ローカルにも保存します。まだクライアントから要求されていないキーを取り込むバックフィルも開始できます。有効化フォームにも明記されているとおり、RustFS がソース側へ書き込んだり削除したりすることはありません。また、移行ページに示されているように、RustFS 上での新しい `PUT` や `DELETE` はソースへ同期されず、ソース側で後から行われた変更もローカルコピーには反映されません。オンデマンド移行は、ソースからの継続的なレプリケーションではありません。
 
 | 目的 | 使う機能 |
 | --- | --- |
 | 下の一覧のプロバイダーから、読み取りミスまたはバックフィルでオブジェクトを RustFS へ取り込む | オンデマンド移行 |
 | RustFS バケットのオブジェクトバージョンを別のバケットへ送る | [バケットレプリケーション](./replication.md) |
-| デプロイ間でサイト設定と ID データを同期する | [サイトレプリケーション](/ja/operations/high-availability/site-replication) |
+| デプロイ間でサイト設定とアイデンティティデータを同期する | [サイトレプリケーション](/ja/operations/high-availability/site-replication) |
 
-[バケットレプリケーション](./replication.md)はオブジェクトバージョンの送信方向のコピーであり、両方のバケットでバージョニングが必要です。キーがローカルに保存されたあと、オンデマンド移行はソースの変更を追い続けません。
+[バケットレプリケーション](./replication.md) はオブジェクトバージョンの送信方向（アウトバウンド）のコピーであり、両方のバケットでバージョニングが必要です。キーがローカルに保存されたあと、オンデマンド移行はソース側の変更を追従しません。
 
 **Source connection** → **Provider** には次のソースが表示されます。名称は Console のラベルそのものです。Google Cloud Storage は HMAC と Native の 2 項目です。
 
@@ -30,7 +30,7 @@ description: "読み取りまたはバックフィルで、外部ソースの欠
 
 ![オンデマンド移行の RustFS Console Provider メニュー。Amazon S3、S3-compatible storage、MinIO、RustFS、Cloudflare R2、Google Cloud Storage (HMAC)、Azure Blob Storage (Native)、Google Cloud Storage (Native) を表示](./images/rustfs-console-on-demand-migration-source-providers.png)
 
-この一覧にないプロバイダーが必要な場合は、公式の確認のため [RustFS リポジトリ](https://github.com/rustfs/rustfs) にプルリクエストを開いてください。
+この一覧にないプロバイダーが必要な場合は、公式サポートの検討のため [RustFS リポジトリ](https://github.com/rustfs/rustfs) にプルリクエストを作成してください。
 
 :::warning[レプリケーションの循環を作らない]
 
@@ -40,7 +40,7 @@ description: "読み取りまたはバックフィルで、外部ソースの欠
 
 :::note[ソースを有効にしてもデータはコピーされない]
 
-**Migration active** は、バケットがソースに接続された状態です。クライアントが欠落キーを読むか、バックフィルを開始するまで、ランタイムのカウンタは 0 のままです。
+**Migration active** は、バケットがソースに接続された状態です。クライアントが欠落キーを読み取るか、バックフィルを開始するまで、ランタイムカウンターは 0 のままです。
 
 :::
 
@@ -62,7 +62,7 @@ description: "読み取りまたはバックフィルで、外部ソースの欠
 - ローカルバケットの **Settings** を開ける Console アカウント。
 - ローカルバケットを読み取るホスト上の RustFS CLI [`rc`](/ja/operations/rc)。
 - ソースバケットのオブジェクトを読める Cloudflare R2 API トークン。トークンは可能ならそのバケットに限定します。R2 バケットのパブリックアクセスはこの手順では使いません。
-- ソースバケットの R2 S3 エンドポイント `https://<account-id>.r2.cloudflarestorage.com`。バケットが管轄区域にある場合は、R2 ダッシュボードに表示されるエンドポイントをコピーします。
+- ソースバケットの R2 S3 エンドポイント `https://<account-id>.r2.cloudflarestorage.com`。バケットに管轄区域（Jurisdiction）が設定されている場合は、R2 ダッシュボードに表示されるエンドポイントをコピーします。
 
 `rc` は R2 ではなく、ローカル RustFS の S3 API を向けます。
 
@@ -74,7 +74,7 @@ rc alias set rustfs http://localhost:9000 <your-access-key> <your-secret-key> --
 
 :::warning[読み取り専用のソーストークンを使う]
 
-ソースバケットを読めて、そこへ書き込みや削除ができない R2 トークンを作ります。フォームには、RustFS がシークレットを保存し、Console へは返さないと書かれています。
+ソースバケットの読み取りのみを許可し、書き込みや削除ができない R2 トークンを作成します。フォームにも記載されているとおり、RustFS はシークレットを保存しますが、Console へは返しません。
 
 :::
 
@@ -101,7 +101,7 @@ Console で **Browser** → **Buckets** を開き、`migration` というバケ�
 
 ### 3. バケットを Cloudflare R2 に向ける
 
-**Enable on-demand migration** でソースを次のように設定します。アカウント ID とキーは自分の R2 トークンに置き換えます。トークンがセッショントークンを要求しない場合、セッショントークンは空にします。ソース名前空間全体を対象にするには **Local prefix** を空にします。この手順では追加のプレフィックスを保存していません（**All keys**、**No added prefix**）。
+**Enable on-demand migration** でソースを次のように設定します。アカウント ID とキーはご使用の R2 トークンに置き換えます。トークンがセッショントークンを要求しない場合、セッショントークンは空のままにします。ソース名前空間全体を対象にするには **Local prefix** を空にします。この手順では追加のプレフィックスを保存していません（**All keys**、**No added prefix**）。
 
 | フィールド | この手順での値 |
 | --- | --- |
@@ -129,11 +129,11 @@ Console で **Browser** → **Buckets** を開き、`migration` というバケ�
 
 設定状態は **Migration active** になります。読み取りかバックフィルが起きるまで、**Runtime status** の移行済みオブジェクトと移行済みデータは 0 のままです。**Latest job** は **No backfill yet** のままです。
 
-![migration バケットでオンデマンド移行が有効、ランタイムカウンタはまだ 0](./images/rustfs-console-on-demand-migration-active-zero-runtime.png)
+![migration バケットでオンデマンド移行が有効、ランタイムカウンターはまだ 0](./images/rustfs-console-on-demand-migration-active-zero-runtime.png)
 
 ### 5. rc cp でオブジェクトを 1 つ取得する
 
-`rc` でローカルバケットを読みます。このリクエストを R2 エンドポイントへ送らないでください。この手順ではローカルバケットがまだ空で、欠落していたオブジェクトを 1 つ取り込みました。最初のミスはオブジェクトをクライアントへ返し、ローカルへ保存します。同じキーの次の読み取りは RustFS が返します。
+`rc` でローカルバケットを読み取ります。このリクエストを R2 エンドポイントへ送信しないでください。この手順ではローカルバケットがまだ空の状態で、欠落していたオブジェクトを 1 つ取り込みました。初回の読み取りミス時に、RustFS がオブジェクトを取得してクライアントへ返しつつローカルへ保存します。同じキーに対する次回以降の読み取りは、ローカルの RustFS から返されます。
 
 ```bash
 rc cp rustfs/migration/artifacts/rustfs/packages/nightly/rustfs-nightly-2026-11-02.deb /tmp/
@@ -143,7 +143,7 @@ rc cp rustfs/migration/artifacts/rustfs/packages/nightly/rustfs-nightly-2026-11-
 rustfs/migration/artifacts/rustfs/packages/nightly/rustfs-nightly-2026-11-02.deb -> /tmp/rustfs-nightly-2026-11-02.deb (71.34 MiB)
 ```
 
-ソースバケットにこのオブジェクトがない場合は、別のキーを使います。端末セッションには、この `rc cp` と、その後のローカル nightly プレフィックスに対する `rc ls` が写っています。一覧はオブジェクトがローカルに存在したあとのプレフィックスです。上の 1 回の `rc cp` が 71.34 MiB の取り込みです。
+ソースバケットにこのオブジェクトがない場合は、別のキーを使用します。端末セッションには、この `rc cp` と、その後にローカルの nightly プレフィックスを `rc ls` で確認した出力が写っています。一覧はオブジェクトがローカルに揃った後のプレフィックスです。上の 1 回の `rc cp` による取り込みが 71.34 MiB です。
 
 ![オンデマンド移行中に、ローカルの migration バケット経由で rc cp が 71.34 MiB のオブジェクトを 1 つ取得している端末](./images/rustfs-rc-cp-on-demand-migration-single-object.png)
 
@@ -151,7 +151,7 @@ Cloudflare ダッシュボードに表示されていた、ソース側の同じ
 
 ![オンデマンド移行のソースに使った nightly プレフィックスの Cloudflare R2 オブジェクト一覧](./images/rustfs-cloudflare-r2-nightly-objects-before-migration.png)
 
-そのダッシュボードのバケットサイズは、Cloudflare が示すバケット全体の合計です。このページ後半の RustFS カウンタは、移行ジョブが報告した値です。
+そのダッシュボードのバケットサイズは、Cloudflare が示すバケット全体の合計です。このページ後半の RustFS カウンターは、移行ジョブが報告した値です。
 
 単一オブジェクトの取り込み後、Console の **Browser** にローカルバケットのそのオブジェクトが表示されます。
 
@@ -163,11 +163,11 @@ Cloudflare ダッシュボードに表示されていた、ソース側の同じ
 
 | オプション | 意味 | この手順での値 |
 | --- | --- | --- |
-| Source listing prefix | このプレフィックスだけを一覧する | `artifacts/rustfs/packages/nightly/` |
+| Source listing prefix | このプレフィックスのみを一覧取得する | `artifacts/rustfs/packages/nightly/` |
 | Existing local objects | キーがすでにローカルにあるときの扱い | **Always skip** |
-| Dry run | 一致を一覧し、キューにも書き込みにもしない | 事前確認ではオン、取り込みではオフ |
+| Dry run | 一致するオブジェクトを一覧取得するのみで、キュー投入も書き込みも行わない | 事前確認ではオン、取り込みではオフ |
 
-**Dry run** は一致するオブジェクトを一覧するだけで、キューに入れず、オブジェクトも書きません。プレフィックスを確認してから **Dry run** をオフにして取り込みます。
+**Dry run** は一致するオブジェクトを一覧取得するだけで、キューに入れず、オブジェクトの書き込みも行いません。プレフィックスを確認してから **Dry run** をオフにして取り込みを開始します。
 
 ![nightly プレフィックス、Always skip、Dry run 有効の Start background backfill ダイアログ](./images/rustfs-console-on-demand-migration-backfill-dry-run.png)
 
@@ -210,9 +210,9 @@ Cloudflare ダッシュボードに表示されていた、ソース側の同じ
 
 オンデマンド移行のページで確認します。
 
-1. **Runtime status** — 移行済みオブジェクトと移行済みデータが 0 ではなく、取り込み失敗が記録されていない。
-2. **Background backfill** — 最新ジョブに、一覧、取り込み、スキップ、失敗の件数が表示されている。
-3. **Browser** と `rc` — 上の端末セッションのように `rc ls` でプレフィックスを一覧し、ローカルにあるキーを `rc cp` で再度読む。
+1. **Runtime status** — 移行済みオブジェクトと移行済みデータが 0 ではなく、取り込み失敗が記録されていないことを確認します。
+2. **Background backfill** — 最新ジョブに、一覧取得・取り込み・スキップ・失敗の各件数が表示されていることを確認します。
+3. **Browser** と `rc` — 上の端末セッションのように `rc ls` でプレフィックスを一覧表示し、ローカルにあるキーを `rc cp` で再度読み取ります。
 
 この手順のランタイムパネルは **Migrated data** が 8.1 GiB、**Migrated objects** が 128 でした。最新のバックフィルは Listed 128、Pulled 127、Skipped 1、Failed objects 0、Data 8.0 GiB でした。
 
@@ -224,7 +224,7 @@ Cloudflare ダッシュボードに表示されていた、ソース側の同じ
 
 :::warning[ローカルコピーはソースを追従しない]
 
-R2 上の同じキーを後から変更しても、ローカルオブジェクトの上には取り込まれません。そのキーへのローカル `PUT` はソースへ書き戻されず、ソースキーより前に残ります。オンデマンド移行は、ソースからの継続的なレプリケーションではありません。
+R2 上の同じキーが後から更新されても、ローカルのオブジェクトに上書き取り込みされることはありません。また、そのキーに対するローカルへの `PUT` はソースへ書き戻されず、ローカルのオブジェクトが優先して参照され続けます。オンデマンド移行は、ソースからの継続的なレプリケーションではありません。
 
 :::
 
@@ -232,4 +232,4 @@ R2 上の同じキーを後から変更しても、ローカルオブジェク�
 
 - 送信方向のコピーが必要なときは、[バケットレプリケーションを設定する](./replication.md)
 - [rc をインストールして使う](/ja/operations/rc)
-- サイト設定と ID データには、[サイトレプリケーションを設定する](/ja/operations/high-availability/site-replication)
+- サイト設定とアイデンティティデータには、[サイトレプリケーションを設定する](/ja/operations/high-availability/site-replication)

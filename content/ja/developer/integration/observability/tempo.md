@@ -1,9 +1,9 @@
 ---
 title: "Tempo"
-description: "S3 トレースストレージバックエンドとして RustFS を使って Grafana Tempo を実行します。Docker Compose でデプロイします。"
+description: "Docker Compose を使用して、RustFS を S3 トレースストレージバックエンドとした Grafana Tempo を実行します。"
 ---
 
-このガイドでは、Grafana Labs の分散トレーシングバックエンドである [Grafana Tempo](https://github.com/grafana/tempo) を、**RustFS** をトレースストレージとして実行します。Docker Compose でシングルバイナリの Tempo を起動し、Zipkin 互換レシーバー経由でトレースを push し、検索 API で照会して、トレースブロックが Parquet オブジェクトとして RustFS 内に保存されることを確認します。この流れは `grafana/tempo:2.9.5` と `rustfs/rustfs-x86-musl:v2.3.1` で検証済みです。
+このガイドでは、Grafana Labs の分散トレーシングバックエンドである [Grafana Tempo](https://github.com/grafana/tempo) を、**RustFS** をトレースストレージとして実行します。Docker Compose でシングルバイナリの Tempo を起動し、Zipkin 互換レシーバー経由でトレースをプッシュして検索 API で照会し、トレースブロックが Parquet オブジェクトとして RustFS 内に保存されることを確認します。この手順は `grafana/tempo:2.9.5` と `rustfs/rustfs-x86-musl:v2.3.1` で検証済みです。
 
 Docker と Compose プラグインが必要です。このデプロイはローカルでの統合テストを目的としており、本番環境向けではありません。
 
@@ -27,16 +27,16 @@ mkdir rustfs-tempo
 cd rustfs-tempo
 ```
 
-環境変数ファイルを作成し、2 つの認証情報プレースホルダーを置き換えます。
+環境変数ファイルを作成し、認証情報のプレースホルダーを両方とも置き換えます。
 
 ```ini title=".env"
 RUSTFS_ACCESS_KEY=<your-access-key>
 RUSTFS_SECRET_KEY=<your-secret-key>
 ```
 
-バケットには専用の認証情報を使用してください。`.env` をバージョン管理にコミットしないでください。
+バケットには専用の認証情報を使用し、`.env` はバージョン管理にコミットしないでください。
 
-Tempo 設定を作成します。S3 バックエンドが RustFS に向いたシングルバイナリ構成で、検証時にデフォルトの 30 分を待たなくていいようブロック期間を短くしています。
+Tempo の設定ファイルを作成します。S3 バックエンドの接続先に RustFS を指定したシングルバイナリ構成で、検証時にデフォルトの 30 分を待たずに済むようブロック期間を短縮しています。
 
 ```yaml title="tempo.yml"
 server:
@@ -69,7 +69,7 @@ storage:
     blocklist_poll: 30s
 ```
 
-`forcepathstyle: true` と `insecure: true` は、コンテナネットワークのエンドポイントに対して RustFS が期待する、平文 HTTP 上のパススタイルアクセスを選択します。`max_block_duration: 1m` と `blocklist_poll: 30s` は、テスト向けにフラッシュと発見のサイクルを高速化します。
+`forcepathstyle: true` と `insecure: true` を設定することで、コンテナネットワークのエンドポイントに対して RustFS が必要とする平文 HTTP によるパススタイルアクセスを有効にします。`max_block_duration: 1m` と `blocklist_poll: 30s` は、テスト向けにフラッシュとブロック検出のサイクルを短縮します。
 
 Compose ファイルを作成します。
 
@@ -160,7 +160,7 @@ docker compose ps -a
 curl -s http://localhost:3200/status | head -c 120
 ```
 
-## 3. トレースを push する
+## 3. トレースをプッシュする
 
 5 つのスパンを持つ小さな Zipkin トレースを、Zipkin 互換レシーバーに送信します。
 
@@ -205,7 +205,7 @@ push: 202
 
 ## 4. トレースを検索して読み込む
 
-約 1 分後、ingester は完了したブロックを RustFS へフラッシュし、compactor がそれを発見します。タグで検索します。
+約 1 分後、ingester が完了したブロックを RustFS へフラッシュし、compactor がそのブロックを検出します。タグを指定して検索します。
 
 ```bash
 curl -s "http://localhost:3200/api/search?tags=job=rustfs-integration"
@@ -240,9 +240,9 @@ docker compose run --rm --entrypoint /bin/sh create-bucket -c \
 [2026-09-20 15:03:54]  25.16 KiB single-tenant/619118dc-a512-4ca6-90f5-e8b15bc9013f/data.parquet
 ```
 
-RustFS コンソールでこのプレフィックスを参照することもできます。
+RustFS Console（管理画面）でこのプレフィックスを参照することもできます。
 
-![RustFS コンソールに保存された Tempo のトレースブロック](./images/rustfs-tempo-blocks.png)
+![RustFS Console に保存された Tempo のトレースブロック](./images/rustfs-tempo-blocks.png)
 
 ブロックは RustFS 内にあるため、Tempo を再起動してもトレースは照会可能です。コンテナを再起動して同じ検索を繰り返せば確認できます。
 
@@ -264,11 +264,11 @@ docker compose down --volumes
 
 ### 設定ファイルが "field ingester not found" で拒否される
 
-Tempo 3.x では設定レイアウトが変更されました。このガイドは `grafana/tempo:2.9.5` に固定しており、上記の古典的な `ingester`/`compactor` ブロックと一致する設定になっています。
+Tempo 3.x では設定レイアウトが変更されました。このガイドでは `grafana/tempo:2.9.5` に固定しており、上記の従来の `ingester`/`compactor` ブロック構成に一致させています。
 
 ### push 直後の検索でトレースが見つからない
 
-ingester は `max_block_duration`（このガイドでは 1 分）経過後に完了したブロックをフラッシュし、querier は毎回 `blocklist_poll`（30 秒）で新しいブロックを発見します。フラッシュを待ってから再度検索し、それでも見つからない場合は Tempo のログを確認してください。
+ingester は `max_block_duration`（このガイドでは 1 分）経過後に完了したブロックをフラッシュし、querier は `blocklist_poll`（30 秒）ごとに新しいブロックを検出します。フラッシュ完了を待ってから再度検索し、それでも見つからない場合は Tempo のログを確認します。
 
 ```bash
 docker compose logs tempo
@@ -276,7 +276,7 @@ docker compose logs tempo
 
 ### AccessDenied や 403 レスポンス
 
-`tempo.yml` の認証情報が RustFS の認証情報と一致しているか、`create-bucket` ジョブが正常に完了しているかを確認してください。
+`tempo.yml` の認証情報が RustFS の認証情報と一致しているか、`create-bucket` ジョブが正常に完了しているかを確認します。
 
 ```bash
 docker compose logs create-bucket
@@ -284,10 +284,10 @@ docker compose logs create-bucket
 
 ### 接続エラーや証明書エラー
 
-`endpoint` にスキーマは指定しません。`insecure: true` が平文 HTTP を、`forcepathstyle: true` がコンテナネットワークエンドポイント向けのパススタイルアクセスを選択します。Compose ネットワーク内では `rustfs:9000` を、ホストからは `localhost:9000` を使用してください。
+`endpoint` にはスキームを指定しません。`insecure: true` で平文 HTTP を、`forcepathstyle: true` でコンテナネットワークのエンドポイント向けのパススタイルアクセスを有効にします。Compose ネットワーク内では `rustfs:9000` を、ホストからは `localhost:9000` を使用します。
 
 ## 次のステップ
 
-- 追加の S3 オペレーションを採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認してください。
-- [アクセスキー管理](/ja/security-compliance/iam/access-token)で本番用の専用認証情報を作成してください。
-- [Grafana Tempo ドキュメント](https://grafana.com/docs/tempo/latest/)に従って、OpenTelemetry Collector や計装済みアプリケーションをトレースプロデューサーとして接続してください。
+- 追加の S3 オペレーションを採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認します。
+- 本番環境向けの専用認証情報は、[アクセスキー管理](/ja/security-compliance/iam/access-token)で作成します。
+- OpenTelemetry Collector や計装済みアプリケーションをトレースプロデューサーとして接続する方法は、[Grafana Tempo ドキュメント](https://grafana.com/docs/tempo/latest/)を参照してください。

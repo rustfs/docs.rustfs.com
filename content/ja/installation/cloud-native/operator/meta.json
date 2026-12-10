@@ -1,5 +1,5 @@
 {
-  "title": "Operator",
+  "title": "RustFS Operator",
   "pages": [
     "[インストール](/ja/installation/cloud-native/operator/installation)",
     "tenant",

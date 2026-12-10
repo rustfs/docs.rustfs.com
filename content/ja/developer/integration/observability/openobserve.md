@@ -1,6 +1,6 @@
 ---
 title: "OpenObserve"
-description: "Docker Compose で OpenObserve を S3 互換オブジェクトストレージバックエンドとして RustFS と共に実行し、ログの取り込み、保存、検索を検証します。"
+description: "Docker Compose を使用して、RustFS を S3 互換オブジェクトストレージバックエンドとした OpenObserve を実行し、ログの取り込み、保存、検索を検証します。"
 ---
 
 このガイドでは、**RustFS** をオブジェクトストレージバックエンドとして **OpenObserve** を実行します。Docker Compose で両サービスを起動し、OpenObserve にログレコードを取り込み、オブジェクトストレージへフラッシュし、生成された Parquet ファイルを RustFS 内で確認して、OpenObserve の UI と検索 API からデータを再度照会します。
@@ -17,7 +17,7 @@ OpenObserve は Rust 製の `object_store` クライアントを通じてオブ�
 
 ### RustFS
 
-RustFS は Rust で構築された分散オブジェクトストレージシステムです。SigV4 署名、パススタイルアクセス、バーチャルホストスタイルのアドレス指定、マルチパートアップロードを含む Amazon S3 API を実装し、Web コンソールとマルチテナント IAM を備えています。単一ノードからマルチノードクラスターまで実行でき、OpenObserve がテレメトリデータの保存に必要とする S3 オペレーションをカバーします。
+RustFS は Rust で構築された分散オブジェクトストレージシステムです。SigV4 署名、パススタイルアクセス、仮想ホスト形式、マルチパートアップロードを含む Amazon S3 API を実装し、Console（管理画面）とマルチテナント IAM を備えています。単一ノードからマルチノードクラスターまで実行でき、OpenObserve がテレメトリデータの保存に必要とする S3 オペレーションをカバーします。
 
 ### 統合の仕組み
 
@@ -158,13 +158,13 @@ docker compose up -d
 docker compose ps
 ```
 
-`init-bucket` サービスは、バケット作成後に終了コード `0` で終了するはずです。
+`init-bucket` サービスは、バケット作成後に終了コード `0` で終了します。
 
 ```text
 ✓ Bucket 'rustfs/my-bucket' created successfully.
 ```
 
-`http://localhost:5080` で OpenObserve の UI を開き、`.env` の `ZO_ROOT_USER_EMAIL` と `ZO_ROOT_USER_PASSWORD` でサインインします。RustFS コンソールは `http://localhost:9001/rustfs/console/` から利用できます。
+`http://localhost:5080` で OpenObserve の UI を開き、`.env` の `ZO_ROOT_USER_EMAIL` と `ZO_ROOT_USER_PASSWORD` でサインインします。RustFS Console は `http://localhost:9001/rustfs/console/` から利用できます。
 
 ### 3. OpenObserve と RustFS の接続を確認する
 
@@ -178,7 +178,7 @@ docker compose logs openobserve | grep "s3 init config"
 INFO infra::storage::remote: s3 init config: StorageConfig { name: "default", provider: "s3", server_url: "http://rustfs:9000", region_name: "us-east-1", access_key: "<your-access-key>", secret_key: "<your-secret-key>", bucket_name: "my-bucket", bucket_prefix: "" }
 ```
 
-OpenObserve は起動時にストレージのプローブも実行し、`o2_test/check.txt` をバケットに書き込んで読み戻します。RustFS 内でこのファイルが見えれば、書き込みパスが機能しています。
+OpenObserve は起動時にストレージのプローブも実行し、`o2_test/check.txt` をバケットに書き込んで読み込みます。RustFS 内でこのオブジェクトが確認できれば、書き込みパスは正常に機能しています。
 
 ### 4. ログレコードを取り込む
 
@@ -202,7 +202,7 @@ curl -u "root@example.com:Complexpass#123" \
 
 ### 5. データをオブジェクトストレージへフラッシュする
 
-ノードレベルのフラッシュエンドポイントを呼び出して、レコードを WAL から出します。
+ノードレベルのフラッシュエンドポイントを呼び出して、レコードを WAL からフラッシュします。
 
 ```bash
 curl -s -u "root@example.com:Complexpass#123" -X PUT "http://localhost:5080/node/flush"
@@ -221,7 +221,7 @@ docker compose run --rm --entrypoint /bin/sh init-bucket -c \
   '/usr/bin/rc alias set rustfs http://rustfs:9000 "$RUSTFS_ACCESS_KEY" "$RUSTFS_SECRET_KEY" >/dev/null && /usr/bin/rc ls rustfs/my-bucket --recursive'
 ```
 
-出力には、プローブファイルと `files/` 配下の ingester の成果物が含まれるはずです。
+出力には、プローブファイルと `files/` 配下の ingester の成果物が含まれます。
 
 ```text
       19 B o2_test/check.txt
@@ -229,13 +229,13 @@ docker compose run --rm --entrypoint /bin/sh init-bucket -c \
    6.5 KiB files/default/index/rustfs_test_logs/2026/09/20/02/75072592621841940484907.ttv
 ```
 
-RustFS コンソール `http://localhost:9001/rustfs/console/` からバケットを確認することもできます。
+RustFS Console の `http://localhost:9001/rustfs/console/` からバケットを確認することもできます。
 
-![RustFS コンソールの my-bucket バケット](./images/rustfs-bucket-list.png)
+![RustFS Console の my-bucket バケット](./images/rustfs-bucket-list.png)
 
 OpenObserve は Parquet データファイルを `files/<organization>/<stream type>/<stream>/<date partitions>` の下に、全文索引ファイルを `files/<organization>/index/` の下に保存します。
 
-![RustFS コンソールで OpenObserve が書き込んだ Parquet データファイル](./images/rustfs-parquet-objects.png)
+![RustFS Console で OpenObserve が書き込んだ Parquet データファイル](./images/rustfs-parquet-objects.png)
 
 ### OpenObserve でログを照会する
 
@@ -243,7 +243,7 @@ OpenObserve の UI で **Logs** を開き、ストリーム `rustfs_test` を選
 
 ![取り込んだレコードを返す OpenObserve のログ検索](./images/openobserve-log-search.jpg)
 
-検索 API による同じクエリです。`start_time` と `end_time` は**マイクロ秒**単位である点に注意してください。
+検索 API を使って同じクエリを実行する例は次のとおりです。`start_time` と `end_time` は**マイクロ秒**単位である点に注意してください。
 
 ```bash
 curl -s -u "root@example.com:Complexpass#123" \
@@ -272,7 +272,7 @@ docker run --rm -v rustfs-openobserve_oo-data:/data busybox rm -rf /data/cache
 docker compose start openobserve
 ```
 
-UI が戻るのを待ち、上記の検索クエリを再度実行します。OpenObserve が Parquet ファイルを RustFS から再ダウンロードするため、同じレコードが返ります。プロジェクトのディレクトリ名（`rustfs-openobserve`）がボリューム名の接頭辞になります。別のディレクトリ名を使った場合は `docker volume ls` で確認してください。
+UI が再起動して利用可能になるのを待ち、上記の検索クエリを再度実行します。OpenObserve が Parquet ファイルを RustFS から再ダウンロードするため、同じレコードが返ります。プロジェクトのディレクトリ名（`rustfs-openobserve`）がボリューム名の接頭辞になります。別のディレクトリ名を使った場合は `docker volume ls` で確認します。
 
 ## トラブルシューティング
 
@@ -280,9 +280,9 @@ UI が戻るのを待ち、上記の検索クエリを再度実行します。Op
 
 シングルノードモード（`ZO_LOCAL_MODE=true`）のストレージバックエンドはデフォルトで `disk` です。`ZO_LOCAL_MODE_STORAGE=s3` を設定しないと、OpenObserve は `ZO_S3_*` 変数を無視し、Parquet ファイルを `/data/wal/files/` の下に保持します。
 
-### フラッシュ後もバケットに Parquet ファイルが現れない
+### フラッシュ後もバケットに Parquet ファイルが表示されない
 
-アップローダーはバックグラウンドで実行され、ファイルが `ZO_MAX_FILE_RETENTION_TIME` より古くなった場合にのみ Parquet ファイルをアップロードします。デフォルトは 600 秒です。このガイドでは 60 秒に設定しています。ファイルがまだ見つからない場合は ingester のログを確認してください。
+アップローダーはバックグラウンドで実行され、ファイルが `ZO_MAX_FILE_RETENTION_TIME` より古くなった場合にのみ Parquet ファイルをアップロードします。デフォルトは 600 秒です。このガイドでは 60 秒に設定しています。ファイルがまだ見つからない場合は ingester のログを確認します。
 
 ```bash
 docker compose logs openobserve | grep "INGESTER:JOB"
@@ -296,16 +296,16 @@ docker compose logs openobserve | grep "INGESTER:JOB"
 
 OpenObserve v1.0.x は、大文字・小文字・数字・特殊文字をそれぞれ 1 文字以上含まない `ZO_ROOT_USER_PASSWORD` の値を拒否します。
 
-### RustFS コンソールが開かない
+### RustFS Console が開かない
 
-RustFS v2.x では、コンソールは `/rustfs/console/` のパスプレフィックスで提供されます。ポート `9001` のルートパスにアクセスすると、S3 スタイルの XML アクセス拒否レスポンスが返りますが、これは想定された動作です。
+RustFS v2.x では、Console は `/rustfs/console/` のパスプレフィックスで提供されます。ポート `9001` のルートパスにアクセスすると、S3 スタイルの XML アクセス拒否レスポンスが返りますが、これは想定された動作です。
 
 ### RustFS が権限エラーで起動しない
 
-RustFS イメージはユーザーとグループ `10001` で実行されます。このガイドの名前付きボリュームの代わりにホストディレクトリをマウントする場合は、事前に `chown -R 10001:10001 <host-directory>` を実行してください。
+RustFS イメージはユーザーとグループ `10001` で実行されます。このガイドの名前付きボリュームの代わりにホストディレクトリをマウントする場合は、事前に `chown -R 10001:10001 <host-directory>` を実行します。
 
 ## 次のステップ
 
-- 追加の S3 オペレーションを採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認してください。
-- [アクセスキー管理](/ja/security-compliance/iam/access-token)で本番用の専用認証情報を作成してください。
-- [OpenObserve ドキュメント](https://openobserve.ai/docs/)に従って、Fluent Bit や OpenTelemetry Collector などの実際のログプロデューサーを接続してください。
+- 追加の S3 オペレーションを採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認します。
+- 本番環境向けの専用認証情報は、[アクセスキー管理](/ja/security-compliance/iam/access-token)で作成します。
+- Fluent Bit や OpenTelemetry Collector などのログプロデューサーを接続する方法は、[OpenObserve ドキュメント](https://openobserve.ai/docs/)を参照してください。

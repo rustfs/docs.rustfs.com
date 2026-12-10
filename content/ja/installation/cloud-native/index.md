@@ -10,7 +10,7 @@ RustFS の公式 Helm チャートは、単一ノードのインスタンス（P
 - Kubernetes クラスターと `kubectl` によるアクセス
 - Helm 3
 - RustFS イメージのバージョン `>= 1.0.0-alpha.69`（チャートの要件）
-- 動作するプロビジョナーを備えた StorageClass。チャートのデフォルトは [`local-path`](https://github.com/rancher/local-path-provisioner) です。独自の StorageClass を使う場合は `storageclass.name` を設定します
+- 稼働中のプロビジョナーを備えた StorageClass。チャートのデフォルトは [`local-path`](https://github.com/rancher/local-path-provisioner) です。独自の StorageClass を使う場合は `storageclass.name` を設定します
 - このガイドのストレージプール用コマンドを使う前に、管理用ホストへ [`rc`](/ja/operations/rc) をインストールします
 
 チャートは、RustFS のソースリポジトリ内の `helm/rustfs` にあります。
@@ -41,7 +41,7 @@ helm install rustfs . \
 2. `secret.rustfs.access_key` と `secret.rustfs.secret_key` の**両方**に、空でなくデフォルトでもない値を設定する。
 3. `secret.allowInsecureDefaults: true` を設定する（ローカル開発のみ）。
 
-これにより、周知のデフォルト認証情報 `rustfsadmin`/`rustfsadmin` での誤ったデプロイを防ぎます。2 つのキーのうち一方だけを設定した場合も拒否されるため、欠けているキーが通知なくデフォルトへ戻ることはありません。
+これにより、広く知られている既定の認証情報 `rustfsadmin`/`rustfsadmin` での誤ったデプロイを防ぎます。2 つのキーのうち一方だけを設定した場合も拒否されるため、欠けているキーが通知なくデフォルトへ戻ることはありません。
 
 :::
 
@@ -106,13 +106,13 @@ storageclass:
 - **Liveness**（生存確認）: `GET /health`（`livenessProbe.httpGet.path`）。初期遅延は 30 秒、間隔は 5 秒です
 - **Readiness**（準備完了）: `GET /health/ready`（`readinessProbe.httpGet.path`）。初期遅延は 10 秒、間隔は 5 秒です
 
-Pod が Service のエンドポイントに追加されるのは、`/health/ready` が `200` を返したあとだけです。分散モードでは、この応答にストレージのクォーラムが満たされている必要があります。しきい値とタイミングは `livenessProbe.*` と `readinessProbe.*` の値で調整できます。
+Pod が Service のエンドポイントに追加されるのは、`/health/ready` が `200` を返したあとだけです。分散モードでは、ストレージのクォーラムが満たされていることがこの応答の条件となります。しきい値とタイミングは `livenessProbe.*` と `readinessProbe.*` の値で調整できます。
 
 ## 5. 本番向けの強化
 
 ### PodDisruptionBudget
 
-デフォルトでは無効です。有効にすると、自発的な退避（ノードのドレインやクラスターのアップグレード）で同時に停止する Pod は 1 つまでになります。
+デフォルトでは無効です。有効にすると、自発的な中断（ノードのドレインやクラスターのアップグレード）で同時に停止する Pod は 1 つまでに制限されます。
 
 ```bash
 --set pdb.create=true    # pdb.maxUnavailable defaults to 1
@@ -166,15 +166,15 @@ pools:
 
 :::warning[プールは追記のみです]
 
-リストのインデックスが StatefulSet 名を決めます。エントリを削除したり、順序を変えたりしてはなりません。リストから除く前に `rc admin decommission` を実行し、データを排出してプールをデコミッションします。
+リストのインデックスが StatefulSet 名を決めます。エントリを削除したり順序を変更したりしないでください。リストから除く前に `rc admin decommission` を実行し、データを排出してプールをデコミッションします。
 
 :::
 
 ロールアウト中に想定される動作は、チャートのドキュメントでは次のとおりです。
 
-- **再起動を想定します。** すべてのプールですべての Pod が名前解決できるようになるまで、Pod は再起動します。解決できないピアがあるとサーバーは起動を拒否するため、クラスターが収束するまでにクラッシュループが数回発生することがあります。これは問題ありません。
+- **一時的な再起動が発生します。** すべてのプールですべての Pod が名前解決できるようになるまで、Pod は再起動を繰り返します。解決できないピアがあるとサーバーは起動を拒否するため、クラスターが収束するまでにクラッシュループが数回発生することがありますが、これは正常な動作です。
 - **その後にリバランスします。** クラスターが収束したら、`rc admin rebalance start <alias>` を実行して、既存のオブジェクトを新しいプールへ分散します。
-- PodDisruptionBudget はすべてのプールに適用されます。デフォルトの `pdb.maxUnavailable: 1` では、クラスター全体で同時に退避できる Pod は最大 1 つです。
+- PodDisruptionBudget はすべてのプールに適用されます。デフォルトの `pdb.maxUnavailable: 1` では、クラスター全体で同時に停止できる Pod は最大 1 つに制限されます。
 
 :::note
 

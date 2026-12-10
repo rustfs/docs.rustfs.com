@@ -1,11 +1,11 @@
 ---
 title: "CocoIndex"
-description: "RustFS バケットに保存した文書を CocoIndex で埋め込みにインデックスする。"
+description: "RustFS バケットに保存したドキュメントを CocoIndex で埋め込みベクトル化し、インデックスを構築します。"
 ---
 
-このガイドは、AI パイプライン向けの増分インデックスエンジン [CocoIndex](https://github.com/cocoindex-io/cocoindex) を、ドキュメントソースとして **RustFS** に接続します。バケットのプレフィックスから markdown ファイルを一覧し、チャンク化して埋め込みを生成し、Postgres に保存してインデックスをクエリするフローを構築します。このワークフローは CocoIndex `1.0.26` がカスタム S3 エンドポイント経由で RustFS バケットから読み取る形で検証しました。
+このガイドでは、AI パイプライン向けの増分インデックスエンジンである [CocoIndex](https://github.com/cocoindex-io/cocoindex) を、ドキュメントソースとして **RustFS** に接続します。バケットのプレフィックス配下にある Markdown ファイルを一覧取得し、チャンク分割と埋め込み生成を行い、Postgres に保存してインデックスを検索するフローを構築します。この手順は、カスタム S3 エンドポイント経由で RustFS バケットから読み取る構成の CocoIndex `1.0.26` で検証済みです。
 
-Python 3.11 以上と、フローのターゲットおよび状態のための `pgvector` 拡張付き Postgres が必要です。
+Python 3.11 以上と、フローの出力先および状態管理に使用する `pgvector` 拡張機能付き Postgres が必要です。
 
 ## アーキテクチャ
 
@@ -16,11 +16,11 @@ flowchart LR
 	Query["semantic query"] --> PG
 ```
 
-CocoIndex は自分で作成する aiobotocore クライアント経由でソースオブジェクトを読むため、S3 互換エンドポイントなら何でも使えます。パススタイルアドレッシングの RustFS も例外ではありません。増分更新は内容が変わったファイルだけを再処理し、安定した S3 パスをキーにします。
+CocoIndex はユーザーが構成した aiobotocore クライアント経由でソースオブジェクトを読み取るため、パススタイルアクセスを使用する RustFS をはじめ、任意の S3 互換エンドポイントに対応します。増分更新では安定した S3 パスをキーとして管理し、内容が変更されたオブジェクトのみを再処理します。
 
 ## 1. 環境を準備する
 
-S3 コネクタ付きの CocoIndex と埋め込みスタックをインストールします：
+S3 コネクターを有効にした CocoIndex と埋め込み用ライブラリをインストールします。
 
 ```bash
 python3 -m venv .venv
@@ -28,7 +28,7 @@ python3 -m venv .venv
 ./.venv/bin/pip install "cocoindex[amazon_s3]" asyncpg pgvector numpy python-dotenv sentence-transformers
 ```
 
-ソース文書をバケットのプレフィックスへアップロードします。接続プレースホルダーをすべて置き換えてください：
+接続プレースホルダーをすべて置き換えたうえで、ソースドキュメントをバケットのプレフィックス配下へアップロードします。
 
 ```bash
 aws s3 cp ./docs s3://my-bucket/cocoindex-docs/ --recursive \
@@ -40,9 +40,9 @@ upload: docs/rag-basics.md to s3://my-bucket/cocoindex-docs/rag-basics.md
 upload: docs/rustfs-overview.md to s3://my-bucket/cocoindex-docs/rustfs-overview.md
 ```
 
-## 2. フローを書く
+## 2. フローを作成する
 
-環境ファイルとフローを作成します。S3 クライアントは `AWS_ENDPOINT_URL` を設定した状態で作成し、aiobotocore は S3 互換エンドポイントとしてこれを扱います：
+環境変数ファイルとフロー定義を作成します。S3 クライアントの作成時に `AWS_ENDPOINT_URL` を設定しておくと、aiobotocore が S3 互換エンドポイントとして接続先を認識します。
 
 ```ini title=".env"
 S3_BUCKET=my-bucket
@@ -191,7 +191,7 @@ set -a && . ./.env && set +a
 ✅ process_file: 2 total | 2 added
 ```
 
-2 つの markdown ファイルが RustFS バケットから読み込まれ、チャンク化されて Postgres に埋め込まれました。`main.py` のエントリポイントでインデックスを検索します。スクリプトは `.env` を読み込み、同じモデルで質問の埋め込みを計算し、最も近いチャンクを表示します：
+2 つの Markdown ファイルが RustFS バケットから読み込まれ、チャンク分割のうえ埋め込みベクトルとして Postgres に格納されました。続いて `main.py` のエントリーポイントからインデックスを検索します。スクリプトは `.env` を読み込み、同じモデルでクエリの埋め込みを計算して、最も類似度の高いチャンクを表示します。
 
 ```bash
 ./.venv/bin/python main.py "what does RustFS expose"
@@ -203,13 +203,13 @@ set -a && . ./.env && set +a
 ---
 ```
 
-クエリがヒットするチャンクの正本（source of truth）はバケットです。RustFS 内のファイルを編集して `cocoindex update main` を再実行すれば、変更部分だけが増分で再インデックスされます。
+検索対象となるチャンクの正本（source of truth）はバケット上にあります。RustFS 内のオブジェクトを更新して `cocoindex update main` を再実行すると、変更された箇所のみが増分で再インデックスされます。
 
-![RustFS コンソール上の CocoIndex ソース文書](./images/rustfs-cocoindex-source.png)
+![RustFS Console 上の CocoIndex ソースドキュメント](./images/rustfs-cocoindex-source.png)
 
 ## 4. 停止またはリセット
 
-インデックス済みの文書を削除するには：
+インデックス済みのドキュメントを削除するには、次を実行します。
 
 ```bash
 aws s3 rm s3://my-bucket/cocoindex-docs --recursive \
@@ -220,18 +220,18 @@ aws s3 rm s3://my-bucket/cocoindex-docs --recursive \
 
 ### `Environment settings must provide Settings.db_path`
 
-CocoIndex は自身の状態も Postgres に保持します。`COCOINDEX_DB`（ターゲットには `POSTGRES_URL`）を、`pgvector` 拡張が有効なデータベースに向けてください。
+CocoIndex は自身の内部状態も Postgres に保存します。`COCOINDEX_DB`（および出力先用の `POSTGRES_URL`）に、`pgvector` 拡張機能が有効なデータベースを指定してください。
 
 ### フローからの `InvalidAccessKeyId` や接続タイムアウト
 
-フロー実行前に環境変数がエクスポートされていません（`set -a && . ./.env && set +a`）。`AWS_ENDPOINT_URL` にはスキーマが必須で、認証情報は標準の `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` のペアで渡します。
+フロー実行前に環境変数がエクスポートされていません（`set -a && . ./.env && set +a`）。`AWS_ENDPOINT_URL` にはスキームを含める必要があり、認証情報は標準の `AWS_ACCESS_KEY_ID` と `AWS_SECRET_ACCESS_KEY` のペアで渡します。
 
-### フローがファイルを 1 つも見つけられない
+### フローがファイルを 1 件も検出できない
 
-プレフィックスとマッチャーを確認してください。`list_objects` は `S3_PREFIX` を走査し、`included_patterns` で絞り込みます。`aws s3 ls s3://my-bucket/cocoindex-docs/` でオブジェクトの存在を確認してください。
+プレフィックスとパスマッチャーの設定を確認します。`list_objects` は `S3_PREFIX` 配下を走査して `included_patterns` で絞り込むため、`aws s3 ls s3://my-bucket/cocoindex-docs/` で対象オブジェクトが存在することを確認してください。
 
 ## 次のステップ
 
-- 追加のソースを接続する前に [S3 互換性についての注意](/administration/protocols/s3) を確認してください。
-- [アクセスキー管理](/security-compliance/iam/access-token) で本番用の専用認証情報を作成してください。
-- [CocoIndex Amazon S3 コネクタのドキュメント](https://cocoindex.io/docs/connectors/amazon_s3) に従い、パスマッチャー・サイズ制限・ライブ更新を活用してください。
+- 同じバケットに追加のソースを接続する前に、[S3 互換性に関する注意](/administration/protocols/s3)を確認します。
+- [アクセスキー管理](/security-compliance/iam/access-token)で、本番環境向けの専用認証情報を作成します。
+- [CocoIndex Amazon S3 コネクタのドキュメント](https://cocoindex.io/docs/connectors/amazon_s3)を参照し、パスマッチャー、サイズ制限、ライブ更新を構成します。

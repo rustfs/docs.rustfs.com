@@ -3,7 +3,7 @@ title: "SFTPGo"
 description: "SFTPGo で RustFS のバケットを SFTP 経由で提供します。"
 ---
 
-このガイドでは、SFTP、WebDAV、FTP に対応するサーバーである [SFTPGo](https://github.com/drakkan/sftpgo) を、ユーザーごとの S3 バックエンドとして **RustFS** に接続します。ホームディレクトリが RustFS バケットのプレフィックスである SFTP ユーザーを作成し、SFTP 経由でファイルをアップロードして、バケット内のオブジェクトを確認します。手順は SFTPGo 2.7.6 と `rustfs/rustfs-x86-musl:v2.3.1` の組み合わせで確認済みです。
+このガイドでは、SFTP、WebDAV、FTP に対応するサーバーである [SFTPGo](https://github.com/drakkan/sftpgo) を、ユーザーごとの S3 バックエンドとして **RustFS** に接続します。ホームディレクトリが RustFS バケットのプレフィックスである SFTP ユーザーを作成し、SFTP 経由でファイルをアップロードして、バケット内のオブジェクトを確認します。この手順は SFTPGo 2.7.6 と `rustfs/rustfs-x86-musl:v2.3.1` で検証済みです。
 
 Docker と SFTP クライアントが必要です（`sftp` は OpenSSH に含まれます）。
 
@@ -26,7 +26,7 @@ docker run -d --name sftpgo --hostname sftpgo --network oo-rustfs_default \
   drakkan/sftpgo:latest
 ```
 
-`SFTPGO_COMMON__TEMP_PATH` は重要です。S3 バックエンドでは、SFTPGo がローカルのパイプファイル経由でアップロードをストリームします。既定の一時パスは、存在しないか書き込めないことがあります。
+`SFTPGO_COMMON__TEMP_PATH` は重要です。S3 バックエンドでは、SFTPGo がローカルのパイプファイル経由でアップロードをストリームします。デフォルトの一時パスは、存在しないか書き込めないことがあります。
 
 ## 2. 管理者ユーザーを作成する
 
@@ -49,7 +49,7 @@ setup: 302
 
 ## 3. S3 バックエンドのユーザーを作成する
 
-API トークンを取得してユーザーを作成します。次の 3 点が重要です。`home_dir` はコンテナ内の既存の書き込み可能ディレクトリである必要があります（`/tmp` で動作します）。RustFS では `force_path_style` を `true` にする必要があります。`access_secret` は KMS オブジェクトなので、シークレットは `{"status": "Plain", "payload": ...}` の中に渡します。
+API トークンを取得してユーザーを作成します。次の 3 点が重要です。`home_dir` はコンテナ内の既存の書き込み可能ディレクトリである必要があります（`/tmp` で動作します）。RustFS では `force_path_style` を `true` にする必要があります。`access_secret` は KMS オブジェクトであるため、シークレットは `{"status": "Plain", "payload": ...}` の形式で渡します。
 
 ```json title="sftpgo-user.json"
 {
@@ -118,7 +118,7 @@ rc cat rustfs/sftpgo-demo/home/demo/sftp-test.txt
 uploaded via sftpgo to rustfs
 ```
 
-オブジェクトキーは、`key_prefix` 配下にあるユーザーの仮想パスです。単純な対応付けです。
+オブジェクトキーは、`key_prefix` 配下にあるユーザーの仮想パスとそのまま 1 対 1 で対応付けられます。
 
 ![RustFS Console に保存された SFTPGo のファイル](./images/rustfs-sftpgo-home.png)
 
@@ -133,11 +133,11 @@ rc rm rustfs/sftpgo-demo/ --recursive --force
 
 ### アップロード時の `create resource error` / `InvalidAccessKeyId`
 
-次の 3 点を順に確認します。`force_path_style` は `true` である必要があります。SFTPGo の AWS SDK は既定で仮想ホスト形式になり、IP のエンドポイントでは失敗します。`access_secret` は KMS オブジェクトの形式である必要があります。`home_dir` は書き込み可能なディレクトリを指す必要があります。SFTPGo は、ここを経由して S3 へのアップロードをパイプします。
+次の 3 点を順に確認します。`force_path_style` は `true` である必要があります。SFTPGo の AWS SDK はデフォルトで仮想ホスト形式になるため、IP 形式のエンドポイントでは失敗します。`access_secret` は KMS オブジェクトの形式である必要があります。`home_dir` は書き込み可能なディレクトリを指す必要があります。SFTPGo は、このディレクトリを経由して S3 へのアップロードをパイプします。
 
 ### `unknown command init`、または管理者ログインが拒否される
 
-管理者アカウントは、Web のセットアップフォームを一度送信した後にだけ存在します。手順 2 を繰り返します。古いブラウザのクッキーは再利用しません。
+管理者アカウントは、Web のセットアップフォームを送信した後にのみ作成されます。手順 2 をやり直し、古いブラウザーの Cookie は再利用しないでください。
 
 ### トークン取得で API が `405 Method Not allowed` を返す
 
@@ -145,6 +145,6 @@ rc rm rustfs/sftpgo-demo/ --recursive --force
 
 ## 次のステップ
 
-- ほかの SFTPGo バックエンドを採用する前に、[S3 互換性に関する注意](/ja/administration/protocols/s3)を確認します。
-- [アクセスキーの管理](/ja/security-compliance/iam/access-token)で、本番用の専用認証情報を作成します。
-- 同じバケット上に WebDAV と FTP のリスナー、ユーザーごとのクォータ、二要素認証を追加するには、[SFTPGo のドキュメント](https://github.com/drakkan/sftpgo/blob/main/README.md)に従います。
+- ほかの SFTPGo バックエンドを採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認します。
+- 本番環境向けの専用認証情報は、[アクセスキー管理](/ja/security-compliance/iam/access-token)で作成します。
+- 同じバケット上に WebDAV や FTP のリスナー、ユーザーごとのクォータ、二要素認証を追加する方法は、[SFTPGo のドキュメント](https://github.com/drakkan/sftpgo/blob/main/README.md)を参照してください。

@@ -3,7 +3,7 @@ title: "環境変数"
 description: "RustFS サーバー、Console、TLS、KMS、オブザーバビリティ、スキャナー、データ修復、ストレージクラス、認証情報、イベントターゲットを設定する環境変数のリファレンスです。"
 ---
 
-このページでは、`rustfs` サーバーバイナリが認識する環境変数を一覧します。対象は、RustFS のソースコードで確認した、運用に関係する変数に限ります。内部向けの調整項目の一部は、意図的に省略しています。対応するコマンドラインフラグがある変数は、そのフラグでも指定できます（[CLI リファレンス](./cli) を参照）。
+このページでは、`rustfs` サーバーバイナリが認識する環境変数を一覧で示します。対象は、RustFS のソースコードで確認した運用に関係する変数に限ります。内部向けの調整項目の一部は意図的に省略しています。対応するコマンドラインフラグがある変数は、そのフラグでも指定できます（[CLI リファレンス](./cli) を参照）。
 
 :::note[真偽値]
 
@@ -26,7 +26,7 @@ description: "RustFS サーバー、Console、TLS、KMS、オブザーバビリ�
 | `RUSTFS_HEALTH_READINESS_CACHE_TTL_MS` | `1000` | 準備完了プローブの結果をキャッシュする TTL です。単位はミリ秒です。 |
 | `RUSTFS_HEALTH_CLUSTER_TIMEOUT_MS` | `2000` | クラスターのヘルスチェック（`/minio/health/cluster`）のタイムアウトです。単位はミリ秒です。 |
 | `RUSTFS_STARTUP_READINESS_MAX_WAIT_SECS` | `120` | 準備完了プローブが「starting」と報告する最長時間です。この時間を超えると、起動に失敗したとみなします。単位は秒です。 |
-| `RUSTFS_CHECK_UPDATE` | `true` | 起動時に `version.rustfs.com` へ HTTPS リクエストを 1 回送り、新しい RustFS リリースがあるか確認します。ユーザーエージェントには現在のバージョンが含まれます。結果はログに記録されるだけで、RustFS が自ら更新することはありません。エアギャップ環境などでは `false` に設定し、外部へのリクエストを省略します。認識できない値は `true` にフォールバックします。 |
+| `RUSTFS_CHECK_UPDATE` | `true` | 起動時に `version.rustfs.com` へ HTTPS リクエストを 1 回送り、新しい RustFS リリースがあるか確認します。ユーザーエージェントには現在のバージョンが含まれます。結果はログに記録されるだけで、RustFS が自動的に更新を実行することはありません。エアギャップ環境などでは `false` に設定し、外部へのリクエストを省略します。認識できない値は `true` にフォールバックします。 |
 
 ## Console
 
@@ -42,7 +42,7 @@ description: "RustFS サーバー、Console、TLS、KMS、オブザーバビリ�
 | `RUSTFS_CORS_ALLOWED_ORIGINS` | empty | ブラウザから S3 API へアクセスできるオリジンを、カンマ区切りで指定します。認証情報を伴わないワイルドカードオリジンにする場合は `*` を設定します。 |
 | `RUSTFS_CONSOLE_CORS_ALLOWED_ORIGINS` | `*` | ブラウザから Console へアクセスできるオリジンをカンマ区切りで指定します。すべてのオリジンを許可する場合は `*` です。 |
 
-設定と確認の手順は [CORS の設定](/ja/administration/cors) を参照します。
+設定と確認の手順は [CORS の設定](/ja/administration/cors) を参照してください。
 
 ## TLS と KMS
 
@@ -51,8 +51,8 @@ description: "RustFS サーバー、Console、TLS、KMS、オブザーバビリ�
 | `RUSTFS_TLS_PATH` | unset | S3 API と Console 用の TLS 証明書と鍵（`rustfs_cert.pem` / `rustfs_key.pem`）を置くディレクトリです。設定すると TLS が有効になります。 |
 | `RUSTFS_TLS_RELOAD_ENABLE` | `false` | TLS ディレクトリを監視し、証明書を再読み込みします。 |
 | `RUSTFS_TLS_KEYLOG` | `false` | デバッグのため、TLS セッション鍵を keylog ファイルへ書き出します。本番では有効にしないでください。 |
-| `RUSTFS_TRUST_SYSTEM_CA` | `false` | 外向きの TLS 接続で、オペレーティングシステムの CA ストアも信頼します。 |
-| `RUSTFS_TRUST_LEAF_CERT_AS_CA` | `false` | リーフ証明書を CA であるかのように信頼します（自己署名の構成向けです）。 |
+| `RUSTFS_TRUST_SYSTEM_CA` | `false` | アウトバウンドの TLS 接続で、オペレーティングシステムの CA ストアも信頼します。 |
+| `RUSTFS_TRUST_LEAF_CERT_AS_CA` | `false` | リーフ証明書を CA 証明書として信頼します（自己署名の構成向けです）。 |
 | `RUSTFS_SERVER_MTLS_ENABLE` | `false` | サーバーリスナーでクライアント証明書（相互 TLS）を要求します。 |
 | `RUSTFS_MTLS_CLIENT_CERT` | unset | ノード間の mTLS 接続で提示するクライアント証明書です。 |
 | `RUSTFS_MTLS_CLIENT_KEY` | unset | ノード間の mTLS 接続に使うクライアント秘密鍵です。 |
@@ -66,7 +66,7 @@ description: "RustFS サーバー、Console、TLS、KMS、オブザーバビリ�
 | `RUSTFS_KMS_VAULT_KV_MOUNT` | `secret` | `vault` / `vault-kv2` バックエンドの KV v2 マウントです。 |
 | `RUSTFS_KMS_VAULT_KEY_PREFIX` | `rustfs/kms/keys` | `vault` / `vault-kv2` で、KV v2 マウント内のキーレコードに付けるプレフィックスです。 |
 | `RUSTFS_KMS_DEFAULT_KEY_ID` | unset | 暗号化に使う既定の KMS キー ID です。 |
-| `RUSTFS_KMS_ALLOW_INSECURE_DEV_DEFAULTS` | `false` | 開発専用の、安全でない KMS 既定値を許可します。本番では決して有効にしないでください。 |
+| `RUSTFS_KMS_ALLOW_INSECURE_DEV_DEFAULTS` | `false` | 開発専用の安全でない KMS 既定値の使用を許可します。本番では決して有効にしないでください。 |
 
 ## オブザーバビリティ
 
@@ -86,7 +86,7 @@ description: "RustFS サーバー、Console、TLS、KMS、オブザーバビリ�
 | `RUSTFS_OBS_METER_INTERVAL` | unset | メトリクスのエクスポート間隔です。単位は秒です。 |
 | `RUSTFS_OBS_SERVICE_NAME` | unset | テレメトリのリソース属性として報告するサービス名です。 |
 | `RUSTFS_OBS_ENVIRONMENT` | unset | デプロイ環境のラベルです（`production`、`development`、`test`、`staging`）。 |
-| `RUSTFS_OBS_LOGGER_LEVEL` | unset | ログレベルのフィルタです（例: `info`、`debug`）。 |
+| `RUSTFS_OBS_LOGGER_LEVEL` | unset | ログレベルのフィルターです（例: `info`、`debug`）。 |
 | `RUSTFS_OBS_LOG_STDOUT_ENABLED` | unset | ファイルまたは OTLP へのログ出力が有効なとき、ログを標準出力へも複製します。 |
 | `RUSTFS_OBS_LOG_DIRECTORY` | unset | ローカルのログディレクトリです。未設定の場合、ログは標準出力へ出力されます。URL を指定すると、ログはリモートエンドポイントへ送信されます。 |
 | `RUSTFS_OBS_LOG_FILENAME` | `rustfs.log` | ログディレクトリ内のログファイル名です。 |
@@ -112,15 +112,15 @@ description: "RustFS サーバー、Console、TLS、KMS、オブザーバビリ�
 | `RUSTFS_SCANNER_BITROT_CYCLE_SECS` | `2592000` | 定期的なディープ（bitrot）スキャンのサイクルです。単位は秒です（30 日）。`0` / `true` / `on` ですべてのサイクルをディープにし、`false` / `off` でディープスキャンを無効にします。 |
 | `RUSTFS_SCANNER_IDLE_MODE` | `true` | `true` のとき、スキャナーは自ら処理を抑制します。`false` では全速で実行します。 |
 | `RUSTFS_SCANNER_CACHE_SAVE_TIMEOUT_SECS` | `14` | スキャナーキャッシュの保存タイムアウトです。単位は秒です（最小値は `1`）。 |
-| `RUSTFS_SCANNER_MAX_CONCURRENT_SET_SCANS` | `4` | 同時に実行するイレイジャーセットのスキャンタスク数の上限です。`0` ではトポロジーに基づく同時実行数を維持します。 |
+| `RUSTFS_SCANNER_MAX_CONCURRENT_SET_SCANS` | `4` | 同時に実行するイレイジャーセットのスキャンタスク数の上限です。`0` ではトポロジに基づく同時実行数を維持します。 |
 | `RUSTFS_SCANNER_MAX_CONCURRENT_DISK_SCANS` | `4` | セットあたりで同時に行うディスク上のバケット走査数の上限です。`0` ではディスク数に基づく同時実行数を維持します。 |
-| `RUSTFS_SCANNER_YIELD_EVERY_N_OBJECTS` | `128` | スキャナーのオブジェクトループが、非同期ランタイムへ処理を譲る頻度です。`0` で、この追加の譲り渡しを無効にします。 |
+| `RUSTFS_SCANNER_YIELD_EVERY_N_OBJECTS` | `128` | スキャナーのオブジェクトループが非同期ランタイムへ制御を譲る（yield する）頻度です。`0` で無効化されます。 |
 | `RUSTFS_SCANNER_ALERT_EXCESS_VERSIONS` | `100` | スキャナーアラートを発生させる、オブジェクトのバージョン数です。 |
 | `RUSTFS_SCANNER_ALERT_EXCESS_VERSION_SIZE` | `1099511627776` | スキャナーアラートを発生させる、バージョンの累積バイト数です（1 TiB）。 |
 | `RUSTFS_SCANNER_ALERT_EXCESS_FOLDERS` | `65538` | スキャナーアラートを発生させる、直下のサブフォルダー数です。 |
 | `RUSTFS_HEAL_AUTO_HEAL_ENABLE` | `true` | 劣化したオブジェクトの自動バックグラウンドデータ修復を有効にします。 |
 | `RUSTFS_HEAL_QUEUE_SIZE` | `10000` | 修復候補キューの容量です。 |
-| `RUSTFS_HEAL_INTERVAL_SECS` | `10` | 修復スケジューラの実行間隔です。単位は秒です。 |
+| `RUSTFS_HEAL_INTERVAL_SECS` | `10` | 修復スケジューラーの実行間隔です。単位は秒です。 |
 | `RUSTFS_HEAL_TASK_TIMEOUT_SECS` | `300` | 1 件の修復タスクのタイムアウトです。単位は秒です。 |
 | `RUSTFS_HEAL_MAX_CONCURRENT_HEALS` | `4` | 同時に実行する修復タスクの最大数です。 |
 | `RUSTFS_HEAL_MAX_CONCURRENT_PER_SET` | `1` | イレイジャーセットあたりの、同時修復タスクの最大数です。 |
@@ -144,7 +144,7 @@ description: "RustFS サーバー、Console、TLS、KMS、オブザーバビリ�
 | `RUSTFS_SECRET_KEY` | `rustfsadmin` | ルートシークレットキーです。`RUSTFS_SECRET_KEY_FILE` とは同時に指定できません。 |
 | `RUSTFS_ACCESS_KEY_FILE` | unset | アクセスキーを格納したファイルのパスです（例: Docker や Kubernetes の Secret マウント）。 |
 | `RUSTFS_SECRET_KEY_FILE` | unset | シークレットキーを格納したファイルのパスです。 |
-| `RUSTFS_RPC_SECRET` | derived | ノード間 RPC の認証に使うシークレットです。未設定の場合は、有効なアクセスキーとシークレットキーの組から導出されます。認証情報がすべて既定値の組である場合、マルチノードクラスターではこの値を明示的に設定する必要があります。 |
+| `RUSTFS_RPC_SECRET` | derived | ノード間 RPC の認証に使うシークレットです。未設定の場合は、有効なアクセスキーとシークレットキーのペアから導出されます。既定の認証情報ペアをそのまま使用する場合、マルチノードクラスターではこの値を明示的に設定する必要があります。 |
 
 :::warning
 
@@ -183,7 +183,7 @@ Webhook ターゲットのサブキーです（同じキーが `RUSTFS_AUDIT_WEB
 
 ### MINIO_* 変数の対応
 
-移行を簡単にするため、RustFS は起動時に、許可リストで固定された `MINIO_*` 変数を、対応する `RUSTFS_*` へ割り当てます。
+移行を容易にするため、RustFS は起動時に、固定の許可リストに含まれる `MINIO_*` 変数を対応する `RUSTFS_*` 変数へマッピングします。
 
 - `MINIO_` 接頭辞の変数だけが設定されている場合は、その値が使われ、非推奨である旨の警告がログに記録されます。
 - `MINIO_*` と `RUSTFS_*` が異なる値で両方設定されている場合は、`RUSTFS_*` の値が優先され、競合が記録されます。

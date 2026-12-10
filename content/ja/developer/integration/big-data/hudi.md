@@ -52,7 +52,7 @@ docker run --rm --network oo-rustfs_default \
   -i /tmp/hudi_test.scala
 ```
 
-`--packages` フラグは、初回実行時に Hudi バンドルと s3a コネクタをダウンロードします。`spark.jars.ivy` は、コンテナ内の Ivy キャッシュ権限エラーを避けます。読み戻しの `show()` は次の 3 行を出力します。
+`--packages` フラグは、初回実行時に Hudi バンドルと s3a コネクタをダウンロードします。`spark.jars.ivy` は、コンテナ内の Ivy キャッシュ権限エラーを回避します。読み戻しの `show()` は次の 3 行を出力します。
 
 ```text
 +---+----+
@@ -64,13 +64,13 @@ docker run --rm --network oo-rustfs_default \
 
 ## 2. RustFS 内のオブジェクトを確認する
 
-テーブルのプレフィックスを一覧します。
+テーブルのプレフィックスを一覧表示します。
 
 ```bash
 rc ls rustfs/my-bucket/hudi-demo/ -r
 ```
 
-Hudi のテーブルレイアウトはテーブルパス配下に現れます。コミットファイルを含む `.hoodie/` タイムラインと、Parquet データブロックです。
+テーブルパス配下に Hudi のテーブルレイアウトが生成されます。コミットファイルを含む `.hoodie/` タイムラインと、Parquet データブロックです。
 
 ```text
 hudi-demo/events/.hoodie/20260922015803291.commit
@@ -100,10 +100,10 @@ Hudi は Spark のデフォルトシリアライザーを拒否します。上�
 
 ### Hudi の書き込みで `NoSuchMethodError` または `ClassNotFoundException` が出る
 
-Spark と Hudi バンドルのバージョンは一致している必要があります。`hudi-spark3.5-bundle_2.12` は Spark 3.5.x と組み合わせ、同梱の Hadoop クライアントは `hadoop-aws:3.3.4` と互換である必要があります。
+Spark と Hudi バンドルのバージョンは一致している必要があります。`hudi-spark3.5-bundle_2.12` は Spark 3.5.x と組み合わせ、同梱の Hadoop クライアントは `hadoop-aws:3.3.4` と互換性がある必要があります。
 
 ## 次のステップ
 
-- 追加の Hudi 操作を採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認します。
+- 追加の Hudi 操作を採用する前に、[S3 互換性に関する注意](/ja/administration/protocols/s3)を確認します。
 - [アクセスキー管理](/ja/security-compliance/iam/access-token)で、本番用の専用認証情報を作成します。
 - [Hudi Spark ガイド](https://hudi.apache.org/docs/quick-start-guide/)に従い、同じテーブルへ upsert、コンパクション、クエリ連携を追加します。

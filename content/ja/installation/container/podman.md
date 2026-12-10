@@ -3,7 +3,7 @@ title: "Podman"
 description: "Podman と永続的なコンテナストレージを使い、シングルノードの RustFS インスタンスを実行します。"
 ---
 
-Podman は、デーモンなしで公式の RustFS Open Container Initiative（OCI）イメージを実行できます。動作する Podman のインストールと、コンテナを作成する権限が必要です。
+Podman は、デーモンなしで公式の RustFS Open Container Initiative（OCI）イメージを実行できます。稼働中の Podman 環境と、コンテナを作成するための権限が必要です。
 
 ## 1. イメージを取得する
 
@@ -21,7 +21,7 @@ podman volume create rustfs-data
 
 :::note[ホストディレクトリのバインドマウント]
 
-上の名前付きボリュームには、追加の準備は不要です。ホストディレクトリをバインドマウントする場合、コンテナは id が `10001` の root 以外のユーザー `rustfs` として動作します。ホストディレクトリの所有者を `10001` にします。そうしないと、permission denied（権限拒否）エラーが発生します。
+上の名前付きボリュームには追加の準備は不要です。ホストディレクトリをバインドマウントする場合、コンテナは UID `10001` の非 root ユーザー `rustfs` として動作するため、ホストディレクトリの所有者を `10001` に変更します。一致しない場合、権限エラー（permission denied）が発生します。
 
 ```bash
 chown -R 10001:10001 /path/to/host_directory
@@ -52,7 +52,7 @@ podman run -d \
 
 :::warning[コンテナ作成時に認証情報を設定する]
 
-ネットワークへ公開する前に、一意の `RUSTFS_ACCESS_KEY` と `RUSTFS_SECRET_KEY` を環境変数で設定します。どちらの認証情報にも、広く知られている `rustfsadmin` は使わないでください。カスタムの認証情報なしでコンテナを起動した場合は、停止し、上記の両方の `-e` オプションを付けて再作成します。`rustfs-data` ボリュームはそのまま残ります。
+ネットワークへ公開する前に、一意の `RUSTFS_ACCESS_KEY` と `RUSTFS_SECRET_KEY` を環境変数で設定します。どちらの認証情報にも、広く知られている既定値 `rustfsadmin` は使用しないでください。カスタムの認証情報なしでコンテナを起動した場合は、停止し、上記の両方の `-e` オプションを付けて再作成します。`rustfs-data` ボリュームはそのまま残ります。
 
 :::
 

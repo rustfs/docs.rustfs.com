@@ -3,7 +3,7 @@ title: "スケーリング"
 description: "RustFS のストレージプールを拡張し、リバランスし、デコミッションします。"
 ---
 
-トポロジーの変更に合う手順を選びます。
+実行するトポロジ変更に応じた手順を選択してください。
 
 - [プールの拡張](./storage-pool-expansion.md)
 - [リバランス](./data-rebalancing.md)

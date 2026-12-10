@@ -14,7 +14,7 @@ description: "rustfs のサブコマンド、サーバーフラグ、対応す�
 | `rustfs tls inspect --path <DIR>` | TLS 証明書ディレクトリの配置と解析状態を検査します。 |
 | `rustfs diagnose [OPTIONS] <PATHS>...` | ログファイルを分析し、可能性の高い障害原因を報告します。 |
 | `rustfs inspect <COMMAND>` | サーバーを起動せずに、永続化されたバケットメタデータを検査します。 |
-| `rustfs connect <COMMAND>` | 外向きの RustFS Connect 連携を設定します。 |
+| `rustfs connect <COMMAND>` | アウトバウンドの RustFS Connect 連携を設定します。 |
 
 ```bash title="Examples"
 rustfs server /data/rustfs
@@ -61,13 +61,13 @@ rustfs tls inspect --path /etc/rustfs/tls
 | `--kms-vault-token` | `RUSTFS_KMS_VAULT_TOKEN` | unset | Vault バックエンドが使う Vault トークンです。 |
 | `--kms-vault-mount-path` | `RUSTFS_KMS_VAULT_MOUNT_PATH` | unset | `vault-transit` の Transit マウントです（既定値は `transit`）。`vault` / `vault-kv2` では非推奨であり、使用されません。 |
 | `--kms-default-key-id` | `RUSTFS_KMS_DEFAULT_KEY_ID` | unset | 暗号化に使う既定の KMS キー ID です。 |
-| `--kms-allow-insecure-dev-defaults` | `RUSTFS_KMS_ALLOW_INSECURE_DEV_DEFAULTS` | `false` | 開発専用の、安全でない KMS 既定値を許可します。 |
+| `--kms-allow-insecure-dev-defaults` | `RUSTFS_KMS_ALLOW_INSECURE_DEV_DEFAULTS` | `false` | 開発専用の安全でない KMS 既定値の使用を許可します。 |
 | `--buffer-profile` | `RUSTFS_BUFFER_PROFILE` | `GeneralPurpose` | 適応的なバッファサイズ決定に使うワークロードプロファイルです。 |
 | `--buffer-profile-disable` | `RUSTFS_BUFFER_PROFILE_DISABLE` | `false` | 従来の固定サイズバッファを使います。 |
 
 :::note
 
-`--access-key` と `--secret-key`、およびそれらのファイル形式のいずれも指定しない場合、サーバーは組み込みの既定認証情報（`rustfsadmin`/`rustfsadmin`）にフォールバックし、警告をログに記録します。一時的な検証以外のデプロイでは、実際の認証情報を設定します。
+`--access-key` と `--secret-key`、およびそれらのファイル形式のいずれも指定しない場合、サーバーは組み込みの既定認証情報（`rustfsadmin`/`rustfsadmin`）にフォールバックし、警告をログに記録します。一時的な検証以外のデプロイでは、必ず既定以外の認証情報を設定してください。
 
 :::
 

@@ -1,5 +1,5 @@
 ---
-title: "AWS CLI"
+title: "AWS CLI の使用例"
 description: "AWS CLI を RustFS に接続し、基本的なオブジェクト操作を行います。"
 ---
 
@@ -28,11 +28,11 @@ Default region name [None]: us-east-1
 Default output format [None]: json
 ```
 
-すべてのコマンドで、`--endpoint-url` に RustFS のアドレスを渡します。`http://localhost:9000` は、実際のサーバーアドレスに置き換えます。`--endpoint-url` を指定すると、AWS CLI はパススタイルアクセスを使います。RustFS では、このパススタイルアクセスが必要です。
+すべてのコマンドで、`--endpoint-url` に RustFS のアドレスを渡します。`http://localhost:9000` は実際のサーバーアドレスに置き換えます。`--endpoint-url` を指定すると AWS CLI はパススタイルアクセスを使用するため、RustFS の要件を満たします。
 
 :::note
 
-インストール時に認証情報を設定していない場合、ローカル試験用の既定値は `rustfsadmin` / `rustfsadmin` です。使い捨てのローカル試用以外では使わないでください。
+インストール時に認証情報を設定していない場合、ローカル検証用の既定値は `rustfsadmin` / `rustfsadmin` です。使い捨てのローカル検証以外では使用しないでください。
 
 :::
 
@@ -70,4 +70,4 @@ aws s3 ls s3://my-bucket --endpoint-url http://localhost:9000
 
 ## 次のステップ
 
-[S3 SDK](../sdk/index.md) を使って RustFS 向けのアプリケーションを作成するか、[`rc`](/ja/operations/rc) でオブジェクトを管理します。
+[S3 SDK](../sdk/index.md) を使って RustFS 向けのアプリケーションを作成するか、[`rc`](/ja/operations/rc) でオブジェクトを管理できます。

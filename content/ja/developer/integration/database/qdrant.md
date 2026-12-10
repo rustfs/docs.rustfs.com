@@ -1,9 +1,9 @@
 ---
 title: "Qdrant"
-description: "S3 バックエンドのスナップショットストレージで Qdrant コレクションスナップショットを RustFS バケットに保存する。"
+description: "S3 バックエンドのスナップショットストレージを使用して、Qdrant コレクションスナップショットを RustFS バケットに保存します。"
 ---
 
-このガイドは、AI 検索と RAG 向けのオープンソース ベクトルデータベース [Qdrant](https://github.com/qdrant/qdrant) を、スナップショットの保存先として **RustFS** に接続します。S3 バックエンドのスナップショットを有効化し、ベクトル入りコレクションを作成し、スナップショットをバケットへアップロードした後、まっさらなノードにリストアします。このワークフローは `qdrant/qdrant:v1.20.0` がパススタイルアドレッシングで RustFS バケットへスナップショットを書き込む形で検証しました。
+このガイドでは、AI 検索と RAG 向けのオープンソースのベクトルデータベースである [Qdrant](https://github.com/qdrant/qdrant) を、スナップショットの保存先として **RustFS** に接続します。S3 バックエンドのスナップショットを有効化し、ベクトルを含むコレクションを作成してスナップショットをバケットへアップロードした後、新規ノードへリストアします。この手順は、パススタイルアクセスで RustFS バケットへスナップショットを書き込む `qdrant/qdrant:v1.20.0` で検証済みです。
 
 Docker が必要です。このデプロイはローカルでの統合テスト用であり、本番環境向けではありません。
 
@@ -19,7 +19,7 @@ flowchart LR
 
 ## 1. Qdrant を RustFS に向ける
 
-スナップショットストレージは環境変数で設定します。`QDRANT__` プレフィックスが設定ツリーに対応し、`S3_CONFIG__ENDPOINT_URL` が MinIO 類のストレージ向けカスタムエンドポイントのフィールドです。バケットは事前に作成してください。プレフィックスは空でも構いません。
+スナップショットストレージは環境変数で設定します。`QDRANT__` プレフィックスが設定ツリーに対応し、`S3_CONFIG__ENDPOINT_URL` が MinIO 互換などの S3 互換ストレージ向けカスタムエンドポイントのフィールドです。バケットは事前に作成してください。プレフィックスは空でも構いません。
 
 ```bash
 docker run -d --name qdrant -p 6333:6333 \
@@ -35,13 +35,13 @@ docker run -d --name qdrant -p 6333:6333 \
 
 :::note[QDRANT__STORAGE__SNAPSHOTS_CONFIG のパスを使う]
 
-リリース済みの Qdrant では設定は `storage.snapshots_config` の下にあり（`storage.snapshots` ではない）、S3 セクションのエンドポイントキーは `endpoint_url` です。古いキー名の `custom_config.yaml` をマウントしても黙って無視され、スナップショットはローカルの `./snapshots` に書き込まれ続けます。切り替わりの確認は、スナップショット作成後にローカルディレクトリが空のままであることで行います。
+リリース済みの Qdrant では設定は `storage.snapshots_config` の下にあり（`storage.snapshots` ではない）、S3 セクションのエンドポイントキーは `endpoint_url` です。古いキー名の `custom_config.yaml` をマウントしてもエラーを出さずに無視され、スナップショットはローカルの `./snapshots` に書き込まれ続けます。設定が切り替わったことは、スナップショット作成後にローカルディレクトリが空のままであることで確認できます。
 
 :::
 
 ## 2. コレクションを作成してスナップショットを取る
 
-コレクションを作成し、ポイントを挿入し、スナップショットを要求します：
+コレクションを作成し、ポイントを挿入してスナップショットを要求します。
 
 ```bash
 curl -s -X PUT http://localhost:6333/collections/demo \
@@ -59,7 +59,7 @@ curl -s -X POST http://localhost:6333/collections/demo/snapshots
 {"result":{"name":"demo-8437507706552082-2026-11-01-13-31-15-0.snapshot","size":64512},"status":"ok"}
 ```
 
-スナップショットのオブジェクトが RustFS に着いたことを確認します。接続プレースホルダーをすべて置き換えてください：
+接続プレースホルダーをすべて置き換えたうえで、スナップショットのオブジェクトが RustFS に保存されたことを確認します。
 
 ```bash
 aws s3 ls s3://my-bucket/qdrant/ --recursive \
@@ -70,11 +70,11 @@ aws s3 ls s3://my-bucket/qdrant/ --recursive \
 2026-11-01 13:31:15  64512 qdrant/snapshots/demo/demo-8437507706552082-2026-11-01-13-31-15-0.snapshot
 ```
 
-![RustFS コンソール上の Qdrant スナップショットのオブジェクト](./images/rustfs-qdrant-snapshots.png)
+![RustFS Console 上の Qdrant スナップショットのオブジェクト](./images/rustfs-qdrant-snapshots.png)
 
-## 3. まっさらなノードでリストアする
+## 3. 新規ノードでリストアする
 
-スナップショットは同名のコレクションへリストアされます。同じバケットを指すようにローカルノードを初期化（または 2 台目を起動）し、RustFS からスナップショットをダウンロードしてリカバリ API に渡します：
+スナップショットは同名のコレクションへリストアされます。同じバケットを指すようにローカルノードを初期化（または 2 台目を起動）し、RustFS からスナップショットをダウンロードしてリカバリー API に渡します。
 
 ```bash
 aws s3 cp "s3://my-bucket/qdrant/snapshots/demo/demo-8437507706552082-2026-11-01-13-31-15-0.snapshot" . \
@@ -84,7 +84,7 @@ curl -s -X POST "http://localhost:6333/collections/demo/snapshots/upload?priorit
   -F "snapshot=@demo-8437507706552082-2026-11-01-13-31-15-0.snapshot"
 ```
 
-リストアされたデータを確認します：
+リストアされたデータを確認します。
 
 ```bash
 curl -s -X POST http://localhost:6333/collections/demo/points/scroll \
@@ -95,17 +95,17 @@ curl -s -X POST http://localhost:6333/collections/demo/points/scroll \
 {"result":{"points":[{"id":1,"payload":{"city":"Berlin"}},{"id":2,"payload":{"city":"Tokyo"}}]},"status":"ok"}
 ```
 
-ベクトルも payload も、RustFS が保存したスナップショットから完全に戻ってきます。
+ベクトルもペイロードも、RustFS に保存されたスナップショットから完全に復元されます。
 
 ## 4. 停止またはリセット
 
-バケットのオブジェクトを残したままデモを解体するには：
+バケット内のオブジェクトを残したままデモ環境を削除するには、次を実行します。
 
 ```bash
 docker rm -f qdrant
 ```
 
-保存済みスナップショットを削除するには：
+保存済みスナップショットを削除するには、次を実行します。
 
 ```bash
 aws s3 rm s3://my-bucket/qdrant --recursive \
@@ -114,7 +114,7 @@ aws s3 rm s3://my-bucket/qdrant --recursive \
 
 ## トラブルシューティング
 
-### スナップショットがコンテナの `/qdrant/snapshots` に現れ続ける
+### スナップショットがコンテナの `/qdrant/snapshots` に出力され続ける
 
 ストレージの切り替えが適用されていません。変数のパスが違うか、古い設定ファイルが上書きしています。手順 1 の `QDRANT__STORAGE__SNAPSHOTS_CONFIG__*` 変数を正確に使ってコンテナを再起動し、その後ローカルのスナップショットディレクトリが空のままであることを確認してください。
 
@@ -124,10 +124,10 @@ aws s3 rm s3://my-bucket/qdrant --recursive \
 
 ### スナップショット作成後にバケットが空
 
-バケット名かエンドポイントが誤りです。エンドポイントにはスキーマが必須で、バケットは存在している必要があります。オブジェクトキーは `<prefix>/snapshots/<collection>/<name>.snapshot` なので、再帰的に一覧してください。
+バケット名かエンドポイントが誤りです。エンドポイントにはスキームを含める必要があり、バケットは事前に存在している必要があります。オブジェクトキーは `<prefix>/snapshots/<collection>/<name>.snapshot` になるため、再帰的に一覧表示してください。
 
 ## 次のステップ
 
-- スナップショットバックアップを計画する前に [S3 互換性についての注意](/administration/protocols/s3) を確認してください。
-- [アクセスキー管理](/security-compliance/iam/access-token) で本番用の専用認証情報を作成してください。
-- [Qdrant スナップショットのドキュメント](https://qdrant.tech/documentation/snapshots/) に従い、同じバケットでフルストレージスナップショット・シャード単位のスナップショット・バージョン互換性を活用してください。
+- スナップショットバックアップを計画する前に、[S3 互換性に関する注意](/administration/protocols/s3)を確認します。
+- [アクセスキー管理](/security-compliance/iam/access-token)で、本番環境向けの専用認証情報を作成します。
+- [Qdrant スナップショットのドキュメント](https://qdrant.tech/documentation/snapshots/)を参照し、同じバケットでフルストレージスナップショット、シャード単位のスナップショット、およびバージョン互換性を確認します。

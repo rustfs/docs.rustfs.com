@@ -3,9 +3,9 @@ title: "ZeroFS"
 description: "ZeroFS で RustFS のバケットを NFS 経由の POSIX ファイルシステムとして提供します。"
 ---
 
-このガイドでは、S3 バケットを POSIX ファイルシステムとして提供するログ構造化ファイルシステムである [ZeroFS](https://github.com/Barre/ZeroFS) を、オブジェクトストレージのバックエンドとして **RustFS** に接続します。LSM ツリーのルートを RustFS のバケットに置いて ZeroFS を実行し、Linux ホストから NFS でファイルシステムをマウントし、マウント経由でファイルを書き込み、ZeroFS を再起動してもバケット内のオブジェクトとして残ることを確認します。手順は ZeroFS v2.3.5（ghcr.io/barre/zerofs）と `rustfs/rustfs-x86-musl:v2.3.1` の組み合わせで確認済みです。
+このガイドでは、S3 バケットを POSIX ファイルシステムとして提供するログ構造化ファイルシステムである [ZeroFS](https://github.com/Barre/ZeroFS) を、オブジェクトストレージバックエンドとして **RustFS** に接続します。LSM ツリーのルートを RustFS のバケットに配置して ZeroFS を起動し、Linux ホストから NFS でファイルシステムをマウントしてファイルを書き込み、ZeroFS を再起動してもバケット内のオブジェクトとして残ることを確認します。この手順は ZeroFS v2.3.5（ghcr.io/barre/zerofs）と `rustfs/rustfs-x86-musl:v2.3.1` で検証済みです。
 
-Docker と、NFS クライアント（`nfs-common`）を備えた Linux ホストが必要です。このデプロイはローカルでの連携テスト用であり、本番向けではありません。
+Docker と、NFS クライアント（`nfs-common`）を備えた Linux ホストが必要です。このデプロイはローカルでの統合テストを目的としており、本番環境向けではありません。
 
 ## アーキテクチャ
 
@@ -15,7 +15,7 @@ flowchart LR
 	ZeroFS -->|"LSM SSTs, WAL, manifests"| RustFS["RustFS :9000"]
 ```
 
-ZeroFS は、ファイルシステム操作をバケット内の LSM キーバリューツリーへ変換します。書き込みは先行書き込みログに入り、SST セグメントへフラッシュされ、コンパクションはバックグラウンドで実行されます。クライアントからは、NFS（または 9P/NBD）経由の通常のディレクトリツリーに見えます。
+ZeroFS は、ファイルシステム操作をバケット内の LSM キーバリューツリーへ変換します。書き込みは先行書き込みログ（WAL）に記録され、SST セグメントへフラッシュされ、コンパクションはバックグラウンドで実行されます。クライアントからは、NFS（または 9P/NBD）経由の通常のディレクトリツリーとして見えます。
 
 ## 1. 設定を生成する
 
@@ -118,7 +118,7 @@ written via zerofs nfs mount on rustfs
 645faaefe499f9ebda8edceeeb1a6261999aece7  /mnt/zerofs/data/inner/blob.bin
 ```
 
-バケットを一覧し、ファイルの実体がどこにあるかを確認します。
+バケット内のオブジェクトを一覧表示し、ファイルの実体がどこにあるかを確認します。
 
 ```bash
 rc ls rustfs/zerofs-demo/ -r | head -4
@@ -136,7 +136,7 @@ zerofs-data/wal/00000000000000000001.sst
 
 ## 5. 停止またはリセットする
 
-バケット内のオブジェクトを残したまま、デモを解体します。
+バケット内のオブジェクトを残したまま、デモ環境を停止・破棄します。
 
 ```bash
 umount /mnt/zerofs
@@ -165,10 +165,10 @@ NFS クライアントパッケージ（`nfs-common`）がインストールさ�
 
 ### コンテナのクラッシュ後に書き込みが消える
 
-ZeroFS は書き込みをバッファし、定期的にフラッシュします。デモでは `docker exec zerofs zerofs flush -c /zerofs.toml` を実行します。本番で厳密な耐久性が必要なクライアントには、fsync、または fsync が安定したストレージへの書き込み完了を待つ 9P マウントを推奨します。
+ZeroFS は書き込みをバッファリングし、定期的にフラッシュします。デモでは `docker exec zerofs zerofs flush -c /zerofs.toml` を実行します。本番で厳密な耐久性が必要なクライアントには、fsync、または fsync が安定したストレージへの書き込み完了を待つ 9P マウントを推奨します。
 
 ## 次のステップ
 
-- ほかの ZeroFS バックエンドを採用する前に、[S3 互換性に関する注意](/ja/administration/protocols/s3)を確認します。
-- [アクセスキーの管理](/ja/security-compliance/iam/access-token)で、本番用の専用認証情報を作成します。
-- キャッシュサイズ、9P/NBD の提供、同じバケット上の高可用性レプリケーションについては、[ZeroFS の設定ガイド](https://www.zerofs.net/configuration)に従います。
+- ほかの ZeroFS バックエンドを採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認します。
+- 本番環境向けの専用認証情報は、[アクセスキー管理](/ja/security-compliance/iam/access-token)で作成します。
+- キャッシュサイズ、9P/NBD の提供、同じバケット上での高可用性レプリケーションについては、[ZeroFS の設定ガイド](https://www.zerofs.net/configuration)を参照してください。

@@ -7,7 +7,7 @@ Tenant 内のすべてのプールは、1 つの RustFS クラスターを構成
 
 :::warning[既存のプールは不変です]
 
-既存のプールの `servers` と `persistence.volumesPerServer` は変更してはなりません。Operator は、プールごとに不変の StatefulSet を作成します。
+既存のプールの `servers` と `persistence.volumesPerServer` は変更しないでください。Operator は、プールごとに不変の StatefulSet を作成します。
 
 :::
 
@@ -18,7 +18,7 @@ kubectl -n storage-a get tenant tenant-a
 kubectl -n storage-a get pods,pvc -l rustfs.tenant=tenant-a
 ```
 
-Tenant が `Ready` であり、クラスターに十分な計算資源とストレージ容量があることを確認します。
+Tenant が `Ready` であり、クラスターに十分なコンピュートリソースとストレージ容量があることを確認します。
 
 ## 2. プールを追加する
 
@@ -38,7 +38,7 @@ Tenant が `Ready` であり、クラスターに十分な計算資源とスト�
           storage: 100Gi
 ```
 
-このプールは PVC を 4 つ作成します。サーバー 2 台 × サーバーあたりのボリューム 2 つです。Tenant マニフェスト全体を適用します。
+このプールは PVC を 4 つ作成します（サーバー 2 台 × サーバーあたり 2 ボリューム）。Tenant マニフェスト全体を適用します。
 
 ```bash
 kubectl apply -f tenant.yaml

@@ -47,4 +47,4 @@ curl -fsS http://<node-hostname>:9000/health/ready
 
 ## 次のステップ
 
-アップグレード後の追加の検証は、[状態の確認](/ja/operations/status-check) を参照します。
+アップグレード後の追加検証については、[ステータス確認](/ja/operations/status-check) を参照してください。

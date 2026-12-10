@@ -15,7 +15,7 @@ pip install capo-s3
 
 ## 設定
 
-クライアントを RustFS エンドポイントに向けます。`http://localhost:9000` を実際のサーバーアドレスに置き換え、独自の[アクセスキー](../../../security-compliance/iam/access-token.md)を使用してください。RustFS ではパススタイルアクセスが必要です。capo では `force_path_style` で有効にできます。
+クライアントの接続先に RustFS エンドポイントを指定します。`http://localhost:9000` を実際のサーバーアドレスに置き換え、ご自身の[アクセスキー](../../../security-compliance/iam/access-token.md)を使用してください。RustFS ではパススタイルアクセスが必要であり、capo では `force_path_style` で有効にできます。
 
 ```python
 from capo_s3 import Credentials, S3Client
@@ -44,13 +44,13 @@ for obj in s3.list_objects_v2(bucket="my-bucket").get("contents", []):
     print(obj["key"], obj["size"])
 ```
 
-予想される出力は次のとおりです。
+期待される出力は次のとおりです。
 
 ```text
 hello.txt 13
 ```
 
-オブジェクトの読み戻しでは、`get_object` がストリーミングレスポンスを返します。コンテキストマネージャーとして使います。
+オブジェクトを読み込むには、`get_object` が返すストリーミングレスポンスをコンテキストマネージャーとして使用します。
 
 ```python
 with s3.get_object(bucket="my-bucket", key="hello.txt") as response:

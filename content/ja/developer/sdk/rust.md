@@ -3,7 +3,7 @@ title: "Rust"
 description: "AWS SDK for Rust を使い、RustFS でバケットとオブジェクトを作成および削除します。"
 ---
 
-RustFS は独自の Rust クライアントクレートを提供していません。S3 互換であるため、公式の AWS SDK for Rust（`aws-sdk-s3`）を、RustFS サーバーを指すように設定して使います。この SDK で、バケットの作成と削除、およびオブジェクトのアップロード、ダウンロード、削除ができます。
+RustFS は独自の Rust クライアントクレートを提供していません。S3 互換であるため、公式の AWS SDK for Rust（`aws-sdk-s3`）の接続先として RustFS サーバーを指定して使用します。この SDK を使って、バケットの作成・削除や、オブジェクトのアップロード・ダウンロード・削除を行えます。
 
 ## 前提条件
 
@@ -25,7 +25,7 @@ cargo add aws-config aws-sdk-s3 anyhow
 cargo add tokio --features full
 ```
 
-`Cargo.toml` は、次の内容になっているはずです。
+`Cargo.toml` が次の内容になっていることを確認します。
 
 ```toml title="Cargo.toml"
 [dependencies]
@@ -37,7 +37,7 @@ tokio = { version = "1", features = ["full"] }
 
 ## クライアントの初期化
 
-次のプログラムは、そのまま実行できます。環境変数から接続設定を読み込み、S3 クライアントを初期化して、バケットを一覧します。
+次のプログラムは、そのまま実行できます。環境変数から接続設定を読み込み、S3 クライアントを初期化してバケットを一覧表示します。
 
 ```rust title="src/main.rs"
 use anyhow::Result;
@@ -284,4 +284,4 @@ match rustfs_client
 Object content: hello rustfs
 ```
 
-署名付き URL、マルチパートアップロードなどの操作については、[AWS SDK for Rust のドキュメント](https://docs.aws.amazon.com/sdk-for-rust/latest/dg/)を参照します。ほとんどの S3 操作は、RustFS に対しても同じように動作します。例外は [S3 互換性](/ja/reference/s3-compatibility) を参照します。
+署名付き URL、マルチパートアップロードなどの操作については、[AWS SDK for Rust のドキュメント](https://docs.aws.amazon.com/sdk-for-rust/latest/dg/)を参照してください。ほとんどの S3 操作は RustFS に対しても同様に動作します。例外については [S3 互換性](/ja/reference/s3-compatibility) を参照してください。

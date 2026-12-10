@@ -1,16 +1,16 @@
 ---
 title: "Caddy"
-description: "S3 API と Console を別々のホスト名で公開し、HTTPS を自動取得する Caddy の背後に RustFS をデプロイします。"
+description: "自動 HTTPS に対応した Caddy をリバースプロキシとして構成し、S3 API と Console を別々のホスト名で公開する RustFS をデプロイします。"
 ---
 
-**Caddy** で TLS 証明書の取得と更新を自動化し、別々のホスト名を RustFS の S3 API と Console へ振り分けます。このデプロイでは、Docker Compose で Caddy とシングルノードの RustFS を動かします。Docker Engine、Docker Compose、公開サーバー、およびそのサーバーへ解決する DNS レコードが 2 件必要です。
+**Caddy** で TLS 証明書の取得と更新を自動化し、別々のホスト名を RustFS の S3 API と Console へ振り分けます。このデプロイでは、Docker Compose で Caddy とシングルノードの RustFS を動かします。Docker Engine、Docker Compose、公開サーバー、およびそのサーバーに解決される DNS レコードが 2 件必要です。
 
 このガイドでは、次のホスト名を例に使います。
 
 - S3 API 用の `s3.example.com`
 - Console 用の `console.example.com`
 
-公開するホスト名に置き換えます。Caddy の既定の ACME チャレンジでは、ポート `80` と `443` への着信アクセスが必要です。
+公開するホスト名に置き換えます。Caddy のデフォルトの ACME チャレンジでは、ポート `80` と `443` への着信アクセスが必要です。
 
 :::warning[S3 はルートパスから公開する]
 
@@ -29,7 +29,7 @@ cd rustfs-caddy
 
 ## 2. デプロイ変数を設定する
 
-環境ファイルを作成し、各値を置き換えます。
+環境変数ファイルを作成し、各値を置き換えます。
 
 ```ini title=".env"
 S3_HOSTNAME=s3.example.com
@@ -39,7 +39,7 @@ RUSTFS_ACCESS_KEY=<your-access-key>
 RUSTFS_SECRET_KEY=<your-secret-key>
 ```
 
-証明書の通知を受け取るメールアドレスを使います。`.env` はソース管理にコミットしないでください。
+証明書の通知を受け取るメールアドレスを使用します。`.env` はバージョン管理にコミットしないでください。
 
 ## 3. Caddy を設定する
 
@@ -73,7 +73,7 @@ RustFS のエンドポイントごとに、サイトブロックを 1 つ持つ 
 }
 ```
 
-Caddy は既定で、受信した `Host` ヘッダー、HTTP メソッド、リクエスト URI をそのまま保持します。クライアント情報は `X-Forwarded-*` ヘッダーで転送し、追加のヘッダー規則なしで Console の WebSocket アップグレードも処理します。
+Caddy はデフォルトで、受信した `Host` ヘッダー、HTTP メソッド、リクエスト URI をそのまま保持します。クライアント情報は `X-Forwarded-*` ヘッダーで転送し、追加のヘッダー規則なしで Console の WebSocket アップグレードも処理します。
 
 ## 4. Compose ファイルを作成する
 
@@ -161,7 +161,7 @@ docker compose ps
 docker compose logs --follow caddy
 ```
 
-Caddy はバックグラウンドで証明書を取得し、HTTP リクエストを HTTPS へリダイレクトします。発行に失敗した場合は、両方の DNS レコードがこのホストへ解決すること、ポート `80` と `443` へ到達できること、`caddy-data` ボリュームへ書き込めることを確認します。
+Caddy はバックグラウンドで証明書を取得し、HTTP リクエストを HTTPS へリダイレクトします。発行に失敗した場合は、両方の DNS レコードがこのホストに解決されること、ポート `80` と `443` へ到達できること、`caddy-data` ボリュームへ書き込めることを確認します。
 
 ## 6. 両方のエンドポイントを確認する
 
@@ -200,10 +200,10 @@ S3 クライアントのエンドポイントを `https://s3.example.com` に設
 }
 ```
 
-`<your-cookie-secret>` は、すべての Caddy インスタンスで共有するランダムなシークレットに置き換えます。Console のアフィニティにより、進行中の OpenID Connect ログインは、その `state` を作成した RustFS ノードに留まります。ノード間の内部 RPC は同じリスナーを使うため、RustFS ノード間ではポート `9000` を直接開けたままにします。
+`<your-cookie-secret>` は、すべての Caddy インスタンスで共有するランダムなシークレットに置き換えます。Console のセッションアフィニティにより、進行中の OpenID Connect ログインは、`state` を発行した RustFS ノードへ確実にルーティングされます。ノード間の内部 RPC は同じリスナーを使うため、RustFS ノード間ではポート `9000` を直接開けたままにします。
 
 ## 次のステップ
 
 - [S3 クライアントを設定する](/ja/developer/examples/aws-cli)
 - [仮想ホスト形式のバケット URL を有効にする](/ja/integration/virtual)
-- [ヘルスと準備完了のエンドポイントを確認する](/ja/operations/status-check)
+- [ヘルスチェックと Readiness エンドポイントを確認する](/ja/operations/status-check)

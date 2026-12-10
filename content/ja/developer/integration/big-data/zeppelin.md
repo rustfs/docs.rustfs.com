@@ -44,7 +44,7 @@ Zeppelin は `ZEPPELIN_*` 環境変数を設定プロパティとして読むた
 
 ## 2. ノートを作成する
 
-`http://localhost:8080` の UI を待ち、ノートブック一覧で `rustfs-demo` という名前のノートを作成してパラグラフを追加するか、REST API を使います。
+`http://localhost:8080` の UI が起動するまで待ち、ノートブック一覧で `rustfs-demo` という名前のノートを作成してパラグラフを追加するか、REST API を使います。
 
 ```bash
 NOTE=$(curl -s -X POST "http://localhost:8080/api/notebook" \
@@ -55,7 +55,7 @@ echo "note id: $NOTE"
 
 ## 3. RustFS 内のノートブックを確認する
 
-ノートブックのプレフィックスを一覧します。
+ノートブックのプレフィックスを一覧表示します。
 
 ```bash
 rc ls rustfs/my-bucket/user/notebook/ -r
@@ -86,7 +86,7 @@ curl -s "http://localhost:8080/api/notebook" | head -c 200
 docker rm -f zeppelin
 ```
 
-ノートは `my-bucket` の `user/notebook/` プレフィックスに残ります。削除する場合はプレフィックスを取り除きます。
+ノートは `my-bucket` の `user/notebook/` プレフィックスに残ります。削除する場合はプレフィックス配下を削除します。
 
 ```bash
 rc rm rustfs/my-bucket/user/notebook/ --recursive --force
@@ -96,14 +96,14 @@ rc rm rustfs/my-bucket/user/notebook/ --recursive --force
 
 ### Zeppelin は起動するがノートがバケットに現れない
 
-3 つの `ZEPPELIN_NOTEBOOK_S3_*` 変数が設定され、認証情報の環境変数がコンテナに届いていることを確認します。S3 リポジトリは起動時に初期化されるため、変更後はコンテナを再作成する必要があります。
+3 つの `ZEPPELIN_NOTEBOOK_S3_*` 変数が設定され、認証情報の環境変数がコンテナに渡されていることを確認します。S3 リポジトリは起動時に初期化されるため、変更後はコンテナを再作成する必要があります。
 
 ### `UnknownHostException: my-bucket.rustfs`
 
-パススタイルアクセスのフラグが反映されていません。`ZEPPELIN_NOTEBOOK_S3_PATH_STYLE_ACCESS=true` を表示どおり維持します。パススタイルアクセスを無効にすると、Zeppelin はバケットをホスト名として扱います。
+パススタイルアクセスのフラグが反映されていません。`ZEPPELIN_NOTEBOOK_S3_PATH_STYLE_ACCESS=true` を上記のとおり維持します。パススタイルアクセスを無効にすると、Zeppelin はバケットをホスト名として扱います。
 
 ## 次のステップ
 
-- 追加の Zeppelin 操作を採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認します。
+- 追加の Zeppelin 操作を採用する前に、[S3 互換性に関する注意](/ja/administration/protocols/s3)を確認します。
 - [アクセスキー管理](/ja/security-compliance/iam/access-token)で、本番用の専用認証情報を作成します。
 - ユーザーごとのプレフィックスでノートを整理するには、[Zeppelin ストレージのドキュメント](https://zeppelin.apache.org/docs/latest/setup/storage/storage.html#notebook-storage-in-s3)に従います。

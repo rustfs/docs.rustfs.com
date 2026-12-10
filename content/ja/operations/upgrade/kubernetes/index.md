@@ -3,18 +3,18 @@ title: "Kubernetes"
 description: "Helm チャートまたは RustFS Operator で管理する RustFS デプロイをアップグレードし、各ロールアウトを確認します。"
 ---
 
-リソースを所有するツールを通じて、Kubernetes のデプロイをアップグレードします。RustFS の Helm チャートを直接インストールしている場合は、Helm を使います。Operator でインストールしている場合は、Operator のリリースと各テナントを、それぞれの宣言的な設定を通じてアップグレードします。
+リソースを管理しているツールを通じて、Kubernetes のデプロイをアップグレードします。RustFS の Helm チャートを直接インストールしている場合は Helm を使用します。Operator でインストールしている場合は、Operator のリリースと各テナントを、それぞれの宣言的な設定を通じてアップグレードします。
 
 ## アップグレードの前に
 
-そのデプロイに関係する RustFS、チャート、Operator のリリースノートを読みます。Pod の置き換えに足りる容量がクラスターにあり、現在のワークロードがすべて準備完了であることを確認します。
+そのデプロイに関係する RustFS、チャート、Operator のリリースノートを確認します。Pod の置き換えに十分な空き容量がクラスターにあり、現在のワークロードがすべて準備完了状態であることを確認します。
 
 ```bash
 kubectl get nodes
 kubectl -n <namespace> get pods,pvc
 ```
 
-アップグレード中とロールバック中は、PersistentVolumeClaim（PVC）を削除してはいけません。イメージタグ、ストレージのトポロジー、スケジューリングルール、Secret の参照を含め、既存のデプロイの値とマニフェストはバージョン管理に残します。
+アップグレード中およびロールバック中は、PersistentVolumeClaim（PVC）を削除しないでください。イメージタグ、ストレージトポロジ、スケジューリングルール、Secret の参照を含め、既存のデプロイの値とマニフェストはバージョン管理に残しておきます。
 
 ## Helm チャートのデプロイをアップグレードする
 
@@ -79,7 +79,7 @@ curl -fsS http://localhost:9000/health/ready
 
 ### Helm リリースをロールバックする
 
-リリース履歴を一覧し、最後に正常だったリビジョンを特定します。チャート、値、イメージ設定は Helm に復元させます。
+リリース履歴を一覧表示し、最後に正常だったリビジョンを特定します。チャート、値、イメージ設定は Helm で復元します。
 
 ```bash
 helm history rustfs --namespace rustfs
@@ -111,7 +111,7 @@ helm get values rustfs-operator --namespace rustfs-system -o yaml \
 	> rustfs-operator-values.previous.yaml
 ```
 
-Operator のソースチェックアウトを対象リリースへ更新し、チャートの値と CustomResourceDefinition（CRD）の変更点を確認します。Helm は、チャートの `crds/` ディレクトリに置かれた CRD をアップグレードしません。コントローラーをアップグレードする前に、対象の 2 つの CRD をどちらも適用します。
+Operator のソースリポジトリを対象リリースへ更新し、チャートの値と CustomResourceDefinition（CRD）の変更点を確認します。Helm は、チャートの `crds/` ディレクトリに置かれた CRD をアップグレードしません。コントローラーをアップグレードする前に、対象の 2 つの CRD をどちらも適用します。
 
 ```bash
 kubectl apply --server-side --force-conflicts \
@@ -157,7 +157,7 @@ helm rollback rustfs-operator <previous-revision> \
 
 ### テナントをアップグレードする
 
-各テナントの StatefulSet は、Operator が所有します。コンテナのイメージを直接変更しません。調整処理が、テナントで宣言されたイメージを復元します。
+各テナントの StatefulSet は Operator が管理します。コンテナのイメージを直接変更しないでください。Operator のリコンサイル（調整）処理により、テナントで宣言されたイメージへ自動的に戻されます。
 
 現在のテナントイメージを記録し、`Ready` 条件を確認します。
 
@@ -168,7 +168,7 @@ kubectl -n storage-a get tenant tenant-a
 kubectl -n storage-a get pods,pvc -l rustfs.tenant=tenant-a
 ```
 
-テナントのインストールに使った完全な `tenant.yaml` では、`spec.image` だけを `rustfs/rustfs:<target-version>` に変更します。プール、PVC テンプレート、認証情報、その他の設定は変更しません。完全なマニフェストを適用し、Operator が新しい世代を調整するまで待ちます。
+テナントのインストールに使った完全な `tenant.yaml` では、`spec.image` だけを `rustfs/rustfs:<target-version>` に変更します。プール、PVC テンプレート、認証情報、その他の設定は変更しません。完全なマニフェストを適用し、Operator が新しい世代を反映（リコンサイル）するまで待ちます。
 
 ```bash
 kubectl apply -f tenant.yaml
@@ -195,4 +195,4 @@ Operator は、テナントの既存 PVC を再利用します。ロールバッ
 
 ## 次のステップ
 
-ロールアウト後にデプロイを検証するには、[状態の確認](/ja/operations/status-check) と [オブザーバビリティ](/ja/operations/observability) を参照します。
+ロールアウト後にデプロイを検証するには、[ステータス確認](/ja/operations/status-check) と [オブザーバビリティ](/ja/operations/observability) を参照してください。

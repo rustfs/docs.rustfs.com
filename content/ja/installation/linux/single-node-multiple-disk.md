@@ -81,11 +81,11 @@ netstat -ntpl
 tail -f /var/log/rustfs/rustfs*.log
 ```
 
-5. Console にアクセスします。ブラウザーにサーバーの IP アドレスと Console のポート（既定は 9001）を入力すると、次のように表示されます。
+5. Console を開きます。ブラウザで `http://<server-ip>:9001` にアクセスすると、次のように表示されます。
 
 ![Console の画面](./images/console.jpg)
 
 ## 次のステップ
 
-- ノード単位の耐障害性と水平スケーラビリティが必要な場合は、[マルチノード・マルチディスク（MNMD）](./multiple-node-multiple-disk.md) を参照します。
-- 試すだけの場合は、[シングルノード・シングルディスク（SNSD）](./single-node-single-disk.md) のほうがセットアップは簡単です。
+- ノード単位の耐障害性と水平スケーラビリティが必要な場合は、[マルチノード・マルチディスク（MNMD）](./multiple-node-multiple-disk.md) を参照してください。
+- 試用だけであれば、[シングルノード・シングルディスク（SNSD）](./single-node-single-disk.md) のほうがセットアップは簡単です。

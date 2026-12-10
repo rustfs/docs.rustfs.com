@@ -43,7 +43,7 @@ API でオブジェクトを削除します。
 DELETE /{bucketName}/{objectName} HTTP/1.1
 ```
 
-S3 リクエストは AWS Signature V4 で署名する必要があります。ヘッダーを手作業で組み立てず、S3 クライアントを使います。アクセスキーを設定した [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) では、次のように実行します。
+S3 リクエストは AWS Signature Version 4（SigV4）で署名する必要があります。ヘッダーを手作業で組み立てず、S3 クライアントを使用します。アクセスキーを設定した [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) では、次のように実行します。
 
 ```bash
 aws s3api delete-object \

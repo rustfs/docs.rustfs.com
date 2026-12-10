@@ -131,7 +131,7 @@ curl -s -m 120 -u databend: http://127.0.0.1:8000/v1/query \
 
 ## 6. RustFS 内のオブジェクトを確認する
 
-バケットを一覧します。テーブルは、数値プレフィックス配下の Parquet ブロックとインデックスファイルとして存在します。
+バケットを一覧表示します。テーブルは、数値プレフィックス配下の Parquet ブロックとインデックスファイルとして存在します。
 
 ```bash
 rc ls rustfs/databend-demo/ -r | head -4
@@ -171,6 +171,6 @@ SQL のダブルクォート文字列はリテラルではなく識別子です�
 
 ## 次のステップ
 
-- 追加の Databend ストレージオプションを採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認します。
+- 追加の Databend ストレージオプションを採用する前に、[S3 互換性に関する注意](/ja/administration/protocols/s3)を確認します。
 - [アクセスキー管理](/ja/security-compliance/iam/access-token)で、本番用の専用認証情報を作成します。
 - 同じバケット上でマルチノードのクラスターと共有テーブルを使うには、[Databend ドキュメント](https://docs.databend.com/)に従います。

@@ -7,11 +7,11 @@ description: "SwarmCLI の rustfs チャートを使い、RustFS を単一ノー
 
 手書きのスタックファイルと比べて、このチャートには次の機能が加わります。
 
-- **Docker シークレットによる認証情報**：RustFS は `RUSTFS_ACCESS_KEY_FILE` と `RUSTFS_SECRET_KEY_FILE` を通じてルートキーをファイルから読み込むため、どちらの値もサービス定義や `docker inspect` の出力には現れません。デフォルトの `rustfsadmin` キーは拒否されます。
-- **バージョン管理されたリリース**：アップグレードのプレビューと適用、以前のリビジョンへのロールバックができます。SwarmCLI はリビジョン履歴を Swarm 自体に保存するため、追加のデータベースは不要です。
-- **Traefik 経由の HTTPS**：連携用の [`traefik` チャート](https://github.com/Eldara-Tech/swarmcli-charts/tree/main/charts/traefik)を併用すると、S3 API と Console にそれぞれ専用のホスト名と Let's Encrypt の証明書が割り当てられ、Console では OpenID Connect によるシングルサインオンも利用できます。
-- **ヘルスチェック付きのロールアウト**：設定値に列挙したバケットは起動時に作成されます。また、スタンドアロンモードのリリースでは、すべてのロールアウトが RustFS の `/health/ready` エンドポイントで監視されるため、`--wait` は問題のあるアップグレードを成功ではなく失敗として報告します。
-- **クラスターのローリングアップグレード**：分散モードでは、アップグレードはピアを 1 つずつ順に更新します。デフォルトの 4 つのピアがすべて実行中であれば、クラスターはアップグレードの間ずっと、ピアが 1 つ欠けた状態で読み取りと書き込みを処理し続けます。
+- **Docker シークレットによる認証情報**: RustFS は `RUSTFS_ACCESS_KEY_FILE` と `RUSTFS_SECRET_KEY_FILE` を通じてルートキーをファイルから読み込むため、どちらの値もサービス定義や `docker inspect` の出力には現れません。デフォルトの `rustfsadmin` キーは拒否されます。
+- **バージョン管理されたリリース**: アップグレードのプレビューと適用、以前のリビジョンへのロールバックができます。SwarmCLI はリビジョン履歴を Swarm 自体に保存するため、追加のデータベースは不要です。
+- **Traefik 経由の HTTPS**: 連携用の [`traefik` チャート](https://github.com/Eldara-Tech/swarmcli-charts/tree/main/charts/traefik)を併用すると、S3 API と Console にそれぞれ専用のホスト名と Let's Encrypt の証明書が割り当てられ、Console では OpenID Connect によるシングルサインオンも利用できます。
+- **ヘルスチェック付きのロールアウト**: 設定値に列挙したバケットは起動時に作成されます。また、スタンドアロンモードのリリースでは、すべてのロールアウトが RustFS の `/health/ready` エンドポイントで監視されるため、`--wait` は問題のあるアップグレードを成功ではなく失敗として報告します。
+- **クラスターのローリングアップグレード**: 分散モードでは、アップグレードはピアを 1 つずつ順に更新します。デフォルトの 4 つのピアがすべて実行中であれば、クラスターはアップグレードの間ずっと、ピアが 1 つ欠けた状態で読み取りと書き込みを処理し続けます。
 
 このチャートは 2 つのモードのいずれかで動作し、モードはインストール時に選択します。デフォルトのスタンドアロンモードでは、1 つのノード上で 1 台のドライブを使う RustFS サービスを 1 つ実行します（シングルノード・シングルディスク、SNSD）。単一ドライブにはイレイジャーコーディングによる冗長性がないため、小規模な Swarm でのビルドキャッシュ、バックアップ先、アプリケーションの Blob ストアに適しています。分散モードは、ノードを 1 つ失っても失われてはならないデータ向けのモードで、ノードごとに 1 つずつ配置した 4 つ以上のピアにわたってオブジェクトをイレイジャーコーディングします。手順 4 ではスタンドアロンモードを、手順 5 では分散モードをインストールします。その他の手順は両方のモードに共通です。
 
@@ -31,11 +31,11 @@ printf '%s' '<your-access-key>' | docker secret create rustfs-access-key -
 printf '%s' '<your-secret-key>' | docker secret create rustfs-secret-key -
 ```
 
-各値は 1 行に収め、内部に空白文字を含めないでください。強力なシークレットアクセスキーは、たとえば `openssl rand -base64 30` で生成できます。分散モードでは、すべてのピアが同じ 2 つのシークレットを読み込みます。
+各値は 1 行に収め、内部に空白文字を含めないでください。強固なシークレットアクセスキーは、たとえば `openssl rand -base64 30` で生成できます。分散モードでは、すべてのピアが同じ 2 つのシークレットを読み込みます。
 
 :::warning[弱い認証情報ではサービスが起動しません]
 
-いずれかのシークレットが存在しない場合、SwarmCLI はチャートのインストールを拒否します。また、キーが空である、空白文字を含む、またはよく知られた値 `rustfsadmin` である場合、コンテナは起動時に終了します。Docker シークレットは編集できません。認証情報をローテーションするには、新しい名前でシークレットを作成し、`s3.accessKeySecret` と `s3.secretKeySecret` をそれらに向けてリリースをアップグレードします。分散モードでのローテーションには、「アップグレードとロールバック」で説明するとおり、完全停止が必要です。
+いずれかのシークレットが存在しない場合、SwarmCLI はチャートのインストールを拒否します。また、キーが空である、空白文字を含む、または広く知られている既定値 `rustfsadmin` である場合、コンテナは起動時に終了します。Docker シークレットは編集できません。認証情報をローテーションするには、新しい名前でシークレットを作成し、`s3.accessKeySecret` と `s3.secretKeySecret` をそれらに向けてリリースをアップグレードします。分散モードでのローテーションには、「アップグレードとロールバック」で説明するとおり、完全停止が必要です。
 
 :::
 
@@ -82,7 +82,7 @@ docker node update --label-add rustfs-4=true <node-d>
 
 モードとクラスター構成を明示的に指定します。ドライブの総数は `cluster.peers * cluster.drivesPerPeer` です。
 
-:::warning[トポロジーはインストール前に決定してください]
+:::warning[トポロジーはインストール前に決定する]
 
 `cluster.peers` と `cluster.drivesPerPeer` はインストール時に固定されます。RustFS はドライブ数とイレイジャーセットの幅をすべてのドライブに記録し、それ以外の値では起動を拒否します。`mode` もインストール時に選択します。既存のリリースでモードを変更してもデータは変換されません。新しいモードのサービスは空のドライブで起動し、古いモードのサービスもそれと並行して実行され続け、クライアントのリクエストは両方に届きます。スタンドアロンモードのストアをクラスターに移行するには、クラスターを 2 つ目のリリースとしてインストールし、S3 経由でバケットをコピーします。
 
@@ -249,13 +249,13 @@ Console のリスナーは、署名付きの S3 API と管理 API もすべて�
 | `cluster.drivesPerPeer` | 分散モードのピアあたりのドライブ数。2 台以上には `persistence.volumePaths` が必要 | `1` |
 | `s3.accessKeySecret` / `s3.secretKeySecret` | ルート認証情報を保持する Docker シークレット | `rustfs-access-key` / `rustfs-secret-key` |
 | `buckets` | 起動時に存在しなければ作成するバケット | `[]` |
-| `exposure.mode` | S3 API の公開方法：`none`、`published`、`traefik` | `none` |
+| `exposure.mode` | S3 API の公開方法: `none`、`published`、`traefik` | `none` |
 | `publish.port` | S3 API の公開ポート | `9000` |
 | `ingress.host` | Traefik が S3 API にルーティングするホスト名 | `s3.example.com` |
 | `console.enabled` | Console のリスナーを実行する | `false` |
-| `console.exposure.mode` | Console の公開方法：`none`、`published`、`traefik` | `none` |
+| `console.exposure.mode` | Console の公開方法: `none`、`published`、`traefik` | `none` |
 | `persistence.nodeLabel` | スタンドアロンモードのサービスを固定するノードラベル。`""` で固定しない | `rustfs-data` |
-| `persistence.nodeLabelPrefix` | 分散モードのピア `<n>` を `<prefix>-<n>` に固定するノードラベルの接頭辞。`""` で固定しない（単一ノードの Swarm のみ） | `rustfs` |
+| `persistence.nodeLabelPrefix` | 分散モードのピア `<n>` を `<prefix>-<n>` に固定するノードラベルのプレフィックス。`""` で固定しない（単一ノードの Swarm のみ） | `rustfs` |
 | `persistence.volumePath` | スタンドアロンモードで、名前付きボリュームの代わりに `/data` へバインドマウントするホストディレクトリ。所有者は `10001` である必要があります | `""` |
 | `extraEnv` | 追加の `RUSTFS_*` 環境変数（`RUSTFS_SERVER_DOMAINS` など） | `{}` |
 

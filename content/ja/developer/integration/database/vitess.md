@@ -124,7 +124,7 @@ commerce/0 (zone1-0000000100): ... value:"Completed backing up MANIFEST (attempt
 
 ## 5. RustFS 内のオブジェクトを確認する
 
-バックアップのプレフィックスを一覧します。
+バックアップのプレフィックスを一覧表示します。
 
 ```bash
 rc ls rustfs/vitess-backups/ -r | head -4
@@ -152,7 +152,7 @@ docker exec vtess /vt/bin/vtctldclient --server localhost:15998 GetBackups comme
 
 ## 6. 停止またはリセットする
 
-バケット内のオブジェクトを残したままデモを撤去します。
+バケット内のオブジェクトを残したままデモ環境を削除します。
 
 ```bash
 docker rm -f vtess etcd
@@ -172,7 +172,7 @@ rc rm rustfs/vitess-backups/ --recursive --force
 
 ### `unknown service vtctlservice.Vtctld`
 
-`vtctld` が `vtctldclient` の使う API を公開するのは、サービスマップにそれが含まれる場合だけです。`--service-map grpc-vtctl,grpc-vtctld` を指定します。また `vtctldclient --server` は Web UI のポートではなく gRPC ポート（ここでは `15998`）を指す必要があります。
+`vtctld` が `vtctldclient` の使う API を公開するのは、サービスマップに該当サービスが含まれる場合だけです。`--service-map grpc-vtctl,grpc-vtctld` を指定します。また `vtctldclient --server` は Web UI のポートではなく gRPC ポート（ここでは `15998`）を指す必要があります。
 
 ### `node doesn't exist: /vitess/global/cells/zone1/CellInfo`
 
@@ -184,6 +184,6 @@ Vitess 20 以降はアンダースコアをダッシュへ正規化するため�
 
 ## 次のステップ
 
-- 追加の Vitess ストレージオプションを採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認します。
+- 追加の Vitess ストレージオプションを採用する前に、[S3 互換性に関する注意](/ja/administration/protocols/s3)を確認します。
 - [アクセスキー管理](/ja/security-compliance/iam/access-token)で、本番用の専用認証情報を作成します。
 - バックアップのスケジュールと、バケットからのタブレットのリストアについては、[Vitess のバックアップとリストアのドキュメント](https://vitess.io/docs/user-guides/configuration-basic/#backups)に従います。

@@ -163,7 +163,7 @@ curl -s "http://localhost:9009/prometheus/api/v1/query?query=up"
 
 ## 4. RustFS 内のオブジェクトを確認する
 
-バケットのプレフィックスを一覧します。
+バケットのプレフィックスを一覧表示します。
 
 ```bash
 rc ls rustfs/cortex/ -r
@@ -185,7 +185,7 @@ rules/fake/cnVzdGZzLWRlbW8=/cnVzdGZzLWRlbW8=
 
 ## 5. 停止またはリセットする
 
-バケット内のオブジェクトを残したままデモを破棄します。
+バケット内のオブジェクトを残したままデモ環境を削除します。
 
 ```bash
 docker rm -f cortex prom-writer
@@ -213,6 +213,6 @@ ingester は、ヘッドが `block_ranges_period` の境界（デフォルト 2 
 
 ## 次のステップ
 
-- 追加の Cortex ストレージオプションを採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認してください。
-- [アクセスキー管理](/ja/security-compliance/iam/access-token)で本番用の専用認証情報を作成してください。
-- 長期の Prometheus データ向けのブロックストレージも必要な場合は、Cortex を [Thanos](/ja/developer/integration/observability/thanos) と組み合わせてください。
+- 追加の Cortex ストレージオプションを採用する前に、[S3 互換性に関する注意](/ja/administration/protocols/s3)を確認します。
+- [アクセスキー管理](/ja/security-compliance/iam/access-token)で本番用の専用認証情報を作成します。
+- 長期の Prometheus データ向けのブロックストレージも必要な場合は、Cortex を [Thanos](/ja/developer/integration/observability/thanos) と組み合わせます。

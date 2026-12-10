@@ -1,11 +1,11 @@
 ---
 title: "lakeFS"
-description: "バージョン管理されたデータレイク向けに、S3 ブロックストアとして RustFS を使う lakeFS を実行します。"
+description: "バージョン管理対応のデータレイク向けに、RustFS を S3 ブロックストアとして構成した lakeFS を実行します。"
 ---
 
-このガイドでは、Git のようにデータレイクをバージョン管理する層である [lakeFS](https://github.com/treeverse/lakeFS) を、S3 ブロックストアとして **RustFS** に接続します。lakeFS を起動し、ストレージ名前空間が RustFS のバケットを指すリポジトリを作成し、オブジェクトをコミットして、lakeFS のメタデータとデータファイルが RustFS に保存されることを確認します。手順は `treeverse/lakefs:1.58.0` と `rustfs/rustfs-x86-musl:v2.3.1` の組み合わせで確認済みです。
+このガイドでは、Git のようにデータレイクをバージョン管理する層である [lakeFS](https://github.com/treeverse/lakeFS) を、S3 ブロックストアとして **RustFS** に接続します。lakeFS を起動し、ストレージ名前空間が RustFS のバケットを指すリポジトリを作成してオブジェクトをコミットし、lakeFS のメタデータとデータファイルが RustFS に保存されることを確認します。この手順は `treeverse/lakefs:1.58.0` と `rustfs/rustfs-x86-musl:v2.3.1` で検証済みです。
 
-Docker が必要です。このデプロイはローカルでの連携テスト用であり、本番向けではありません。
+Docker が必要です。このデプロイはローカルでの統合テストを目的としており、本番環境向けではありません。
 
 ## アーキテクチャ
 
@@ -15,7 +15,7 @@ flowchart LR
 	LakeFS -->|"metadata + data"| RustFS["RustFS :9000"]
 ```
 
-lakeFS は、リポジトリのメタデータとコミット済みのデータファイルを、ストレージ名前空間の下のブロックストアに保存します。バケットには、`_lakefs/` のメタデータと `data/` のオブジェクトを含む `repo/` プレフィックスが 1 つあります。lakeFS は S3 API 経由でそれらを読み書きします。
+lakeFS は、リポジトリのメタデータとコミット済みのデータファイルを、ストレージ名前空間の下のブロックストアに保存します。バケットには、`_lakefs/` のメタデータと `data/` のオブジェクトを含む `repo/` プレフィックスが 1 つ作成され、lakeFS は S3 API 経由でメタデータとオブジェクトを読み書きします。
 
 ## 1. プロジェクトファイルを作成する
 
@@ -52,9 +52,9 @@ logging:
   level: info
 ```
 
-`force_path_style: true` は必須です。設定しないと、lakeFS は `lakefs-data.<hostname>` をホスト名として組み立て、すべてのリクエストが DNS エラーで失敗します。認証情報は、標準の環境変数 `AWS_ACCESS_KEY_ID` と `AWS_SECRET_ACCESS_KEY` で渡します。
+`force_path_style: true` は必須です。設定しないと、lakeFS は `lakefs-data.<hostname>` をホスト名として生成し、すべてのリクエストが DNS エラーで失敗します。認証情報は、標準の環境変数 `AWS_ACCESS_KEY_ID` と `AWS_SECRET_ACCESS_KEY` で渡します。
 
-サービスの認証情報と初期管理者ユーザー用の環境ファイルを作成し、プレースホルダーを置き換えます。
+サービスの認証情報と初期管理者ユーザー用の環境変数ファイルを作成し、プレースホルダーを置き換えます。
 
 ```ini title=".env"
 AWS_ACCESS_KEY_ID=<your-access-key>
@@ -101,7 +101,7 @@ curl -s -u <your-lakefs-access-key>:<your-lakefs-secret-key> \
   -d '{"message": "add hello"}'
 ```
 
-ブランチ参照経由でオブジェクトを読み戻します。レスポンス本文が、コミット済みの内容です。
+ブランチ参照経由でオブジェクトを読み込みます。レスポンス本文が、コミット済みの内容です。
 
 ```bash
 curl -s -u <your-lakefs-access-key>:<your-lakefs-secret-key> \
@@ -110,7 +110,7 @@ curl -s -u <your-lakefs-access-key>:<your-lakefs-secret-key> \
 
 ## 4. RustFS でオブジェクトを確認する
 
-バケットを一覧します。
+バケット内のオブジェクトを一覧表示します。
 
 ```bash
 rc ls rustfs/lakefs-data/ -r
@@ -133,7 +133,7 @@ repo/data/fueia10jdra000e1c480/daots7ojdra000e1c490
 docker rm -f lakefs
 ```
 
-リポジトリのメタデータとデータは `lakefs-data` バケットに残るため、同じ設定で lakeFS を再起動するとリポジトリが戻ります。すべて削除するには、バケットを削除します。
+リポジトリのメタデータとデータは `lakefs-data` バケットに残るため、同じ設定で lakeFS を再起動するとリポジトリが復元されます。すべて削除するには、バケットを削除します。
 
 ```bash
 rc rb rustfs/lakefs-data --force
@@ -147,14 +147,14 @@ lakeFS が仮想ホスト形式を使っています。`blockstore.s3` の下に
 
 ### `missing required keys: [auth.encrypt.secret_key]`
 
-lakeFS 1.x では、ローカルデータベース用の暗号化キーが必要です。上の設定に示した `auth.encrypt.secret_key` のブロックを追加します。
+lakeFS 1.x では、ローカルデータベース用の暗号化キーが必要です。上記の設定に示した `auth.encrypt.secret_key` のブロックを追加します。
 
 ### `mkdir /lakefs: permission denied`
 
-コンテナは root 以外のユーザーで動作し、データベースディレクトリを作成できません。ローカルテストでは `-u 0` を付けてコンテナを実行するか、設定したパスに書き込み可能なディレクトリをマウントします。
+コンテナは非 root ユーザーで実行されるため、データベースディレクトリを作成できません。ローカルテストでは `-u 0` を付けてコンテナを実行するか、設定したパスに書き込み可能なディレクトリをマウントします。
 
 ## 次のステップ
 
-- ほかの lakeFS 操作を採用する前に、[S3 互換性に関する注意](/ja/administration/protocols/s3)を確認します。
-- [アクセスキーの管理](/ja/security-compliance/iam/access-token)で、本番用の専用認証情報を作成します。
-- S3 プロトコルを使うツール向けに S3 ゲートウェイを設定するには、[lakeFS の S3 ブロックストアのドキュメント](https://docs.lakefs.io/howto/using-s3.html)に従います。
+- ほかの lakeFS 操作を採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認します。
+- 本番環境向けの専用認証情報は、[アクセスキー管理](/ja/security-compliance/iam/access-token)で作成します。
+- S3 プロトコルを使うツール向けに S3 ゲートウェイを設定する方法は、[lakeFS の S3 ブロックストアのドキュメント](https://docs.lakefs.io/howto/using-s3.html)を参照してください。

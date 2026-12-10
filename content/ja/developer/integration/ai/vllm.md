@@ -17,11 +17,11 @@ flowchart LR
 	Client["OpenAI SDK / curl"] -->|"completions"| vLLM
 ```
 
-バケットがモデルの唯一のコピーです。モデルを提供するホストはバケットを読み取り専用でマウントするため、各ノードは RustFS からウェイトを取得し、内容がずれるローカルのモデルストアは残りません。
+バケットがモデルの唯一の保管先です。モデルを提供するホストはバケットを読み取り専用でマウントするため、各ノードは RustFS からウェイトを取得でき、内容に不整合が生じるローカルのモデルストアは残りません。
 
 :::note[rclone マウントを使う理由]
 
-vLLM 0.30 は `s3://` のモデルパスを RunAI model streamer 経由で読み込みます。その範囲読み取りは、現時点では RustFS のようなカスタム S3 エンドポイントに対して失敗し、0 でないオフセットではローダーが `File access error` を返します。ウェイトを RustFS に置いたまま vLLM がローカルファイルとして読む、検証済みの方法は、バケットをファイルシステムとしてマウントすることです。
+vLLM 0.30 は `s3://` のモデルパスを RunAI model streamer 経由で読み込みます。このストリーマーによる範囲読み取り（Range Read）は、現時点では RustFS のようなカスタム S3 エンドポイントに対して失敗し、0 以外のオフセットではローダーが `File access error` を返します。ウェイトを RustFS に置いたまま vLLM がローカルファイルとして読む、検証済みの方法は、バケットをファイルシステムとしてマウントすることです。
 
 :::
 
@@ -116,7 +116,7 @@ print(client.completions.create(
 
 ## 5. 停止またはリセット
 
-バケット内のオブジェクトを残したままデモを解体するには、次を実行します。
+バケット内のオブジェクトを残したままデモ環境を削除するには、次を実行します。
 
 ```bash
 docker rm -f vllm
@@ -133,11 +133,11 @@ rclone purge rustfs:vllm-models
 
 ### `Cannot find any model weights with /models/...`
 
-マウントのディレクトリキャッシュが古いか、ウェイトファイルがバケットに届いていません。`rclone copy` を再実行し、vLLM を起動する前にマウント経由の `ls` でファイルを確認します。反復作業中は、短い `--dir-cache-time`（例: `10s`）が有効です。
+マウントのディレクトリキャッシュが古いか、ウェイトファイルがバケットにアップロードされていません。`rclone copy` を再実行し、vLLM を起動する前にマウント経由の `ls` でファイルを確認します。反復作業中は、短い `--dir-cache-time`（例: `10s`）が有効です。
 
 ### `Unsupported CPU attention configuration: head_dim=...`
 
-vLLM の CPU カーネルが対応するヘッド次元は、固定の集合です。`hf-internal-testing/tiny-random-*` のような極小のテストモデルは特殊な形状を使うため、リクエスト時に失敗します。`facebook/opt-125m` のような実際の小型モデルを使います。
+vLLM の CPU カーネルが対応するヘッド次元（head dimension）は特定の値に限られています。`hf-internal-testing/tiny-random-*` のような極小のテストモデルは特殊な形状を使うため、リクエスト時に失敗します。`facebook/opt-125m` のような実際の小型モデルを使います。
 
 ### `Insufficient space in /dev/shm`
 
@@ -145,7 +145,7 @@ vLLM の CPU エンジンは、共有メモリ経由でテンソルを交換し�
 
 ### `Available memory on node 0 ... is less than desired CPU memory utilization` でサーバーが終了する
 
-KV キャッシュの既定の予約は、システム RAM の 90% です。`--gpu-memory-utilization 0.15` で下げます。このフラグは名前にかかわらず、CPU バックエンドではメモリ割合として適用されます。
+KV キャッシュのデフォルト予約量は、システム RAM の 90% です。`--gpu-memory-utilization 0.15` で下げます。このフラグは名前にかかわらず、CPU バックエンドではメモリ割合として適用されます。
 
 ## 次のステップ
 

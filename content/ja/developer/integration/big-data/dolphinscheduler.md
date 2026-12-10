@@ -3,7 +3,7 @@ title: "DolphinScheduler"
 description: "S3 経由で DolphinScheduler のリソースを RustFS に保存します。"
 ---
 
-このガイドでは、ワークフロースケジューラーである [Apache DolphinScheduler](https://github.com/apache/dolphinscheduler) を、リソースセンターのストレージとして **RustFS** に接続します。スタンドアロンサーバーを実行し、リソースストレージを S3 に切り替え、API でリソースファイルをアップロードし、バケット内のオブジェクトを確認します。この流れは、DolphinScheduler 3.2.1（スタンドアロンサーバー）を `rustfs/rustfs-x86-musl:v2.3.1` に対して検証済みです。
+このガイドでは、ワークフロースケジューラーである [Apache DolphinScheduler](https://github.com/apache/dolphinscheduler) を、リソースセンターのストレージとして **RustFS** に接続します。スタンドアロンサーバーを実行し、リソースストレージを S3 に切り替え、API でリソースファイルをアップロードし、バケット内のオブジェクトを確認します。この手順は、DolphinScheduler 3.2.1（スタンドアロンサーバー）と `rustfs/rustfs-x86-musl:v2.3.1` の組み合わせで検証済みです。
 
 Docker が必要です。
 
@@ -25,7 +25,7 @@ docker run -d --name dolphinscheduler --hostname dolphinscheduler \
   apache/dolphinscheduler-standalone-server:3.2.1
 ```
 
-単一のコンテナに master、worker、API、alert、組み込み ZooKeeper が含まれます。UI は `http://localhost:12345/dolphinscheduler/ui` です（既定のログインは `admin` / `dolphinscheduler123`）。
+単一のコンテナに master、worker、API、alert、組み込み ZooKeeper が含まれます。UI は `http://localhost:12345/dolphinscheduler/ui` です（デフォルトのログインは `admin` / `dolphinscheduler123`）。
 
 ## 2. リソースセンターを RustFS に切り替える
 
@@ -84,7 +84,7 @@ curl -s -m 30 "http://localhost:12345/dolphinscheduler/resources/view-ui?fullNam
 ds resource file stored in rustfs
 ```
 
-バケットを一覧表示します。ファイルはテナントの resources プレフィックス配下にあります。
+バケットを一覧表示します。オブジェクトはテナントの resources プレフィックス配下に保存されています。
 
 ```bash
 rc ls rustfs/ds-demo/ -r
@@ -108,7 +108,7 @@ rc rm rustfs/ds-demo/ --recursive --force
 
 ### Azure の `clientId/tenantId/clientSecret` エラーでサーバーが起動しない
 
-ストレージ設定を追記せず新規ファイルとして書いたため、`resource.storage.type=S3` が失われ、既定値が Azure を向いたままです。手順 2 のとおり、必ず既存の `common.properties` へ追記します。
+ストレージ設定を追記せず新規ファイルとして書いたため、`resource.storage.type=S3` が失われ、デフォルト設定が Azure のままになっています。手順 2 のとおり、必ず既存の `common.properties` へ追記します。
 
 ### `Required request parameter 'name'/'fullName' is not present`
 

@@ -3,7 +3,7 @@ title: KMS 連携
 description: Operator の暗号化 API を通じて、RustFS の Tenant にローカルまたは HashiCorp Vault のキー管理を設定します。
 ---
 
-`spec.encryption` でキー管理サービス（KMS）の連携を設定します。`RUSTFS_KMS_*` 変数を `spec.env` へ追加してはなりません。Operator は、構造化された Tenant の設定と Secret の参照から、これらの変数を生成します。
+`spec.encryption` でキー管理サービス（KMS）の連携を設定します。`RUSTFS_KMS_*` 変数を `spec.env` へ直接追加しないでください。Operator は、構造化された Tenant の設定と Secret の参照から、これらの変数を生成します。
 
 ## バックエンドを選ぶ
 
@@ -84,6 +84,6 @@ Vault の場合は、`tenant.yaml` の前に `vault-kms-secret.yaml` を適用�
 
 :::warning[暗号鍵を保護する]
 
-本番データを保存する前に、鍵材料をバックアップし、復旧をテストします。ローカルのマスターキーまたは Vault の鍵を失うと、暗号化されたオブジェクトを復旧できなくなる可能性があります。
+本番データを保存する前に、暗号鍵データをバックアップし、復旧をテストします。ローカルのマスターキーまたは Vault の鍵を失うと、暗号化されたオブジェクトを復旧できなくなる可能性があります。
 
 :::

@@ -3,7 +3,7 @@ title: "Docker で RustFS をインストールして設定する"
 description: "Docker で RustFS を実行するときの、シングルノード構成、ホストディレクトリの権限、Docker Compose、TLS、マルチノードデプロイを説明します。"
 ---
 
-このページでは、公式の RustFS イメージを Docker で実行する方法を説明します。永続ストレージを使ったシングルノードのインスタンス、root 以外のコンテナユーザー向けホストディレクトリの権限、任意のオブザーバビリティサービスを含む Docker Compose、TLS、マルチノードデプロイを扱います。動作する Docker Engine と、コンテナを実行する権限が必要です。
+このページでは、公式の RustFS イメージを Docker で実行する方法を説明します。永続ストレージを使ったシングルノードのインスタンス、非 root コンテナユーザー向けのホストディレクトリ権限、任意のオブザーバビリティサービスを含む Docker Compose、TLS、マルチノードデプロイを扱います。稼働中の Docker Engine と、コンテナを実行するための権限が必要です。
 
 ## 1. 前提条件
 
@@ -49,7 +49,7 @@ docker run -d \
 
 :::warning[コンテナ作成時に認証情報を設定する]
 
-ネットワークへ公開する前に、一意の `RUSTFS_ACCESS_KEY` と `RUSTFS_SECRET_KEY` を環境変数で設定します。どちらの認証情報にも、広く知られている `rustfsadmin` は使わないでください。カスタムの認証情報なしでコンテナを起動した場合は、停止し、上記の両方の `-e` オプションを付けて再作成します。`rustfs-data` ボリュームはそのまま残ります。
+ネットワークへ公開する前に、一意の `RUSTFS_ACCESS_KEY` と `RUSTFS_SECRET_KEY` を環境変数で設定します。どちらの認証情報にも、広く知られている既定値 `rustfsadmin` は使用しないでください。カスタムの認証情報なしでコンテナを起動した場合は、停止し、上記の両方の `-e` オプションを付けて再作成します。`rustfs-data` ボリュームはそのまま残ります。
 
 :::
 
@@ -73,7 +73,7 @@ docker run -d \
 
 ## 5. ホストディレクトリをバインドマウントする [#bind-mount-a-host-directory]
 
-上の名前付きボリュームには、追加の準備は不要です。ホストディレクトリをマウントする場合（`-v /path/on/host:/data`）、コンテナは id が `10001` の root 以外のユーザー `rustfs` として動作します。ホストディレクトリの所有者を `10001` にします。そうしないと、permission denied（権限拒否）エラーが発生します。
+上の名前付きボリュームには追加の準備は不要です。ホストディレクトリをマウントする場合（`-v /path/on/host:/data`）、コンテナは UID `10001` の非 root ユーザー `rustfs` として動作するため、ホストディレクトリの所有者を `10001` に変更します。一致しない場合、権限エラー（permission denied）が発生します。
 
 ```bash
 chown -R 10001:10001 /path/to/host_directory
@@ -104,7 +104,7 @@ git clone https://github.com/rustfs/rustfs.git
 docker compose --profile observability up -d
 ```
 
-compose ファイルは、初期化コンテナで `rustfs` に正しいアクセス権を付与します。次の `rustfs_perms` サービスは、`rustfs` の起動前に、マウントしたボリュームの所有者を `10001` へ変更します。`depends_on` により、この処理の完了を待ってから起動します。ログを永続化し、あとから参照できるように、ホストのログディレクトリをコンテナ内の `/var/log/rustfs/` にマッピングします。
+Compose ファイルでは、初期化用コンテナで `rustfs` に適切なアクセス権を付与します。次の `rustfs_perms` サービスは、`rustfs` の起動前に、マウントしたボリュームの所有者を `10001` へ変更します。`depends_on` により、この処理の完了を待ってから起動します。ログを永続化して後から参照できるよう、ホストのログディレクトリをコンテナ内の `/var/log/rustfs/` にマッピングします。
 
 ```yaml title="docker-compose.yml"
   services:
@@ -140,7 +140,7 @@ Grafana、Prometheus、その他のオブザーバビリティサービスなし
 docker compose -f docker-compose.yml up -d rustfs
 ```
 
-これにより、`rustfs-server` コンテナだけが起動します。`rustfs-server` だけを起動する場合も、フルスタックを起動する場合も、S3 API は `http://localhost:9000` で、RustFS Console は `http://localhost:9001` で提供されます。ブラウザで Console を開き、上で設定したアクセスキーとシークレットキーでログインします。強力なシークレットは、たとえば `openssl rand -base64 24` で生成します。プレースホルダーの値を本番環境へデプロイしないでください。
+これにより、`rustfs-server` コンテナだけが起動します。`rustfs-server` だけを起動する場合も、フルスタックを起動する場合も、S3 API は `http://localhost:9000` で、RustFS Console は `http://localhost:9001` で提供されます。ブラウザで Console を開き、上で設定したアクセスキーとシークレットキーでログインします。強固なシークレットは、たとえば `openssl rand -base64 24` で生成します。プレースホルダーの値を本番環境へデプロイしないでください。
 
 Docker Compose では、`rustfs` サービスの環境設定、または変数置換に使う環境ファイルに、一意の `RUSTFS_ACCESS_KEY` と `RUSTFS_SECRET_KEY` を定義します。その後、`docker compose up -d rustfs` でサービスを再作成します。
 

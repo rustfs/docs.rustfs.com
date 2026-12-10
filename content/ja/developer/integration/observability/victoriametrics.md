@@ -3,7 +3,7 @@ title: "VictoriaMetrics"
 description: "vmbackup で VictoriaMetrics のスナップショットを RustFS へバックアップします。"
 ---
 
-このガイドでは、Prometheus 互換の時系列データベースである [VictoriaMetrics](https://github.com/VictoriaMetrics/VictoriaMetrics) を、`vmbackup` と `vmrestore` 経由で **RustFS** に接続します。シングルノードのインスタンスを実行し、メトリクスをインポートし、即時スナップショットを作成して RustFS のバケットへバックアップし、新しいディレクトリへデータを復元します。この流れは `victoria-metrics`、`vmbackup`、`vmrestore` の v1.x イメージを `rustfs/rustfs-x86-musl:v2.3.1` に対して検証済みです。
+このガイドでは、Prometheus 互換の時系列データベースである [VictoriaMetrics](https://github.com/VictoriaMetrics/VictoriaMetrics) を、`vmbackup` と `vmrestore` 経由で **RustFS** に接続します。シングルノードのインスタンスを実行し、メトリクスをインポートし、即時スナップショットを作成して RustFS のバケットへバックアップしたあと、新しいディレクトリへデータを復元します。この手順は、`rustfs/rustfs-x86-musl:v2.3.1` に対して `victoria-metrics`、`vmbackup`、`vmrestore` の v1.x イメージで検証済みです。
 
 Docker が必要です。このデプロイはローカルでの統合テストを目的としており、本番環境向けではありません。
 
@@ -17,7 +17,7 @@ flowchart LR
 	RustFS -->|"restore"| Restore["vmrestore"]
 ```
 
-`vmbackup` はストレージディレクトリの一貫したある時点のスナップショットを、任意の S3 互換エンドポイントへアップロードします。`vmrestore` はその逆を行い、VictoriaMetrics インスタンスがそのまま開けるデータディレクトリを作ります。
+`vmbackup` はストレージディレクトリの整合性のあるポイントインタイムスナップショットを、任意の S3 互換エンドポイントへアップロードします。`vmrestore` はその逆の処理を行い、VictoriaMetrics インスタンスがそのまま開けるデータディレクトリを作成します。
 
 ## 1. VictoriaMetrics を実行する
 
@@ -53,7 +53,7 @@ curl -s "http://localhost:8428/api/v1/export?match[]=vm_demo_metric"
 
 ## 3. スナップショットを作成する
 
-VictoriaMetrics に一貫したスナップショットを要求します。
+VictoriaMetrics に整合性のあるスナップショットを要求します。
 
 ```bash
 curl -s http://localhost:8428/snapshot/create
@@ -87,7 +87,7 @@ backup ... to S3{bucket: "vm-backups", dir: "demo/"} is complete; uploaded 760 b
 
 ## 5. 確認して復元する
 
-バケットのプレフィックスを一覧します。
+バケットのプレフィックス配下を一覧表示します。
 
 ```bash
 rc ls rustfs/vm-backups/demo/
@@ -152,6 +152,6 @@ rc rm rustfs/vm-backups/ --recursive --force
 
 ## 次のステップ
 
-- 追加の VictoriaMetrics コンポーネントを採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認してください。
-- [アクセスキー管理](/ja/security-compliance/iam/access-token)で本番用の専用認証情報を作成してください。
-- [vmbackup のドキュメント](https://docs.victoriametrics.com/vmbackup/)に従い、バックアップのスケジュールと古いスナップショットの削除を設定してください。
+- 追加の VictoriaMetrics コンポーネントを採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認します。
+- 本番環境向けの専用認証情報は、[アクセスキー管理](/ja/security-compliance/iam/access-token)で作成します。
+- バックアップのスケジュール設定や古いスナップショットの削除方法は、[vmbackup のドキュメント](https://docs.victoriametrics.com/vmbackup/)を参照してください。

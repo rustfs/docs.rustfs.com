@@ -54,7 +54,7 @@ GitLab がユーザーを認証し、RustFS のポリシーが S3 と管理操�
 7. `openid`、`profile`、`email` スコープを選択します。
 8. アプリケーションを保存し、生成されたアプリケーション ID とシークレットをコピーします。
 
-アプリケーション管理の詳細は、[GitLab の OAuth プロバイダーに関するドキュメント](https://docs.gitlab.com/integration/oauth_provider/)を参照します。
+アプリケーション管理の詳細は、[GitLab の OAuth プロバイダーに関するドキュメント](https://docs.gitlab.com/integration/oauth_provider/)を参照してください。
 
 ![信頼済みかつ機密として表示された、RustFS OIDC のインスタンス OAuth アプリケーションを示す GitLab の管理エリア](./images/gitlab-oidc-configuration.png)
 
@@ -104,7 +104,7 @@ RUSTFS_IDENTITY_OPENID_ROLE_POLICY="consoleAdmin"
 
 ### GitLab のディスカバリーを確認する
 
-GitLab のディスカバリードキュメントを問い合わせます。
+GitLab のディスカバリードキュメントを取得します。
 
 ```bash
 curl -fsS "https://gitlab.example.com/.well-known/openid-configuration" | jq '{
@@ -132,7 +132,7 @@ RustFS を再起動したあと、プロバイダーが利用できることを�
 curl -fsS "https://rustfs.example.com/rustfs/admin/v3/oidc/providers" | jq
 ```
 
-レスポンスには、表示名 `GitLab` の `default` プロバイダーが含まれるはずです。
+レスポンスに、表示名 `GitLab` の `default` プロバイダーが含まれていることを確認します。
 
 ### Console ログインを試す
 
@@ -156,5 +156,5 @@ GitLab がリダイレクト URI の不一致を報告した場合は、GitLab �
 
 ## 次のステップ
 
-- GitLab ユーザーに割り当てるポリシーを選ぶ前に、[ユーザー、グループ、ポリシー](../iam/policies.md)を確認します。
-- ログインエンドポイントを公開する前に、[Console のセキュリティに関する注意](/ja/administration/console)を確認します。
+- GitLab ユーザーに割り当てるポリシーを選ぶ前に、[ユーザー、グループ、ポリシー](../iam/policies.md)を確認してください。
+- ログインエンドポイントを公開する前に、[Console のセキュリティに関する注意](/ja/administration/console)を確認してください。

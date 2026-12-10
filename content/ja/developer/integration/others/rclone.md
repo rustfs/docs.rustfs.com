@@ -1,11 +1,11 @@
 ---
 title: "rclone 連携"
-description: "rclone の S3 互換 API 経由で、RustFS のバケットの同期、マウント、配信を行います。"
+description: "rclone を使用して、S3 互換 API 経由で RustFS バケットの同期、マウント、配信を行います。"
 ---
 
-このガイドでは、クラウドストレージとの間でファイルを同期するコマンドラインツールである [rclone](https://github.com/rclone/rclone) を、S3 バックエンド経由で **RustFS** に接続します。RustFS 向けの S3 リモートを設定し、ファイルのコピーと同期、オブジェクトの読み戻し、`rclone serve` による HTTP でのバケット公開、`rclone mount` によるローカルファイルシステムとしてのマウントを行います。手順は `rclone v1.75.1` と `rustfs/rustfs-x86-musl:v2.3.1` の組み合わせで確認済みです。
+このガイドでは、クラウドストレージとの間でファイルを同期するコマンドラインツールである [rclone](https://github.com/rclone/rclone) を、S3 バックエンド経由で **RustFS** に接続します。RustFS 向けの S3 リモートを設定し、ファイルのコピーと同期、オブジェクトの読み込み、`rclone serve` による HTTP でのバケット公開、`rclone mount` によるローカルファイルシステムとしてのマウントを行います。この手順は `rclone v1.75.1` と `rustfs/rustfs-x86-musl:v2.3.1` で検証済みです。
 
-Docker、またはローカルの rclone バイナリが必要です。このデプロイはローカルでの連携テスト用であり、本番向けではありません。
+Docker、またはローカルの rclone バイナリが必要です。このデプロイはローカルでの統合テストを目的としており、本番環境向けではありません。
 
 ## アーキテクチャ
 
@@ -41,7 +41,7 @@ rc mb rustfs/rclone-demo
 rclone copy /data rustfs:rclone-demo/seed
 ```
 
-一覧して読み戻します。
+オブジェクトを一覧表示して内容を読み込みます。
 
 ```bash
 rclone ls rustfs:rclone-demo/seed
@@ -54,11 +54,11 @@ rclone cat rustfs:rclone-demo/seed/hello.txt
 hello from rclone
 ```
 
-`rclone lsd rustfs:` は、エンドポイント上のすべてのバケットを一覧します。
+`rclone lsd rustfs:` は、エンドポイント上のすべてのバケットを一覧表示します。
 
 ## 3. ディレクトリを同期する
 
-`rclone sync` は、削除を含めて宛先をソースと同一にします。ローカルファイルを削除して同期します。
+`rclone sync` は、削除を含めて同期先を同期元と完全に一致させます。ローカルファイルを削除して同期します。
 
 ```bash
 rm /data/hello.txt
@@ -70,7 +70,7 @@ rclone lsf rustfs:rclone-demo/seed
 blob.bin
 ```
 
-`hello.txt` はバケットから消えます。バケットを変更せずに変更内容を確認するには、先に `--dry-run` を付けます。
+`hello.txt` はバケットから削除されます。バケットを変更せずに変更内容を確認するには、先に `--dry-run` を付けます。
 
 ## 4. HTTP でバケットを配信する
 
@@ -103,7 +103,7 @@ echo test > /mnt/rclone/write-test.txt
 cat /mnt/rclone/write-test.txt
 ```
 
-マウント経由で書き込んだファイルは、通常のオブジェクトとして RustFS に現れます。
+マウント経由で書き込んだファイルは、通常のオブジェクトとして RustFS に保存されます。
 
 ```bash
 rc ls rustfs/rclone-demo/ -r
@@ -113,7 +113,7 @@ rc ls rustfs/rclone-demo/ -r
 [2026-09-29 11:12:41]        5 B write-test.txt
 ```
 
-終わったら `fusermount -u /mnt/rclone` でアンマウントします。
+終了後は `fusermount -u /mnt/rclone` でアンマウントします。
 
 ## 6. 停止またはリセットする
 
@@ -127,7 +127,7 @@ rclone purge rustfs:rclone-demo
 
 ### `Access Denied`、または一覧が空になる
 
-`endpoint` にスキームが含まれ、キーの組が RustFS のアクセスキーと一致することを確認します。`region` の値は、RustFS が無視しても S3 の署名処理では必須です。`us-east-1` のままにします。
+`endpoint` にスキームが含まれ、アクセスキーとシークレットキーのペアが RustFS の認証情報と一致することを確認します。`region` の値は、RustFS が無視しても S3 の署名処理では必須です。`us-east-1` のままにします。
 
 ### `fusermount3: mount failed: Permission denied` でマウントが失敗する
 
@@ -139,6 +139,6 @@ rclone purge rustfs:rclone-demo
 
 ## 次のステップ
 
-- ほかの rclone バックエンドを採用する前に、[S3 互換性に関する注意](/ja/administration/protocols/s3)を確認します。
-- [アクセスキーの管理](/ja/security-compliance/iam/access-token)で、本番用の専用認証情報を作成します。
-- `--transfers`、帯域制限、crypt オーバーレイなどのフラグについては、[rclone の S3 ドキュメント](https://rclone.org/s3/)に従います。
+- ほかの rclone バックエンドを採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認します。
+- 本番環境向けの専用認証情報は、[アクセスキー管理](/ja/security-compliance/iam/access-token)で作成します。
+- `--transfers`、帯域制限、crypt オーバーレイなどのフラグについては、[rclone の S3 ドキュメント](https://rclone.org/s3/)を参照してください。

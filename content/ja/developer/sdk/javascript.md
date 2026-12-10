@@ -5,7 +5,7 @@ description: "公式の AWS SDK for JavaScript v3 を RustFS で使います。"
 
 ## 概要
 
-RustFS は独自の JavaScript SDK を提供していません。S3 互換であるため、公式の AWS SDK for JavaScript（v3）を、RustFS サーバーを指すように設定して使います。このガイドでは、RustFS への接続と、オブジェクトストレージの一般的な操作を説明します。
+RustFS は独自の JavaScript SDK を提供していません。S3 互換であるため、公式の AWS SDK for JavaScript（v3）の接続先として RustFS サーバーを指定して使用します。このガイドでは、RustFS への接続とオブジェクトストレージの一般的な操作を説明します。
 
 ## 前提条件
 
@@ -33,7 +33,7 @@ npm install @aws-sdk/client-s3 @aws-sdk/s3-request-presigner
 
 ## クライアントの初期化
 
-次のスクリプトは、そのまま実行できます。RustFS が別のマシンで動作している場合は `localhost` をサーバーの IP アドレスに置き換え、アクセスキーも自分の値にします。
+次のスクリプトは、そのまま実行できます。RustFS が別のマシンで動作している場合は `localhost` をサーバーの IP アドレスに置き換え、アクセスキーも環境に合わせて設定してください。
 
 ```js title="main.mjs"
 import { S3Client, ListBucketsCommand } from "@aws-sdk/client-s3";
@@ -69,7 +69,7 @@ node main.mjs
 
 ## 基本操作
 
-### 4.1 バケットの作成
+### バケットの作成
 
 ```js
 import { CreateBucketCommand } from "@aws-sdk/client-s3";
@@ -84,7 +84,7 @@ Bucket created
 
 ---
 
-### 4.2 オブジェクトのアップロード
+### オブジェクトのアップロード
 
 ```js
 import { PutObjectCommand } from "@aws-sdk/client-s3";
@@ -109,7 +109,7 @@ File uploaded
 
 ---
 
-### 4.3 オブジェクトのダウンロード
+### オブジェクトのダウンロード
 
 ```js
 import { GetObjectCommand } from "@aws-sdk/client-s3";
@@ -137,7 +137,7 @@ File downloaded
 
 ---
 
-### 4.4 オブジェクトの一覧
+### オブジェクトの一覧
 
 ```js
 import { ListObjectsV2Command } from "@aws-sdk/client-s3";
@@ -152,7 +152,7 @@ hello.txt (12 bytes)
 
 ---
 
-### 4.5 オブジェクトの削除
+### オブジェクトの削除
 
 ```js
 import { DeleteObjectCommand } from "@aws-sdk/client-s3";
@@ -169,9 +169,9 @@ File deleted
 
 ## 高度な機能
 
-### 5.1 署名付き URL の生成
+### 署名付き URL の生成
 
-署名付き URL を使うと、ブラウザーのクライアントや第三者が、一時的なリンク経由でオブジェクトをアップロードまたはダウンロードできます。
+署名付き URL を使うと、ブラウザのクライアントや第三者が一時的なリンク経由でオブジェクトをアップロードまたはダウンロードできます。
 
 #### ダウンロード（GET）
 
@@ -209,7 +209,7 @@ console.log("Presigned PUT URL:", url);
 
 ---
 
-### 5.2 マルチパートアップロード
+### マルチパートアップロード
 
 ```js
 import {
@@ -281,15 +281,15 @@ Multipart upload completed
 | --- | --- | --- |
 | SignatureDoesNotMatch | 署名の不一致 | SDK v3 は既定で SigV4 による署名を行います。認証情報、リージョン、エンドポイントを確認します |
 | EndpointConnectionError | エンドポイントのアドレス設定が誤っているか、サービスが起動していない | RustFS のアドレスへ到達できるか確認します |
-| NoSuchKey | オブジェクトが存在しない | `Key` の綴りが正しいか確認します |
+| NoSuchKey | オブジェクトが存在しない | オブジェクトキーの綴りが正しいか確認します |
 | InvalidAccessKeyId / Secret | 認証情報の設定が誤っている | `accessKeyId` / `secretAccessKey` の設定を確認します |
 | アップロードの失敗（パスの問題） | パススタイルアクセスが有効になっていない | `forcePathStyle: true` を設定します |
 
 ---
 
-## 付録: ブラウザーからのアップロード
+## 付録: ブラウザからのアップロード
 
-署名付き URL を使うと、ブラウザーは認証情報を持たずにオブジェクトを直接アップロードできます。
+署名付き URL を使うと、ブラウザは認証情報を持たずにオブジェクトを直接アップロードできます。
 
 フロントエンド（HTML と JS）のアップロード例:
 
@@ -312,4 +312,4 @@ Multipart upload completed
 </script>
 ```
 
-オブジェクトのタグ付けやバケットポリシーなどの操作については、[AWS SDK for JavaScript v3 のドキュメント](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/)を参照します。ほとんどの S3 操作は、RustFS に対しても同じように動作します。例外は [S3 互換性](/ja/reference/s3-compatibility) を参照します。
+オブジェクトのタグ付けやバケットポリシーなどの操作については、[AWS SDK for JavaScript v3 のドキュメント](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/)を参照してください。ほとんどの S3 操作は RustFS に対しても同様に動作します。例外については [S3 互換性](/ja/reference/s3-compatibility) を参照してください。

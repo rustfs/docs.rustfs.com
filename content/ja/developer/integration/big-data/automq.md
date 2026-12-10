@@ -3,7 +3,7 @@ title: "AutoMQ"
 description: "S3 をバックエンドにしたログストレージとして RustFS を使い、AutoMQ を実行します。"
 ---
 
-このガイドでは、ログストレージをオブジェクトストレージに置くクラウドネイティブな Kafka ディストリビューションである [AutoMQ](https://github.com/AutoMQ/automq) を **RustFS** に接続します。KRaft モードのシングルノード AutoMQ ブローカーを、S3 ログバケットを RustFS に向けて起動し、メッセージを送信して消費します。この流れは、AutoMQ 1.3.0（Kafka 3.9.0 API）を `rustfs/rustfs-x86-musl:v2.3.1` に対して検証済みです。
+このガイドでは、ログストレージをオブジェクトストレージに置くクラウドネイティブな Kafka ディストリビューションである [AutoMQ](https://github.com/AutoMQ/automq) を **RustFS** に接続します。KRaft モードのシングルノード AutoMQ ブローカーを、S3 ログバケットを RustFS に向けて起動し、メッセージを送信して消費します。この手順は、AutoMQ 1.3.0（Kafka 3.9.0 API）と `rustfs/rustfs-x86-musl:v2.3.1` の組み合わせで検証済みです。
 
 Docker が必要です。このデプロイはローカルでの統合テストを目的としており、本番向けではありません。
 
@@ -109,11 +109,11 @@ AutoMQ 1.3.0 のスクリプトは、複合ロールの表記を `server` と想
 
 ### ブローカーは起動するがクライアントが `Connection to node -1 could not be established` になる
 
-リスナーはコンテナの IP（`hostname -I`）にバインドします。同じ Docker ネットワーク内からは、その IP またはホスト名 `automq` でブローカーに接続します。`localhost` が使えるのは、ブローカーコンテナ自身の中で動くツールだけです。
+リスナーはコンテナの IP（`hostname -I`）にバインドします。同じ Docker ネットワーク内からは、その IP またはホスト名 `automq` でブローカーに接続します。`localhost` が使えるのは、ブローカーコンテナ内部で動作するツールだけです。
 
 ### `List objects failed, cost: 120000+ ms`
 
-AutoMQ は既定で仮想ホスト形式を使い、IP エンドポイントに対して再試行ループに入ります。`KAFKA_CFG_S3_DATA_BUCKETS` と `KAFKA_CFG_S3_OPS_BUCKETS` でバケット URL を上書きし、値を `0@s3://<bucket>?region=us-east-1&endpoint=http://rustfs:9000&pathStyle=true&authType=static` にしてパススタイルアクセスを強制します。認証情報は `KAFKA_S3_ACCESS_KEY` と `KAFKA_S3_SECRET_KEY` で渡します。
+AutoMQ はデフォルトで仮想ホスト形式を使い、IP エンドポイントに対して再試行ループに入ります。`KAFKA_CFG_S3_DATA_BUCKETS` と `KAFKA_CFG_S3_OPS_BUCKETS` でバケット URL を上書きし、値を `0@s3://<bucket>?region=us-east-1&endpoint=http://rustfs:9000&pathStyle=true&authType=static` にしてパススタイルアクセスを強制します。認証情報は `KAFKA_S3_ACCESS_KEY` と `KAFKA_S3_SECRET_KEY` で渡します。
 
 ## 次のステップ
 

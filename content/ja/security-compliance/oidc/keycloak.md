@@ -13,7 +13,7 @@ RustFS は、OpenID Connect（OIDC）の Authorization Code Flow を通じて **
 2. Keycloak がユーザーを認証し、`code` と `state` を付けてブラウザを RustFS へリダイレクトします。
 3. RustFS は、Keycloak のトークンエンドポイントでコードを交換します。
 4. RustFS は、ID トークンの署名、発行者、オーディエンス、有効期限、nonce を検証します。
-5. RustFS は、ID トークンのクレーム値をローカルの Identity and Access Management（IAM）ポリシーに対応付け、Console セッション用の一時認証情報を発行します。
+5. RustFS は、ID トークンのクレーム値をローカルのアイデンティティとアクセス管理（IAM）ポリシーに対応付け、Console セッション用の一時認証情報を発行します。
 
 Keycloak がユーザーを認証し、RustFS のポリシーが S3 と管理操作を認可します。RustFS は、オブジェクトや Console の認可に Keycloak Authorization Services を使いません。
 
@@ -133,7 +133,7 @@ RUSTFS_OUTBOUND_ALLOW_ORIGINS="http://kc:8080"
 
 ### Keycloak のディスカバリーを確認する
 
-レルムのディスカバリードキュメントを問い合わせます。
+レルムのディスカバリードキュメントを取得します。
 
 ```bash
 curl -fsS "https://keycloak.example.com/realms/rustfs/.well-known/openid-configuration" | jq '{
@@ -161,7 +161,7 @@ RustFS を再起動したあと、プロバイダーが利用できることを�
 curl -fsS "https://rustfs.example.com/rustfs/admin/v3/oidc/providers" | jq
 ```
 
-レスポンスには、表示名 `Keycloak` の `default` プロバイダーが含まれるはずです。
+レスポンスに、表示名 `Keycloak` の `default` プロバイダーが含まれていることを確認します。
 
 ### Console ログインを試す
 
@@ -173,15 +173,15 @@ https://rustfs.example.com/rustfs/admin/v3/oidc/authorize/default
 
 一連の流れを確認します。
 
-1. ブラウザが Keycloak へリダイレクトされる。
-2. ユーザーがサインインする。
-3. Keycloak が `code` と `state` を付けて RustFS のコールバック URL へリダイレクトする。
-4. RustFS が ID トークンを検証し、Console セッションを作成する。
-5. ユーザーの `groups` または `roles` クレームから対応付けた権限で Console が開く。
+1. ブラウザが Keycloak へリダイレクトされます。
+2. ユーザーがサインインします。
+3. Keycloak が `code` と `state` を付けて RustFS のコールバック URL へリダイレクトします。
+4. RustFS が ID トークンを検証し、Console セッションを作成します。
+5. ユーザーの `groups` または `roles` クレームから対応付けた権限で Console が開きます。
 
 認証は成功するのにアクセスが拒否される場合は、ID トークンにフラットな `groups` または `roles` クレームがあり、各値が既存の RustFS ポリシー名と完全に一致することを確認します。
 
 ## 次のステップ
 
-- Keycloak のグループを割り当てる前に、[ユーザー、グループ、ポリシー](../iam/policies.md)を確認します。
-- ログインエンドポイントを公開する前に、[Console のセキュリティに関する注意](/ja/administration/console)を確認します。
+- Keycloak のグループを割り当てる前に、[ユーザー、グループ、ポリシー](../iam/policies.md)を確認してください。
+- ログインエンドポイントを公開する前に、[Console のセキュリティに関する注意](/ja/administration/console)を確認してください。

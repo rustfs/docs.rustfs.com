@@ -1,11 +1,11 @@
 ---
 title: "Apache Pulsar"
-description: "Pulsar のコールドな topic バックログを BookKeeper から RustFS バケットへ階層化ストレージでオフロードする。"
+description: "Pulsar のコールドなトピックバックログを、階層化ストレージにより BookKeeper から RustFS バケットへオフロードします。"
 ---
 
-このガイドは、[Apache Pulsar](https://github.com/apache/pulsar) を階層化ストレージ（Tiered Storage）の S3 オフローダーを通じて **RustFS** に接続します。オフロード先を RustFS バケットに向けたスタンドアロンブローカーを実行し、メッセージを生成し、レジャーのオフロードをトリガーした後、オフロードされたメッセージをバケットから読み戻します。このワークフローは `apachepulsar/pulsar-all:4.0.4` で topic を RustFS にオフロードし、そこからコールドリードすることで検証しました。
+このガイドでは、[Apache Pulsar](https://github.com/apache/pulsar) を階層化ストレージ（Tiered Storage）の S3 オフローダー経由で **RustFS** に接続します。オフロード先を RustFS バケットに設定したスタンドアロンブローカーを起動し、メッセージを生成してレジャーのオフロードをトリガーした後、オフロード済みのメッセージをバケットから読み戻します。この手順は、`apachepulsar/pulsar-all:4.0.4` でトピックを RustFS へオフロードし、バケットからコールドリードする構成で検証済みです。
 
-Docker が必要です。このデプロイはローカルでの結合テスト用であり、本番環境向けではありません。
+Docker が必要です。このデプロイはローカルでの統合テスト用であり、本番環境向けではありません。
 
 ## アーキテクチャ
 
@@ -21,7 +21,7 @@ flowchart LR
 
 ## 1. オフロード設定付きでスタンドアロンブローカーを起動する
 
-プレーンな `apachepulsar/pulsar` イメージにはオフローダーのパッケージが含まれず、`No offloader found for driver 'S3'` で失敗します。それらを含む `pulsar-all` イメージを使用してください。ブローカーのヒープは小さく制限しています：
+標準の `apachepulsar/pulsar` イメージにはオフローダーのパッケージが含まれず、`No offloader found for driver 'S3'` で失敗します。オフローダーを同梱した `pulsar-all` イメージを使用してください。ブローカーのヒープは小さく制限しています。
 
 ```bash
 docker run -d --name pulsar -p 6650:6650 -p 8080:8080 \
@@ -41,19 +41,19 @@ docker run -d --name pulsar -p 6650:6650 -p 8080:8080 \
 
 :::note[ドライバー S3 が読むのは managedLedgerOffload* キー（s3ManagedLedgerOffload* ではない）]
 
-ドライバー `S3` の場合、オフローダーは汎用キーの `managedLedgerOffloadBucket`・`managedLedgerOffloadServiceEndpoint`・`managedLedgerOffloadRegion` を解決します。`s3ManagedLedgerOffload*` という名前は `aws-s3` ドライバーのもので、ここでは無視されます。これらを使うとオフローダーは `NullPointerException: endpoint` でクラッシュします。認証情報も同様です。ドライバー `S3` は環境変数 `ACCESS_KEY_ID` と `ACCESS_KEY_SECRET` を読み、`AWS_*` のペアは読みません。
+ドライバー `S3` の場合、オフローダーは汎用キーの `managedLedgerOffloadBucket`、`managedLedgerOffloadServiceEndpoint`、`managedLedgerOffloadRegion` を参照します。`s3ManagedLedgerOffload*` というキー名は `aws-s3` ドライバー用であり、ここでは無視されます。誤って指定すると、オフローダーは `NullPointerException: endpoint` でクラッシュします。認証情報も同様で、ドライバー `S3` は環境変数 `ACCESS_KEY_ID` と `ACCESS_KEY_SECRET` を読み込み、`AWS_*` のペアは読み込みません。
 
 :::
 
-ブローカーの起動を待ちます：
+ブローカーの起動を待ちます。
 
 ```bash
 docker logs -f pulsar 2>&1 | grep -m1 "The ledger offloader was created"
 ```
 
-## 2. メッセージを生成し、topic を存続させる
+## 2. メッセージを生成し、トピックを存続させる
 
-subscription のない topic は非アクティブ topic のクリーンアップによって数分で削除され、デモが途中で消えます。最初のバッチを生成した後、topic を登録し続ける永続的な subscription を作成します：
+サブスクリプションのないトピックは、非アクティブトピックのクリーンアップによって数分で削除され、デモが途中で中断されます。最初のバッチを生成した後、トピックを登録し続ける永続的なサブスクリプションを作成します。
 
 ```bash
 docker exec pulsar bin/pulsar-client produce -m "hello rustfs offload" -n 300 \
@@ -71,7 +71,7 @@ timeout 30 docker exec pulsar bin/pulsar-client consume -s keepalive -n 1 -p Ear
 
 ## 3. レジャーをロールし、オフロードをトリガーする
 
-レジャーは `managedLedgerMinLedgerRolloverTimeMinutes` の経過後に書き込みが発生してはじめてロールします。チェックは書き込み時に行われ、バックグラウンドでは行われません。1 分以上待ち、別のバッチを生成してロールを強制してから、最後の 1 KB より前のすべてをオフロードします：
+レジャーは `managedLedgerMinLedgerRolloverTimeMinutes` の経過後に書き込みが発生してはじめてロールします。チェックは書き込み時に行われ、バックグラウンドでは実行されません。1 分以上待ってから別のバッチを生成してロールを強制し、最後の 1 KB より前のデータをすべてオフロードします。
 
 ```bash
 sleep 65
@@ -85,7 +85,7 @@ docker exec pulsar bin/pulsar-admin topics offload -s 1K \
 Offload triggered for persistent://public/default/rustfs-test for messages before 11:0:-1
 ```
 
-オフロードには時間がかかります。完了を待ちます：
+オフロードには少し時間がかかります。完了を待ちます。
 
 ```bash
 sleep 30
@@ -97,7 +97,7 @@ docker exec pulsar bin/pulsar-admin topics offload-status \
 Offload was a success
 ```
 
-レジャーのオブジェクトが RustFS に着いたことを確認します。データブロックとインデックスがバケットのルートに置かれます：
+レジャーのオブジェクトが RustFS に保存されたことを確認します。データブロックとインデックスがバケットのルートに配置されます。
 
 ```bash
 aws s3 ls s3://my-bucket/ --recursive \
@@ -111,7 +111,7 @@ aws s3 ls s3://my-bucket/ --recursive \
 
 ## 4. オフロード済みメッセージを読み戻す
 
-新しい subscription で最古の位置から消費します。最初のレジャーはもう RustFS にしか存在しないため、ブローカーが返すすべてのメッセージがバケットからのコールドリードです：
+新しいサブスクリプションで最古の位置から消費します。最初のレジャーは RustFS 上にしか存在しないため、ブローカーが返すすべてのメッセージがバケットからのコールドリードになります。
 
 ```bash
 timeout 90 docker exec pulsar bin/pulsar-client consume -s coldread -n 420 -p Earliest \
@@ -122,19 +122,19 @@ timeout 90 docker exec pulsar bin/pulsar-client consume -s coldread -n 420 -p Ea
 420
 ```
 
-420 件すべてのメッセージ（オフロード済みレジャーの 300 件とアクティブなレジャーの 120 件）がバケット経由で返ってきます。
+420 件すべてのメッセージ（オフロード済みレジャーの 300 件とアクティブなレジャーの 120 件）がバケット経由で返却されます。
 
-![RustFS コンソール上の Pulsar オフロード済みレジャーのオブジェクト](./images/rustfs-pulsar-offload.png)
+![RustFS Console 上の Pulsar オフロード済みレジャーのオブジェクト](./images/rustfs-pulsar-offload.png)
 
 ## 5. 停止またはリセット
 
-バケットのオブジェクトを残したままブローカーを解体するには：
+バケット内のオブジェクトを残したままブローカーを削除するには、次を実行します。
 
 ```bash
 docker rm -f pulsar
 ```
 
-オフロード済みのレジャーを削除するには：
+オフロード済みのレジャーを削除するには、次を実行します。
 
 ```bash
 aws s3 rm s3://my-bucket/ --recursive --exclude "*" --include "*ledger*" \
@@ -157,14 +157,14 @@ aws s3 rm s3://my-bucket/ --recursive --exclude "*" --include "*ledger*" \
 
 ### デモ中に `Topic ... not found`
 
-非アクティブ topic のクリーンアップが、subscription のない topic を削除しました。手順 2 をやり直し、`keepalive` subscription を維持してください。
+非アクティブトピックのクリーンアップにより、サブスクリプションのないトピックが削除されました。手順 2 をやり直し、`keepalive` サブスクリプションを維持してください。
 
-### `Offload was a success` なのにオブジェクトが現れない
+### `Offload was a success` なのにオブジェクトが表示されない
 
-アップロードされるのはサイズしきい値より前の閉じたレジャーだけで、レジャーは最短ロール年齢を過ぎた後の次の書き込みでロールします。さらにバッチを生成してから、オフロードを再度トリガーしてください。
+アップロードされるのはサイズしきい値より前の閉じたレジャーだけであり、レジャーは最小ロールオーバー経過時間を過ぎた後の次の書き込みでロールします。さらにバッチを生成してから、オフロードを再度トリガーしてください。
 
 ## 次のステップ
 
-- namespace で自動オフロードしきい値を有効にする前に [S3 互換性についての注意](/administration/protocols/s3) を確認してください。
-- [アクセスキー管理](/security-compliance/iam/access-token) で本番用の専用認証情報を作成してください。
-- [Pulsar 階層化ストレージのドキュメント](https://pulsar.apache.org/docs/next/cookbooks-tiered-storage/) に従い、同じバケットで namespace のしきい値・保持ポリシー・マルチノードブローカーを利用してください。
+- 名前空間で自動オフロードしきい値を有効にする前に、[S3 互換性に関する注意](/administration/protocols/s3)を確認します。
+- [アクセスキー管理](/security-compliance/iam/access-token)で、本番環境向けの専用認証情報を作成します。
+- [Pulsar 階層化ストレージのドキュメント](https://pulsar.apache.org/docs/next/cookbooks-tiered-storage/)を参照し、同じバケットで名前空間のしきい値、保持ポリシー、およびマルチノードブローカーを構成します。

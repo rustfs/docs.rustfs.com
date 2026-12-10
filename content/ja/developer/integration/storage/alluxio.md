@@ -3,7 +3,7 @@ title: "Alluxio"
 description: "Alluxio で RustFS のバケットをキャッシュし、読み取りを高速化します。"
 ---
 
-このガイドでは、分散データオーケストレーション層である [Alluxio](https://github.com/Alluxio/alluxio) を、アンダーファイルシステム（UFS）として **RustFS** に接続します。Docker 上でスタンドアロンの Alluxio クラスターを起動し、RustFS のバケットをマウントし、キャッシュ経由でオブジェクトを読み取り、Alluxio 経由でファイルをバケットへ書き戻します。手順は Alluxio 2.9.4 と `rustfs/rustfs-x86-musl:v2.3.1` の組み合わせで確認済みです。
+このガイドでは、分散データオーケストレーション層である [Alluxio](https://github.com/Alluxio/alluxio) を、アンダーファイルシステム（UFS）として **RustFS** に接続します。Docker 上でスタンドアロンの Alluxio クラスターを起動し、RustFS のバケットをマウントしてキャッシュ経由でオブジェクトを読み取り、Alluxio 経由でファイルをバケットへ書き戻します。この手順は Alluxio 2.9.4 と `rustfs/rustfs-x86-musl:v2.3.1` で検証済みです。
 
 ワーカーは tmpfs の RAM ディスクを使うため、Docker には `--shm-size 2g` の共有メモリが必要です。
 
@@ -17,7 +17,7 @@ flowchart LR
 	Writer["Alluxio writes"] -->|"persist"| RustFS
 ```
 
-一度読み取ったオブジェクトはワーカーの RAM ディスクにキャッシュされ、繰り返しの読み取りはメモリから応答されます。Alluxio 経由の書き込みは、通常のオブジェクトとしてバケットに保存されます。
+一度読み取ったオブジェクトはワーカーの RAM ディスクにキャッシュされ、2 回目以降の読み取りはメモリから応答されます。Alluxio 経由の書き込みは、通常のオブジェクトとしてバケットに保存されます。
 
 ## 1. マスターとワーカーを起動する
 
@@ -61,7 +61,7 @@ Mounted s3://alluxio-demo/ at /rustfs
 
 ## 3. キャッシュ経由で読み取る
 
-マウントを一覧し、あらかじめ配置したオブジェクトを読み取ります。
+マウント配下を一覧表示し、あらかじめ配置したオブジェクトを読み取ります。
 
 ```bash
 docker exec alluxio alluxio fs ls /rustfs
@@ -116,7 +116,7 @@ rc rm rustfs/alluxio-demo/ --recursive --force
 
 ### `tmpfs is smaller than the configured size` でワーカーが終了する
 
-ワーカーは RAM ディスクを `/dev/shm` に置きます。Docker の既定では、ここは 64 MB に制限されます。コンテナを `--shm-size 2g` で起動するか、`alluxio.worker.ramdisk.size` を下げます。
+ワーカーは RAM ディスクを `/dev/shm` に配置します。Docker のデフォルトでは 64 MB に制限されているため、コンテナを `--shm-size 2g` 付きで起動するか、`alluxio.worker.ramdisk.size` を下げます。
 
 ### マウントは成功するが `fs ls` が `InvalidAccessKeyId` を返す
 
@@ -128,6 +128,6 @@ rc rm rustfs/alluxio-demo/ --recursive --force
 
 ## 次のステップ
 
-- ほかの Alluxio UFS タイプを採用する前に、[S3 互換性に関する注意](/ja/administration/protocols/s3)を確認します。
-- [アクセスキーの管理](/ja/security-compliance/iam/access-token)で、本番用の専用認証情報を作成します。
-- 同じバケット上のキャッシュポリシー、TTL、多層ストレージについては、[Alluxio のドキュメント](https://docs.alluxio.io/os/user/stable/ufs/S3.html)に従います。
+- ほかの Alluxio UFS タイプを採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認します。
+- 本番環境向けの専用認証情報は、[アクセスキー管理](/ja/security-compliance/iam/access-token)で作成します。
+- 同じバケット上のキャッシュポリシー、TTL、多層ストレージの構成方法は、[Alluxio のドキュメント](https://docs.alluxio.io/os/user/stable/ufs/S3.html)を参照してください。

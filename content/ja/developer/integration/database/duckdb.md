@@ -116,7 +116,7 @@ docker compose up -d
 docker compose ps -a
 ```
 
-`create-bucket` サービスは終了コード `0` で終了するはずです。RustFS コンソールは `http://localhost:9001/rustfs/console/` からいつでもバケットを確認できます。
+`create-bucket` サービスは終了コード `0` で終了するはずです。RustFS Console は `http://localhost:9001/rustfs/console/` からいつでもバケットを確認できます。
 
 ## 3. DuckDB で S3 シークレットを設定する
 
@@ -142,7 +142,7 @@ CREATE SECRET rustfs (
 );
 ```
 
-エンドポイントはスキーマなしの `host:port` 形式で指定します。`USE_SSL FALSE` は Compose ネットワーク内での平文 HTTP を選択し、`URL_STYLE 'path'` は RustFS が期待するパススタイルアクセスを選択します。シークレットは現在のセッションでのみ有効です。新しいセッションを開始するたびに再作成してください。
+エンドポイントはスキームなしの `host:port` 形式で指定します。`USE_SSL FALSE` は Compose ネットワーク内での平文 HTTP を選択し、`URL_STYLE 'path'` は RustFS が期待するパススタイルアクセスを選択します。シークレットは現在のセッションでのみ有効です。新しいセッションを開始するたびに再作成してください。
 
 ## 4. クエリ結果を RustFS に書き込む
 
@@ -197,9 +197,9 @@ docker compose run --rm --entrypoint /bin/sh create-bucket -c \
 [2026-09-20 06:52:45]   5.32 KiB duckdb-demo/events.parquet
 ```
 
-RustFS コンソールで `duckdb-demo` プレフィックスを確認することもできます。
+RustFS Console で `duckdb-demo` プレフィックスを確認することもできます。
 
-![RustFS コンソールの duckdb-demo プレフィックス](./images/rustfs-duckdb-objects.png)
+![RustFS Console の duckdb-demo プレフィックス](./images/rustfs-duckdb-objects.png)
 
 ## 7. スタックを停止・リセットする
 
@@ -223,7 +223,7 @@ Compose ネットワーク内のエンドポイントは `rustfs:9000` です。
 
 ### 平文 HTTP エンドポイントでの SSL エラーや接続エラー
 
-`ENDPOINT` にスキーマは指定しません。RustFS が TLS なしで動作している場合は、シークレットに `USE_SSL FALSE` を設定する必要があります。設定しないと `httpfs` が HTTPS を試みて接続エラーや証明書エラーになります。
+`ENDPOINT` にスキームは指定しません。RustFS が TLS なしで動作している場合は、シークレットに `USE_SSL FALSE` を設定する必要があります。設定しないと `httpfs` が HTTPS を試みて接続エラーや証明書エラーになります。
 
 ### AccessDenied レスポンス
 
@@ -233,12 +233,12 @@ Compose ネットワーク内のエンドポイントは `rustfs:9000` です。
 docker compose logs create-bucket
 ```
 
-### バーチャルホストスタイルのリクエスト
+### 仮想ホスト形式のリクエスト
 
-コンテナネットワークのエンドポイントには `URL_STYLE 'path'` が必要です。バーチャルホストスタイルのリクエストには RustFS のドメイン設定（`RUSTFS_SERVER_DOMAINS`）と対応する DNS レコードが必要で、この構成では不要です。
+コンテナネットワークのエンドポイントには `URL_STYLE 'path'` が必要です。仮想ホスト形式のリクエストには RustFS のドメイン設定（`RUSTFS_SERVER_DOMAINS`）と対応する DNS レコードが必要であり、この構成では不要です。
 
 ## 次のステップ
 
-- 追加の S3 オペレーションを採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認してください。
-- [アクセスキー管理](/ja/security-compliance/iam/access-token)で本番用の専用認証情報を作成してください。
-- [DuckDB httpfs ドキュメント](https://duckdb.org/docs/stable/extensions/httpfs/overview)で、リージョン上書きや接続数制限などの高度なオプションを確認してください。
+- 追加の S3 オペレーションを採用する前に、[S3 互換性に関する注意](/ja/administration/protocols/s3)を確認します。
+- [アクセスキー管理](/ja/security-compliance/iam/access-token)で本番用の専用認証情報を作成します。
+- [DuckDB httpfs ドキュメント](https://duckdb.org/docs/stable/extensions/httpfs/overview)で、リージョン上書きや接続数制限などの高度なオプションを確認します。

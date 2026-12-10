@@ -3,7 +3,7 @@ title: "ステータス確認"
 description: "RustFS のネットワーク到達性、ヘルスチェックのエンドポイント、クラスターの状態、ストレージ容量を確認する方法を説明します。"
 ---
 
-ネットワークのプローブ、RustFS Console（管理画面）の **Status**（ステータス）ページ、または `rc` のコマンドラインで、RustFS の可用性とストレージ使用量を確認します。コマンドラインの手順を使う前に、[`rc` をインストール](/ja/operations/rc)し、対象クラスターのエイリアスを設定します。
+ネットワークのプローブ、RustFS Console（管理画面）の **Status**（ステータス）ページ、または `rc` のコマンドラインで、RustFS の可用性とストレージ使用量を確認できます。コマンドラインの手順を実行する前に、[`rc` をインストール](/ja/operations/rc)し、対象クラスターのエイリアスを設定しておいてください。
 
 ## ネットワークポート
 
@@ -30,19 +30,19 @@ firewall-cmd --reload
 
 :::warning[Console へのアクセスを制限する]
 
-ポート 9001 は、信頼できるネットワークにだけ公開します。Console が不要な場合は、`RUSTFS_CONSOLE_ENABLE=false` を設定し、ポートは閉じたままにします。
+ポート 9001 は信頼できるネットワークのみに公開してください。Console が不要な場合は、`RUSTFS_CONSOLE_ENABLE=false` を設定し、ポートは閉じたままにします。
 
 :::
 
 ## ヘルスチェックのエンドポイント
 
-ポート **9000** の S3 リスナーは、認証のないプローブ用エンドポイントを提供します。`RUSTFS_HEALTH_ENDPOINT_ENABLE=false` で無効にします。ポート **9001** の Console には、専用のヘルスパスがあります。
+ポート **9000** の S3 リスナーは、認証不要のプローブ用エンドポイントを提供します。`RUSTFS_HEALTH_ENDPOINT_ENABLE=false` で無効化できます。ポート **9001** の Console には、専用のヘルスチェックパスがあります。
 
 | エンドポイント | ポート | 意味 |
 | --- | --- | --- |
-| `GET /health`、`HEAD /health`、`GET /health/live`、`GET /minio/health/live` | 9000 | 生存確認（Liveness）。プロセスが動作している間は `200` を返します |
-| `GET /health/ready` | 9000 | 準備完了。ストレージ、IAM、ピアがすべて準備できた場合だけ `200` を返し、それ以外は `503` を返します |
-| `GET /minio/health/ready` | 9000 | 準備完了プローブの MinIO 互換エイリアス |
+| `GET /health`、`HEAD /health`、`GET /health/live`、`GET /minio/health/live` | 9000 | 生存確認（Liveness）。プロセスが稼働している間は `200` を返します |
+| `GET /health/ready` | 9000 | Readiness（準備完了状態）。ストレージ、IAM、ピアがすべて準備完了の場合のみ `200` を返し、それ以外は `503` を返します |
+| `GET /minio/health/ready` | 9000 | Readiness プローブの MinIO 互換エイリアス |
 | `GET /minio/health/cluster`、`GET /minio/health/cluster/read` | 9000 | クラスターの書き込みと読み取りの健全性（ロックのクォーラムも必要です） |
 | `GET /rustfs/console/health` | 9001 | Console プロセスの健全性 |
 
@@ -63,7 +63,7 @@ curl -fsS http://localhost:9001/rustfs/console/health
 1. RustFS Console にサインインします。
 2. **Status** を開きます。
 3. クラスターがオンラインであることを確認し、サーバー、ネットワーク、ドライブの状態を確認します。
-4. メンテナンスや容量変更の前に、オフラインのサーバー、利用できないドライブ、失敗したネットワーク接続を調べます。
+4. メンテナンスや容量変更の前に、オフラインのサーバー、利用できないドライブ、障害のあるネットワーク接続を確認します。
 
 ### rc でクラスターの状態を確認する
 
@@ -110,4 +110,4 @@ rc admin info cluster rustfs --json
 
 ## 次のステップ
 
-継続的なテレメトリとアラートについては、[オブザーバビリティ](./observability.md)に進みます。ストレージを追加する場合は、[ストレージプールの拡張](./scaling/storage-pool-expansion.md)を確認します。
+継続的なテレメトリとアラートの設定については、[オブザーバビリティ](./observability.md)を参照してください。ストレージを追加する場合は、[ストレージプールの拡張](./scaling/storage-pool-expansion.md)を参照してください。

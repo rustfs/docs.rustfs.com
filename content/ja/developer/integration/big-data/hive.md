@@ -3,7 +3,7 @@ title: "Hive"
 description: "S3A 経由で Hive のテーブルデータを RustFS に保存します。"
 ---
 
-このガイドでは、従来型のデータウェアハウスである [Apache Hive](https://github.com/apache/hive) を、S3A ファイルシステムを通じて **RustFS** に接続します。メタストアと HiveServer2 を含む Hive 4.0.1 の Docker イメージを実行し、3 つの設定レイヤーで S3A を構成し、RustFS のロケーション上に外部テーブルを作成して、データのロードとクエリを行います。この流れは、Hive 4.0.1 を `rustfs/rustfs-x86-musl:v2.3.1` に対して検証済みです。
+このガイドでは、従来型のデータウェアハウスである [Apache Hive](https://github.com/apache/hive) を、S3A ファイルシステムを通じて **RustFS** に接続します。メタストアと HiveServer2 を含む Hive 4.0.1 の Docker イメージを実行し、3 つの設定レイヤーで S3A を構成し、RustFS のロケーション上に外部テーブルを作成して、データのロードとクエリを行います。この手順は、Hive 4.0.1 と `rustfs/rustfs-x86-musl:v2.3.1` の組み合わせで検証済みです。
 
 Docker が必要です（コンテナは 2 つ、metastore と hiveserver2 です）。
 
@@ -72,7 +72,7 @@ docker exec hive-server bash -c "cd /opt/hive && beeline -u 'jdbc:hive2://localh
   LOCATION 's3a://hive-demo/warehouse/events';\""
 ```
 
-S3A の `LOCATION` を持つ `EXTERNAL` テーブルは、すべてのデータを RustFS に保持します。（既定以外のデータベースパスに対する管理テーブルの `CREATE TABLE ... LOCATION` は、Hive 4 の管理テーブル規則により拒否されます。S3A のロケーションには外部テーブルを使います。）
+S3A の `LOCATION` を持つ `EXTERNAL` テーブルは、すべてのデータを RustFS に保持します（デフォルト以外のデータベースパスに対する管理テーブルの `CREATE TABLE ... LOCATION` は、Hive 4 の管理テーブル規則により拒否されます。S3A のロケーションには外部テーブルを使います）。
 
 ## 4. データをロードしてクエリする
 
@@ -101,7 +101,7 @@ docker exec hive-server bash -c "cd /opt/hive && beeline -u 'jdbc:hive2://localh
 3	gamma
 ```
 
-テーブルディレクトリを一覧表示します。ロードしたファイルは通常のオブジェクトです。
+テーブルディレクトリを一覧表示します。ロードしたデータは通常の S3 オブジェクトとして保存されます。
 
 ```bash
 rc ls rustfs/hive-demo/warehouse/events/

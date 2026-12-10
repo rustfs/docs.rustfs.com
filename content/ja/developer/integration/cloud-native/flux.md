@@ -3,7 +3,7 @@ title: "Flux"
 description: "Bucket ソース API を通じて、Kubernetes マニフェストを RustFS から Flux CD へ配信します。"
 ---
 
-このガイドでは、Kubernetes 向け GitOps ツールキットである [Flux CD](https://github.com/fluxcd/flux2) を、source-controller の Bucket API 経由で **RustFS** に接続します。Kubernetes マニフェストを RustFS のバケットに配置し、`generic` プロバイダーの Flux `Bucket` ソースとして登録し、Kustomization で含まれる内容をすべて適用します。この流れは `k3s v1.36.4+k3s1` 上の `flux v2.9.5`（source-controller）を `rustfs/rustfs-x86-musl:v2.3.1` に対して検証済みです。
+このガイドでは、Kubernetes 向け GitOps ツールキットである [Flux CD](https://github.com/fluxcd/flux2) を、source-controller の Bucket API 経由で **RustFS** に接続します。Kubernetes マニフェストを RustFS のバケットに配置し、`generic` プロバイダーの Flux `Bucket` ソースとして登録し、Kustomization で含まれる内容をすべて適用します。この手順は `k3s v1.36.4+k3s1` 上の `flux v2.9.5`（source-controller）と `rustfs/rustfs-x86-musl:v2.3.1` の組み合わせで検証済みです。
 
 Flux をインストールした Kubernetes クラスター（`flux install`）と、`rc` クライアントが必要です。このデプロイはローカルでの統合テストを目的としており、本番環境向けではありません。
 
@@ -92,7 +92,7 @@ NAME        REVISION       SUSPENDED READY MESSAGE
 rustfs-demo sha256:481816d1 False     True  stored artifact: revision 'sha256:481816d1'
 ```
 
-`generic` プロバイダーは `--insecure` でパススタイルのリクエストと平文 HTTP を使います。そのためエンドポイントは `host:port` だけです。
+`generic` プロバイダーは `--insecure` でパススタイルアクセスのリクエストと平文 HTTP を使います。そのためエンドポイントは `host:port` だけです。
 
 ## 4. マニフェストを適用する
 
@@ -152,6 +152,6 @@ Secret が Bucket ソースと同じ名前空間にあること、およびキ�
 
 ## 次のステップ
 
-- 追加のソースタイプを採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認してください。
-- [アクセスキー管理](/ja/security-compliance/iam/access-token)で本番用の専用認証情報を作成してください。
-- [Flux の Bucket ソースドキュメント](https://fluxcd.io/flux/components/source/buckets/)に従い、バケットソースを Helm リリースやイメージ自動化と組み合わせてください。
+- 追加のソースタイプを採用する前に、[S3 互換性に関する注意](/ja/administration/protocols/s3)を確認します。
+- [アクセスキー管理](/ja/security-compliance/iam/access-token)で本番用の専用認証情報を作成します。
+- [Flux の Bucket ソースドキュメント](https://fluxcd.io/flux/components/source/buckets/)を参照し、バケットソースを Helm リリースやイメージ自動化と組み合わせます。

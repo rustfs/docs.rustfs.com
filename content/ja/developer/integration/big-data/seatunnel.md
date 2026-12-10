@@ -31,7 +31,7 @@ connector-file-s3-2.3.12.jar
 seatunnel-hadoop-aws.jar
 ```
 
-## 2. ジョブ設定を書く
+## 2. ジョブ設定を作成する
 
 注意点は次のとおりです。シンクはコンパイル時に `access_key` と `secret_key` を検証しますが、実際の S3A クライアントが読むのは `fs.s3a.*` キーです。両方を指定し、エンドポイントはスキームなしにします。同梱の Hadoop バージョンは `http://` のエンドポイントを拒否します。
 
@@ -96,7 +96,7 @@ out/T_1159846059493556225_2de3d99235_0_1_0.json
 {"id":168282592,"name":"ELyqD","value":1.594479327987022E308}
 ```
 
-FakeSource の 5 行が、バケット内の 1 つの JSON ファイルになりました。
+FakeSource の 5 行が、バケット内の 1 つの JSON オブジェクトとして保存されました。
 
 ![RustFS Console に保存された SeaTunnel の出力ファイル](./images/rustfs-seatunnel-out.png)
 
@@ -116,11 +116,11 @@ rc rm rustfs/seatunnel-demo/ --recursive --force
 
 ### `There are unconfigured options, the options('access_key', 'secret_key') are required`
 
-`fs.s3a.*` キーがあっても、S3File シンクには独自の `access_key` と `secret_key` オプションが必要です。手順 2 のとおり両方の組を指定します。
+`fs.s3a.*` キーがあっても、S3File シンクには独自の `access_key` と `secret_key` オプションが必要です。手順 2 のとおり両方を指定します。
 
 ### `No AWS Credentials provided by InstanceProfileCredentialsProvider`
 
-コーディネーター側の S3A クライアントは、`fs.s3a.aws.credentials.provider` と `fs.s3a.access.key` / `fs.s3a.secret.key` の組が無いため、インスタンスプロファイルのプロバイダーへフォールバックしました。手順 2 のとおり 3 つすべてを追加します。
+コーディネーター側の S3A クライアントは、`fs.s3a.aws.credentials.provider` と `fs.s3a.access.key` / `fs.s3a.secret.key` が未設定のため、インスタンスプロファイルのプロバイダーへフォールバックしました。手順 2 のとおり 3 つすべてを追加します。
 
 ### `doesBucketExist` でジョブがハングする
 
@@ -128,6 +128,6 @@ rc rm rustfs/seatunnel-demo/ --recursive --force
 
 ## 次のステップ
 
-- 追加の SeaTunnel コネクタを採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認します。
+- 追加の SeaTunnel コネクタを採用する前に、[S3 互換性に関する注意](/ja/administration/protocols/s3)を確認します。
 - [アクセスキー管理](/ja/security-compliance/iam/access-token)で、本番用の専用認証情報を作成します。
 - Parquet / ORC フォーマット、パーティション書き込み、対応する S3File ソースについては、[SeaTunnel S3File のドキュメント](https://seatunnel.apache.org/docs/connector-v2/sink/S3File)に従います。

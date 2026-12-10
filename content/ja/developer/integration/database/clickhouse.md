@@ -66,7 +66,7 @@ docker run -d --name clickhouse --network oo-rustfs_default \
 
 ## 2. S3 ディスク上にテーブルを作成する
 
-HTTP インターフェースを待ち、ストレージポリシー付きのデータベースと MergeTree テーブルを作成します。
+HTTP インターフェースが応答するまで待ち、ストレージポリシー付きのデータベースと MergeTree テーブルを作成します。
 
 ```bash
 curl "http://localhost:8123/?password=<your-clickhouse-password>" \
@@ -101,7 +101,7 @@ all_1_1_0  rustfs
 
 ## 3. RustFS 内のオブジェクトを確認する
 
-バケットを一覧します。
+バケットを一覧表示します。
 
 ```bash
 rc ls rustfs/clickhouse-data/ -r
@@ -133,7 +133,7 @@ curl "http://localhost:8123/?password=<your-clickhouse-password>" \
 docker rm -f clickhouse
 ```
 
-パーツは `clickhouse-data` バケットに残り、次回起動後にテーブルを再びクエリできます。データを削除する場合はバケットを取り除きます。
+パーツは `clickhouse-data` バケットに残り、次回起動後にテーブルを再びクエリできます。データを削除する場合はバケットを削除します。
 
 ```bash
 rc rb rustfs/clickhouse-data --force
@@ -155,6 +155,6 @@ docker logs clickhouse | grep -i s3 | tail
 
 ## 次のステップ
 
-- 追加の ClickHouse 操作を採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認します。
+- 追加の ClickHouse 操作を採用する前に、[S3 互換性に関する注意](/ja/administration/protocols/s3)を確認します。
 - [アクセスキー管理](/ja/security-compliance/iam/access-token)で、本番用の専用認証情報を作成します。
 - キャッシュディスクやホット / コールドの階層ポリシーを追加するには、[ClickHouse S3 ディスクのドキュメント](https://clickhouse.com/docs/engines/table-engines/mergetree-family/mergetree#table_engine-mergetree-s3)に従います。
