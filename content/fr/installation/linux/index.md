@@ -1,5 +1,5 @@
 ---
-title: "Installer RustFS sur Linux"
+title: "Installer RustFS sous Linux"
 description: "Choisissez un mode de déploiement Linux — SNSD, SNMD ou MNMD — et installez RustFS sur un ou plusieurs serveurs."
 ---
 
@@ -7,7 +7,7 @@ Cette section décrit l’installation de RustFS sur des serveurs Linux. Pour un
 
 :::warning[Changez immédiatement les identifiants par défaut]
 
-Après l’installation, définissez des valeurs uniques pour `RUSTFS_ACCESS_KEY` et `RUSTFS_SECRET_KEY` dans `/etc/default/rustfs`. N’utilisez pas la valeur bien connue `rustfsadmin` pour l’un ou l’autre des identifiants. Après avoir modifié le fichier, redémarrez le service avec `sudo systemctl restart rustfs`.
+Après l’installation, définissez des valeurs uniques pour `RUSTFS_ACCESS_KEY` et `RUSTFS_SECRET_KEY` dans `/etc/default/rustfs`. N’utilisez pas la valeur par défaut connue `rustfsadmin` pour l’un ou l’autre de ces identifiants. Après avoir modifié le fichier, redémarrez le service avec `sudo systemctl restart rustfs`.
 
 :::
 
@@ -17,17 +17,17 @@ Un serveur, un disque de données. C’est le mode le plus simple, sans redondan
 
 → [Installation en mode nœud unique, disque unique](./single-node-single-disk.md)
 
-## Nœud unique, disques multiples (SNMD)
+## Nœud unique, plusieurs disques (SNMD)
 
 Un serveur, plusieurs disques de données. Le codage d’effacement répartit les données entre les disques : le nœud tolère un nombre limité de pannes de disque, mais la panne du serveur entier entraîne toujours une perte de données. Ce mode convient aux charges moyennes et non critiques sur une seule machine.
 
-→ [Installation en mode nœud unique, disques multiples](./single-node-multiple-disk.md)
+→ [Installation en mode nœud unique, plusieurs disques](./single-node-multiple-disk.md)
 
-## Nœuds multiples, disques multiples (MNMD)
+## Plusieurs nœuds, plusieurs disques (MNMD)
 
 Quatre serveurs ou plus, chacun avec un ou plusieurs disques. Le codage d’effacement s’étend sur plusieurs serveurs et offre une tolérance aux pannes au niveau du disque et du nœud, ainsi qu’une évolutivité horizontale. C’est le mode adapté aux charges de production.
 
-→ [Installation en mode nœuds multiples, disques multiples](./multiple-node-multiple-disk.md)
+→ [Installation en mode plusieurs nœuds, plusieurs disques](./multiple-node-multiple-disk.md)
 
 ## Avant la production
 

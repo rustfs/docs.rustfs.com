@@ -1,9 +1,9 @@
 ---
 title: "Traefik"
-description: "Déployez RustFS derrière Traefik avec un TLS automatique pour des noms d’hôte distincts de l’API S3 et de la Console."
+description: "Déployez RustFS derrière Traefik avec un TLS automatique et des noms d’hôte distincts pour l’API S3 et la Console."
 ---
 
-Utilisez **Traefik** et son fournisseur Docker pour découvrir RustFS, obtenir des certificats TLS auprès de Let's Encrypt et acheminer des noms d’hôte distincts vers l’API S3 et la Console. Vous avez besoin de Docker Engine, de Docker Compose, d’un serveur public et de deux enregistrements DNS qui pointent vers ce serveur.
+Utilisez **Traefik** et son fournisseur Docker pour découvrir RustFS, obtenir des certificats TLS auprès de Let’s Encrypt et acheminer des noms d’hôte distincts vers l’API S3 et la Console. Vous avez besoin de Docker Engine, de Docker Compose, d’un serveur public et de deux enregistrements DNS qui pointent vers ce serveur.
 
 Ce guide utilise ces noms d’hôte d’exemple :
 
@@ -130,7 +130,7 @@ Les deux routeurs utilisent des règles d’hôte et des ports de backend diffé
 
 :::note[Accès au socket Docker]
 
-Traefik lit les labels des conteneurs à travers le montage en lecture seule du socket Docker. Toute personne qui peut modifier les charges de travail Docker peut influencer les routes découvertes par le fournisseur Docker. Restreignez l’accès à Docker sur l’hôte du proxy.
+Traefik lit les labels des conteneurs via le montage en lecture seule du socket Docker. Toute personne qui peut modifier les charges de travail Docker peut influencer les routes découvertes par le fournisseur Docker. Restreignez l’accès à Docker sur l’hôte du proxy.
 
 :::
 
@@ -155,11 +155,11 @@ Suivez les journaux de Traefik pendant qu’il termine le défi ACME et crée le
 docker compose logs --follow traefik
 ```
 
-Si l’émission du certificat échoue, vérifiez que les deux enregistrements DNS pointent vers cet hôte et que les ports `80` et `443` sont accessibles depuis Internet. Les limites de débit de Let's Encrypt s’appliquent : corrigez les problèmes de DNS et de pare-feu avant de recréer le déploiement à plusieurs reprises.
+Si l’émission du certificat échoue, vérifiez que les deux enregistrements DNS pointent vers cet hôte et que les ports `80` et `443` sont accessibles depuis Internet. Les limites de débit de Let’s Encrypt s’appliquent : corrigez les problèmes de DNS et de pare-feu avant de recréer le déploiement à plusieurs reprises.
 
 ## 5. Vérifier les deux points de terminaison
 
-Vérifiez le point de terminaison d’état de préparation de l’API S3 et le point de terminaison de contrôle d’intégrité de la Console à travers Traefik :
+Vérifiez le point de terminaison d’état de préparation de l’API S3 et le point de terminaison de contrôle d’intégrité de la Console via Traefik :
 
 ```bash
 curl --fail https://s3.example.com/health/ready
@@ -234,7 +234,7 @@ http:
           - url: http://node4.example.net:9001
 ```
 
-Configurez les sessions persistantes (sticky sessions) du service de la Console lorsque vous utilisez OpenID Connect. Une connexion en cours stocke son `state` sur un seul nœud RustFS, et le rappel (callback) doit revenir vers ce nœud. Laissez le port `9000` ouvert directement entre les nœuds RustFS, car le RPC interne des nœuds utilise le même écouteur.
+Configurez les sessions persistantes (sticky sessions) du service de la Console lorsque vous utilisez OpenID Connect. Une connexion en cours stocke son `state` sur un seul nœud RustFS, et le rappel (callback) doit revenir vers ce nœud. Laissez le port `9000` ouvert directement entre les nœuds RustFS, car le RPC interne des nœuds utilise le même port d’écoute.
 
 ## Étapes suivantes
 

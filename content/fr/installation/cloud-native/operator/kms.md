@@ -1,9 +1,9 @@
 ---
 title: Intégration KMS
-description: Configurez la gestion de clés locale ou HashiCorp Vault pour un Tenant RustFS via l’API de chiffrement de l’Operator.
+description: Configurez la gestion de clés locale ou HashiCorp Vault pour un Tenant RustFS via l’API de chiffrement de l’opérateur.
 ---
 
-Configurez l’intégration du service de gestion des clés (KMS) via `spec.encryption`. N’ajoutez pas de variables `RUSTFS_KMS_*` à `spec.env` ; l’Operator les génère à partir de la configuration structurée du Tenant et des références de Secrets.
+Configurez l’intégration du service de gestion des clés (KMS) via `spec.encryption`. N’ajoutez pas de variables `RUSTFS_KMS_*` à `spec.env` ; l’opérateur les génère à partir de la configuration structurée du Tenant et des références de Secrets.
 
 ## Choisir un backend
 
@@ -84,6 +84,6 @@ Pour Vault, appliquez `vault-kms-secret.yaml` avant `tenant.yaml`. La modificati
 
 :::warning[Protégez les clés de chiffrement]
 
-Sauvegardez le matériel de clés et testez la récupération avant de stocker des données de production. La perte de la clé principale locale ou des clés Vault peut rendre les objets chiffrés irrécupérables.
+Sauvegardez les clés cryptographiques et testez la récupération avant de stocker des données de production. La perte de la clé principale locale ou des clés Vault peut rendre les objets chiffrés irrécupérables.
 
 :::

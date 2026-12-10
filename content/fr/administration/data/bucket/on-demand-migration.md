@@ -7,7 +7,7 @@ Cette page explique la migration à la demande, les prérequis et un parcours de
 
 ## 1. Vue d’ensemble
 
-La migration à la demande est un import entrant. Lorsqu’un client lit une clé absente du compartiment local, RustFS lit cet objet depuis la source configurée, le renvoie et le stocke localement. Vous pouvez aussi lancer un backfill pour importer des clés qu’aucun client n’a encore demandées. Le formulaire d’activation indique que RustFS n’écrit ni ne supprime jamais d’objets sur la source. La page de migration indique que les nouvelles opérations `PUT` et `DELETE` dans RustFS ne sont pas synchronisées vers la source, et que les modifications ultérieures de la source ne mettent pas à jour les copies locales. La migration à la demande n’est pas une réplication continue depuis la source.
+La migration à la demande est un import entrant. Lorsqu’un client lit une clé absente du compartiment (bucket) local, RustFS lit cet objet depuis la source configurée, le renvoie et le stocke localement. Vous pouvez aussi lancer un backfill (remplissage en arrière-plan) pour importer des clés qu’aucun client n’a encore demandées. Le formulaire d’activation indique que RustFS n’écrit ni ne supprime jamais d’objets sur la source. La page de migration indique que les nouvelles opérations `PUT` et `DELETE` dans RustFS ne sont pas synchronisées vers la source, et que les modifications ultérieures de la source ne mettent pas à jour les copies locales. La migration à la demande n’est pas une réplication continue depuis la source.
 
 | Objectif | Utiliser |
 | --- | --- |
@@ -17,7 +17,7 @@ La migration à la demande est un import entrant. Lorsqu’un client lit une cl�
 
 La [réplication de compartiment](./replication.md) est une copie sortante des versions d’objets et exige la gestion des versions sur les deux compartiments. Une fois une clé stockée localement, la migration à la demande ne suit plus la source.
 
-**Source connection** → **Provider** liste ces sources. Les noms sont les libellés exacts de la Console. Google Cloud Storage apparaît deux fois : HMAC et Native.
+**Source connection** → **Provider** liste ces sources. Les noms sont les libellés exacts de la Console. Google Cloud Storage apparaît deux fois : HMAC et Native.
 
 1. Amazon S3
 2. S3-compatible storage
@@ -52,11 +52,11 @@ Ne choisissez pas comme source de la migration à la demande un compartiment qui
 
 ## 3. Migration
 
-Cette section utilise **Cloudflare R2 comme exemple**. Une migration depuis un autre fournisseur de la liste de la vue d’ensemble suit le même flux : créer un compartiment local vide, activer la migration à la demande, choisir **Provider**, sélectionner **Test connection**, sélectionner **Enable migration**, puis importer lors d’un GET manquant ou par un backfill. Seuls les champs de point de terminaison, d’identifiants et de compartiment changent selon le fournisseur.
+Cette section utilise **Cloudflare R2 comme exemple**. Une migration depuis un autre fournisseur de la liste de la vue d’ensemble suit le même flux : créer un compartiment local vide, activer la migration à la demande, choisir **Provider**, sélectionner **Test connection**, sélectionner **Enable migration**, puis importer lors d’une absence locale sur GET ou par un backfill. Seuls les champs de point de terminaison, d’identifiants et de compartiment changent selon le fournisseur.
 
-Les captures de ce parcours utilisent des marqueurs pour l’identifiant de compte R2 et la clé d’accès. L’hôte de l’invite du terminal est `localhost`.
+Les captures de ce parcours utilisent des valeurs d’exemple pour l’identifiant de compte R2 et la clé d’accès. L’hôte de l’invite du terminal est `localhost`.
 
-Les identifiants et le point de terminaison de cette section concernent l’exemple Cloudflare R2. Pour un autre fournisseur, saisissez le point de terminaison, l’identifiant de lecture et le nom de compartiment de ce système dans les mêmes champs de la Console.
+Les identifiants et le point de terminaison de cette section concernent l’exemple Cloudflare R2. Pour un autre fournisseur, saisissez le point de terminaison, les identifiants en lecture seule et le nom de compartiment de ce système dans les mêmes champs de la Console.
 
 - Une Console RustFS qui contient **On-demand migration**. Ce parcours utilisait la Console v1.0.3, sur le port `9001`.
 - Un compte de Console autorisé à ouvrir **Settings** du compartiment local.
@@ -101,7 +101,7 @@ Une fois la source activée, **Automation** affiche **Migration active** et **Ma
 
 ### 3. Pointer le compartiment vers Cloudflare R2
 
-Dans **Enable on-demand migration**, renseignez la source comme suit. Remplacez l’identifiant de compte et les clés par votre propre jeton R2. Laissez le jeton de session vide, sauf si le jeton l’exige. Laissez **Local prefix** vide pour exposer tout le namespace source. Ce parcours n’a enregistré aucun préfixe supplémentaire (**All keys**, **No added prefix**).
+Dans **Enable on-demand migration**, renseignez la source comme suit. Remplacez l’identifiant de compte et les clés par votre propre jeton R2. Laissez le jeton de session vide, sauf si le jeton l’exige. Laissez **Local prefix** vide pour exposer tout l’espace de noms source. Ce parcours n’a enregistré aucun préfixe supplémentaire (**All keys**, **No added prefix**).
 
 | Champ | Valeur dans ce parcours |
 | --- | --- |
@@ -115,7 +115,7 @@ Dans **Enable on-demand migration**, renseignez la source comme suit. Remplacez 
 | Session token | Vide |
 | Local prefix | Vide |
 
-![Formulaire Enable on-demand migration pour une source Cloudflare R2, le point de terminaison et la clé d’accès étant remplacés par des marqueurs](./images/rustfs-console-on-demand-migration-r2-source-form.png)
+![Formulaire Enable on-demand migration pour une source Cloudflare R2, le point de terminaison et la clé d’accès étant remplacés par des valeurs d’exemple](./images/rustfs-console-on-demand-migration-r2-source-form.png)
 
 ### 4. Tester la connexion et activer la migration
 
@@ -123,7 +123,7 @@ Sélectionnez **Test connection**. Un contrôle réussi affiche **Connection tes
 
 ![Connection test passed dans la boîte de dialogue Enable on-demand migration, avec une clé d’objet d’exemple](./images/rustfs-console-on-demand-migration-connection-test-passed.png)
 
-Le même résultat apparaît aussi sous forme de toast :
+Le même résultat apparaît aussi sous forme de notification (toast) :
 
 ![Toast Connection test passed sur la boîte de dialogue de migration à la demande](./images/rustfs-console-on-demand-migration-connection-test-toast.png)
 
@@ -133,7 +133,7 @@ L’état de configuration devient **Migration active**. Tant qu’aucune lectur
 
 ### 5. Récupérer un objet avec rc cp
 
-Lisez le compartiment local avec `rc`. N’envoyez pas cette requête au point de terminaison R2. Dans ce parcours, le compartiment local était encore vide et un objet absent a été importé. Le premier échec de lecture renvoie l’objet au client et le stocke localement. Une lecture ultérieure de la même clé est servie par RustFS.
+Lisez le compartiment local avec `rc`. N’envoyez pas cette requête au point de terminaison R2. Dans ce parcours, le compartiment local était encore vide et un objet absent a été importé. Le premier défaut de lecture locale renvoie l’objet au client et le stocke localement. Toute lecture ultérieure de la même clé est ensuite traitée directement par RustFS.
 
 ```bash
 rc cp rustfs/migration/artifacts/rustfs/packages/nightly/rustfs-nightly-2026-11-02.deb /tmp/
@@ -143,15 +143,15 @@ rc cp rustfs/migration/artifacts/rustfs/packages/nightly/rustfs-nightly-2026-11-
 rustfs/migration/artifacts/rustfs/packages/nightly/rustfs-nightly-2026-11-02.deb -> /tmp/rustfs-nightly-2026-11-02.deb (71.34 MiB)
 ```
 
-Utilisez une autre clé si le compartiment source ne contient pas cet objet. La session de terminal montre ce `rc cp` et les contrôles `rc ls` ultérieurs du préfixe nightly local. La liste correspond au préfixe local une fois les objets présents. Le `rc cp` ci-dessus est l’import de 71.34 MiB.
+Utilisez une autre clé si le compartiment source ne contient pas cet objet. La session de terminal montre ce `rc cp` et les contrôles `rc ls` ultérieurs du préfixe nightly local. La liste correspond au préfixe local une fois les objets présents. Le `rc cp` ci-dessus correspond à l’import de 71,34 MiB.
 
-![Terminal montrant rc cp important un objet de 71.34 MiB via le compartiment local migration pendant la migration à la demande](./images/rustfs-rc-cp-on-demand-migration-single-object.png)
+![Terminal montrant rc cp important un objet de 71,34 MiB via le compartiment local migration pendant la migration à la demande](./images/rustfs-rc-cp-on-demand-migration-single-object.png)
 
 Le même préfixe nightly sur le compartiment R2, tel qu’il apparaissait dans le tableau de bord Cloudflare :
 
 ![Liste d’objets Cloudflare R2 du préfixe nightly utilisé comme source de la migration à la demande](./images/rustfs-cloudflare-r2-nightly-objects-before-migration.png)
 
-Le chiffre de taille de compartiment sur ce tableau de bord est le total Cloudflare du compartiment. Les compteurs RustFS plus loin sur cette page sont ce que le travail de migration a indiqué.
+Le chiffre de taille de compartiment sur ce tableau de bord est le total Cloudflare du compartiment. Les compteurs RustFS présentés plus loin sur cette page correspondent aux valeurs rapportées par la tâche de migration.
 
 Après l’import de l’objet unique, le **Browser** de la Console affiche cet objet dans le compartiment local :
 
@@ -165,13 +165,13 @@ Après l’import de l’objet unique, le **Browser** de la Console affiche cet 
 | --- | --- | --- |
 | Source listing prefix | Ne lister que ce préfixe | `artifacts/rustfs/packages/nightly/` |
 | Existing local objects | Que faire si la clé est déjà locale | **Always skip** |
-| Dry run | Lister les correspondances sans mettre en file ni écrire d’objets | Activé pour la répétition, puis désactivé pour l’import |
+| Dry run | Lister les correspondances sans mettre en file ni écrire d’objets | Activé pour la simulation, puis désactivé pour l’import |
 
 **Dry run** liste les objets correspondants sans mettre en file ni écrire aucun objet. Vérifiez le préfixe, puis désactivez **Dry run** avant d’importer.
 
 ![Boîte de dialogue Start background backfill avec un préfixe nightly, Always skip et Dry run activé](./images/rustfs-console-on-demand-migration-backfill-dry-run.png)
 
-Voici un extrait de liste de préfixe enregistré pendant le parcours. La première clé était tronquée dans les notes de laboratoire. La clé complète a la forme `artifacts/rustfs/packages/nightly/rustfs-nightly-2026-10-29.deb`. Les horodatages sont ceux des notes, environ UTC. La liste complète est plus longue que cet extrait.
+Voici un extrait de liste de préfixe enregistré pendant le parcours. La première clé était tronquée dans les notes de laboratoire. La clé complète a la forme `artifacts/rustfs/packages/nightly/rustfs-nightly-2026-10-29.deb`. Les horodatages proviennent des notes de laboratoire, en heure UTC approximative. La liste complète est plus longue que cet extrait.
 
 ```text
 …ghtly-2026-10-29.deb
@@ -186,25 +186,25 @@ Pendant qu’un backfill écrit des objets, la Console affiche les nombres list�
 
 ![Boîte de dialogue Backfill in progress avec les objets listés, les objets importés et les données migrées](./images/rustfs-console-on-demand-migration-backfill-in-progress.png)
 
-### 7. Lancer un dry run, puis le backfill du namespace source
+### 7. Lancer une simulation (dry run), puis le backfill de l’espace de noms source
 
-Laissez **Source listing prefix** vide pour parcourir le namespace source configuré. Lancez d’abord **Dry run** et vérifiez l’ensemble listé. Désactivez ensuite **Dry run** et démarrez le backfill.
+Laissez **Source listing prefix** vide pour parcourir l’espace de noms source configuré. Lancez d’abord **Dry run** et vérifiez l’ensemble listé. Désactivez ensuite **Dry run** et démarrez le backfill.
 
-Un dry run de ce parcours s’est terminé avec des objets listés et aucun import :
+Une simulation (dry run) de ce parcours s’est terminée avec des objets listés et aucun import :
 
 | Listed | Pulled | Skipped | Failed objects | Data |
 | --- | --- | --- | --- | --- |
 | 128 | 0 | 0 | 0 | 0 B |
 
-![Background backfill terminé après un dry run, avec 128 objets listés et aucun import](./images/rustfs-console-on-demand-migration-backfill-listed-only.png)
+![Background backfill terminé après une simulation (dry run), avec 128 objets listés et aucun import](./images/rustfs-console-on-demand-migration-backfill-listed-only.png)
 
 Le backfill complet qui a suivi, avec un préfixe vide, s’est terminé ainsi :
 
 | Listed | Pulled | Skipped | Failed objects | Data |
 | --- | --- | --- | --- | --- |
-| 128 | 127 | 1 | 0 | 8.0 GiB |
+| 128 | 127 | 1 | 0 | 8,0 GiB |
 
-![Background backfill terminé pour le namespace source, avec 127 objets importés et aucun objet en échec](./images/rustfs-console-on-demand-migration-backfill-completed.png)
+![Background backfill terminé pour l’espace de noms source, avec 127 objets importés et aucun objet en échec](./images/rustfs-console-on-demand-migration-backfill-completed.png)
 
 ### 8. Vérifier le compartiment
 
@@ -214,17 +214,17 @@ Sur la page de migration à la demande, vérifiez :
 2. **Background backfill** — le dernier travail affiche les nombres listés, importés, ignorés et en échec.
 3. **Browser** et `rc` — listez le préfixe avec `rc ls`, comme dans la session de terminal ci-dessus, puis relisez une clé locale avec `rc cp`.
 
-Dans ce parcours, le panneau d’exécution affichait **Migrated data** 8.1 GiB et **Migrated objects** 128. Le dernier backfill affichait Listed 128, Pulled 127, Skipped 1, Failed objects 0 et Data 8.0 GiB.
+Dans ce parcours, le panneau d’exécution affichait **Migrated data** 8,1 GiB et **Migrated objects** 128. Le dernier backfill affichait Listed 128, Pulled 127, Skipped 1, Failed objects 0 et Data 8,0 GiB.
 
 ![Exécution de la migration à la demande et backfill terminé après l’import depuis Cloudflare R2](./images/rustfs-console-on-demand-migration-runtime-after-backfill.png)
 
-La liste des compartiments après le parcours montre `migration` avec 128 objets et 8.1 GiB :
+La liste des compartiments après le parcours montre `migration` avec 128 objets et 8,1 GiB :
 
 ![Liste des compartiments de la Console RustFS avec le compartiment migration après la migration à la demande](./images/rustfs-console-bucket-list-after-on-demand-migration.png)
 
 :::warning[La copie locale ne suit pas la source]
 
-Une modification ultérieure de la même clé sur R2 n’est pas importée par-dessus l’objet local. Un `PUT` local de cette clé n’est pas réécrit vers la source et reste devant la clé source. La migration à la demande n’est pas une réplication continue depuis la source.
+Une modification ultérieure de la même clé sur R2 n’est pas importée par-dessus l’objet local. Un `PUT` local de cette clé n’est pas réécrit vers la source et prévaut sur la clé source. La migration à la demande n’est pas une réplication continue depuis la source.
 
 :::
 

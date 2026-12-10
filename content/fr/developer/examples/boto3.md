@@ -1,6 +1,6 @@
 ---
-title: "boto3 (Python)"
-description: "Connectez boto3 à RustFS et effectuez des opérations objet de base depuis Python."
+title: "Exemples boto3 (Python)"
+description: "Connectez boto3 à RustFS et effectuez des opérations de base sur les objets depuis Python."
 ---
 
 [boto3](https://boto3.amazonaws.com/v1/documentation/api/latest/index.html) est le SDK AWS pour Python. Il se connecte à RustFS par un point de terminaison personnalisé.

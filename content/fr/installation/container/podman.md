@@ -13,15 +13,15 @@ podman pull docker.io/rustfs/rustfs:latest
 
 ## 2. Créer un stockage persistant
 
-Créez un volume nommé pour que les données d’objets restent disponibles lorsque vous remplacez le conteneur :
+Créez un volume nommé pour que les données objet restent disponibles lorsque vous remplacez le conteneur :
 
 ```bash
 podman volume create rustfs-data
 ```
 
-:::note[Montage en bind mount d’un répertoire de l’hôte]
+:::note[Montage lié (bind mount) d’un répertoire de l’hôte]
 
-Le volume nommé ci-dessus ne demande aucune préparation supplémentaire. Si vous montez plutôt un répertoire de l’hôte en bind mount, gardez à l’esprit que le conteneur s’exécute sous l’utilisateur non root `rustfs`, d’identifiant `10001`. Le répertoire de l’hôte doit appartenir à `10001`, sinon vous rencontrerez des erreurs « permission denied » :
+Le volume nommé ci-dessus ne demande aucune préparation supplémentaire. Si vous montez directement un répertoire de l’hôte (bind mount), gardez à l’esprit que le conteneur s’exécute sous l’utilisateur sans privilèges root `rustfs`, d’identifiant `10001`. Le répertoire de l’hôte doit appartenir à `10001`, sinon vous rencontrerez des erreurs « permission denied » :
 
 ```bash
 chown -R 10001:10001 /path/to/host_directory
@@ -31,7 +31,7 @@ chown -R 10001:10001 /path/to/host_directory
 
 ## 3. Démarrer RustFS
 
-Remplacez les identifiants indicatifs avant d’exécuter le conteneur :
+Remplacez les identifiants d’exemple avant d’exécuter le conteneur :
 
 ```bash
 podman run -d \
@@ -52,7 +52,7 @@ podman run -d \
 
 :::warning[Définir les identifiants à la création du conteneur]
 
-Définissez des variables d’environnement `RUSTFS_ACCESS_KEY` et `RUSTFS_SECRET_KEY` uniques avant d’exposer RustFS sur un réseau. N’utilisez pas la valeur bien connue `rustfsadmin` pour l’un ou l’autre des identifiants. Si le conteneur a été démarré sans identifiants personnalisés, arrêtez-le et recréez-le avec les deux options `-e` indiquées ci-dessus. Le volume `rustfs-data` reste intact.
+Définissez des variables d’environnement `RUSTFS_ACCESS_KEY` et `RUSTFS_SECRET_KEY` uniques avant d’exposer RustFS sur un réseau. N’utilisez pas la valeur par défaut connue `rustfsadmin` pour l’un ou l’autre de ces identifiants. Si le conteneur a été démarré sans identifiants personnalisés, arrêtez-le et recréez-le avec les deux options `-e` indiquées ci-dessus. Le volume `rustfs-data` reste intact.
 
 :::
 

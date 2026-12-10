@@ -21,7 +21,7 @@ Le compartiment est la seule copie du modèle. Les hôtes qui servent le modèle
 
 :::note[Pourquoi un montage rclone]
 
-vLLM 0.30 charge les chemins de modèle `s3://` via le streamer de modèles RunAI, dont les lectures par plage échouent actuellement face aux points de terminaison S3 personnalisés tels que RustFS (le chargeur signale `File access error` pour tout décalage non nul). Monter le compartiment comme système de fichiers est la méthode validée pour conserver les poids dans RustFS pendant que vLLM les lit comme des fichiers locaux.
+vLLM 0.30 charge les chemins de modèle `s3://` via le streamer de modèles RunAI, dont les lectures par plage échouent actuellement avec les points de terminaison S3 personnalisés tels que RustFS (le chargeur signale `File access error` pour tout décalage non nul). Monter le compartiment comme système de fichiers est la méthode validée pour conserver les poids dans RustFS pendant que vLLM les lit comme des fichiers locaux.
 
 :::
 
@@ -63,7 +63,7 @@ config.json  merges.txt  model.safetensors  tokenizer.json  vocab.json
 
 ## 3. Exécuter vLLM
 
-Démarrez l’image CPU face aux poids montés :
+Démarrez l’image CPU avec les poids montés :
 
 ```bash
 docker run -d --name vllm -p 8000:8000 --shm-size=2g \
@@ -116,7 +116,7 @@ print(client.completions.create(
 
 ## 5. Arrêter ou réinitialiser
 
-Pour démonter la démonstration tout en conservant les objets du compartiment :
+Pour arrêter la démonstration tout en conservant les objets du compartiment :
 
 ```bash
 docker rm -f vllm
@@ -133,11 +133,11 @@ rclone purge rustfs:vllm-models
 
 ### `Cannot find any model weights with /models/...`
 
-Le montage avait un cache de répertoires périmé, ou les fichiers de poids ne sont jamais arrivés dans le compartiment. Relancez `rclone copy` et confirmez les fichiers à travers le montage avec `ls` avant de démarrer vLLM. Un `--dir-cache-time` court (par exemple `10s`) aide pendant que vous itérez.
+Le montage avait un cache de répertoires périmé, ou les fichiers de poids ne sont jamais arrivés dans le compartiment. Relancez `rclone copy` et vérifiez la présence des fichiers dans le point de montage avec `ls` avant de démarrer vLLM. Un `--dir-cache-time` court (par exemple `10s`) aide en phase d’itération.
 
 ### `Unsupported CPU attention configuration: head_dim=...`
 
-Les noyaux CPU de vLLM prennent en charge un ensemble fixe de dimensions de tête. Les tout petits modèles de test tels que `hf-internal-testing/tiny-random-*` utilisent des formes exotiques qui échouent au moment de la requête — utilisez un petit modèle réel tel que `facebook/opt-125m`.
+Les noyaux CPU de vLLM prennent en charge un ensemble fixe de dimensions de tête d’attention. Les tout petits modèles de test tels que `hf-internal-testing/tiny-random-*` utilisent des dimensions atypiques qui échouent au moment de la requête — utilisez un petit modèle réel tel que `facebook/opt-125m`.
 
 ### `Insufficient space in /dev/shm`
 
@@ -151,4 +151,4 @@ La réservation par défaut du cache KV représente 90 % de la RAM système. Ré
 
 - Consultez les [notes de compatibilité S3](/fr/administration/protocols/s3) avant d’adopter d’autres configurations de service.
 - Créez des identifiants de production dédiés avec la [gestion des clés d’accès](/fr/security-compliance/iam/access-token).
-- Suivez la [documentation vLLM](https://docs.vllm.ai/serving/openai_compatible_server.html) pour les modèles de conversation, le parallélisme de tenseurs et les poids quantifiés, au-dessus du même magasin de modèles adossé au compartiment.
+- Suivez la [documentation vLLM](https://docs.vllm.ai/serving/openai_compatible_server.html) pour les modèles de conversation, le parallélisme de tenseurs et les poids quantifiés, en vous appuyant sur le même magasin de modèles adossé au compartiment.

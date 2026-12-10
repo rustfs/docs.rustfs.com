@@ -1,6 +1,6 @@
 ---
-title: "AWS CLI"
-description: "Connectez l’AWS CLI à RustFS et effectuez des opérations objet de base."
+title: "Exemples AWS CLI"
+description: "Connectez l’AWS CLI à RustFS et effectuez des opérations de base sur les objets."
 ---
 
 L’[AWS CLI](https://docs.aws.amazon.com/cli/) est l’outil en ligne de commande officiel d’Amazon pour S3. Il fonctionne avec RustFS grâce à l’option `--endpoint-url`.
@@ -15,7 +15,7 @@ brew install awscli
 
 ## Configuration
 
-Définissez vos [clés d’accès](../../security-compliance/iam/access-token.md) et la région :
+Définissez vos [clés d’accès](../../security-compliance/iam/access-token.md) et la Région :
 
 ```bash
 aws configure
@@ -32,7 +32,7 @@ Indiquez l’adresse de RustFS avec `--endpoint-url` dans chaque commande. Rempl
 
 :::note
 
-Si vous n’avez pas défini d’identifiants à l’installation, la valeur par défaut pour un essai local est `rustfsadmin` / `rustfsadmin`. Ne l’utilisez jamais au-delà d’un essai local jetable.
+Si vous n’avez pas défini d’identifiants à l’installation, la valeur par défaut pour un essai local est `rustfsadmin` / `rustfsadmin`. Ne l’utilisez jamais au-delà d’un essai local temporaire.
 
 :::
 

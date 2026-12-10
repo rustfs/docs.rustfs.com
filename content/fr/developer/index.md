@@ -1,5 +1,5 @@
 ---
-title: Développeur
+title: "Développement"
 description: "Intégrez des applications à RustFS au moyen de STS, de MCP, des SDK et de l’API compatible avec S3."
 ---
 

@@ -1,9 +1,9 @@
 ---
-title: "S3 Tables"
+title: "Tables S3"
 description: "Activez un compartiment de tables RustFS et connectez des clients Iceberg au catalogue REST intégré."
 ---
 
-RustFS S3 Tables gère les tables **Apache Iceberg** au moyen d’un catalogue REST intégré. Les données des tables, les manifestes et les métadonnées Iceberg restent stockés sous forme d’objets S3 dans RustFS. Ce guide explique comment activer un compartiment de tables dédié, connecter les clients et prendre en compte les autorisations et les limites de maintenance.
+RustFS S3 Tables gère les tables **Apache Iceberg** au moyen d’un catalogue REST intégré. Les données des tables, les manifestes et les métadonnées Iceberg restent stockés sous forme d’objets S3 dans RustFS. Ce guide explique comment activer un compartiment de tables (table bucket) dédié, connecter les clients et prendre en compte les autorisations et les limites de maintenance.
 
 :::note[Préversion (preview) et versions concernées]
 
@@ -35,7 +35,7 @@ Le backend de catalogue par défaut, `object`, conserve durablement l’état du
 ## Prérequis
 
 - Démarrez un déploiement RustFS disposant des points de terminaison S3 Tables décrits ci-dessus. Consultez [Installation](/fr/installation).
-- Installez l’[AWS CLI](/fr/developer/examples/aws-cli) et `curl` 7.76 ou une version ultérieure, avec prise en charge de `--aws-sigv4` et `--fail-with-body`.
+- Installez [AWS CLI](/fr/developer/examples/aws-cli) et `curl` 7.76 ou une version ultérieure, avec prise en charge de `--aws-sigv4` et `--fail-with-body`.
 - Créez un compartiment dédié à ce tutoriel. L’exemple utilise `my-bucket`.
 - Utilisez un compte d’administration existant autorisé à effectuer les opérations de catalogue et à accéder aux objets S3. La politique intégrée `consoleAdmin` couvre ce tutoriel ; configurez des politiques plus restreintes pour les applications.
 
@@ -112,7 +112,7 @@ Utilisez les paramètres suivants pour le point de terminaison RustFS de l’exe
 | Entrepôt et préfixe | `my-bucket` |
 | Authentification REST | AWS Signature Version 4, nom du service de signature `s3` |
 | Région | `us-east-1` |
-| Point de terminaison des fichiers S3 | `http://localhost:9000` avec adressage de type chemin |
+| Point de terminaison des fichiers S3 | `http://localhost:9000` avec adressage de type chemin (path-style) |
 
 Le client ajoute `/v1` à l’URI du catalogue. L’entrepôt est un nom de compartiment, et non un URI S3 ou un ARN AWS S3 Tables. Configurez la signature des requêtes REST et l’accès aux fichiers S3, même si les deux utilisent le même compte.
 
@@ -142,12 +142,12 @@ Le dépôt source maintient le périmètre de validation suivant :
 | --- | --- |
 | PyIceberg | Vérifications automatisées de création, d’ajout, de rechargement, de lecture des lignes et d’opérations de catalogue. |
 | DuckDB Iceberg 1.5.5 | Vérifications automatisées du catalogue REST générique pour la lecture, l’écriture et les modifications de schéma sur une seule table. |
-| Spark | Un banc de test sur service actif, à activer explicitement ; validez les versions exactes de Spark et d’Iceberg que vous déployez. |
+| Spark | Une suite de tests sur service actif, à activer explicitement (opt-in) ; validez les versions exactes de Spark et d’Iceberg que vous déployez. |
 | Trino | Un test manuel en lecture seule ; la compatibilité en écriture n’est pas revendiquée. |
 
-Les formats Iceberg v1 et v2 sont pris en charge, avec v2 par défaut. La création de tables en mode différé, la purge lors de la suppression et le format Iceberg v3 ne sont pas pris en charge.
+Les formats Iceberg v1 et v2 sont pris en charge, avec v2 par défaut. La création différée de tables (staged), la purge lors de la suppression et le format Iceberg v3 ne sont pas pris en charge.
 
-RustFS S3 Tables ne fournit ni moteur d’exécution SQL, ni transactions atomiques sur plusieurs tables, ni écritures actives-actives indépendantes entre régions. Il ne revendique pas une compatibilité complète avec le plan de contrôle AWS S3 Tables. Consultez la [matrice de prise en charge](https://github.com/rustfs/rustfs/blob/7e0c67111b97703d47e23719b0264a739c8acea8/docs/architecture/s3-tables-support-matrix.md) avant d’utiliser un autre moteur ou un profil propre à un fournisseur.
+RustFS S3 Tables ne fournit ni moteur d’exécution SQL, ni transactions atomiques sur plusieurs tables, ni écritures actif-actif indépendantes entre Régions. Il ne revendique pas une compatibilité complète avec le plan de contrôle AWS S3 Tables. Consultez la [matrice de prise en charge](https://github.com/rustfs/rustfs/blob/7e0c67111b97703d47e23719b0264a739c8acea8/docs/architecture/s3-tables-support-matrix.md) avant d’utiliser un autre moteur ou un profil propre à un fournisseur.
 
 ## Étapes suivantes
 

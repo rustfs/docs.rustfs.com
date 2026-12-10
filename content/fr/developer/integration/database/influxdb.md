@@ -3,7 +3,7 @@ title: "InfluxDB"
 description: "Exécutez InfluxDB 3 Core avec RustFS comme magasin d’objets S3, déployé avec Docker Compose."
 ---
 
-Ce guide exécute [InfluxDB](https://github.com/influxdata/influxdb) — plus précisément **InfluxDB 3 Core**, la base de données temporelle écrite en Rust avec un moteur de stockage Parquet — avec **RustFS** comme magasin d’objets. Vous allez démarrer InfluxDB avec Docker Compose, écrire du line protocol via l’API HTTP, l’interroger en SQL, vérifier les objets persistés dans RustFS et confirmer que les données survivent à un redémarrage d’InfluxDB. Le flux a été validé avec `influxdb:3-core` (v3.11.5) et `rustfs/rustfs-x86-musl:v2.3.1`.
+Ce guide exécute [InfluxDB](https://github.com/influxdata/influxdb) — plus précisément **InfluxDB 3 Core**, la base de données temporelle écrite en Rust avec un moteur de stockage Parquet — avec **RustFS** comme magasin d’objets. Vous allez démarrer InfluxDB avec Docker Compose, écrire du line protocol via l’API HTTP, l’interroger en SQL, vérifier les objets enregistrés dans RustFS et confirmer que les données survivent à un redémarrage d’InfluxDB. Le flux a été validé avec `influxdb:3-core` (v3.11.5) et `rustfs/rustfs-x86-musl:v2.3.1`.
 
 Vous avez besoin de Docker avec le plugin Compose. Ce déploiement est destiné aux tests d’intégration locaux, pas à la production.
 
@@ -16,7 +16,7 @@ flowchart LR
 	Init["init-bucket job"] -->|"create my-bucket"| RustFS
 ```
 
-InfluxDB 3 Core conserve son catalogue, son journal d’écriture anticipée (WAL) et ses fichiers de données Parquet dans le magasin d’objets configuré. Les écritures arrivent d’abord dans le WAL et sont persistées vers RustFS, de sorte que chaque écriture survit à un redémarrage avant même que la compaction ne produise des fichiers Parquet. Le serveur utilise par défaut un adressage de type chemin (path-style) vers le point de terminaison configuré.
+InfluxDB 3 Core conserve son catalogue, son journal d’écriture anticipée (WAL) et ses fichiers de données Parquet dans le magasin d’objets configuré. Les écritures arrivent d’abord dans le WAL et sont enregistrées dans RustFS, de sorte que chaque écriture survit à un redémarrage avant même que la compaction ne produise des fichiers Parquet. Le serveur utilise par défaut un adressage de type chemin (path-style) vers le point de terminaison configuré.
 
 ## 1. Créer les fichiers du projet
 
@@ -34,7 +34,7 @@ RUSTFS_ACCESS_KEY=<your-access-key>
 RUSTFS_SECRET_KEY=<your-secret-key>
 ```
 
-Utilisez des identifiants dédiés pour le compartiment. N’ajoutez pas le fichier `.env` au dépôt (ne le versionnez pas).
+Utilisez des identifiants dédiés pour le compartiment (bucket). N’ajoutez pas le fichier `.env` au dépôt (ne le versionnez pas).
 
 Créez le fichier Compose :
 
@@ -132,9 +132,9 @@ docker compose up -d
 docker compose ps -a
 ```
 
-## 3. Créer le token d’administration
+## 3. Créer le jeton d’administration
 
-InfluxDB 3 Core protège chaque requête API avec un token porteur. Créez le token d’administration une fois après le premier démarrage et conservez la valeur affichée :
+InfluxDB 3 Core protège chaque requête API avec un jeton porteur (bearer token). Créez le jeton d’administration une fois après le premier démarrage et conservez la valeur affichée :
 
 ```bash
 docker compose exec influxdb3 influxdb3 create token --admin
@@ -144,9 +144,9 @@ docker compose exec influxdb3 influxdb3 create token --admin
 Token: <your-admin-token>
 ```
 
-:::note[Création du token]
+:::note[Création du jeton]
 
-La valeur du token n’est affichée qu’une seule fois et ne peut pas être récupérée ultérieurement. Si le nom du token existe déjà (HTTP 409), le nœud possède des métadonnées — repartez d’un préfixe de compartiment neuf ou supprimez le préfixe du nœud dans le compartiment avant de réessayer.
+La valeur du jeton n’est affichée qu’une seule fois et ne peut pas être récupérée ultérieurement. Si le nom du jeton existe déjà (HTTP 409), le nœud possède déjà des métadonnées — repartez d’un préfixe de compartiment vierge ou supprimez le préfixe du nœud dans le compartiment avant de réessayer.
 
 :::
 
@@ -254,11 +254,11 @@ docker compose down --volumes
 
 ### « the request was not authenticated » sur chaque requête
 
-InfluxDB 3 Core exige le token porteur d’administration sur les requêtes API. Créez-le une fois avec `influxdb3 create token --admin` et envoyez-le sous la forme `Authorization: Bearer <token>`.
+InfluxDB 3 Core exige le jeton porteur d’administration sur les requêtes API. Créez-le une fois avec `influxdb3 create token --admin` et envoyez-le sous la forme `Authorization: Bearer <token>`.
 
-### « token name already exists » lors de la création du token d’administration
+### « token name already exists » lors de la création du jeton d’administration
 
-Le nœud possède déjà un token d’administration, et la valeur ne peut pas être récupérée. Supprimez le préfixe du nœud dans le compartiment (par exemple `influxdb-demo/`) pendant que le conteneur est arrêté, redémarrez-le, puis créez un nouveau token.
+Le nœud possède déjà un jeton d’administration, et la valeur ne peut pas être récupérée. Supprimez le préfixe du nœud dans le compartiment (par exemple `influxdb-demo/`) pendant que le conteneur est arrêté, redémarrez-le, puis créez un nouveau jeton.
 
 ### Réponses AccessDenied ou 403
 
@@ -276,4 +276,4 @@ docker compose logs create-bucket
 
 - Consultez les [notes de compatibilité S3](/fr/administration/protocols/s3) avant d’adopter d’autres opérations S3.
 - Créez des identifiants de production dédiés avec la [gestion des clés d’accès](/fr/security-compliance/iam/access-token).
-- Suivez la [documentation InfluxDB 3 Core](https://docs.influxdata.com/influxdb3/core/) pour connecter telegraf ou les API d’écriture comme producteurs de données.
+- Suivez la [documentation InfluxDB 3 Core](https://docs.influxdata.com/influxdb3/core/) pour connecter Telegraf ou les API d’écriture comme producteurs de données.

@@ -3,7 +3,7 @@ title: "OpenDAL"
 description: "Accédez aux objets RustFS depuis vos applications via la couche d’accès aux données Apache OpenDAL."
 ---
 
-Ce guide connecte [Apache OpenDAL](https://github.com/apache/opendal) — la couche unifiée d’accès aux données — à **RustFS** via son service `s3`. Vous allez exécuter le binding Python d’OpenDAL face à RustFS, écrire un objet, le lire, lister un préfixe, puis le supprimer. Le flux a été validé avec le paquet Python `opendal` 0.46 sur `python:3.12-slim` et `rustfs/rustfs-x86-musl:v2.3.1`.
+Ce guide connecte [Apache OpenDAL](https://github.com/apache/opendal) — la couche unifiée d’accès aux données — à **RustFS** via son service `s3`. Vous allez exécuter le binding Python d’OpenDAL avec RustFS, écrire un objet, le lire, lister un préfixe, puis le supprimer. Le flux a été validé avec le paquet Python `opendal` 0.46 sur `python:3.12-slim` et `rustfs/rustfs-x86-musl:v2.3.1`.
 
 Vous avez besoin de Docker et de Python 3.9 ou ultérieur. OpenDAL prend en charge le même service `s3` depuis les bindings Rust, Java, Node.js et Go, avec des réglages équivalents.
 
@@ -15,7 +15,7 @@ flowchart LR
 	OpenDAL -->|"s3 service"| RustFS["RustFS :9000"]
 ```
 
-Un `Operator` OpenDAL lié au service `s3` expose une API uniforme — `write`, `read`, `stat`, `list`, `delete` — sur le compartiment (bucket). Le même code fonctionne ainsi face à S3, à RustFS ou à tout autre service pris en charge, en changeant les paramètres de connexion.
+Un `Operator` OpenDAL lié au service `s3` expose une API uniforme — `write`, `read`, `stat`, `list`, `delete` — sur le compartiment (bucket). Le même code fonctionne ainsi avec S3, RustFS ou tout autre service pris en charge, en changeant les paramètres de connexion.
 
 ## 1. Préparer le projet
 
@@ -25,7 +25,7 @@ Installez le binding Python :
 pip install opendal
 ```
 
-Créez le script, en remplaçant toutes les valeurs indicatives de connexion :
+Créez le script en remplaçant les valeurs de connexion d’exemple :
 
 ```python title="opendal_demo.py"
 import opendal
@@ -64,7 +64,7 @@ listed: opendal-demo/hello.txt
 deleted: True
 ```
 
-L’aller-retour couvre le cycle complet des opérations sur l’objet : l’écriture charge les octets (upload), `read` les relit, `stat` renvoie la taille de l’objet, `list` énumère le préfixe et `delete` supprime l’objet.
+L’aller-retour couvre le cycle complet des opérations sur l’objet : l’écriture charge (upload) les octets, `read` les relit, `stat` renvoie la taille de l’objet, `list` énumère le préfixe et `delete` supprime l’objet.
 
 ## 3. Vérifier les objets dans RustFS
 
@@ -95,7 +95,7 @@ rc rm rustfs/my-bucket/opendal-demo/ --recursive --force
 
 ### `failed to load signing credential`
 
-L’opérateur n’a reçu aucun identifiant utilisable. Utilisez les noms d’options exacts `access_key_id` et `secret_access_key` ; les autres orthographes sont ignorées en silence, puis la signature échoue.
+L’opérateur n’a reçu aucun identifiant utilisable. Utilisez les noms d’options exacts `access_key_id` et `secret_access_key` ; les autres noms sont ignorés silencieusement, ce qui fait échouer la signature.
 
 ### Erreurs de connexion ou DNS à l’écriture
 

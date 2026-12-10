@@ -1,9 +1,9 @@
 ---
-title: "Suppression d’un compartiment RustFS"
-description: "Supprimez des compartiments avec l’interface RustFS, rc ou l’API S3."
+title: "Supprimer un compartiment"
+description: "Supprimez des compartiments avec la Console RustFS, rc ou l’API S3."
 ---
 
-Ce guide explique comment supprimer des compartiments (buckets) avec l’interface RustFS, `rc` ou l’API S3.
+Ce guide explique comment supprimer des compartiments (buckets) avec la Console RustFS, `rc` ou l’API S3.
 
 ## Prérequis
 
@@ -16,14 +16,14 @@ La suppression d’un compartiment est irréversible et peut empêcher les appli
 
 :::
 
-## Avec l’interface RustFS
+## Utiliser la Console RustFS
 
 1. Connectez-vous à la Console RustFS.
 2. Sur la page d’accueil, sélectionnez le compartiment à supprimer.
 3. À l’extrême droite, sélectionnez le bouton **Delete** (supprimer).
 4. Dans la boîte de dialogue de confirmation, sélectionnez **Confirm** (confirmer).
 
-![suppression d’un compartiment](images/bucket-deletion-on-ui.png)
+![Suppression d’un compartiment](images/bucket-deletion-on-ui.png)
 
 ## Avec `rc`
 
@@ -47,7 +47,7 @@ Supprimez un compartiment via l’API :
 DELETE /{bucketName} HTTP/1.1
 ```
 
-Les requêtes S3 doivent être signées avec AWS Signature V4 ; utilisez donc un client S3 plutôt que de composer les en-têtes à la main. Avec l’[AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) configurée pour vos clés d’accès :
+Les requêtes S3 doivent être signées avec AWS Signature V4 ; utilisez donc un client S3 plutôt que de composer les en-têtes à la main. Avec [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) configuré pour vos clés d’accès :
 
 ```bash
 aws s3api delete-bucket \

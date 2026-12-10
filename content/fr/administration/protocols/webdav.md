@@ -48,11 +48,11 @@ Configurez la passerelle avec des variables d’environnement avant de démarrer
 | --- | --- | --- |
 | `RUSTFS_WEBDAV_ENABLE` | Active la passerelle WebDAV. | `false` |
 | `RUSTFS_WEBDAV_ADDRESS` | Adresse d’écoute des connexions WebDAV. | `0.0.0.0:8080` |
-| `RUSTFS_WEBDAV_TLS_ENABLED` | Active TLS pour l’écouteur WebDAV. | `true` |
+| `RUSTFS_WEBDAV_TLS_ENABLED` | Active TLS pour le point d’écoute WebDAV. | `true` |
 | `RUSTFS_WEBDAV_CERTS_DIR` | Répertoire de certificats utilisé par le moteur TLS de RustFS. Obligatoire lorsque TLS est activé. | Non définie |
 | `RUSTFS_WEBDAV_MAX_BODY_SIZE` | Taille maximale du corps de requête, en octets. Doit être supérieure à zéro. | `5368709120` (5 GiB) |
 
-La compilation RustFS standard active la fonctionnalité de compilation WebDAV. Si vous compilez RustFS avec `--no-default-features`, incluez la fonctionnalité explicitement :
+La compilation RustFS standard active l’option de compilation WebDAV. Si vous compilez RustFS avec `--no-default-features`, incluez cette fonctionnalité explicitement :
 
 ```bash
 cargo build --release --features webdav
@@ -60,7 +60,7 @@ cargo build --release --features webdav
 
 ### Tests locaux sans TLS
 
-L’exemple suivant démarre RustFS avec un écouteur WebDAV en HTTP sur le port `8080` :
+L’exemple suivant démarre RustFS avec un point d’écoute WebDAV en HTTP sur le port `8080` :
 
 ```bash
 export RUSTFS_WEBDAV_ENABLE=true
@@ -72,7 +72,7 @@ export RUSTFS_SECRET_KEY=<your-secret-key>
 rustfs /path/to/data
 ```
 
-La liaison à `127.0.0.1` empêche les autres hôtes de se connecter au point de terminaison de test non chiffré.
+L’écoute sur `127.0.0.1` empêche les autres hôtes de se connecter au point de terminaison de test non chiffré.
 
 ### HTTPS
 
@@ -89,7 +89,7 @@ rustfs /path/to/data
 
 Si TLS est activé sans `RUSTFS_WEBDAV_CERTS_DIR`, ou si le répertoire n’existe pas, l’initialisation de WebDAV échoue. Consultez [Configurer TLS](/fr/integration/tls-configured) pour préparer les certificats.
 
-Autorisez le trafic TCP entrant vers le port WebDAV configuré. Cet écouteur est distinct de ceux de l’API S3 et de la Console.
+Autorisez le trafic TCP entrant vers le port WebDAV configuré. Ce point d’écoute est distinct de ceux de l’API S3 et de la Console.
 
 ## Utilisation
 
@@ -181,7 +181,7 @@ curl --user "$WEBDAV_USER:$WEBDAV_PASSWORD" \
 	"$WEBDAV_URL/my-bucket/greeting.txt"
 ```
 
-Supprimez le compartiment après en avoir retiré le contenu :
+Supprimez le compartiment après l’avoir vidé :
 
 ```bash
 curl --user "$WEBDAV_USER:$WEBDAV_PASSWORD" \

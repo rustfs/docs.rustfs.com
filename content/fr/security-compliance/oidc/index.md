@@ -13,7 +13,7 @@ RustFS utilise le flux Authorization Code d’OIDC avec Proof Key for Code Excha
 2. Le fournisseur d’identité vous authentifie et renvoie un code d’autorisation à l’URL de rappel de RustFS.
 3. RustFS échange le code auprès du point de terminaison de jeton du fournisseur.
 4. RustFS vérifie la signature du jeton d’identité, l’émetteur, l’audience, l’expiration et le nonce.
-5. RustFS associe les claims de jeton configurés à des politiques locales de gestion des identités et des accès (IAM) et crée une session Console avec des identifiants temporaires.
+5. RustFS associe les revendications (claims) de jeton configurées à des politiques locales de gestion des identités et des accès (IAM) et crée une session Console avec des identifiants temporaires.
 
 Le fournisseur d’identité vous authentifie, tandis que les politiques RustFS autorisent les opérations S3 et d’administration.
 
@@ -25,7 +25,7 @@ Avant de configurer un fournisseur, préparez :
 - Un client confidentiel qui prend en charge le flux Authorization Code, PKCE S256 et l’authentification par secret client dans le corps de la requête de jeton.
 - Une URL de rappel exacte de la forme `https://<rustfs-host>/rustfs/admin/v3/oidc/callback/<provider-id>`.
 - Une origine HTTPS publique pour la Console RustFS.
-- Un claim de groupe ou de rôle plat dont les valeurs correspondent à des noms de politiques RustFS existants.
+- Une revendication de groupe ou de rôle à plat dont les valeurs correspondent à des noms de politiques RustFS existants.
 
 Utilisez un client dédié à RustFS et n’accordez à chaque identité que les politiques dont elle a besoin.
 
@@ -36,5 +36,5 @@ Utilisez un client dédié à RustFS et n’accordez à chaque identité que les
 
 ## Étapes suivantes
 
-- Consultez [Utilisateurs, groupes et politiques](/fr/security-compliance/iam/policies) avant d’associer les claims du fournisseur d’identité.
+- Consultez [Utilisateurs, groupes et politiques](/fr/security-compliance/iam/policies) avant d’associer les revendications du fournisseur d’identité.
 - Consultez les [notes de sécurité de la Console](/fr/administration/console) avant d’exposer publiquement le point de terminaison de connexion.

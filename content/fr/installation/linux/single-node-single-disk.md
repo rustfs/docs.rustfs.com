@@ -86,5 +86,5 @@ tail -f /var/log/rustfs/rustfs*.log
 
 ## Étapes suivantes
 
-- Vous avez besoin de redondance au niveau du disque sur un seul serveur ? Consultez le [mode nœud unique, disques multiples (SNMD)](./single-node-multiple-disk.md).
-- Vous avez besoin d’un cluster de production ? Consultez le [mode nœuds multiples, disques multiples (MNMD)](./multiple-node-multiple-disk.md).
+- Vous avez besoin de redondance au niveau du disque sur un seul serveur ? Consultez le [mode nœud unique, plusieurs disques (SNMD)](./single-node-multiple-disk.md).
+- Vous avez besoin d’un cluster de production ? Consultez le [mode plusieurs nœuds, plusieurs disques (MNMD)](./multiple-node-multiple-disk.md).

@@ -43,7 +43,7 @@ export RUSTFS_OUTBOUND_ALLOW_ORIGINS="https://events.example.com"
 
 Redémarrez RustFS après avoir modifié des cibles gérées par des variables d’environnement. Le nom de la cible est la forme en minuscules du suffixe de la variable d’environnement : `_PRIMARY` crée donc `primary`. Utilisez l’ARN de cible `arn:rustfs:sqs:us-east-1:primary:webhook` dans la configuration du compartiment.
 
-RustFS envoie un contrôle d’intégrité `HEAD` vers le chemin racine de l’origine du point de terminaison, par exemple `https://events.example.com/`, et envoie des requêtes `POST` JSON vers le point de terminaison configuré complet. L’origine doit répondre à `HEAD`, tandis que les requêtes de livraison doivent renvoyer un statut HTTP réussi. Autorisez le compte de service RustFS à écrire dans le répertoire de file d’attente.
+RustFS envoie un contrôle d’intégrité `HEAD` vers le chemin racine de l’origine du point de terminaison, par exemple `https://events.example.com/`, et envoie des requêtes `POST` JSON vers le point de terminaison configuré complet. L’origine doit répondre à `HEAD`, tandis que les requêtes de livraison doivent renvoyer un code de statut HTTP de succès. Autorisez le compte de service RustFS à écrire dans le répertoire de file d’attente.
 
 ### Réglages du webhook
 

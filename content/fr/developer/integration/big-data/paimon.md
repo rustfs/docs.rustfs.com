@@ -3,7 +3,7 @@ title: "Paimon"
 description: "Exécutez des tables lakehouse Paimon sur RustFS avec Spark."
 ---
 
-Ce guide connecte [Apache Paimon](https://github.com/apache/paimon) — le format de table lakehouse en flux continu — à **RustFS** comme stockage d’entrepôt. Vous allez créer un catalogue Paimon sur un compartiment (bucket) RustFS avec Spark, écrire une table à clé primaire et la relire. Le flux a été validé avec Paimon 1.2.0 sur Spark 3.5.6 face à `rustfs/rustfs-x86-musl:v2.3.1`.
+Ce guide connecte [Apache Paimon](https://github.com/apache/paimon) — le format de table lakehouse en flux continu — à **RustFS** comme stockage d’entrepôt. Vous allez créer un catalogue Paimon sur un compartiment (bucket) RustFS avec Spark, écrire une table à clé primaire et la relire. Le flux a été validé avec Paimon 1.2.0 sur Spark 3.5.6 et `rustfs/rustfs-x86-musl:v2.3.1`.
 
 Vous avez besoin de Docker et du client `rc`.
 

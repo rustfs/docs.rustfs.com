@@ -3,7 +3,7 @@ title: "DolphinScheduler"
 description: "Stockez les ressources DolphinScheduler sur RustFS via S3."
 ---
 
-Ce guide connecte [Apache DolphinScheduler](https://github.com/apache/dolphinscheduler) — l’ordonnanceur de workflows — à **RustFS** comme stockage de son centre de ressources. Vous allez exécuter le serveur autonome, basculer le stockage des ressources vers S3, charger (upload) un fichier de ressource via l’API et vérifier l’objet dans le compartiment (bucket). Le flux a été validé avec DolphinScheduler 3.2.1 (serveur autonome) face à `rustfs/rustfs-x86-musl:v2.3.1`.
+Ce guide connecte [Apache DolphinScheduler](https://github.com/apache/dolphinscheduler) — l’ordonnanceur de workflows — à **RustFS** comme stockage de son centre de ressources. Vous allez exécuter le serveur autonome, basculer le stockage des ressources vers S3, charger (upload) un fichier de ressource via l’API et vérifier l’objet dans le compartiment (bucket). Le flux a été validé avec DolphinScheduler 3.2.1 (serveur autonome) et `rustfs/rustfs-x86-musl:v2.3.1`.
 
 Vous avez besoin de Docker.
 
@@ -25,7 +25,7 @@ docker run -d --name dolphinscheduler --hostname dolphinscheduler \
   apache/dolphinscheduler-standalone-server:3.2.1
 ```
 
-Le conteneur unique regroupe le master, le worker, l’API, l’alerte et un ZooKeeper intégré. L’interface est à `http://localhost:12345/dolphinscheduler/ui` (connexion par défaut `admin` / `dolphinscheduler123`).
+Le conteneur unique regroupe le master, le worker, l’API, l’alerte et un ZooKeeper intégré. L’interface est accessible à l’adresse `http://localhost:12345/dolphinscheduler/ui` (connexion par défaut `admin` / `dolphinscheduler123`).
 
 ## 2. Basculer le centre de ressources vers RustFS
 
@@ -45,7 +45,7 @@ EOF"
 docker restart dolphinscheduler
 ```
 
-Attendez le retour de l’API (environ une minute), puis créez le compartiment :
+Attendez que l’API soit de nouveau disponible (environ une minute), puis créez le compartiment :
 
 ```bash
 rc mb rustfs/ds-demo
@@ -84,7 +84,7 @@ curl -s -m 30 "http://localhost:12345/dolphinscheduler/resources/view-ui?fullNam
 ds resource file stored in rustfs
 ```
 
-Listez le compartiment — le fichier se trouve sous le préfixe de ressources du tenant :
+Listez le compartiment — le fichier se trouve sous le préfixe de ressources du locataire (tenant) :
 
 ```bash
 rc ls rustfs/ds-demo/ -r
@@ -116,7 +116,7 @@ Le point de terminaison de création de ressource exige les deux champs de formu
 
 ### L’API renvoie 405 pour l’appel de jeton
 
-Les points de terminaison de connexion et de jeton acceptent POST, mais les points de terminaison de style `/api/v2/token` diffèrent selon la version — utilisez le formulaire de connexion indiqué à l’étape 3 et transmettez l’en-tête `session-id` ainsi que `Cookie: sessionId=...` à chaque appel.
+Les points de terminaison de connexion et de jeton acceptent POST, mais les points de terminaison tels que `/api/v2/token` diffèrent selon la version — utilisez le formulaire de connexion indiqué à l’étape 3 et transmettez l’en-tête `session-id` ainsi que `Cookie: sessionId=...` à chaque appel.
 
 ## Étapes suivantes
 

@@ -3,7 +3,7 @@ title: "Trino"
 description: "Interrogez des données CSV et Parquet stockées dans le stockage objet RustFS avec Trino et le metastore fichier du connecteur Hive."
 ---
 
-Ce guide connecte [Trino](https://github.com/trinodb/trino) — le moteur de requêtes SQL distribué — à **RustFS** via le connecteur Hive avec son metastore basé sur les fichiers et le système de fichiers S3 natif. Vous allez créer un schéma et une table, insérer des lignes, les relire, puis vérifier les objets dans RustFS. Les métadonnées et les fichiers de données résident tous deux dans RustFS. Le flux a été validé avec `trinodb/trino:435` et `rustfs/rustfs-x86-musl:v2.3.1`.
+Ce guide connecte [Trino](https://github.com/trinodb/trino) — le moteur de requêtes SQL distribué — à **RustFS** via le connecteur Hive avec son metastore fichier et le système de fichiers S3 natif. Vous allez créer un schéma et une table, insérer des lignes, les relire, puis vérifier les objets dans RustFS. Les métadonnées et les fichiers de données résident tous deux dans RustFS. Le flux a été validé avec `trinodb/trino:435` et `rustfs/rustfs-x86-musl:v2.3.1`.
 
 Vous avez besoin de Docker avec le plugin Compose. Ce déploiement est destiné aux tests d’intégration locaux, pas à la production.
 
@@ -35,7 +35,7 @@ RUSTFS_ACCESS_KEY=<your-access-key>
 RUSTFS_SECRET_KEY=<your-secret-key>
 ```
 
-Utilisez des identifiants dédiés pour le compartiment. N’ajoutez pas le fichier `.env` au dépôt (ne le versionnez pas).
+Utilisez des identifiants dédiés pour le compartiment (bucket). N’ajoutez pas le fichier `.env` au dépôt (ne le versionnez pas).
 
 Créez la configuration du catalogue pour Trino :
 
@@ -203,9 +203,9 @@ Vous pouvez également parcourir le préfixe dans la Console RustFS :
 
 ## 6. Utiliser RustFS S3 Tables
 
-RustFS S3 Tables fournit un catalogue REST Apache Iceberg intégré, permettant à Trino de traiter un compartiment de tables (table bucket) comme un entrepôt Iceberg géré tandis que les données restent dans RustFS. Activez un compartiment de tables et connectez le connecteur Iceberg de Trino au catalogue REST comme décrit dans [S3 Tables](/fr/administration/data/s3-tables) : l’URI du catalogue REST est `http://<rustfs-host>:9000/iceberg`, le warehouse est le nom du compartiment, et les requêtes de catalogue (AWS Signature Version 4, nom de signature `s3`) comme l’accès aux fichiers S3 utilisent l’adressage de type chemin (path-style).
+RustFS S3 Tables fournit un catalogue REST Apache Iceberg intégré, permettant à Trino de traiter un compartiment de tables (table bucket) comme un entrepôt Iceberg géré tandis que les données restent dans RustFS. Activez un compartiment de tables et connectez le connecteur Iceberg de Trino au catalogue REST comme décrit dans [S3 Tables](/fr/administration/data/s3-tables) : l’URI du catalogue REST est `http://<rustfs-host>:9000/iceberg`, l’entrepôt (warehouse) est le nom du compartiment, et les requêtes de catalogue (AWS Signature Version 4, nom de signature `s3`) comme l’accès aux fichiers S3 utilisent l’adressage de type chemin (path-style).
 
-Selon la matrice de prise en charge S3 Tables, Trino a fait l’objet d’une vérification en lecture seule face au catalogue ; validez la compatibilité en écriture et la version exacte de Trino que vous déployez avant d’adopter ce chemin en production.
+Selon la matrice de prise en charge S3 Tables, Trino a fait l’objet d’une vérification en lecture seule avec le catalogue ; validez la compatibilité en écriture et la version exacte de Trino que vous déployez avant d’adopter cette approche en production.
 
 ## 7. Arrêter ou réinitialiser la pile
 
@@ -229,7 +229,7 @@ Le nom de la propriété du système de fichiers S3 natif a changé selon les ve
 
 ### « Table directory must be ... » lors de la création d’une table
 
-Avec le metastore fichier, les emplacements des tables doivent rester sous `hive.metastore.catalog.dir`. Créez le schéma sans emplacement explicite, ou pointez l’emplacement du schéma vers un répertoire du même préfixe de compartiment.
+Avec le metastore fichier, les emplacements des tables doivent rester sous `hive.metastore.catalog.dir`. Créez le schéma sans emplacement explicite, ou faites pointer l’emplacement du schéma vers un répertoire du même préfixe de compartiment.
 
 ### Hive CSV storage format only supports VARCHAR
 

@@ -1,9 +1,9 @@
 ---
-title: "Installer RustFS sur macOS"
-description: "Installez une instance RustFS locale sur macOS avec RustFS Launcher ou le binaire serveur autonome."
+title: "Installer RustFS sous macOS"
+description: "Installez une instance RustFS locale sous macOS avec RustFS Launcher ou le binaire serveur autonome."
 ---
 
-Ce guide présente deux façons d’exécuter **RustFS** sur macOS : utiliser **RustFS Launcher** graphique, ou exécuter le binaire serveur autonome depuis Terminal. Les deux méthodes créent une instance locale à nœud unique, adaptée à l’évaluation, au développement et aux tests.
+Ce guide présente deux façons d’exécuter **RustFS** sous macOS : utiliser l’application graphique **RustFS Launcher**, ou exécuter le binaire serveur autonome depuis Terminal. Les deux méthodes créent une instance locale à nœud unique, adaptée à l’évaluation, au développement et aux tests.
 
 :::note[Périmètre du déploiement]
 
@@ -13,7 +13,7 @@ Ces procédures exécutent RustFS comme un processus de bureau, et non comme un 
 
 ## 1. Vérifier l’architecture du Mac
 
-RustFS fournit des binaires distincts pour les Mac Apple silicon (`arm64`) et Intel (`x86_64`). Ouvrez Terminal et exécutez :
+RustFS fournit des binaires distincts pour les Mac Apple Silicon (`arm64`) et Intel (`x86_64`). Ouvrez Terminal et exécutez :
 
 ```bash
 uname -m
@@ -50,7 +50,7 @@ Utilisez un répertoire vide sur un disque disposant de suffisamment d’espace 
 
 ## 2. Choisir une méthode d’installation
 
-| Méthode | Utilisez-la lorsque | Remarque sur l’architecture |
+| Méthode | Quand l’utiliser | Remarque sur l’architecture |
 | --- | --- | --- |
 | RustFS Launcher | Vous souhaitez une configuration graphique et une visionneuse de journaux intégrée. | Téléchargez un paquet Launcher correspondant à Apple Silicon ou à Intel. |
 | Binaire autonome | Vous souhaitez des commandes Terminal explicites ou des scripts. | Les versions actuelles fournissent des binaires Apple Silicon. Les utilisateurs Intel compilent les versions postérieures à beta.9 à partir du code source. |
@@ -61,7 +61,7 @@ Utilisez un répertoire vide sur un disque disposant de suffisamment d’espace 
 
 1. Ouvrez la [page des versions de RustFS Launcher](https://github.com/rustfs/launcher/releases).
 2. Sélectionnez la dernière version et développez **Assets** (fichiers de la version).
-3. Téléchargez l’installateur macOS correspondant à votre architecture : AArch64 pour Apple Silicon, ou x86-64 pour Intel. Ne téléchargez **Source code** (code source) que si vous comptez compiler Launcher vous-même.
+3. Téléchargez le programme d’installation macOS correspondant à votre architecture : AArch64 pour Apple Silicon, ou x86-64 pour Intel. Ne téléchargez **Source code** (code source) que si vous comptez compiler Launcher vous-même.
 4. Ouvrez l’image disque téléchargée et déplacez **RustFS Launcher** vers **Applications** (dossier Applications).
 5. Ouvrez **RustFS Launcher** depuis **Applications**.
 
@@ -73,17 +73,17 @@ Configurez les champs de la fenêtre Launcher :
 
 | Section | Champ | Valeur recommandée | Description |
 | --- | --- | --- | --- |
-| Dataset Mount | Data Path | `$HOME/rustfs/data` | Répertoire existant dans lequel RustFS stocke les données d’objets. |
+| Dataset Mount | Data Path | `$HOME/rustfs/data` | Répertoire existant dans lequel RustFS stocke les données objet. |
 | Ports & Access | API Port | `9000` | Port de l’API compatible avec S3. |
 | Ports & Access | Host | `127.0.0.1` | Limite l’accès à ce Mac. |
-| Ports & Access | Console Endpoint | Enabled | Active la Console web. Launcher la désactive par défaut. |
+| Ports & Access | Console Endpoint | Enabled | Active la Console (interface web). Launcher la désactive par défaut. |
 | Ports & Access | Console Port | `9001` | Port de la Console, qui doit être différent du port de l’API. |
-| Credentials | Access Key | `<your-access-key>` | Clé d’accès d’administrateur pour cette instance. |
-| Credentials | Secret Key | `<your-secret-key>` | Clé secrète d’administrateur pour cette instance. |
+| Credentials | Access Key | `<your-access-key>` | Clé d’accès administrateur pour cette instance. |
+| Credentials | Secret Key | `<your-secret-key>` | Clé secrète administrateur pour cette instance. |
 
-Utilisez **Browse** (Parcourir) pour sélectionner le répertoire de données, ou faites-le glisser dans Launcher. Launcher exige que le répertoire existe avant le démarrage. Le sélecteur de fichiers macOS affiche le chemin développé, et non la variable littérale `$HOME`.
+Utilisez **Browse** (Parcourir) pour sélectionner le répertoire de données, ou faites-le glisser dans Launcher. Launcher exige que le répertoire existe avant le démarrage. Le sélecteur de fichiers macOS affiche le chemin résolu, et non la variable littérale `$HOME`.
 
-Remplacez les identifiants indicatifs par vos propres valeurs. Launcher affiche d’abord les identifiants par défaut d’un test local. Ne les conservez pas sur un Mac accessible à d’autres utilisateurs.
+Remplacez les identifiants d’exemple par vos propres valeurs. Launcher affiche initialement les identifiants par défaut pour les tests locaux. Ne les conservez pas sur un Mac accessible à d’autres utilisateurs.
 
 :::warning[Exposition réseau]
 
@@ -108,7 +108,7 @@ Launcher verrouille sa configuration tant qu’il gère un processus en cours d�
 
 Sélectionnez **Stop RustFS** (arrêter RustFS) avant de modifier la configuration, de déconnecter un disque de données externe ou d’éteindre macOS.
 
-Fermer la fenêtre de Launcher la masque dans la barre de menus. Cela n’arrête pas RustFS. Pour arrêter le processus géré et quitter Launcher, ouvrez l’icône de la barre de menus de Launcher et sélectionnez **Quit** (quitter). Sélectionnez **Show** (afficher), ou sélectionnez l’icône, pour restaurer la fenêtre.
+Fermer la fenêtre de Launcher la masque dans la barre de menus. Cela n’arrête pas RustFS. Pour arrêter le processus géré et quitter Launcher, cliquez sur l’icône de Launcher dans la barre de menus et sélectionnez **Quit** (quitter). Sélectionnez **Show** (afficher), ou cliquez sur l’icône, pour restaurer la fenêtre.
 
 ## Installer le binaire autonome
 
@@ -118,7 +118,7 @@ Utilisez cette procédure lorsque `uname -m` renvoie `arm64` :
 
 1. Ouvrez la [page des versions de RustFS](https://github.com/rustfs/rustfs/releases).
 2. Sélectionnez la version requise et téléchargez l’archive ZIP macOS AArch64 depuis **Assets**. Le nom du fichier commence par `rustfs-macos-aarch64`.
-3. Créez un répertoire de programme et extrayez l’archive. Remplacez `<version>` par la version figurant dans le nom du fichier téléchargé :
+3. Créez un répertoire pour le binaire et extrayez l’archive. Remplacez `<version>` par la version figurant dans le nom du fichier téléchargé :
 
 ```bash
 mkdir -p "$HOME/rustfs/bin"
@@ -140,7 +140,7 @@ xcode-select --install
 ```
 
 2. Installez la chaîne d’outils Rust stable actuelle depuis [rustup.rs](https://rustup.rs/), puis ouvrez une nouvelle session Terminal.
-3. Clonez RustFS et extrayez la version dont vous avez besoin :
+3. Clonez RustFS et basculez sur la version souhaitée :
 
 ```bash
 git clone https://github.com/rustfs/rustfs.git
@@ -154,7 +154,7 @@ git checkout <release-tag>
 ./build-rustfs.sh --platform x86_64-apple-darwin
 ```
 
-Le script de compilation inclut les ressources de la Console par défaut et vérifie le binaire produit. Utilisez le binaire indiqué à la fin de la sortie de compilation à l’étape suivante.
+Le script de compilation inclut les ressources de la Console par défaut et vérifie le binaire produit. À l’étape suivante, utilisez le binaire indiqué à la fin de la sortie de compilation.
 
 :::note[Dépendances de la compilation depuis les sources]
 
@@ -164,7 +164,7 @@ Compiler depuis les sources exige les outils utilisés par la version RustFS cho
 
 ### 9. Démarrer le serveur autonome
 
-Définissez les identifiants pour la session Terminal en cours et affectez le chemin de votre binaire téléchargé ou compilé :
+Définissez les identifiants pour la session Terminal en cours et indiquez le chemin de votre binaire téléchargé ou compilé :
 
 ```bash
 export RUSTFS_ACCESS_KEY="<your-access-key>"
@@ -239,7 +239,7 @@ Un autre processus écoute sur l’adresse API configurée, mais Launcher ne l�
 
 ### RustFS s’arrête après le lancement
 
-Dans Launcher, examinez les onglets de l’application et de RustFS dans la visionneuse de journaux intégrée. Pour une installation autonome, examinez la sortie du Terminal. Les causes courantes sont un répertoire de données manquant, des droits insuffisants, une architecture qui ne correspond pas ou un conflit de port.
+Dans Launcher, examinez les onglets de l’application et de RustFS dans la visionneuse de journaux intégrée. Pour une installation autonome, examinez la sortie du Terminal. Les causes courantes sont un répertoire de données manquant, des droits insuffisants, une incompatibilité d’architecture ou un conflit de port.
 
 ## Étapes suivantes
 

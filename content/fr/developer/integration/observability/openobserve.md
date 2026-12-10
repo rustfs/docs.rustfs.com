@@ -1,6 +1,6 @@
 ---
 title: "OpenObserve"
-description: "Exécutez OpenObserve avec RustFS comme backend de stockage objet compatible S3 via Docker Compose, et vérifiez l’ingestion, le stockage et la recherche de journaux."
+description: "Exécutez OpenObserve avec RustFS comme backend de stockage objet compatible avec S3 via Docker Compose, et vérifiez l’ingestion, le stockage et la recherche de journaux."
 ---
 
 Ce guide exécute **OpenObserve** avec **RustFS** comme backend de stockage objet. Vous allez démarrer les deux services avec Docker Compose, ingérer des enregistrements de journaux dans OpenObserve, les transférer vers le stockage objet, vérifier les fichiers Parquet résultants dans RustFS, puis les interroger à nouveau via l’interface OpenObserve et l’API de recherche.
@@ -11,13 +11,13 @@ Vous avez besoin de Docker avec le plugin Compose et d’une machine capable d�
 
 ### OpenObserve
 
-[OpenObserve](https://openobserve.ai/) est une plateforme d’observabilité open source pour les journaux, les métriques, les traces et le suivi des utilisateurs réels. Elle sépare le stockage du calcul : les données ingérées arrivent d’abord dans un journal d’écriture anticipée (WAL) local, puis sont converties en fichiers Parquet avec index plein texte et téléversées vers le stockage objet, qui constitue la seule couche de données persistante. Les requêtes localisent les fichiers Parquet distants via les métadonnées de liste de fichiers et les téléchargent à la demande dans un cache local.
+[OpenObserve](https://openobserve.ai/) est une plateforme d’observabilité open source pour les journaux, les métriques, les traces et le suivi des utilisateurs réels. Elle sépare le stockage du calcul : les données ingérées arrivent d’abord dans un journal d’écriture anticipée (WAL) local, puis sont converties en fichiers Parquet avec index plein texte et chargées (upload) vers le stockage objet, qui constitue la seule couche de données persistante. Les requêtes localisent les fichiers Parquet distants via les métadonnées de liste de fichiers et les téléchargent à la demande dans un cache local.
 
-OpenObserve accède au stockage objet via le client Rust `object_store`. Par défaut, il utilise des requêtes en adressage de type chemin (**path-style**) avec signature SigV4, de sorte que tout point de terminaison compatible S3 fonctionne — y compris RustFS — dès lors que vous fournissez l’URL du point de terminaison, la région, les identifiants et le nom du compartiment.
+OpenObserve accède au stockage objet via le client Rust `object_store`. Par défaut, il utilise des requêtes en adressage de type chemin (**path-style**) avec signature SigV4, de sorte que tout point de terminaison compatible avec S3 fonctionne — y compris RustFS — dès lors que vous fournissez l’URL du point de terminaison, la région, les identifiants et le nom du compartiment (bucket).
 
 ### RustFS
 
-RustFS est un système de stockage objet distribué écrit en Rust. Il implémente l’API Amazon S3, y compris la signature SigV4, l’adressage de type chemin (path-style) et de type hôte virtuel (virtual-host), ainsi que les chargements partitionnés, et il est livré avec une console web et un IAM multi-locataires. RustFS fonctionne d’un nœud unique jusqu’à des clusters multi-nœuds et couvre les opérations S3 dont OpenObserve a besoin pour ses données de télémétrie.
+RustFS est un système de stockage objet distribué écrit en Rust. Il implémente l’API Amazon S3, y compris la signature SigV4, l’adressage de type chemin (path-style) et de type hôte virtuel (virtual-host), ainsi que les chargements partitionnés, et il est livré avec une Console web et un IAM multi-locataires. RustFS s’exécute aussi bien sur un nœud unique que sur des clusters multi-nœuds et couvre les opérations S3 dont OpenObserve a besoin pour ses données de télémétrie.
 
 ### Fonctionnement de l’intégration
 
@@ -30,7 +30,7 @@ flowchart LR
 	Init["init-bucket job"] -->|create my-bucket| RustFS
 ```
 
-- **Chemin d’écriture** : lorsque les données atteignent un seuil de taille ou `ZO_MAX_FILE_RETENTION_TIME` (600 secondes par défaut), OpenObserve fusionne les enregistrements du WAL en fichiers Parquet, les téléverse sous le préfixe `files/` du compartiment et les enregistre dans sa liste de fichiers.
+- **Chemin d’écriture** : lorsque les données atteignent un seuil de taille ou `ZO_MAX_FILE_RETENTION_TIME` (600 secondes par défaut), OpenObserve fusionne les enregistrements du WAL en fichiers Parquet, les charge sous le préfixe `files/` du compartiment et les enregistre dans sa liste de fichiers.
 - **Chemin de requête** : l’API de recherche résout les fichiers pour la plage de temps demandée, les télécharge depuis RustFS dans le cache local, puis exécute la requête.
 
 ## Étapes d’intégration
@@ -44,7 +44,7 @@ mkdir rustfs-openobserve
 cd rustfs-openobserve
 ```
 
-Créez un fichier d’environnement et remplacez les valeurs d’identifiants indicatives :
+Créez un fichier d’environnement et remplacez les valeurs d’exemple par vos identifiants :
 
 ```ini title=".env"
 RUSTFS_ACCESS_KEY=<your-access-key>
@@ -56,7 +56,7 @@ ZO_ROOT_USER_PASSWORD=Complexpass#123
 
 :::note[Identifiants OpenObserve d’exemple]
 
-`root@example.com` et `Complexpass#123` sont les valeurs d’exemple de la documentation OpenObserve. OpenObserve v1.0.x applique une politique de mot de passe de 8 à 128 caractères avec majuscules, minuscules, chiffres et caractères spéciaux. Modifiez ces deux valeurs pour tout déploiement réel et ne commettez pas `.env` dans le contrôle de version.
+`root@example.com` et `Complexpass#123` sont les valeurs d’exemple de la documentation OpenObserve. OpenObserve v1.0.x applique une politique de mot de passe de 8 à 128 caractères avec majuscules, minuscules, chiffres et caractères spéciaux. Modifiez ces deux valeurs pour tout déploiement réel et n’ajoutez pas le fichier `.env` au dépôt.
 
 :::
 
@@ -146,7 +146,7 @@ volumes:
   oo-data:
 ```
 
-`ZO_LOCAL_MODE_STORAGE=s3` est obligatoire : en mode nœud unique, OpenObserve stocke sinon les fichiers Parquet sur le disque local et ignore les variables `ZO_S3_*`. La tâche `init-bucket` utilise l'[image `rc`](https://github.com/rustfs/cli) pour créer `my-bucket` une fois que RustFS réussit son healthcheck, et elle ignore la création si le compartiment existe déjà.
+`ZO_LOCAL_MODE_STORAGE=s3` est obligatoire : en mode nœud unique, OpenObserve stocke sinon les fichiers Parquet sur le disque local et ignore les variables `ZO_S3_*`. La tâche `init-bucket` utilise l’[image `rc`](https://github.com/rustfs/cli) pour créer `my-bucket` une fois que RustFS réussit son contrôle d’intégrité, et elle ignore la création si le compartiment existe déjà.
 
 ### 2. Démarrer le déploiement
 
@@ -178,7 +178,7 @@ docker compose logs openobserve | grep "s3 init config"
 INFO infra::storage::remote: s3 init config: StorageConfig { name: "default", provider: "s3", server_url: "http://rustfs:9000", region_name: "us-east-1", access_key: "<your-access-key>", secret_key: "<your-secret-key>", bucket_name: "my-bucket", bucket_prefix: "" }
 ```
 
-Au démarrage, OpenObserve exécute également un contrôle du stockage : il écrit le fichier `o2_test/check.txt` dans le compartiment puis le relit. Voir ce fichier dans RustFS confirme que le chemin d’écriture fonctionne.
+Au démarrage, OpenObserve exécute également un contrôle du stockage : il écrit l’objet `o2_test/check.txt` dans le compartiment puis le relit. Sa présence dans RustFS confirme que le chemin d’écriture fonctionne.
 
 ### 4. Ingérer des enregistrements de journaux
 
@@ -208,7 +208,7 @@ Déclenchez le point de terminaison de vidage (flush) au niveau du nœud pour qu
 curl -s -u "root@example.com:Complexpass#123" -X PUT "http://localhost:5080/node/flush"
 ```
 
-L’ingester convertit les enregistrements du WAL en fichier Parquet et le téléverse vers RustFS en arrière-plan dès que le fichier est plus ancien que `ZO_MAX_FILE_RETENTION_TIME` (60 secondes dans ce fichier Compose, 600 secondes par défaut).
+L’ingester convertit les enregistrements du WAL en fichier Parquet et le charge vers RustFS en arrière-plan dès que le fichier est plus ancien que `ZO_MAX_FILE_RETENTION_TIME` (60 secondes dans ce fichier Compose, 600 secondes par défaut).
 
 ## Vérification
 
@@ -272,7 +272,7 @@ docker run --rm -v rustfs-openobserve_oo-data:/data busybox rm -rf /data/cache
 docker compose start openobserve
 ```
 
-Attendez que l’interface revienne, puis répétez la requête de recherche ci-dessus. Les mêmes enregistrements reviennent, car OpenObserve retélécharge les fichiers Parquet depuis RustFS. Le nom du répertoire du projet (`rustfs-openobserve`) devient le préfixe du nom du volume ; exécutez `docker volume ls` si vous avez utilisé un autre répertoire.
+Attendez que l’interface soit de nouveau accessible, puis répétez la requête de recherche ci-dessus. Les mêmes enregistrements réapparaissent, car OpenObserve télécharge de nouveau les fichiers Parquet depuis RustFS. Le nom du répertoire du projet (`rustfs-openobserve`) devient le préfixe du nom du volume ; exécutez `docker volume ls` si vous avez utilisé un autre répertoire.
 
 ## Dépannage
 
@@ -282,7 +282,7 @@ En mode nœud unique (`ZO_LOCAL_MODE=true`), le backend de stockage est `disk` p
 
 ### Aucun fichier Parquet n’apparaît dans le compartiment après le vidage
 
-Le processus de téléversement s’exécute en arrière-plan et ne téléverse un fichier Parquet que lorsqu’il est plus ancien que `ZO_MAX_FILE_RETENTION_TIME` — 600 secondes par défaut. Ce guide fixe la valeur à 60 secondes. Si des fichiers manquent toujours, consultez les journaux de l’ingester :
+Le processus de chargement s’exécute en arrière-plan et ne charge un fichier Parquet que lorsqu’il est plus ancien que `ZO_MAX_FILE_RETENTION_TIME` — 600 secondes par défaut. Ce guide fixe la valeur à 60 secondes. Si des fichiers manquent toujours, consultez les journaux de l’ingester :
 
 ```bash
 docker compose logs openobserve | grep "INGESTER:JOB"
@@ -298,7 +298,7 @@ OpenObserve v1.0.x rejette les valeurs de `ZO_ROOT_USER_PASSWORD` qui ne contien
 
 ### La Console RustFS ne s’ouvre pas
 
-Dans RustFS v2.x, la console est servie sous le préfixe de chemin `/rustfs/console/`. Une requête vers le chemin racine du port `9001` renvoie une réponse XML de refus d’accès de type S3, ce qui est attendu.
+Dans RustFS v2.x, la Console est servie sous le préfixe de chemin `/rustfs/console/`. Une requête vers le chemin racine du port `9001` renvoie une réponse XML de refus d’accès de type S3, ce qui est attendu.
 
 ### RustFS ne démarre pas avec une erreur d’autorisation
 

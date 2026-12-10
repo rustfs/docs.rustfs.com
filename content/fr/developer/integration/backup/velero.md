@@ -64,7 +64,7 @@ default   aws        velero-backups   Available  2026-09-22 ...   ReadWrite     
 
 ## 3. Sauvegarder les ressources du cluster
 
-Créez deux ressources de démonstration et sauvegardez toute la portée de l’espace de noms default :
+Créez deux ressources de démonstration et sauvegardez l’ensemble de l’espace de noms default :
 
 ```bash
 kubectl create configmap demo-cm --from-literal=key=rustfs-velero-demo
@@ -105,7 +105,7 @@ kubectl delete deployment nginx
 velero restore create --from-backup demo-backup --wait
 ```
 
-Confirmez que les ressources sont de retour avec leur contenu d’origine :
+Confirmez que les ressources ont été restaurées avec leur contenu d’origine :
 
 ```bash
 kubectl get configmap demo-cm -o jsonpath="{.data.key}"
@@ -120,7 +120,7 @@ nginx   1/1     1            1           10s
 
 ## 6. Arrêter ou réinitialiser
 
-Les sauvegardes restent dans le compartiment `velero-backups` et servent à restaurer dans tout cluster qui exécute Velero face au même compartiment. Pour supprimer la sauvegarde de démonstration de RustFS :
+Les sauvegardes restent dans le compartiment `velero-backups` et servent à restaurer dans tout cluster qui exécute Velero avec le même compartiment. Pour supprimer la sauvegarde de démonstration de RustFS :
 
 ```bash
 velero backup delete demo-backup --confirm
@@ -131,7 +131,7 @@ rc rm rustfs/velero-backups/backups/ --recursive --force
 
 ### L’emplacement de sauvegarde reste `Unavailable`
 
-Le pod Velero ne peut pas joindre le `s3Url`. Les points de terminaison d’un réseau pont Docker personnalisé ne sont pas routables depuis les pods Kubernetes — utilisez l’adresse IP du pont de l’hôte Docker (par exemple `http://172.17.0.1:9000` sur un cluster à hôte unique) ou une adresse de nœud. Corrigez l’emplacement et laissez Velero revalider :
+Le pod Velero ne peut pas joindre le `s3Url`. Les points de terminaison d’un réseau bridge Docker personnalisé ne sont pas routables depuis les pods Kubernetes — utilisez l’adresse IP du pont de l’hôte Docker (par exemple `http://172.17.0.1:9000` sur un cluster à hôte unique) ou une adresse de nœud. Mettez à jour l’emplacement et laissez Velero le revalider :
 
 ```bash
 kubectl -n velero patch backupstoragelocation default --type merge -p \
@@ -144,7 +144,7 @@ L’erreur `daemonset pod not found in running state` signifie que le pod node-a
 
 ### `FailedValidation` juste après l’installation
 
-La première tentative de sauvegarde s’exécute face à un emplacement qui n’a pas encore été validé. Attendez que `velero backup-location get` indique `Available` avant de créer des sauvegardes.
+La première tentative de sauvegarde s’exécute sur un emplacement qui n’a pas encore été validé. Attendez que `velero backup-location get` indique `Available` avant de créer des sauvegardes.
 
 ## Étapes suivantes
 

@@ -1,9 +1,9 @@
 ---
-title: "Installer l’Operator RustFS"
-description: Préparez Kubernetes, installez l’Operator RustFS et accédez à sa Console de façon sécurisée.
+title: "Installer l’opérateur RustFS"
+description: Préparez Kubernetes, installez l’opérateur RustFS et accédez à sa Console de façon sécurisée.
 ---
 
-Ce guide installe l’Operator avec Helm, vérifie le déploiement et expose la Console de l’Operator en local ou en HTTPS.
+Ce guide explique comment installer l’opérateur RustFS avec Helm, vérifier le déploiement et exposer la Console de l’opérateur en local ou en HTTPS.
 
 ## Prérequis
 
@@ -14,16 +14,16 @@ Ce guide installe l’Operator avec Helm, vérifie le déploiement et expose la 
 | kubectl | Compatible avec le cluster Kubernetes |
 | StorageClass | Provisionnement dynamique de PVC pour le stockage des Tenants |
 
-Votre compte doit pouvoir créer des CRD, le RBAC de cluster, des Deployments et des Services. Confirmez le cluster cible avant l’installation :
+Votre compte doit pouvoir créer des CRD, des règles RBAC à l’échelle du cluster, des Deployments et des Services. Vérifiez le cluster cible avant l’installation :
 
 ```bash
 kubectl config current-context
 kubectl get storageclass
 ```
 
-## 1. Installer l’Operator
+## 1. Installer l’opérateur
 
-Le chart Helm est stocké dans le dépôt de l’Operator :
+Le chart Helm est stocké dans le dépôt de l’opérateur :
 
 ```bash
 git clone https://github.com/rustfs/operator.git
@@ -61,7 +61,7 @@ kubectl -n rustfs-system rollout status deployment/rustfs-operator
 kubectl -n rustfs-system rollout status deployment/rustfs-operator-console
 ```
 
-## 3. Accéder à la Console de l’Operator
+## 3. Accéder à la Console de l’opérateur
 
 La Console écoute sur le port `9090`. Générez un jeton de connexion de courte durée :
 

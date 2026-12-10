@@ -1,6 +1,6 @@
 ---
 title: "Caddy"
-description: "Déployez RustFS derrière Caddy avec un HTTPS automatique pour des noms d’hôte distincts de l’API S3 et de la Console."
+description: "Déployez RustFS derrière Caddy avec un HTTPS automatique et des noms d’hôte distincts pour l’API S3 et la Console."
 ---
 
 Utilisez **Caddy** pour obtenir et renouveler automatiquement les certificats TLS, et pour acheminer des noms d’hôte distincts vers l’API S3 et la Console de RustFS. Ce déploiement exécute Caddy et une instance RustFS à nœud unique avec Docker Compose. Vous avez besoin de Docker Engine, de Docker Compose, d’un serveur public et de deux enregistrements DNS qui pointent vers ce serveur.
@@ -200,7 +200,7 @@ Pour un déploiement RustFS distribué, listez chaque nœud dans le bloc de site
 }
 ```
 
-Remplacez `<your-cookie-secret>` par un secret aléatoire partagé par toutes les instances Caddy. L’affinité de la Console maintient une connexion OpenID Connect en cours sur le nœud RustFS qui a créé son `state`. Laissez le port `9000` ouvert directement entre les nœuds RustFS, car le RPC interne des nœuds utilise le même écouteur.
+Remplacez `<your-cookie-secret>` par un secret aléatoire partagé par toutes les instances Caddy. L’affinité de la Console maintient une connexion OpenID Connect en cours sur le nœud RustFS qui a créé son `state`. Laissez le port `9000` ouvert directement entre les nœuds RustFS, car le RPC interne des nœuds utilise le même port d’écoute.
 
 ## Étapes suivantes
 

@@ -25,13 +25,13 @@ RustFS accepte les numéros de partie de `1` à `10000`. `ListParts` et `ListMul
 4. Sélectionnez **Select File** ou **Select Folder**, puis choisissez le contenu à charger.
 5. Vérifiez les noms et les tailles sélectionnés, puis sélectionnez **Start Upload**.
 
-![boîte de dialogue de chargement de la Console avec un fichier volumineux sélectionné](./images/multipart-upload-console.png)
+![Boîte de dialogue de chargement de la Console avec un fichier volumineux sélectionné](./images/multipart-upload-console.png)
 
 La boîte de dialogue de chargement de la Console accepte jusqu’à 10 000 fichiers et indique un maximum de 512 GB pour un seul fichier. Il s’agit de limites de chargement de la Console ; les clients S3 peuvent avoir des limites locales différentes.
 
-Une fois le chargement démarré, **Task Management** regroupe les tâches selon les états Pending, Processing, Completed, Failed et Canceled. Chaque tâche en cours de traitement affiche la progression et une action **Cancel**. L’annulation d’une tâche de chargement partitionné active interrompt la requête de partie en cours et marque la tâche comme annulée.
+Une fois le chargement démarré, **Task Management** (gestion des tâches) regroupe les tâches selon les états Pending, Processing, Completed, Failed et Canceled. Chaque tâche en cours de traitement affiche la progression et une action **Cancel** (annuler). L’annulation d’une tâche de chargement partitionné active interrompt la requête de partie en cours et marque la tâche comme annulée.
 
-Actualisez le compartiment une fois le chargement terminé, et confirmez la taille de l’objet ainsi que sa date de modification.
+Actualisez le compartiment une fois le chargement terminé, et vérifiez la taille de l’objet ainsi que sa date de modification.
 
 ## Utiliser rc
 
@@ -44,7 +44,7 @@ rc object stat rustfs/my-bucket/hello.txt --json
 
 :::note[Limites du chargement partitionné dans rc 0.1.29]
 
-`rc 0.1.29` n’expose pas de commandes pour créer un chargement, charger une partie, le finaliser, lister les parties ou l’interrompre. Un `rc object copy` de 20 MiB, validé, a utilisé une seule requête `PutObject` plutôt qu’un chargement partitionné. Utilisez la Console ou un SDK S3 lorsqu’un comportement explicite de chargement partitionné est requis ; utilisez `rc object stat` pour vérifier l’objet terminé.
+`rc 0.1.29` n’expose pas de commandes pour créer un chargement, charger une partie, le finaliser, lister les parties ou l’interrompre. Lors des tests de validation, une commande `rc object copy` de 20 MiB a utilisé une seule requête `PutObject` plutôt qu’un chargement partitionné. Utilisez la Console ou un SDK S3 lorsqu’un comportement explicite de chargement partitionné est requis ; utilisez `rc object stat` pour vérifier l’objet terminé.
 
 :::
 
@@ -81,7 +81,7 @@ rc object show rustfs/my-bucket/hello.txt > /tmp/hello-downloaded.txt
 cmp /path/to/hello.txt /tmp/hello-downloaded.txt
 ```
 
-Confirmez que `size_bytes` correspond au fichier local et que `cmp` se termine avec succès. Pour un compartiment avec gestion des versions, confirmez aussi que `rc bucket version list` renvoie un ID de version.
+Vérifiez que `size_bytes` correspond au fichier local et que `cmp` se termine avec succès. Pour un compartiment avec gestion des versions, vérifiez aussi que `rc bucket version list` renvoie un ID de version.
 
 ## Dépannage
 
@@ -90,7 +90,7 @@ Confirmez que `size_bytes` correspond au fichier local et que `cmp` se termine a
 | Le chargement reste à l’état Processing | Vérifiez la connectivité du navigateur et laissez l’onglet de la Console ouvert ; annulez puis réessayez lorsque la connexion est interrompue. |
 | Une requête de partie échoue | Réessayez cette partie avec le même ID de chargement et le même numéro de partie, puis utilisez le dernier ETag renvoyé. |
 | La finalisation signale une partie non valide | Vérifiez les numéros de partie soumis, leur ordre et les ETag par rapport à `ListParts`. |
-| L’objet est absent après le chargement des parties | Envoyez `CompleteMultipartUpload` ; les parties chargées, à elles seules, ne créent pas l’objet. |
+| L’objet est absent après le chargement des parties | Envoyez `CompleteMultipartUpload` ; les parties chargées ne créent pas l’objet à elles seules. |
 | Le stockage temporaire continue d’augmenter | Répertoriez les chargements incomplets et interrompez ceux qui ne sont plus nécessaires. |
 | La finalisation échoue sur une clé verrouillée | Vérifiez la rétention de verrouillage d’objet ou la conservation légale (Legal Hold) sur la version de destination actuelle. |
 

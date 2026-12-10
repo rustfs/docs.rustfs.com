@@ -90,7 +90,7 @@ RUSTFS_IDENTITY_OPENID_ROLE_POLICY="consoleAdmin"
 
 Redémarrez RustFS après avoir appliqué la configuration.
 
-`RUSTFS_BROWSER_REDIRECT_URL` doit contenir le schéma et l’autorité publics, sans chemin. Cette variable contrôle la redirection de succès de la Console et l’URL de repli lors de la déconnexion. L’URL de rappel du fournisseur doit correspondre exactement à l’URL enregistrée dans GitLab.
+`RUSTFS_BROWSER_REDIRECT_URL` doit contenir le schéma et l’autorité publics, sans chemin. Cette variable contrôle la redirection après connexion réussie à la Console et l’URL de repli lors de la déconnexion. L’URL de rappel du fournisseur doit correspondre exactement à l’URL enregistrée dans GitLab.
 
 :::warning[Limitez la politique affectée]
 
@@ -98,7 +98,7 @@ Redémarrez RustFS après avoir appliqué la configuration.
 
 :::
 
-Avec un reverse proxy ou un répartiteur de charge, conservez la chaîne de requête du rappel et acheminez les requêtes d’autorisation et de rappel vers le même nœud RustFS. L’état OIDC en cours (`state`) est local à ce nœud.
+Avec un proxy inverse (reverse proxy) ou un répartiteur de charge, conservez la chaîne de requête du rappel et acheminez les requêtes d’autorisation et de rappel vers le même nœud RustFS. L’état OIDC en cours (`state`) est local à ce nœud.
 
 ## Vérification
 

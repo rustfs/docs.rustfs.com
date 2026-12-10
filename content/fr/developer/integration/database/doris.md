@@ -65,7 +65,7 @@ Doris 4.1 place le nom du compartiment dans le nom d’hôte du point de termina
 
 ## 2. Sauvegarder une table vers RustFS
 
-Prenez un snapshot de la table :
+Prenez un instantané (snapshot) de la table :
 
 ```sql
 BACKUP SNAPSHOT rustfs_demo.demo_snapshot
@@ -73,13 +73,13 @@ BACKUP SNAPSHOT rustfs_demo.demo_snapshot
   ON (events);
 ```
 
-L’instruction revient immédiatement ; la tâche de sauvegarde s’exécute en arrière-plan. Surveillez son état :
+L’instruction rend la main immédiatement ; la tâche de sauvegarde s’exécute en arrière-plan. Surveillez son état :
 
 ```sql
 SHOW BACKUP;
 ```
 
-Attendez que `State` atteigne `FINISHED` — les métadonnées du snapshot et les fichiers de données des tablets sont alors des objets dans le compartiment.
+Attendez que `State` atteigne `FINISHED` — les métadonnées de l’instantané et les fichiers de données des tablets sont alors stockés sous forme d’objets dans le compartiment.
 
 ## 3. Vérifier la sauvegarde dans RustFS
 
@@ -89,7 +89,7 @@ Listez le compartiment :
 rc ls rustfs/doris-backups/ -r
 ```
 
-Le dépôt conserve un descripteur de dépôt, les métadonnées du snapshot et les fichiers de tablets :
+Le dépôt conserve un descripteur de dépôt, les métadonnées de l’instantané et les fichiers de tablets :
 
 ```text
 rustfs-repo/__palo_repository_rustfs_repo/__repo_info
@@ -101,7 +101,7 @@ rustfs-repo/__palo_repository_rustfs_repo/__ss_demo_snapshot/__ss_content/.../..
 
 ## 4. Restaurer la table depuis RustFS
 
-Supprimez la table et restaurez-la depuis le snapshot. L’horodatage provient du nom de snapshot affiché par `SHOW SNAPSHOT ON REPOSITORY rustfs_repo;` :
+Supprimez la table et restaurez-la depuis l’instantané. L’horodatage provient du nom d’instantané affiché par `SHOW SNAPSHOT ON REPOSITORY rustfs_repo;` :
 
 ```sql
 DROP TABLE rustfs_demo.events;
@@ -158,4 +158,4 @@ Le compartiment n’existe pas ou les identifiants sont incorrects. Créez `dori
 
 - Consultez les [notes de compatibilité S3](/fr/administration/protocols/s3) avant d’adopter d’autres opérations Doris.
 - Créez des identifiants de production dédiés avec la [gestion des clés d’accès](/fr/security-compliance/iam/access-token).
-- Suivez la [documentation de sauvegarde et de restauration Doris](https://doris.apache.org/docs/data-operate/backup-restore/) pour planifier des snapshots périodiques.
+- Suivez la [documentation de sauvegarde et de restauration Doris](https://doris.apache.org/docs/data-operate/backup-restore/) pour planifier des instantanés périodiques.

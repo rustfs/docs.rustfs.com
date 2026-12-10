@@ -7,7 +7,7 @@ Tous les pools d’un Tenant forment un seul cluster RustFS. Ajoutez de la capac
 
 :::warning[Les pools existants sont immuables]
 
-Ne modifiez pas `servers` ni `persistence.volumesPerServer` sur un pool existant. L’Operator crée un StatefulSet immuable pour chaque pool.
+Ne modifiez pas `servers` ni `persistence.volumesPerServer` sur un pool existant. L’opérateur crée un StatefulSet immuable pour chaque pool.
 
 :::
 
@@ -18,7 +18,7 @@ kubectl -n storage-a get tenant tenant-a
 kubectl -n storage-a get pods,pvc -l rustfs.tenant=tenant-a
 ```
 
-Confirmez que le Tenant est `Ready` et que le cluster dispose d’assez de capacité de calcul et de stockage.
+Vérifiez que le Tenant est à l’état `Ready` et que le cluster dispose d’assez de capacité de calcul et de stockage.
 
 ## 2. Ajouter un pool
 
@@ -38,7 +38,7 @@ Ajoutez l’entrée suivante à la liste `spec.pools` existante dans `tenant.yam
           storage: 100Gi
 ```
 
-Ce pool crée quatre PVC : deux serveurs multipliés par deux volumes par serveur. Appliquez le manifeste Tenant complet :
+Ce pool crée quatre PVC : deux serveurs disposant chacun de deux volumes. Appliquez le manifeste Tenant complet :
 
 ```bash
 kubectl apply -f tenant.yaml

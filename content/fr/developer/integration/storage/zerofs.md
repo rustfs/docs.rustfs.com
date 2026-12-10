@@ -15,11 +15,11 @@ flowchart LR
 	ZeroFS -->|"LSM SSTs, WAL, manifests"| RustFS["RustFS :9000"]
 ```
 
-ZeroFS traduit les opérations du système de fichiers en un arbre clé-valeur LSM stocké dans le compartiment : les écritures arrivent dans un journal d’écriture anticipée, sont vidées dans des segments SST, et la compaction s’exécute en arrière-plan. Les clients voient une arborescence de répertoires ordinaire via NFS (ou 9P/NBD).
+ZeroFS traduit les opérations du système de fichiers en un arbre clé-valeur LSM stocké dans le compartiment : les écritures arrivent dans un journal d’écriture anticipée (WAL), sont transférées vers des segments SST, et la compaction s’exécute en arrière-plan. Les clients voient une arborescence de répertoires ordinaire via NFS (ou 9P/NBD).
 
 ## 1. Générer la configuration
 
-Créez le compartiment et le fichier de configuration, en remplaçant toutes les valeurs indicatives de connexion :
+Créez le compartiment et le fichier de configuration, en remplaçant les valeurs de connexion d’exemple :
 
 ```bash
 rc mb rustfs/zerofs-demo
@@ -165,7 +165,7 @@ Vérifiez que le paquet client NFS est installé (`nfs-common`) et que ZeroFS é
 
 ### Les écritures disparaissent après un plantage du conteneur
 
-ZeroFS met les écritures en mémoire tampon et les vide périodiquement. Pour la démonstration, exécutez `docker exec zerofs zerofs flush -c /zerofs.toml` ; en production, les clients qui exigent une durabilité stricte devraient appeler fsync (ou utiliser le montage 9P, dont le fsync attend un stockage stable).
+ZeroFS met les écritures en mémoire tampon et les transfère périodiquement. Pour la démonstration, exécutez `docker exec zerofs zerofs flush -c /zerofs.toml` ; en production, les clients qui exigent une durabilité stricte devraient appeler fsync (ou utiliser le montage 9P, dont l’appel fsync attend l’écriture sur un stockage persistant).
 
 ## Étapes suivantes
 

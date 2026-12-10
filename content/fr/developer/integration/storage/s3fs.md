@@ -103,7 +103,7 @@ rc rm rustfs/s3fs-demo/ --recursive --force
 
 ### `fuse: device not found` dans un conteneur
 
-Passez `--device /dev/fuse --cap-add SYS_ADMIN` à `docker run`, ou `--privileged` si l’assistant de montage échoue encore.
+Passez `--device /dev/fuse --cap-add SYS_ADMIN` à `docker run`, ou `--privileged` si l’utilitaire de montage échoue encore.
 
 ### `Permission denied` lors de la lecture du montage par un autre utilisateur
 
@@ -111,7 +111,7 @@ Les montages s3fs sont privés pour l’utilisateur qui effectue le montage, par
 
 ### Le montage réussit, mais le listage est vide sur un autre client
 
-s3fs ne partage aucun cache de métadonnées entre les montages, mais les clients et les opérations de listage sont à cohérence à terme. Remontez, ou relistez après quelques secondes.
+s3fs ne partage aucun cache de métadonnées entre les montages, mais les clients et les opérations de listage reposent sur une cohérence à terme. Remontez, ou relistez après quelques secondes.
 
 ## Étapes suivantes
 

@@ -13,7 +13,7 @@ RustFS ne fournit pas de SDK TypeScript propre. Il est compatible avec S3 : vo
 
 :::tip[Essai local]
 
-Si vous n’avez pas défini d’identifiants à l’installation, le serveur utilise par défaut `rustfsadmin` / `rustfsadmin`. Cela convient à un essai local jetable, jamais à une instance accessible à d’autres personnes.
+Si vous n’avez pas défini d’identifiants à l’installation, le serveur utilise par défaut `rustfsadmin` / `rustfsadmin`. Cela convient à un essai local temporaire, jamais à une instance accessible à d’autres personnes.
 
 :::
 
@@ -147,7 +147,7 @@ async function listObjects() {
 test/hello.txt (12 bytes)
 ```
 
-## Charger un fichier
+## Charger un objet
 
 ```typescript
 async function uploadFile() {

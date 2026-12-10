@@ -13,7 +13,7 @@ Le flux de connexion dans le navigateur est le suivant :
 2. Keycloak authentifie l’utilisateur et redirige le navigateur vers RustFS avec `code` et `state`.
 3. RustFS échange le code auprès du point de terminaison de jeton de Keycloak.
 4. RustFS vérifie la signature du jeton d’identité, l’émetteur, l’audience, l’expiration et le nonce.
-5. RustFS associe les claims du jeton d’identité à des politiques locales de gestion des identités et des accès (IAM) RustFS, puis émet des identifiants temporaires pour la session Console.
+5. RustFS associe les revendications (claims) du jeton d’identité à des politiques locales de gestion des identités et des accès (IAM) RustFS, puis émet des identifiants temporaires pour la session Console.
 
 Keycloak authentifie l’utilisateur, tandis que les politiques RustFS autorisent les opérations S3 et d’administration. RustFS n’utilise pas les Authorization Services de Keycloak pour l’autorisation des objets ou de la Console.
 
@@ -56,7 +56,7 @@ RustFS transmet le secret client dans le corps de la requête de jeton. N’appl
 
 #### Associer les groupes Keycloak aux politiques RustFS
 
-RustFS associe les valeurs du claim `groups` du jeton d’identité aux noms de politiques RustFS. Créez des groupes Keycloak qui correspondent aux politiques requises par vos utilisateurs, par exemple `consoleAdmin`, `readwrite` ou `readonly`, puis affectez les utilisateurs à ces groupes.
+RustFS associe les valeurs de la revendication `groups` du jeton d’identité aux noms de politiques RustFS. Créez des groupes Keycloak qui correspondent aux politiques requises par vos utilisateurs, par exemple `consoleAdmin`, `readwrite` ou `readonly`, puis affectez les utilisateurs à ces groupes.
 
 Ajoutez un mapper **Group Membership** à un périmètre de client (client scope) dédié et attachez-le à `rustfs-console` :
 
@@ -74,7 +74,7 @@ Laissez **Full group path** désactivé. Une valeur telle que `/consoleAdmin` ne
 
 :::note[Utiliser des rôles Keycloak]
 
-Si vous utilisez des rôles de domaine ou de client plutôt que des groupes, ajoutez un mapper de rôles qui émet un tableau `roles` plat à la racine du jeton. RustFS n’analyse pas le claim imbriqué `realm_access.roles` de Keycloak.
+Si vous utilisez des rôles de domaine ou de client plutôt que des groupes, ajoutez un mapper de rôles qui émet un tableau `roles` à plat à la racine du jeton. RustFS n’analyse pas la revendication imbriquée `realm_access.roles` de Keycloak.
 
 :::
 
@@ -119,15 +119,15 @@ Sans l’autorisation requise, la découverte échoue au démarrage et le fourni
 
 :::
 
-`RUSTFS_BROWSER_REDIRECT_URL` doit contenir le schéma et l’autorité publics, sans chemin. Cette variable contrôle la redirection de succès de la Console et l’URL de repli lors de la déconnexion. L’URL de rappel du fournisseur doit correspondre exactement à l’URL enregistrée dans Keycloak.
+`RUSTFS_BROWSER_REDIRECT_URL` doit contenir le schéma et l’autorité publics, sans chemin. Cette variable contrôle la redirection après connexion réussie à la Console et l’URL de repli lors de la déconnexion. L’URL de rappel du fournisseur doit correspondre exactement à l’URL enregistrée dans Keycloak.
 
-:::warning[Associer les claims en production]
+:::warning[Associer les revendications en production]
 
 N’utilisez pas `RUSTFS_IDENTITY_OPENID_ROLE_POLICY=consoleAdmin` comme raccourci permanent. Associez les groupes ou les rôles Keycloak à des politiques RustFS afin que chaque utilisateur ne reçoive que les autorisations requises.
 
 :::
 
-Avec un reverse proxy ou un répartiteur de charge, conservez la chaîne de requête du rappel et acheminez les requêtes d’autorisation et de rappel vers le même nœud RustFS. L’état OIDC en cours (`state`) est local à ce nœud.
+Avec un proxy inverse (reverse proxy) ou un répartiteur de charge, conservez la chaîne de requête du rappel et acheminez les requêtes d’autorisation et de rappel vers le même nœud RustFS. L’état OIDC en cours (`state`) est local à ce nœud.
 
 ## Vérification
 
@@ -177,9 +177,9 @@ Vérifiez le flux complet :
 2. L’utilisateur se connecte.
 3. Keycloak redirige vers l’URL de rappel RustFS avec `code` et `state`.
 4. RustFS valide le jeton d’identité et crée la session Console.
-5. La Console s’ouvre avec les autorisations associées au claim `groups` ou `roles` de l’utilisateur.
+5. La Console s’ouvre avec les autorisations associées à la revendication `groups` ou `roles` de l’utilisateur.
 
-Si l’authentification réussit mais que l’accès est refusé, confirmez que le jeton d’identité contient un claim `groups` ou `roles` plat et que chaque valeur correspond exactement au nom d’une politique RustFS existante.
+Si l’authentification réussit mais que l’accès est refusé, confirmez que le jeton d’identité contient une revendication `groups` ou `roles` à plat et que chaque valeur correspond exactement au nom d’une politique RustFS existante.
 
 ## Étapes suivantes
 

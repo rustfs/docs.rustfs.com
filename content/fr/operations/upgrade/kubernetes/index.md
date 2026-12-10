@@ -3,7 +3,7 @@ title: "Mise à niveau Kubernetes"
 description: "Mettez à niveau les déploiements RustFS gérés par le chart Helm ou par RustFS Operator, puis vérifiez chaque déploiement."
 ---
 
-Mettez à niveau un déploiement Kubernetes avec l’outil qui possède ses ressources. Utilisez Helm pour une installation directe du chart Helm RustFS. Pour une installation avec l’Operator, mettez à niveau la version de l’Operator et chaque Tenant au moyen de leurs configurations déclaratives respectives.
+Mettez à niveau un déploiement Kubernetes avec l’outil qui gère ses ressources. Utilisez Helm pour une installation directe du chart Helm RustFS. Pour une installation avec l’Operator, mettez à niveau la version de l’Operator et chaque Tenant au moyen de leurs configurations déclaratives respectives.
 
 ## Avant la mise à niveau
 
@@ -52,7 +52,7 @@ helm upgrade rustfs "$RUSTFS_CHART" \
 	--timeout 10m
 ```
 
-Helm effectue une mise à jour continue. Surveillez la release et les pods jusqu’à la fin du déploiement :
+Helm effectue une mise à jour progressive (rolling update). Surveillez la release et les pods jusqu’à la fin du déploiement :
 
 ```bash
 helm status rustfs --namespace rustfs
@@ -71,7 +71,7 @@ Le mode autonome crée un Deployment :
 kubectl -n rustfs rollout status deployment/rustfs --timeout=10m
 ```
 
-Vérifiez l’API S3 après le déploiement. Si elle n’est pas exposée à l’extérieur du cluster, démarrez d’abord le réacheminement de port documenté dans le guide d’installation :
+Vérifiez l’API S3 après le déploiement. Si elle n’est pas exposée à l’extérieur du cluster, démarrez d’abord la redirection de port (port-forwarding) documentée dans le guide d’installation :
 
 ```bash
 curl -fsS http://localhost:9000/health/ready
@@ -153,11 +153,11 @@ helm rollback rustfs-operator <previous-revision> \
 	--timeout 10m
 ```
 
-Ne rétrogradez pas au-delà d’une migration de charge de travail ou de sécurité documentée comme unidirectionnelle. Avancez plutôt vers une version corrigée de l’Operator.
+Ne rétrogradez pas au-delà d’une migration de charge de travail ou de sécurité documentée comme unidirectionnelle. Déployez plutôt une version ultérieure corrigée de l’Operator.
 
 ### Mettre à niveau un Tenant
 
-L’Operator possède les StatefulSets de chaque Tenant. Ne modifiez pas directement les images de leurs conteneurs, car la réconciliation rétablit l’image déclarée par le Tenant.
+L’Operator gère les StatefulSets de chaque Tenant. Ne modifiez pas directement les images de leurs conteneurs, car la réconciliation rétablit l’image déclarée par le Tenant.
 
 Relevez l’image actuelle du Tenant et confirmez sa condition `Ready` :
 
@@ -195,4 +195,4 @@ L’Operator réutilise les PVC existants du Tenant. Ne supprimez pas le Tenant,
 
 ## Étapes suivantes
 
-Consultez [Contrôle de l’état](/fr/operations/status-check) et [Observabilité](/fr/operations/observability) pour valider le déploiement après la mise à jour.
+Consultez [Contrôle d’état](/fr/operations/status-check) et [Observabilité](/fr/operations/observability) pour valider le déploiement après la mise à jour.

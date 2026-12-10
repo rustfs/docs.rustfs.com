@@ -3,7 +3,7 @@ title: "Nextcloud"
 description: "Utilisez RustFS comme stockage externe S3 pour les fichiers Nextcloud."
 ---
 
-Ce guide connecte [Nextcloud](https://github.com/nextcloud/server) — la plateforme auto-hébergée de collaboration sur le contenu — à **RustFS** via son application External Storage et le backend S3. Vous allez activer `files_external`, monter un compartiment (bucket) RustFS dans la vue des fichiers de chaque utilisateur, puis charger (upload) un fichier via WebDAV qui arrive directement dans le compartiment. Le flux a été validé avec `nextcloud:32.0.15` (SQLite, conteneur unique) et `rustfs/rustfs-x86-musl:v2.3.1`.
+Ce guide connecte [Nextcloud](https://github.com/nextcloud/server) — la plateforme auto-hébergée de collaboration sur le contenu — à **RustFS** via son application External Storage et le backend S3. Vous allez activer `files_external`, monter un compartiment (bucket) RustFS dans la vue des fichiers de chaque utilisateur, puis charger (upload) un fichier via WebDAV qui est écrit directement dans le compartiment. Le flux a été validé avec `nextcloud:32.0.15` (SQLite, conteneur unique) et `rustfs/rustfs-x86-musl:v2.3.1`.
 
 Vous avez besoin de Docker, ou d’une instance Nextcloud existante avec un accès à `occ`. Ce déploiement est destiné aux tests d’intégration locaux, pas à la production.
 
@@ -19,7 +19,7 @@ Nextcloud relaie les opérations sur les fichiers du point de montage vers le ba
 
 ## 1. Installer Nextcloud
 
-Exécutez Nextcloud avec un compte administrateur, en remplaçant toutes les valeurs indicatives de connexion. SQLite rend le test autonome ; en production, utilisez MariaDB ou PostgreSQL :
+Exécutez Nextcloud avec un compte administrateur, en remplaçant les valeurs de connexion d’exemple. SQLite rend le test autonome ; en production, utilisez MariaDB ou PostgreSQL :
 
 ```bash
 docker run -d --name nextcloud --network oo-rustfs_default -p 8080:80 \
@@ -28,7 +28,7 @@ docker run -d --name nextcloud --network oo-rustfs_default -p 8080:80 \
   nextcloud:32.0.15
 ```
 
-Si l’interface web affiche encore l’installateur après le démarrage, terminez l’installation manuellement :
+Si l’interface web affiche encore l’assistant d’installation après le démarrage, terminez l’installation manuellement :
 
 ```bash
 docker exec -u www-data nextcloud php occ maintenance:install \
@@ -37,7 +37,7 @@ docker exec -u www-data nextcloud php occ maintenance:install \
 
 ## 2. Activer l’application External Storage
 
-L’application `files_external` est livrée avec Nextcloud, mais elle démarre désactivée, et ses commandes `occ` n’existent qu’une fois l’application activée :
+L’application `files_external` est livrée avec Nextcloud, mais elle est désactivée par défaut, et ses commandes `occ` ne sont disponibles qu’une fois l’application activée :
 
 ```bash
 docker exec -u www-data nextcloud php occ app:enable files_external
@@ -49,7 +49,7 @@ files_external 1.24.1 enabled
 
 ## 3. Monter le compartiment RustFS
 
-Créez un stockage externe de type de backend `amazons3`, avec le backend d’authentification `amazons3::accesskey`. Remplacez toutes les valeurs indicatives de connexion :
+Créez un stockage externe utilisant le backend `amazons3` et la méthode d’authentification `amazons3::accesskey`. Remplacez les valeurs de connexion d’exemple :
 
 ```bash
 docker exec -u www-data nextcloud php occ files_external:create \
@@ -81,7 +81,7 @@ docker exec -u www-data nextcloud php occ files_external:verify 1
 
 ## 4. Charger un fichier et vérifier
 
-Chargez le fichier via le point de terminaison WebDAV, qui écrit à travers le stockage externe :
+Chargez le fichier via le point de terminaison WebDAV, qui écrit dans le stockage externe :
 
 ```bash
 echo "nextcloud writes to rustfs" > /tmp/nc-demo.txt
@@ -96,7 +96,7 @@ curl -u <admin-user>:<admin-password> \
 201
 ```
 
-Relisez-le par le même chemin, puis confirmez l’objet dans RustFS :
+Relisez-le via le même chemin, puis vérifiez la présence de l’objet dans RustFS :
 
 ```bash
 rc ls rustfs/<your-bucket>/ -r
@@ -132,7 +132,7 @@ L’application n’est pas encore activée. Exécutez d’abord `occ app:enable
 
 ### `Not enough arguments (missing: "authentication_backend")`
 
-`files_external:create` prend le backend de stockage et le backend d’authentification comme deux arguments distincts : `amazons3 amazons3::accesskey`. Les identifiants de backend sont listés par `occ files_external:backends`.
+`files_external:create` attend le backend de stockage et le backend d’authentification sous forme de deux arguments distincts : `amazons3 amazons3::accesskey`. Les identifiants de backend sont listés par `occ files_external:backends`.
 
 ### Le montage s’affiche, mais reste vide, ou les chargements échouent
 

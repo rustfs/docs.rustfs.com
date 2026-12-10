@@ -3,7 +3,7 @@ title: "Nginx"
 description: "Déployez RustFS derrière Nginx avec des points de terminaison HTTPS distincts pour l’API S3 et la Console."
 ---
 
-Utilisez **Nginx** pour terminer le TLS et acheminer des noms d’hôte distincts vers l’API S3 et la Console de RustFS. Ce déploiement exécute Nginx et une instance RustFS à nœud unique avec Docker Compose. Vous avez besoin de Docker Engine, de Docker Compose, de deux enregistrements DNS et d’un certificat TLS qui couvre les deux noms d’hôte.
+Utilisez **Nginx** pour assurer la terminaison TLS et acheminer des noms d’hôte distincts vers l’API S3 et la Console de RustFS. Ce déploiement exécute Nginx et une instance RustFS à nœud unique avec Docker Compose. Vous avez besoin de Docker Engine, de Docker Compose, de deux enregistrements DNS et d’un certificat TLS qui couvre les deux noms d’hôte.
 
 Ce guide utilise ces noms d’hôte d’exemple :
 
@@ -45,7 +45,7 @@ chmod 600 certs/privkey.pem
 
 ## 2. Définir les identifiants RustFS
 
-Créez un fichier d’environnement et remplacez les deux valeurs indicatives d’identifiants :
+Créez un fichier d’environnement et remplacez les deux valeurs d’exemple par vos identifiants :
 
 ```ini title=".env"
 RUSTFS_ACCESS_KEY=<your-access-key>
@@ -215,7 +215,7 @@ docker compose up -d nginx
 docker compose ps
 ```
 
-Si un service n’atteint pas l’état sain, inspectez ses journaux :
+Si un service ne passe pas à l’état sain, inspectez ses journaux :
 
 ```bash
 docker compose logs nginx
@@ -264,7 +264,7 @@ upstream rustfs_console {
 }
 ```
 
-L’upstream de la Console utilise l’affinité client, car une connexion OpenID Connect en cours stocke son `state` sur un seul nœud RustFS. Laissez le port `9000` ouvert entre les nœuds RustFS, car le RPC interne des nœuds utilise le même écouteur. Gardez aussi un `proxy_connect_timeout` court ici : avec un délai de connexion long, chaque requête qui arrive sur un nœud en panne reste bloquée des minutes entières pendant que Nginx attend la poignée de main TCP, et les clients expirent avant que Nginx n’essaie le nœud suivant.
+L’upstream de la Console utilise l’affinité client, car une connexion OpenID Connect en cours stocke son `state` sur un seul nœud RustFS. Laissez le port `9000` ouvert entre les nœuds RustFS, car le RPC interne des nœuds utilise le même port d’écoute. Gardez aussi un `proxy_connect_timeout` court ici : avec un délai de connexion long, chaque requête qui arrive sur un nœud en panne reste bloquée des minutes entières pendant que Nginx attend la poignée de main TCP, et les requêtes clientes expirent avant que Nginx n’essaie le nœud suivant.
 
 ## Étapes suivantes
 

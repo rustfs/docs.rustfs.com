@@ -1,9 +1,9 @@
 ---
 title: "Envoy"
-description: "Déployez RustFS derrière Envoy avec des routes qui terminent le TLS pour l’API S3 et la Console."
+description: "Déployez RustFS derrière Envoy avec une terminaison TLS pour l’API S3 et la Console."
 ---
 
-Utilisez **Envoy** pour terminer le TLS et acheminer des noms d’hôte distincts vers l’API S3 et la Console de RustFS. Ce déploiement exécute Envoy et une instance RustFS à nœud unique sur un même réseau Docker. Vous avez besoin de Docker Engine, de deux enregistrements DNS et d’un certificat TLS qui couvre les deux noms d’hôte (ce guide utilise un certificat auto-signé pour les tests).
+Utilisez **Envoy** pour assurer la terminaison TLS et acheminer des noms d’hôte distincts vers l’API S3 et la Console de RustFS. Ce déploiement exécute Envoy et une instance RustFS à nœud unique sur un même réseau Docker. Vous avez besoin de Docker Engine, de deux enregistrements DNS et d’un certificat TLS qui couvre les deux noms d’hôte (ce guide utilise un certificat auto-signé pour les tests).
 
 Ce guide utilise ces noms d’hôte d’exemple :
 
@@ -37,7 +37,7 @@ openssl req -x509 -newkey rsa:2048 -nodes \
 chmod 644 certs/privkey.pem
 ```
 
-Rendez le certificat lisible par l’utilisateur non root sous lequel s’exécute l’image Envoy — une clé privée en `600` produit une erreur trompeuse `Failed to load incomplete private key`.
+Rendez le certificat lisible par l’utilisateur non root sous lequel s’exécute l’image Envoy — une clé privée avec les permissions `600` produit une erreur trompeuse `Failed to load incomplete private key`.
 
 ## 2. Configurer Envoy
 
@@ -133,7 +133,7 @@ console: 200
 
 ## 5. Envoyer des requêtes S3 signées via Envoy
 
-Dirigez n’importe quel client S3 vers le proxy comme s’il s’agissait de RustFS. Configurez le client avec `https://s3.example.com:8443` comme point de terminaison et l’adressage de type chemin (path-style) ; lorsque le certificat du proxy est de confiance, les requêtes signées AWS Signature Version 4 passent sans modification. Pour un essai rapide en HTTP en clair, ajoutez un écouteur HTTP sur le port 8080 avec le même routage d’hôtes virtuels que l’écouteur HTTPS, puis utilisez le point de terminaison `http://s3.example.com:8080` :
+Dirigez n’importe quel client S3 vers le proxy comme s’il s’agissait de RustFS. Configurez le client avec `https://s3.example.com:8443` comme point de terminaison et l’adressage de type chemin (path-style) ; lorsque le certificat du proxy est de confiance, les requêtes signées AWS Signature Version 4 passent sans modification. Pour un essai rapide en HTTP non chiffré, ajoutez un écouteur HTTP sur le port 8080 avec le même routage d’hôtes virtuels que l’écouteur HTTPS, puis utilisez le point de terminaison `http://s3.example.com:8080` :
 
 ```bash
 rc alias set rustfs-envoy http://s3.example.com:8080 <your-access-key> <your-secret-key>
@@ -175,7 +175,7 @@ Le cluster de la Console suit le même schéma sur le port `9001`.
 
 ### `Failed to load incomplete private key from path`
 
-Le conteneur Envoy s’exécute sous un utilisateur non root et ne peut pas lire une clé en `600` qui appartient à root. Appliquez `chmod 644` aux fichiers de clé (ou attribuez-en la propriété à l’utilisateur du conteneur, UID `1001` dans l’image officielle).
+Le conteneur Envoy s’exécute sous un utilisateur non root et ne peut pas lire une clé avec les permissions `600` qui appartient à root. Appliquez `chmod 644` aux fichiers de clé (ou attribuez-en la propriété à l’utilisateur du conteneur, UID `1001` dans l’image officielle).
 
 ### Les routes renvoient `404` avec les noms d’hôte corrects
 
@@ -183,7 +183,7 @@ Envoy fait correspondre l’autorité en incluant le port. Ajoutez les variantes
 
 ### `Access Denied` renvoyé par RustFS pour les requêtes transmises
 
-Vérifiez que le proxy ne réécrit ni le chemin ni l’en-tête `Host`. Les requêtes signées doivent atteindre RustFS avec l’hôte pour lequel le client a signé.
+Vérifiez que le proxy ne réécrit ni le chemin ni l’en-tête `Host`. Les requêtes signées doivent atteindre RustFS avec le nom d’hôte utilisé par le client pour la signature.
 
 ## Étapes suivantes
 

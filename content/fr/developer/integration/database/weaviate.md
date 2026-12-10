@@ -1,11 +1,11 @@
 ---
 title: "Weaviate"
-description: "Sauvegarder les collections Weaviate dans un bucket RustFS avec le module backup-s3."
+description: "Sauvegardez les collections Weaviate dans un compartiment RustFS avec le module backup-s3."
 ---
 
-Ce guide connecte [Weaviate](https://github.com/weaviate/weaviate) — la base de données vectorielle open source pour la recherche IA et le RAG — à **RustFS** via son module `backup-s3`. Vous allez activer le module, créer une collection avec des vecteurs, créer une sauvegarde dans le bucket, puis la restaurer. Le workflow a été vérifié avec `semitechnologies/weaviate:1.31.0` sauvegardant dans un bucket RustFS.
+Ce guide connecte [Weaviate](https://github.com/weaviate/weaviate) — la base de données vectorielle open source pour la recherche IA et le RAG — à **RustFS** via son module `backup-s3`. Vous allez activer le module, créer une collection avec des vecteurs, créer une sauvegarde dans un compartiment (bucket), puis la restaurer. Le flux a été vérifié avec `semitechnologies/weaviate:1.31.0` effectuant des sauvegardes dans un compartiment RustFS.
 
-Vous avez besoin de Docker. Ce déploiement est destiné aux tests d'intégration locaux, pas à la production.
+Vous avez besoin de Docker. Ce déploiement est destiné aux tests d’intégration locaux, pas à la production.
 
 ## Schéma d’architecture
 
@@ -15,11 +15,11 @@ flowchart LR
 	RustFS -->|"backup restore"| Weaviate
 ```
 
-Une sauvegarde écrit `backup_config.json`, un `backup.json` par classe et des blocs de données dans le préfixe du bucket `<backup-id>/`. La restauration les relit sous les mêmes noms de collection.
+Une sauvegarde écrit `backup_config.json`, un fichier `backup.json` par classe et des blocs de données sous le préfixe de compartiment `<backup-id>/`. La restauration les relit dans les mêmes noms de collection.
 
 ## 1. Activer le module backup-s3
 
-Démarrez Weaviate avec le module et ses réglages S3. Les identifiants passent par les variables AWS standard — dans Weaviate 1.31, le module lit `AWS_ACCESS_KEY_ID` et `AWS_SECRET_ACCESS_KEY`, pas `BACKUP_S3_ACCESS_KEY_ID` :
+Démarrez Weaviate avec le module et ses réglages S3. Les identifiants sont transmis via les variables AWS standard — dans Weaviate 1.31, le module lit `AWS_ACCESS_KEY_ID` et `AWS_SECRET_ACCESS_KEY`, et non `BACKUP_S3_ACCESS_KEY_ID` :
 
 ```bash
 docker run -d --name weaviate -p 8080:8080 \
@@ -39,11 +39,11 @@ docker run -d --name weaviate -p 8080:8080 \
 
 :::note[Format du point de terminaison et identifiants]
 
-`BACKUP_S3_ENDPOINT` prend hôte et port sans schéma — le client AWS SDK Go v1 derrière le module rejette toute valeur `http://...` avec `Endpoint url cannot have fully qualified paths`. Le TLS est contrôlé par `BACKUP_S3_USE_SSL=false`, et les requêtes sont en path-style. Passer `BACKUP_S3_ACCESS_KEY_ID` au lieu de `AWS_ACCESS_KEY_ID` laisse le client anonyme, et chaque appel de sauvegarde échoue avec `Access Denied`.
+`BACKUP_S3_ENDPOINT` attend un hôte et un port sans schéma — le client AWS SDK Go v1 utilisé par le module rejette toute valeur `http://...` avec `Endpoint url cannot have fully qualified paths`. TLS est contrôlé par `BACKUP_S3_USE_SSL=false`, et les requêtes utilisent l’adressage de type chemin (path-style). Passer `BACKUP_S3_ACCESS_KEY_ID` au lieu de `AWS_ACCESS_KEY_ID` laisse le client anonyme, et chaque appel de sauvegarde échoue avec `Access Denied`.
 
 :::
 
-Confirmez que le module est actif :
+Confirmez que le module est actif :
 
 ```bash
 curl -s http://localhost:8080/v1/meta | grep -o "backup-s3"
@@ -51,7 +51,7 @@ curl -s http://localhost:8080/v1/meta | grep -o "backup-s3"
 
 ## 2. Créer une collection et la sauvegarder
 
-Dans Weaviate 1.31, le schéma se crée par `POST /v1/schema`. Insérez deux objets, puis lancez la sauvegarde :
+Dans Weaviate 1.31, le schéma se crée par `POST /v1/schema`. Insérez deux objets, puis lancez la sauvegarde :
 
 ```bash
 curl -s -X POST http://localhost:8080/v1/schema \
@@ -72,7 +72,7 @@ curl -s -X POST http://localhost:8080/v1/backups/s3 -H "Content-Type: applicatio
 {"backend":"s3","classes":["Doc"],"id":"rustfs-demo","path":"s3://my-bucket/rustfs-demo","status":"STARTED"}
 ```
 
-Attendez `SUCCESS`, puis confirmez les objets dans RustFS, en remplaçant toutes les valeurs de connexion indicatives :
+Attendez le statut `SUCCESS`, puis confirmez la présence des objets dans RustFS, en remplaçant tous les espaces réservés de connexion :
 
 ```bash
 curl -s http://localhost:8080/v1/backups/s3/rustfs-demo
@@ -86,18 +86,18 @@ aws s3 ls s3://my-bucket/rustfs-demo/ --recursive \
 2026-11-01 13:46:08      27666 rustfs-demo/weaviate-demo/backup.json
 ```
 
-![Objets de sauvegarde Weaviate dans la console RustFS](./images/rustfs-weaviate-backup.png)
+![Objets de sauvegarde Weaviate dans la Console RustFS](./images/rustfs-weaviate-backup.png)
 
 ## 3. Restaurer
 
-Restaurez la sauvegarde dans Weaviate (supprimez d'abord la classe en ligne pour une restauration propre) :
+Restaurez la sauvegarde dans Weaviate (supprimez d’abord la classe active pour une restauration propre) :
 
 ```bash
 curl -s -X POST http://localhost:8080/v1/backups/s3/rustfs-demo/restore \
   -H "Content-Type: application/json" -d '{}'
 ```
 
-Interrogez les données restaurées :
+Interrogez les données restaurées :
 
 ```bash
 curl -s -X POST http://localhost:8080/v1/graphql -H "Content-Type: application/json" \
@@ -110,13 +110,13 @@ curl -s -X POST http://localhost:8080/v1/graphql -H "Content-Type: application/j
 
 ## 4. Arrêter ou réinitialiser
 
-Pour démonter la démo tout en conservant les objets du bucket :
+Pour arrêter la démonstration tout en conservant les objets du compartiment :
 
 ```bash
 docker rm -f weaviate
 ```
 
-Pour supprimer la sauvegarde stockée :
+Pour supprimer la sauvegarde stockée :
 
 ```bash
 aws s3 rm s3://my-bucket/rustfs-demo --recursive \
@@ -127,22 +127,22 @@ aws s3 rm s3://my-bucket/rustfs-demo --recursive \
 
 ### `Endpoint url cannot have fully qualified paths` au démarrage
 
-`BACKUP_S3_ENDPOINT` contient un schéma. Utilisez la forme `hôte:port` nue et réglez `BACKUP_S3_USE_SSL=false`.
+`BACKUP_S3_ENDPOINT` contient un schéma. Utilisez la forme `host:port` nue et définissez `BACKUP_S3_USE_SSL=false`.
 
-### `Access Denied` à la création d'une sauvegarde
+### `Access Denied` à la création d’une sauvegarde
 
-Le module n'a trouvé aucun identifiant. Dans Weaviate 1.31, le client S3 lit `AWS_ACCESS_KEY_ID` et `AWS_SECRET_ACCESS_KEY` (ou `AWS_ACCESS_KEY`/`AWS_SECRET_KEY`) dans l'environnement — la seule variable `BACKUP_S3_ACCESS_KEY_ID` ne suffit pas.
+Le module n’a trouvé aucun identifiant. Dans Weaviate 1.31, le client S3 lit `AWS_ACCESS_KEY_ID` et `AWS_SECRET_ACCESS_KEY` (ou `AWS_ACCESS_KEY`/`AWS_SECRET_KEY`) dans l’environnement — la seule variable `BACKUP_S3_ACCESS_KEY_ID` ne suffit pas.
 
-### `s3://my-bucket/s3Path/...` apparaît dans l'erreur
+### `s3://my-bucket/s3Path/...` apparaît dans l’erreur
 
-Dans cette version, `BACKUP_S3_PATH` est un sous-préfixe de bucket, pas un commutateur path-style — ne le réglez pas sur `s3Path`. Le client S3 de Weaviate utilise automatiquement le path-style pour les points de terminaison personnalisés.
+Dans cette version, `BACKUP_S3_PATH` est un sous-préfixe de compartiment, et non un commutateur d’adressage de type chemin — ne le définissez pas sur `s3Path`. Le client S3 de Weaviate utilise automatiquement l’adressage de type chemin pour les points de terminaison personnalisés.
 
 ### `check if backup ... exists` échoue avec une erreur inattendue
 
-RustFS est injoignable depuis le conteneur. Vérifiez que l'hôte du point de terminaison se résout et que le bucket existe.
+RustFS est injoignable depuis le conteneur. Vérifiez que l’hôte du point de terminaison se résout et que le compartiment existe.
 
-## Prochaines étapes
+## Étapes suivantes
 
-- Consultez les [notes de compatibilité S3](/administration/protocols/s3) avant d'automatiser les planifications de sauvegarde.
-- Créez des identifiants de production dédiés avec la [gestion des clés d'accès](/security-compliance/iam/access-token).
-- Suivez la [documentation des sauvegardes Weaviate](https://docs.weaviate.io/deploy/configuration/backups) pour les filtres de restauration, les sauvegardes par rôle et l'alternative système de fichiers sur le même bucket.
+- Consultez les [notes de compatibilité S3](/administration/protocols/s3) avant d’automatiser les planifications de sauvegarde.
+- Créez des identifiants de production dédiés avec la [gestion des clés d’accès](/security-compliance/iam/access-token).
+- Suivez la [documentation des sauvegardes Weaviate](https://docs.weaviate.io/deploy/configuration/backups) pour les filtres de restauration, les sauvegardes par rôle et l’alternative système de fichiers sur le même compartiment.

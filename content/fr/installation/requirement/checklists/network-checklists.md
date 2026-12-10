@@ -28,14 +28,14 @@ description: "Cette page fournit la liste de contrôle réseau pour les déploie
 
 | Élément | Exigence |
 |--------|---------|
-| Bande passante du fond de panier | ≥ 1.2 × le débit ligne agrégé de tous les ports |
+| Bande passante du fond de panier | ≥ 1,2 × le débit ligne agrégé de tous les ports |
 | Type de port | Ports fibre 10G/25G/100G SFP+/QSFP+ |
 | Capacité de la table de flux | ≥ nombre de nœuds × 5 |
 | Spanning Tree | Activez RSTP ou MSTP pour une convergence rapide |
 
 ### Câblage
 
-- [ ] Test d’atténuation de la fibre (monomode ≤0.35dB/km).
+- [ ] Test d’atténuation de la fibre (monomode ≤ 0,35 dB/km).
 - [ ] Vérifiez la correspondance des ports (nœud A eth0 ↔ nœud B eth0).
 - [ ] Étiquetage des câbles (adresses IP source et destination, plus le numéro de port).
 
@@ -56,7 +56,7 @@ net.ipv4.tcp_slow_start_after_idle = 0
 ### Configuration des cartes réseau
 
 - [ ] Activez les trames jumbo (MTU=9000, prise en charge requise sur l’ensemble du chemin).
-- [ ] Vérifiez le mode de bonding (LACP mode4 recommandé).
+- [ ] Vérifiez le mode d’agrégation de liens (bonding, LACP mode 4 recommandé).
 - [ ] Désactivez IPv6 (s’il n’est pas nécessaire).
 
 ---
@@ -94,7 +94,7 @@ net.ipv4.tcp_slow_start_after_idle = 0
 |------|------|
 | Latence des nœuds | ≤ 1 ms (même centre de données) / ≤ 5 ms (entre zones de disponibilité) |
 | Utilisation de la bande passante | Pic ≤ 70 % de la capacité prévue |
-| Basculement | Convergence BPDU < 500ms |
+| Basculement | Convergence BPDU < 500 ms |
 
 ---
 

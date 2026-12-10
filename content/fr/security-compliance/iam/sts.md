@@ -11,7 +11,7 @@ Un compte de service est une paire clé d’accès/clé secrète qui appartient 
 
 - **Politique héritée (par défaut).** Si le compte de service est créé sans politique, il hérite de ce que les politiques combinées de l’utilisateur parent autorisent au moment de la requête.
 - **Politique liée à la session.** Si un document de politique est fourni à la création, il est intégré au compte de service. Les requêtes doivent alors être autorisées à la fois par les politiques du parent et par la politique intégrée.
-- **Expiration.** Un horodatage d’expiration facultatif (RFC 3339) peut être défini ; l’identifiant cesse de fonctionner après cette date.
+- **Expiration.** Un horodatage d’expiration facultatif (RFC 3339) peut être défini ; les identifiants cessent de fonctionner après cette date.
 
 Les comptes de service ne peuvent pas appeler `AssumeRole`, et une clé d’accès de compte de service ne peut pas être transformée en utilisateur IAM ordinaire.
 
@@ -66,7 +66,7 @@ Paramètres de formulaire :
 | `Action` | Oui | `AssumeRole`. |
 | `Version` | Oui | Doit être `2011-06-15`. |
 | `DurationSeconds` | Non | Durée de vie des identifiants, en secondes. Valeur par défaut : 3600 (1 heure) ; les valeurs sont ramenées à l’intervalle 900 (15 minutes) à 43200 (12 heures). |
-| `Policy` | Non | Politique de session intégrée (JSON) qui restreint encore les identifiants temporaires. |
+| `Policy` | Non | Politique de session intégrée (JSON) qui restreint davantage les identifiants temporaires. |
 | `RoleArn`, `RoleSessionName`, `ExternalId` | Non | Acceptés pour la compatibilité avec AWS. |
 
 Exemple :
@@ -96,10 +96,10 @@ Utilisée par le flux OIDC ; aucune signature SigV4 n’est nécessaire, car l
 | `DurationSeconds` | Non | Même valeur par défaut et même bornage 900–43200 que pour `AssumeRole`. |
 | `Policy` | Non | Politique de session intégrée facultative. |
 
-RustFS vérifie le jeton auprès du fournisseur configuré (signature, émetteur, audience, expiration), associe ses claims `groups`/`roles` aux noms de politiques RustFS et rejette la requête si aucune politique ni aucun groupe ne peut être associé. La réponse est un document XML `AssumeRoleWithWebIdentityResponse` avec les mêmes champs d’identifiants, plus `SubjectFromWebIdentityToken`.
+RustFS vérifie le jeton auprès du fournisseur configuré (signature, émetteur, audience, expiration), associe ses revendications (claims) `groups`/`roles` aux noms de politiques RustFS et rejette la requête si aucune politique ni aucun groupe ne peut être associé. La réponse est un document XML `AssumeRoleWithWebIdentityResponse` avec les mêmes champs d’identifiants, plus `SubjectFromWebIdentityToken`.
 
 :::warning
 
-Gardez `DurationSeconds` aussi court que votre charge de travail le permet ; un identifiant temporaire divulgué reste valide jusqu’à son expiration.
+Gardez `DurationSeconds` aussi court que votre charge de travail le permet ; des identifiants temporaires divulgués restent valides jusqu’à leur expiration.
 
 :::

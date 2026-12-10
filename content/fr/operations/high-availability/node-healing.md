@@ -17,13 +17,13 @@ RustFS ne peut reconstituer des données que tant qu’il reste assez de shards 
 
 RustFS coordonne plusieurs sources de réparation des données par la file de réparation du cluster :
 
-- `autoHeal` : le scanner automatique de disques détecte les disques non formatés ou revenus après une interruption et met en file la réparation des données de l’ensemble d’effacement.
-- `scanner` : le scanner de données en arrière-plan peut mettre en file la réparation des données d’un objet ou d’un compartiment (bucket) lorsqu’il trouve un état de stockage incohérent.
+- `autoHeal` : le scanner automatique de disques détecte les disques non formatés ou revenus après une interruption et met en file d’attente la réparation des données de l’ensemble d’effacement.
+- `scanner` : le scanner de données en arrière-plan peut mettre en file d’attente la réparation des données d’un objet ou d’un compartiment (bucket) lorsqu’il trouve un état de stockage incohérent.
 - `readRepair` : les chemins de réparation à la lecture peuvent soumettre du travail découvert pendant le service des requêtes.
 - `internal` : les chemins de reprise internes peuvent soumettre du travail initié par le système.
 - `admin` : les administrateurs peuvent soumettre une réparation des données récursive, de compartiment ou de préfixe avec `rc admin heal start`.
 
-La réparation automatique des disques s’exécute à faible priorité. L’objet d’état `healOperations` utilise ces noms de source pour séparer le travail en file, actif et en nouvel essai.
+La réparation automatique des disques s’exécute à faible priorité. L’objet d’état `healOperations` utilise ces noms de source pour séparer les tâches en file d’attente, actives et en nouvelle tentative.
 
 :::note[La reconstitution consomme des ressources du cluster]
 
@@ -66,14 +66,14 @@ rc admin heal status rustfs
 
 L’état de préparation peut échouer alors que le cluster est dégradé. Utilisez les commandes d’information d’administration pour identifier le nœud ou le disque indisponible et notez son pool ainsi que l’emplacement de son ensemble d’effacement.
 
-Pour une sortie lisible par une machine, demandez le JSON :
+Pour une sortie lisible par machine, demandez le JSON :
 
 ```bash
 rc --json admin info storage rustfs
 rc --json admin heal status rustfs
 ```
 
-L’état agrégé de réparation des données indique l’état d’exécution, les tâches en file et actives, le travail en nouvel essai, les sources de requête, les priorités et les compteurs de progression disponibles. Une file de longueur nulle ne prouve pas qu’un disque hors ligne a été remplacé ni que chaque objet est récupérable ; corrélez-la avec la topologie de stockage et l’état de préparation.
+L’état agrégé de réparation des données indique l’état d’exécution, les tâches en file d’attente et actives, les tâches en nouvelle tentative, les sources de requête, les priorités et les compteurs de progression disponibles. Une file de longueur nulle ne prouve pas qu’un disque hors ligne a été remplacé ni que chaque objet est récupérable ; corrélez-la avec la topologie de stockage et l’état de préparation.
 
 ## 2. Restaurer le nœud ou le disque
 
@@ -108,7 +108,7 @@ Confirmez l’identité et le contenu de chaque périphérique avant de le monte
 
 ## 3. Surveiller la réparation automatique des données
 
-Une fois le nœud ou le disque de remplacement en ligne, RustFS peut détecter le candidat à la reprise et mettre en file la réparation des données de l’ensemble d’effacement. Vérifiez à la fois l’état du stockage et l’activité agrégée de réparation des données :
+Une fois le nœud ou le disque de remplacement en ligne, RustFS peut détecter le candidat à la reprise et mettre en file d’attente la réparation des données de l’ensemble d’effacement. Vérifiez à la fois l’état du stockage et l’activité agrégée de réparation des données :
 
 ```bash
 rc admin info storage rustfs
@@ -123,11 +123,11 @@ Dans la sortie JSON, surveillez ces groupes :
 | `state` | État d’exécution de la réparation des données, par exemple `active` ou `idle`. |
 | `healQueueLength` | Travail total en attente dans la file de réparation des données. |
 | `healActiveTasks` | Nombre total de tâches de réparation des données en cours d’exécution. |
-| `healOperations` | Comptes de file, d’activité et de nouvel essai, regroupés par source (`scanner`, `admin`, `autoHeal`, `internal` et `readRepair`) et par priorité. |
+| `healOperations` | Compteurs de tâches en file d’attente, actives et en nouvelle tentative, regroupés par source (`scanner`, `admin`, `autoHeal`, `internal` et `readRepair`) et par priorité. |
 | `progress` | Totaux disponibles pour les objets analysés, réparés, en échec et les octets traités. |
 | `clusterStatusComplete` | Indique si la réponse inclut chaque nœud attendu. |
 
-Ne considérez pas `idle` à lui seul comme une reprise réussie. Vérifiez que le disque de remplacement est en ligne, qu’il ne reste aucun échec de réparation des données, que le cluster est à l’état de préparation et que des objets représentatifs sont lisibles.
+Ne considérez pas `idle` à lui seul comme une reprise réussie. Vérifiez que le disque de remplacement est en ligne, qu’il ne reste aucun échec de réparation des données, que le cluster est prêt et que des objets représentatifs sont lisibles.
 
 ## 4. Exécuter une réparation manuelle ciblée des données
 
@@ -245,7 +245,7 @@ N’utilisez l’arrêt global que lorsque la poursuite du travail en arrière-p
 
 ### Le disque de remplacement ne fait pas l’objet d’une réparation des données
 
-Vérifiez que le remplacement est monté au point de terminaison configuré et qu’il apparaît dans `rc admin info storage`. Consultez les journaux RustFS pour les échecs d’identification de disque, de formatage, de permission ou d’admission dans la file. Vérifiez aussi que les services de réparation des données sont initialisés avec `rc admin heal status`.
+Vérifiez que le remplacement est monté au point de terminaison configuré et qu’il apparaît dans `rc admin info storage`. Consultez les journaux RustFS pour les échecs d’identification de disque, de formatage, d’autorisation ou d’admission dans la file. Vérifiez aussi que les services de réparation des données sont initialisés avec `rc admin heal status`.
 
 ### L’état de réparation des données est partiel
 
@@ -253,7 +253,7 @@ Si `clusterStatusComplete` vaut false, un ou plusieurs nœuds attendus n’ont p
 
 ### La file reste active
 
-Comparez le travail en file, actif et en nouvel essai par source. Un compte `autoHeal` qui augmente indique une reprise de disque ou d’ensemble d’effacement ; le travail du scanner indique une découverte en arrière-plan ; le travail admin appartient aux tâches soumises manuellement. Vérifiez la latence des disques, la capacité libre, la connectivité des nœuds et les échecs répétés d’éléments avant de lancer une autre tâche.
+Comparez les tâches en file d’attente, actives et en nouvelle tentative par source. Un compteur `autoHeal` en hausse indique une reprise de disque ou d’ensemble d’effacement ; le travail du scanner indique une découverte en arrière-plan ; le travail admin appartient aux tâches soumises manuellement. Vérifiez la latence des disques, la capacité libre, la connectivité des nœuds et les échecs répétés d’éléments avant de lancer une autre tâche.
 
 ### Les objets ne peuvent pas être reconstitués
 
@@ -261,7 +261,7 @@ Arrêtez toute maintenance supplémentaire sur l’ensemble d’effacement conce
 
 ### Une tâche manuelle ne peut pas être interrogée
 
-Utilisez le `clientToken` renvoyé par `heal start`. Les tâches de compartiment et de préfixe doivent être interrogées avec les mêmes cibles `--bucket` et `--prefix` que celles utilisées au démarrage ; une tâche racine récursive utilise le jeton sans compartiment.
+Utilisez le `clientToken` renvoyé par `heal start`. Les tâches de compartiment et de préfixe doivent être interrogées avec les mêmes cibles `--bucket` et `--prefix` que celles utilisées au démarrage ; une tâche récursive à la racine utilise le jeton sans compartiment.
 
 ## Étapes suivantes
 

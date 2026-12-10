@@ -61,7 +61,7 @@ kubectl -n storage-a port-forward svc/tenant-a-console 9001:9001
 
 Exécutez les commandes dans des terminaux distincts. Utilisez `http://localhost:9000` comme point de terminaison S3 et ouvrez `http://localhost:9001` pour la Console du Tenant.
 
-Pour ajouter un autre Tenant, répétez le processus avec un espace de noms, un Secret et un nom de Tenant différents. Répertoriez tous les Tenants gérés avec :
+Pour ajouter un autre Tenant, répétez le processus avec un espace de noms, un Secret et un nom de Tenant différents. Listez tous les Tenants gérés avec :
 
 ```bash
 kubectl get tenants --all-namespaces

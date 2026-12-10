@@ -100,7 +100,7 @@ Pour une table non partitionnée, conservez le générateur de clés par défaut
 
 ### `NoSuchMethodError` ou `ClassNotFoundException` dans l’écriture Hudi
 
-Les versions de Spark et du bundle Hudi doivent correspondre : `hudi-spark3.5-bundle_2.12` va avec Spark 3.5.x, et le client Hadoop fourni doit être compatible avec `hadoop-aws:3.3.4`.
+Les versions de Spark et du bundle Hudi doivent correspondre : `hudi-spark3.5-bundle_2.12` correspond à Spark 3.5.x, et le client Hadoop fourni doit être compatible avec `hadoop-aws:3.3.4`.
 
 ## Étapes suivantes
 

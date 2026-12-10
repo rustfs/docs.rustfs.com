@@ -1,6 +1,6 @@
 ---
 title: "Intégration rclone"
-description: "Synchronisez, montez et servez les compartiments (bucket) RustFS avec rclone, via son API compatible avec S3."
+description: "Synchronisez, montez et servez les compartiments (buckets) RustFS avec rclone, via son API compatible avec S3."
 ---
 
 Ce guide connecte [rclone](https://github.com/rclone/rclone) — l’outil en ligne de commande qui synchronise des fichiers vers et depuis le stockage cloud — à **RustFS** via son backend S3. Vous allez configurer un remote S3 pour RustFS, copier et synchroniser des fichiers, relire des objets, publier un compartiment en HTTP avec `rclone serve`, puis monter le compartiment comme système de fichiers local avec `rclone mount`. Le flux a été validé avec `rclone v1.75.1` et `rustfs/rustfs-x86-musl:v2.3.1`.
@@ -20,7 +20,7 @@ Une seule définition de remote pilote toutes les commandes rclone : le transf
 
 ## 1. Configurer le remote
 
-Créez un fichier de configuration rclone avec un remote S3 pour RustFS, en remplaçant toutes les valeurs indicatives de connexion. Le fournisseur `Other` désactive les comportements propres à AWS, et l’adressage de type chemin (path-style) est utilisé automatiquement pour les points de terminaison personnalisés :
+Créez un fichier de configuration rclone avec un remote S3 pour RustFS, en remplaçant les valeurs de connexion d’exemple. Le fournisseur `Other` désactive les comportements propres à AWS, et l’adressage de type chemin (path-style) est utilisé automatiquement pour les points de terminaison personnalisés :
 
 ```ini title="rclone.conf"
 [rustfs]
@@ -103,7 +103,7 @@ echo test > /mnt/rclone/write-test.txt
 cat /mnt/rclone/write-test.txt
 ```
 
-Les fichiers écrits à travers le montage apparaissent dans RustFS comme des objets ordinaires :
+Les fichiers écrits via le point de montage apparaissent dans RustFS comme des objets ordinaires :
 
 ```bash
 rc ls rustfs/rclone-demo/ -r
@@ -127,11 +127,11 @@ rclone purge rustfs:rclone-demo
 
 ### `Access Denied` ou listages vides
 
-Vérifiez que `endpoint` inclut le schéma et que la paire de clés correspond à une clé d’accès RustFS. La valeur `region` est exigée par le signataire S3, même si RustFS l’ignore ; conservez `us-east-1`.
+Vérifiez que `endpoint` inclut le schéma et que la paire de clés correspond à une clé d’accès RustFS. La valeur `region` est exigée par le module de signature S3, même si RustFS l’ignore ; conservez `us-east-1`.
 
 ### Le montage échoue avec `fusermount3: mount failed: Permission denied`
 
-Le montage exige le périphérique FUSE et des privilèges élevés. Dans un conteneur, exécutez avec `--device /dev/fuse --cap-add SYS_ADMIN` — et utilisez `--privileged` si l’assistant de montage échoue encore. Sur un hôte, vérifiez que `fuse3` est installé et que `/dev/fuse` existe.
+Le montage exige le périphérique FUSE et des privilèges élevés. Dans un conteneur, exécutez avec `--device /dev/fuse --cap-add SYS_ADMIN` — et utilisez `--privileged` si l’utilitaire de montage échoue encore. Sur un hôte, vérifiez que `fuse3` est installé et que `/dev/fuse` existe.
 
 ### La synchronisation n’a rien supprimé sur la destination
 
@@ -141,4 +141,4 @@ Le montage exige le périphérique FUSE et des privilèges élevés. Dans un con
 
 - Consultez les [notes de compatibilité S3](/fr/administration/protocols/s3) avant d’adopter d’autres backends rclone.
 - Créez des identifiants de production dédiés avec la [gestion des clés d’accès](/fr/security-compliance/iam/access-token).
-- Suivez la [documentation S3 de rclone](https://rclone.org/s3/) pour les options telles que `--transfers`, les limites de bande passante et les surcouches crypt.
+- Suivez la [documentation S3 de rclone](https://rclone.org/s3/) pour les options telles que `--transfers`, les limites de bande passante et les surcouches chiffrées (crypt).

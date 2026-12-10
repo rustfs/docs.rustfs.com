@@ -3,7 +3,7 @@ title: "SeaTunnel"
 description: "Déplacez des données entre SeaTunnel et RustFS avec le connecteur S3File."
 ---
 
-Ce guide connecte [Apache SeaTunnel](https://github.com/apache/seatunnel) — le moteur d’intégration de données — à **RustFS** via le connecteur S3File. Vous allez exécuter une tâche par lots qui génère des lignes avec FakeSource et les écrit sous forme de fichiers JSON dans un compartiment (bucket) RustFS. Le flux a été validé avec SeaTunnel 2.3.12 face à `rustfs/rustfs-x86-musl:v2.3.1`.
+Ce guide connecte [Apache SeaTunnel](https://github.com/apache/seatunnel) — le moteur d’intégration de données — à **RustFS** via le connecteur S3File. Vous allez exécuter une tâche par lots qui génère des lignes avec FakeSource et les écrit sous forme de fichiers JSON dans un compartiment (bucket) RustFS. Le flux a été validé avec SeaTunnel 2.3.12 et `rustfs/rustfs-x86-musl:v2.3.1`.
 
 Vous avez besoin de Docker et du client `rc`.
 
@@ -19,7 +19,7 @@ Le sink S3File écrit via le système de fichiers Hadoop S3A, si bien que le con
 
 ## 1. Exécuter le moteur
 
-Le connecteur et les JAR Hadoop AWS sont livrés dans l’image :
+Le connecteur et les JAR Hadoop AWS sont inclus dans l’image :
 
 ```bash
 docker run --rm apache/seatunnel:2.3.12 \
@@ -120,7 +120,7 @@ Le sink S3File exige ses propres options `access_key`/`secret_key` même lorsque
 
 ### `No AWS Credentials provided by InstanceProfileCredentialsProvider`
 
-Le client S3A côté coordinateur est retombé sur le fournisseur de profil d’instance, parce que `fs.s3a.aws.credentials.provider` et la paire `fs.s3a.access.key`/`fs.s3a.secret.key` étaient absents. Ajoutez les trois, comme à l’étape 2.
+Le client S3A côté coordinateur s’est rabattu sur le fournisseur de profil d’instance, parce que `fs.s3a.aws.credentials.provider` et la paire `fs.s3a.access.key`/`fs.s3a.secret.key` étaient absents. Ajoutez les trois, comme à l’étape 2.
 
 ### La tâche reste bloquée sur `doesBucketExist`
 

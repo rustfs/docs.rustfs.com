@@ -1,6 +1,6 @@
 ---
 title: "Exemples rclone"
-description: "Connectez rclone à RustFS et effectuez des opérations objet de base."
+description: "Connectez rclone à RustFS et effectuez des opérations de base sur les objets."
 ---
 
 [rclone](https://rclone.org/) est un programme en ligne de commande qui synchronise des fichiers avec un stockage cloud et utilise le protocole S3 implémenté par RustFS.

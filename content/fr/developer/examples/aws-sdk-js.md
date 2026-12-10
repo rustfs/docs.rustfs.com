@@ -1,9 +1,9 @@
 ---
 title: "AWS SDK pour JavaScript"
-description: "Connectez l’AWS SDK pour JavaScript v3 à RustFS et effectuez des opérations objet de base depuis Node.js."
+description: "Connectez l’AWS SDK pour JavaScript v3 à RustFS et effectuez des opérations de base sur les objets depuis Node.js."
 ---
 
-L’[AWS SDK pour JavaScript v3](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/) se connecte à RustFS par un point de terminaison personnalisé. Voici la recette de connexion minimale ; le [guide du SDK JavaScript](../sdk/javascript.md) présente un programme complet.
+L’[AWS SDK pour JavaScript v3](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/) se connecte à RustFS via un point de terminaison personnalisé. Voici la configuration de connexion minimale ; le [guide du SDK JavaScript](../sdk/javascript.md) présente un programme complet.
 
 ## Installation
 

@@ -5,7 +5,7 @@ description: "Utilisez le SDK AWS officiel pour Java v2 avec RustFS."
 
 RustFS ne fournit pas de SDK Java propre. Il est compatible avec S3 : vous utilisez donc le SDK AWS officiel pour Java v2, configuré pour pointer vers votre serveur RustFS.
 
-## 1. Prérequis
+## Prérequis
 
 * Java 8 ou ultérieur et Maven (ou Gradle)
 * Une instance RustFS en cours d’exécution (consultez le [guide d’installation](../../installation/index.md)) : l’API S3 écoute sur le port `9000`, la Console sur le port `9001`
@@ -13,11 +13,11 @@ RustFS ne fournit pas de SDK Java propre. Il est compatible avec S3 : vous uti
 
 :::tip[Essai local]
 
-Si vous n’avez pas défini d’identifiants à l’installation, le serveur utilise par défaut `rustfsadmin` / `rustfsadmin`. Cela convient à un essai local jetable, jamais à une instance accessible à d’autres personnes.
+Si vous n’avez pas défini d’identifiants à l’installation, le serveur utilise par défaut `rustfsadmin` / `rustfsadmin`. Cela convient à un essai local temporaire, jamais à une instance accessible à d’autres personnes.
 
 :::
 
-### 1.1 Mise en place du projet Maven
+### Mettre en place le projet Maven
 
 Créez un projet Maven :
 
@@ -32,7 +32,7 @@ rustfs-java-s3-demo/
                     └── RustfsS3Example.java
 ```
 
-### 1.2 Ajouter les dépendances
+### Ajouter les dépendances
 
 Ajoutez les dépendances du SDK AWS dans `pom.xml` :
 
@@ -50,9 +50,9 @@ Nous recommandons le SDK AWS pour Java v2, plus complet, qui prend en charge la 
 
 ---
 
-## 2. Connexion à RustFS
+## Connexion à RustFS
 
-### 2.1 Exemple complet
+### Exemple complet
 
 La classe suivante se compile et s’exécute telle quelle. Remplacez `localhost` par l’adresse IP de votre serveur si RustFS s’exécute sur une autre machine, et renseignez vos propres clés d’accès :
 
@@ -133,20 +133,18 @@ Deleted hello.txt
 
 ---
 
-## 3. Dépannage
+## Dépannage des erreurs courantes
 
 | Problème | Cause | Solution |
 | -------------------------------------- | ------------------------------------ | ----------------------------------------- |
-| `S3Exception: 301 Moved Permanently` | Adressage de type chemin (path-style) non activé, ou erreur de région | Définissez `.forcePathStyle(true)` et utilisez la région `us-east-1` |
+| `S3Exception: 301 Moved Permanently` | Adressage de type chemin (path-style) non activé, ou erreur de Région | Définissez `.forcePathStyle(true)` et utilisez la Région `us-east-1` |
 | `ConnectException: Connection refused` | RustFS n’est pas démarré, ou le port est incorrect | Vérifiez l’état de RustFS et le port |
 | `403 Forbidden` | Clé d’accès ou clé secrète incorrecte | Vérifiez vos identifiants |
-| Le chargement (upload) échoue sans réponse | Le SDK utilise HTTPS par défaut, et RustFS ne prend en charge que HTTP (ou nécessite des certificats) | Utilisez une adresse `http://` et définissez `endpointOverride` |
+| Le chargement (upload) reste bloqué sans réponse | Le SDK utilise HTTPS par défaut, mais RustFS sert du HTTP (ou TLS n’est pas configuré) | Définissez `endpointOverride` sur une URL `http://` |
 
 ---
 
-## 4. Annexe
-
-### 4.1 Empaqueter et exécuter avec Maven
+## Empaqueter et exécuter
 
 Empaquetez le projet :
 
@@ -160,28 +158,18 @@ Exécutez-le :
 java -cp target/rustfs-java-s3-demo-1.0-SNAPSHOT.jar com.example.RustfsS3Example
 ```
 
-### 4.2 Réglages RustFS recommandés
+### Réglages recommandés
 
-* Si RustFS sert du HTTP non chiffré, désactivez la validation des certificats TLS dans le SDK.
-* Activez la prise en charge CORS si vous l’utilisez pour un frontal web.
-* Nous recommandons de définir des limites telles que `max_object_size` et `max_part_size` afin d’éviter les échecs de transfert des fichiers volumineux.
+* Si RustFS sert du HTTP en clair, vous n’avez pas besoin de valider de certificat TLS. Faites pointer le client vers un point de terminaison `http://`.
+* Activez CORS lorsqu’un navigateur appelle RustFS directement. Consultez [CORS](/fr/administration/cors).
 
----
+## Exemples avancés
 
-Les exemples avancés suivants portent sur :
-
-* La génération et l’utilisation d’URL présignées
-* Le flux complet de chargement partitionné
-
----
-
-## 5. Exemples avancés
-
-### 5.1 Générer et utiliser des URL présignées
+### Générer des URL présignées
 
 Les URL présignées donnent aux clients un accès temporaire à des objets privés sans exposer les identifiants. Elles servent couramment aux chargements et aux téléchargements directs depuis un navigateur.
 
-#### 5.1.1 Générer un lien de téléchargement (GET)
+#### Téléchargement (GET)
 
 ```java
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
@@ -231,7 +219,7 @@ Presigned URL: http://localhost:9000/my-bucket/hello.txt?X-Amz-Algorithm=AWS4-HM
 
 Ouvrez l’URL dans un navigateur pour accéder à l’objet.
 
-#### 5.1.2 URL présignée de chargement (PUT)
+#### Chargement (PUT)
 
 Vous pouvez aussi générer des URL de chargement :
 
@@ -257,7 +245,7 @@ System.out.println("Upload URL: " + presignedPut.url());
 
 ---
 
-### 5.2 Mettre en œuvre le chargement partitionné
+### Charger un objet par parties (chargement partitionné)
 
 Le chargement partitionné est la méthode recommandée pour charger des fichiers volumineux. Si le réseau est interrompu, vous pouvez réessayer les parties en échec au lieu de recommencer tout le chargement.
 
@@ -271,7 +259,7 @@ import java.util.ArrayList;
 import java.util.List;
 ```
 
-#### 5.2.1 Démarrer le chargement partitionné
+#### Démarrer le chargement partitionné
 
 ```java
 CreateMultipartUploadRequest createRequest = CreateMultipartUploadRequest.builder()
@@ -283,7 +271,7 @@ CreateMultipartUploadResponse createResponse = s3.createMultipartUpload(createRe
 String uploadId = createResponse.uploadId();
 ```
 
-#### 5.2.2 Charger chaque partie
+#### Charger chaque partie
 
 ```java
 List<CompletedPart> completedParts = new ArrayList<>();
@@ -306,7 +294,7 @@ for (int i = 1; i <= 3; i++) {
 }
 ```
 
-#### 5.2.3 Terminer le chargement partitionné
+#### Terminer le chargement partitionné
 
 ```java
 CompletedMultipartUpload completedUpload = CompletedMultipartUpload.builder()
@@ -328,7 +316,7 @@ System.out.println("Multipart upload completed.");
 Multipart upload completed.
 ```
 
-#### 5.2.4 Abandonner le chargement en cas d’exception (facultatif)
+#### Abandonner le chargement en cas d’échec
 
 ```java
 AbortMultipartUploadRequest abortRequest = AbortMultipartUploadRequest.builder()

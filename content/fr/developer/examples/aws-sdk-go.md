@@ -1,9 +1,9 @@
 ---
 title: "AWS SDK pour Go"
-description: "Connectez l’AWS SDK pour Go v2 à RustFS et effectuez des opérations objet de base."
+description: "Connectez l’AWS SDK pour Go v2 à RustFS et effectuez des opérations de base sur les objets."
 ---
 
-L’[AWS SDK pour Go v2](https://aws.github.io/aws-sdk-go-v2/docs/) se connecte à RustFS par un point de terminaison de base personnalisé. Voici la recette de connexion minimale ; le [guide du SDK Go](../sdk/go.md) présente un programme complet.
+L’[AWS SDK pour Go v2](https://aws.github.io/aws-sdk-go-v2/docs/) se connecte à RustFS via un point de terminaison de base personnalisé. Voici la configuration de connexion minimale ; le [guide du SDK Go](../sdk/go.md) présente un programme complet.
 
 ## Installation
 

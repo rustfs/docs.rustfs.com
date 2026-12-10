@@ -3,7 +3,7 @@ title: "Guide du SDK Python"
 description: "Utilisez le SDK AWS officiel pour Python (Boto3) avec RustFS."
 ---
 
-## 1. Présentation
+## Présentation
 
 RustFS ne fournit pas de SDK propres. Il est compatible avec S3 : vous utilisez donc le SDK AWS officiel pour Python, [Boto3](https://boto3.amazonaws.com/v1/documentation/api/latest/index.html), configuré pour pointer vers votre serveur RustFS.
 
@@ -17,7 +17,7 @@ Ce guide couvre :
 
 ---
 
-## 2. Prérequis
+## Prérequis
 
 * Python 3.8 ou ultérieur
 * Une instance RustFS en cours d’exécution (consultez le [guide d’installation](../../installation/index.md)) : l’API S3 écoute sur le port `9000`, la Console sur le port `9001`
@@ -25,11 +25,11 @@ Ce guide couvre :
 
 :::tip[Essai local]
 
-Si vous n’avez pas défini d’identifiants à l’installation, le serveur utilise par défaut `rustfsadmin` / `rustfsadmin`. Cela convient à un essai local jetable, jamais à une instance accessible à d’autres personnes.
+Si vous n’avez pas défini d’identifiants à l’installation, le serveur utilise par défaut `rustfsadmin` / `rustfsadmin`. Cela convient à un essai local temporaire, jamais à une instance accessible à d’autres personnes.
 
 :::
 
-### 2.1 Installer Boto3
+### Installer Boto3
 
 Nous recommandons d’utiliser un environnement virtuel :
 
@@ -43,7 +43,7 @@ pip install boto3
 
 ---
 
-## 3. Connexion à RustFS
+## Connexion à RustFS
 
 Le script suivant est complet et exécutable. Remplacez `localhost` par l’adresse IP de votre serveur si RustFS s’exécute sur une autre machine, et renseignez vos propres clés d’accès :
 
@@ -85,9 +85,9 @@ python main.py
 
 ---
 
-## 4. Opérations de base
+## Opérations de base
 
-### 4.1 Créer un compartiment
+### Créer un compartiment
 
 ```python
 bucket_name = 'my-bucket'
@@ -105,7 +105,7 @@ Bucket my-bucket created.
 
 ---
 
-### 4.2 Charger un fichier
+### Charger un objet
 
 ```python
 s3.upload_file('/path/to/hello.txt', bucket_name, 'hello.txt')
@@ -118,7 +118,7 @@ File uploaded.
 
 ---
 
-### 4.3 Télécharger un fichier
+### Télécharger un objet
 
 ```python
 s3.download_file(bucket_name, 'hello.txt', 'hello-downloaded.txt')
@@ -131,7 +131,7 @@ File downloaded.
 
 ---
 
-### 4.4 Lister les objets
+### Lister les objets
 
 ```python
 response = s3.list_objects_v2(Bucket=bucket_name)
@@ -145,7 +145,7 @@ for obj in response.get('Contents', []):
 
 ---
 
-### 4.5 Supprimer un objet et un compartiment
+### Supprimer un objet et un compartiment
 
 ```python
 s3.delete_object(Bucket=bucket_name, Key='hello.txt')
@@ -162,11 +162,11 @@ Bucket deleted.
 
 ---
 
-## 5. Fonctionnalités avancées
+## Opérations avancées
 
-### 5.1 Générer des URL présignées
+### Générer des URL présignées
 
-#### 5.1.1 Lien de téléchargement (GET)
+#### Téléchargement (GET)
 
 ```python
 url = s3.generate_presigned_url(
@@ -182,7 +182,7 @@ print('Presigned GET URL:', url)
 Presigned GET URL: http://localhost:9000/my-bucket/hello.txt?X-Amz-Algorithm=AWS4-HMAC-SHA256&...
 ```
 
-#### 5.1.2 Lien de chargement (PUT)
+#### Chargement (PUT)
 
 ```python
 url = s3.generate_presigned_url(
@@ -194,7 +194,7 @@ url = s3.generate_presigned_url(
 print('Presigned PUT URL:', url)
 ```
 
-Vous pouvez utiliser l’outil `curl` pour charger un fichier :
+Vous pouvez utiliser l’outil `curl` pour effectuer le chargement :
 
 ```bash
 curl -X PUT --upload-file /path/to/hello.txt "http://localhost:9000/my-bucket/upload-by-url.txt?X-Amz-Algorithm=..."
@@ -202,9 +202,9 @@ curl -X PUT --upload-file /path/to/hello.txt "http://localhost:9000/my-bucket/up
 
 ---
 
-### 5.2 Chargement partitionné
+### Charger un objet par parties (chargement partitionné)
 
-Utilisez le chargement partitionné pour les fichiers de plus de 10 MB lorsque vous devez contrôler chaque partie.
+Utilisez le chargement partitionné pour les fichiers de plus de 10 Mo lorsque vous devez contrôler chaque partie.
 
 ```python
 file_path = 'largefile.bin'
@@ -260,7 +260,7 @@ Multipart upload complete.
 
 ---
 
-## 6. Dépannage
+## Dépannage
 
 | Problème | Cause | Solution |
 | ------------------------- | ----------------- | -------------------------------------------------------------- |
@@ -271,7 +271,7 @@ Multipart upload complete.
 
 ---
 
-## 7. Annexe : modèle de script rapide de chargement et de téléchargement
+## Fonctions utilitaires de chargement et de téléchargement
 
 ```python
 def upload_file(local_path, bucket, object_key):

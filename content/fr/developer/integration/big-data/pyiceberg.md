@@ -84,7 +84,7 @@ catalog = RustFSRestCatalog(
 )
 ```
 
-`s3.force-virtual-addressing=false` sélectionne l’adressage de type chemin pour ce point de terminaison personnalisé dans l’implémentation de fichiers PyArrow de PyIceberg.
+`s3.force-virtual-addressing=false` sélectionne l’adressage de type chemin (path-style) pour ce point de terminaison personnalisé dans l’implémentation de fichiers PyArrow de PyIceberg.
 
 :::note[Version du client]
 
@@ -159,7 +159,7 @@ Le résultat devrait contenir `("analytics", "events")`.
 
 :::note[Suppression des entrées du catalogue uniquement]
 
-Les commandes suivantes retirent l’entrée de table de ce tutoriel et son espace de noms devenu vide. Le compartiment et les objets sous-jacents sont conservés. Planifiez tout nettoyage de données avant de continuer : après `drop_table`, la maintenance ne peut plus trouver la table. Consultez la [maintenance et la protection des données](/fr/administration/data/s3-tables).
+Les commandes suivantes retirent l’entrée de table de ce tutoriel et son espace de noms devenu vide. Le compartiment (bucket) et les objets sous-jacents sont conservés. Planifiez tout nettoyage de données avant de continuer : après `drop_table`, la maintenance ne peut plus trouver la table. Consultez la [maintenance et la protection des données](/fr/administration/data/s3-tables).
 
 :::
 

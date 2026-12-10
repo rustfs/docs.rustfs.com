@@ -3,7 +3,7 @@ title: "lakeFS"
 description: "Exécutez lakeFS avec RustFS comme magasin de blocs S3 pour des lacs de données versionnés."
 ---
 
-Ce guide connecte [lakeFS](https://github.com/treeverse/lakeFS) — la couche de versionnement des lacs de données, sur le modèle de Git — à **RustFS** comme magasin de blocs S3 (blockstore). Vous allez démarrer lakeFS, créer un dépôt dont l’espace de noms de stockage pointe vers un compartiment (bucket) RustFS, créer un commit pour un objet, puis vérifier que les métadonnées lakeFS et les fichiers de données résident dans RustFS. Le flux a été validé avec `treeverse/lakefs:1.58.0` et `rustfs/rustfs-x86-musl:v2.3.1`.
+Ce guide connecte [lakeFS](https://github.com/treeverse/lakeFS) — la couche de gestion de versions des lacs de données, sur le modèle de Git — à **RustFS** comme magasin de blocs S3 (blockstore). Vous allez démarrer lakeFS, créer un dépôt dont l’espace de noms de stockage pointe vers un compartiment (bucket) RustFS, créer un commit pour un objet, puis vérifier que les métadonnées lakeFS et les fichiers de données résident dans RustFS. Le flux a été validé avec `treeverse/lakefs:1.58.0` et `rustfs/rustfs-x86-musl:v2.3.1`.
 
 Vous avez besoin de Docker. Ce déploiement est destiné aux tests d’intégration locaux, pas à la production.
 
@@ -15,7 +15,7 @@ flowchart LR
 	LakeFS -->|"metadata + data"| RustFS["RustFS :9000"]
 ```
 
-lakeFS stocke les métadonnées du dépôt et les fichiers de données enregistrés dans un commit, dans le magasin de blocs, sous l’espace de noms de stockage. Le compartiment contient un préfixe `repo/` qui regroupe les métadonnées `_lakefs/` et les objets `data/` ; lakeFS les lit et les écrit via l’API S3.
+lakeFS stocke dans le magasin de blocs, sous l’espace de noms de stockage, les métadonnées du dépôt ainsi que les fichiers de données enregistrés dans un commit. Le compartiment contient un préfixe `repo/` qui regroupe les métadonnées `_lakefs/` et les objets `data/` ; lakeFS les lit et les écrit via l’API S3.
 
 ## 1. Créer les fichiers du projet
 
@@ -52,9 +52,9 @@ logging:
   level: info
 ```
 
-`force_path_style: true` est obligatoire — sans cette option, lakeFS construit `lakefs-data.<hostname>` comme nom d’hôte et chaque requête échoue avec une erreur DNS. Les identifiants sont fournis par les variables d’environnement standard `AWS_ACCESS_KEY_ID` et `AWS_SECRET_ACCESS_KEY`.
+`force_path_style: true` est obligatoire pour activer l’adressage de type chemin (path-style) — sans cette option, lakeFS construit `lakefs-data.<hostname>` comme nom d’hôte et chaque requête échoue avec une erreur DNS. Les identifiants sont fournis par les variables d’environnement standard `AWS_ACCESS_KEY_ID` et `AWS_SECRET_ACCESS_KEY`.
 
-Créez le fichier d’environnement pour les identifiants du service et l’utilisateur administrateur initial, en remplaçant les valeurs indicatives :
+Créez le fichier d’environnement pour les identifiants du service et l’utilisateur administrateur initial, en remplaçant les valeurs d’exemple :
 
 ```ini title=".env"
 AWS_ACCESS_KEY_ID=<your-access-key>
@@ -86,7 +86,7 @@ curl -s -u <your-lakefs-access-key>:<your-lakefs-secret-key> \
 
 ## 3. Créer un commit pour un objet
 
-Chargez un fichier (upload) sur la branche `main`, puis créez le commit :
+Chargez (upload) un fichier sur la branche `main`, puis créez le commit :
 
 ```bash
 echo "hello from lakefs on rustfs" > hello.txt
@@ -157,4 +157,4 @@ Le conteneur s’exécute avec un utilisateur non root et ne peut pas créer le 
 
 - Consultez les [notes de compatibilité S3](/fr/administration/protocols/s3) avant d’adopter d’autres opérations lakeFS.
 - Créez des identifiants de production dédiés avec la [gestion des clés d’accès](/fr/security-compliance/iam/access-token).
-- Suivez la [documentation du magasin de blocs S3 de lakeFS](https://docs.lakefs.io/howto/using-s3.html) pour configurer la passerelle S3 destinée aux outils qui parlent le protocole S3.
+- Suivez la [documentation du magasin de blocs S3 de lakeFS](https://docs.lakefs.io/howto/using-s3.html) pour configurer la passerelle S3 destinée aux outils qui utilisent le protocole S3.

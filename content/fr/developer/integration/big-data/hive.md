@@ -3,7 +3,7 @@ title: "Hive"
 description: "Stockez les données de tables Hive sur RustFS via S3A."
 ---
 
-Ce guide connecte [Apache Hive](https://github.com/apache/hive) — l’entrepôt de données classique — à **RustFS** via le système de fichiers S3A. Vous allez exécuter l’image Docker Hive 4.0.1 avec un metastore et HiveServer2, configurer S3A dans trois couches de configuration, créer une table externe sur un emplacement RustFS, puis charger et interroger les données. Le flux a été validé avec Hive 4.0.1 face à `rustfs/rustfs-x86-musl:v2.3.1`.
+Ce guide connecte [Apache Hive](https://github.com/apache/hive) — l’entrepôt de données classique — à **RustFS** via le système de fichiers S3A. Vous allez exécuter l’image Docker Hive 4.0.1 avec un metastore et HiveServer2, configurer S3A dans trois couches de configuration, créer une table externe sur un emplacement RustFS, puis charger et interroger les données. Le flux a été validé avec Hive 4.0.1 et `rustfs/rustfs-x86-musl:v2.3.1`.
 
 Vous avez besoin de Docker (deux conteneurs : metastore et hiveserver2).
 
@@ -61,7 +61,7 @@ docker exec hive-server bash -c \
 docker restart hive-server
 ```
 
-Le JAR `hadoop-aws` est livré dans `/opt/hadoop/share/hadoop/tools/lib` — l’export `HADOOP_CLASSPATH` le place sur le classpath des requêtes. `mkdir /home/hive/.beeline` fait taire une erreur inoffensive de répertoire personnel de beeline.
+Le JAR `hadoop-aws` est inclus dans `/opt/hadoop/share/hadoop/tools/lib` — l’export `HADOOP_CLASSPATH` le place sur le classpath des requêtes. `mkdir /home/hive/.beeline` supprime une erreur sans conséquence liée au répertoire personnel de beeline.
 
 ## 3. Créer une table externe
 

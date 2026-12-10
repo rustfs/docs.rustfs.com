@@ -5,7 +5,7 @@ description: "Configurez la passerelle FTP ou FTPS de RustFS et gérez les compa
 
 RustFS inclut une passerelle FTP qui expose les compartiments (buckets) et les objets aux clients FTP standard. Vous pouvez l’exécuter en FTP non chiffré pour des tests locaux isolés, ou en FTP explicite sur TLS (FTPS) pour des connexions chiffrées. RustFS authentifie chaque session auprès de la gestion des identités et des accès (IAM) et applique les politiques S3 de l’utilisateur aux opérations de stockage.
 
-La prise en charge de FTP et de FTPS est compilée dans le binaire RustFS standard, mais les deux écouteurs sont désactivés par défaut à l’exécution. N’activez que l’écouteur que vous comptez utiliser.
+La prise en charge de FTP et de FTPS est compilée dans le binaire RustFS standard, mais les deux points d’écoute sont désactivés par défaut à l’exécution. N’activez que le point d’écoute que vous comptez utiliser.
 
 ## Vue d’ensemble
 
@@ -47,13 +47,13 @@ L’implémentation actuelle de `RMD` supprime les objets du compartiment cible 
 
 ## Configuration
 
-FTP et FTPS utilisent des écouteurs et des variables d’environnement distincts.
+FTP et FTPS utilisent des points d’écoute et des variables d’environnement distincts.
 
 ### Variables FTP
 
 | Variable | Description | Valeur par défaut |
 | --- | --- | --- |
-| `RUSTFS_FTP_ENABLE` | Active l’écouteur FTP non chiffré. | `false` |
+| `RUSTFS_FTP_ENABLE` | Active le point d’écoute FTP non chiffré. | `false` |
 | `RUSTFS_FTP_ADDRESS` | Adresse d’écoute des connexions de contrôle FTP. | `0.0.0.0:8021` |
 | `RUSTFS_FTP_PASSIVE_PORTS` | Plage inclusive de ports de données en mode passif, au format `start-end`. | `40000-50000` |
 | `RUSTFS_FTP_EXTERNAL_IP` | Adresse IP publique ou nom d’hôte annoncé aux clients passifs lorsque RustFS se trouve derrière un NAT. | Non définie |
@@ -62,14 +62,14 @@ FTP et FTPS utilisent des écouteurs et des variables d’environnement distinct
 
 | Variable | Description | Valeur par défaut |
 | --- | --- | --- |
-| `RUSTFS_FTPS_ENABLE` | Active l’écouteur FTPS explicite. | `false` |
+| `RUSTFS_FTPS_ENABLE` | Active le point d’écoute FTPS explicite. | `false` |
 | `RUSTFS_FTPS_ADDRESS` | Adresse d’écoute des connexions de contrôle FTPS. | `0.0.0.0:8022` |
-| `RUSTFS_FTPS_TLS_ENABLED` | Active TLS sur l’écouteur FTPS. Laissez cette option activée pour FTPS. | `true` |
+| `RUSTFS_FTPS_TLS_ENABLED` | Active TLS sur le point d’écoute FTPS. Laissez cette option activée pour FTPS. | `true` |
 | `RUSTFS_FTPS_CERTS_DIR` | Répertoire contenant le certificat FTPS et la clé privée. Obligatoire pour FTPS. | Non définie |
 | `RUSTFS_FTPS_PASSIVE_PORTS` | Plage inclusive de ports de données en mode passif, au format `start-end`. | `40000-50000` |
 | `RUSTFS_FTPS_EXTERNAL_IP` | Adresse IP publique ou nom d’hôte annoncé aux clients passifs lorsque RustFS se trouve derrière un NAT. | Non définie |
 
-La compilation RustFS standard active la fonctionnalité de compilation `ftps`, qui fournit à la fois FTP et FTPS. Si vous compilez RustFS avec `--no-default-features`, incluez la fonctionnalité explicitement :
+La compilation RustFS standard active l’option de compilation `ftps`, qui fournit à la fois FTP et FTPS. Si vous compilez RustFS avec `--no-default-features`, incluez cette fonctionnalité explicitement :
 
 ```bash
 cargo build --release --features ftps
@@ -77,7 +77,7 @@ cargo build --release --features ftps
 
 ### Tests locaux avec FTP
 
-Démarrez un écouteur FTP non chiffré sur l’interface de bouclage :
+Démarrez un point d’écoute FTP non chiffré sur l’interface de bouclage :
 
 ```bash
 export RUSTFS_FTP_ENABLE=true
@@ -89,7 +89,7 @@ export RUSTFS_SECRET_KEY=<your-secret-key>
 rustfs /path/to/data
 ```
 
-La liaison à `127.0.0.1` empêche les hôtes distants de se connecter à l’écouteur non chiffré.
+L’écoute sur `127.0.0.1` empêche les hôtes distants de se connecter au point d’écoute non chiffré.
 
 ### Préparer un certificat de test
 
@@ -106,11 +106,11 @@ openssl req -x509 -newkey rsa:2048 -nodes \
 	-addext "subjectAltName=DNS:localhost,IP:127.0.0.1"
 ```
 
-En production, utilisez un certificat émis par une autorité de certification de confiance. Protégez `rustfs_key.pem` contre tout accès non autorisé et assurez-vous que les noms alternatifs du sujet du certificat correspondent à l’hôte utilisé par les clients.
+En production, utilisez un certificat émis par une autorité de certification de confiance. Protégez `rustfs_key.pem` contre tout accès non autorisé et assurez-vous que les noms alternatifs de sujet (SAN) du certificat correspondent à l’hôte utilisé par les clients.
 
 ### Démarrer FTPS
 
-Configurez un écouteur FTPS explicite :
+Configurez un point d’écoute FTPS explicite :
 
 ```bash
 export RUSTFS_FTPS_ENABLE=true
@@ -122,7 +122,7 @@ export RUSTFS_FTPS_PASSIVE_PORTS=40000-50000
 rustfs /path/to/data
 ```
 
-RustFS exige TLS à la fois sur le canal de contrôle et sur le canal de données FTPS. Configurez les clients pour **explicit FTP over TLS**, parfois libellé **FTPES** ou **Require explicit FTP over TLS**. Le FTPS implicite n’est pas le mode implémenté par cet écouteur.
+RustFS exige TLS à la fois sur le canal de contrôle et sur le canal de données FTPS. Configurez les clients pour **explicit FTP over TLS**, parfois libellé **FTPES** ou **Require explicit FTP over TLS**. Le FTPS implicite n’est pas le mode implémenté par ce point d’écoute.
 
 Si le répertoire de certificats est absent, n’existe pas ou ne contient pas un certificat et une clé utilisables, l’initialisation de FTPS échoue. Consultez [Configurer TLS](/fr/integration/tls-configured) pour des indications générales sur les certificats.
 
@@ -132,7 +132,7 @@ FTP utilise le port de contrôle pour les commandes et une connexion de données
 
 1. Autorisez le trafic TCP entrant vers le port de contrôle configuré.
 2. Autorisez le trafic TCP entrant vers chaque port de la plage passive configurée.
-3. Définissez `RUSTFS_FTP_EXTERNAL_IP` ou `RUSTFS_FTPS_EXTERNAL_IP` lorsque les clients se connectent à travers un NAT ou un répartiteur de charge.
+3. Définissez `RUSTFS_FTP_EXTERNAL_IP` ou `RUSTFS_FTPS_EXTERNAL_IP` lorsque les clients se connectent à travers un NAT ou un équilibreur de charge.
 
 Par exemple, un serveur FTPS derrière un NAT peut annoncer son nom d’hôte public :
 
@@ -141,7 +141,7 @@ export RUSTFS_FTPS_EXTERNAL_IP=storage.example.com
 export RUSTFS_FTPS_PASSIVE_PORTS=40000-40100
 ```
 
-Utilisez les variables préfixées par FTP correspondantes pour l’écouteur FTP en clair. RustFS prend en charge les modes de transfert actif et passif, mais le mode passif est en général plus simple à exploiter à travers les pare-feu des clients.
+Utilisez les variables préfixées par FTP correspondantes pour le point d’écoute FTP en clair. RustFS prend en charge les modes de transfert actif et passif, mais le mode passif est en général plus simple à exploiter à travers les pare-feu des clients.
 
 ## Utilisation
 
@@ -149,7 +149,7 @@ Les exemples utilisent [`lftp`](https://lftp.yar.ru/) ainsi que les noms canoniq
 
 ### Se connecter en FTP
 
-Utilisez le FTP en clair uniquement avec l’écouteur de test en bouclage :
+Utilisez le FTP en clair uniquement avec le point d’écoute de test en bouclage :
 
 ```bash
 lftp -u <your-access-key> ftp://127.0.0.1:8021
@@ -159,7 +159,7 @@ Saisissez la clé secrète lorsque `lftp` demande un mot de passe.
 
 ### Se connecter en FTPS
 
-Connectez-vous à l’écouteur FTPS explicite et exigez le chiffrement des connexions de contrôle et de données :
+Connectez-vous au point d’écoute FTPS explicite et exigez le chiffrement des connexions de contrôle et de données :
 
 ```bash
 lftp -u <your-access-key> -e '
@@ -222,13 +222,13 @@ lftp> cd /
 lftp> rmdir my-bucket
 ```
 
-N’oubliez pas que `rmdir` retire récursivement les objets restants du compartiment avant de le supprimer.
+N’oubliez pas que `rmdir` supprime récursivement les objets restants du compartiment avant de le supprimer.
 
 ### Connecter d’autres clients
 
 Utilisez ces paramètres dans les clients FTP graphiques tels que FileZilla ou Cyberduck :
 
-| Paramètre | Écouteur de test FTP | Écouteur FTPS |
+| Paramètre | Point d’écoute de test FTP | Point d’écoute FTPS |
 | --- | --- | --- |
 | Protocole | FTP | FTP sur TLS (explicite) |
 | Hôte | `127.0.0.1` | Votre nom d’hôte FTPS |

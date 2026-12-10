@@ -1,6 +1,6 @@
 ---
 title: "s3cmd"
-description: "Connectez s3cmd à RustFS et effectuez des opérations objet de base depuis la ligne de commande."
+description: "Connectez s3cmd à RustFS et effectuez des opérations de base sur les objets depuis la ligne de commande."
 ---
 
 [s3cmd](https://s3tools.org/s3cmd) est un client en ligne de commande pour le stockage compatible avec S3. Pointez-le vers votre point de terminaison RustFS avec un petit fichier de configuration.
@@ -38,7 +38,7 @@ Définissez `use_https = True` et pointez vers le port `9000` si vous avez [conf
 
 ## Vérification
 
-Créez un compartiment, chargez (upload) un fichier et listez-le :
+Créez un compartiment, chargez (upload) un fichier et listez le contenu du compartiment :
 
 ```bash
 s3cmd mb s3://my-bucket

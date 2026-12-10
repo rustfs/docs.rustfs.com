@@ -27,7 +27,7 @@ description: "Cette liste de contrôle couvre la sécurité des déploiements d�
 ## Protection des identifiants
 
 - **Changez les identifiants par défaut**
- Ne conservez jamais les espaces réservés d’exemple (`<your-access-key>` / `<your-secret-key>`) en production. Définissez une clé d’accès unique et une clé secrète robuste et aléatoire — par exemple, générez-en une avec `openssl rand -base64 24` — immédiatement après l’initialisation.
+ Ne conservez jamais les valeurs d’exemple (`<your-access-key>` / `<your-secret-key>`) en production. Définissez une clé d’accès unique et une clé secrète robuste et aléatoire — par exemple, générez-en une avec `openssl rand -base64 24` — immédiatement après l’initialisation.
 
 - **Stockage sécurisé**
  Ne codez pas les identifiants en dur. Utilisez des variables d’environnement ou un système de gestion des secrets (par exemple, les Secrets Kubernetes).
@@ -55,7 +55,7 @@ description: "Cette liste de contrôle couvre la sécurité des déploiements d�
  Utilisez des proxys inverses (par exemple, Nginx) plutôt que d’exposer directement les nœuds de stockage.
 
 - **Fermez les ports inutiles**
- Désactivez les ports inutilisés et n’exposez pas les interfaces d’administration à l’Internet public.
+ Désactivez les ports inutilisés et n’exposez pas les interfaces d’administration à Internet.
 
 ## Conformité WORM
 

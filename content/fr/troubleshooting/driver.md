@@ -1,24 +1,23 @@
 ---
 title: "Pannes de disque"
-description: "Remplacez un disque défaillant dans un déploiement RustFS et laissez RustFS réparer les données automatiquement."
+description: "Remplacez un disque défaillant et laissez RustFS réparer les données manquantes sur le disque de remplacement."
 ---
 
-RustFS utilise le codage d’effacement pour que les données restent lisibles et inscriptibles lorsque certains disques tombent en panne. Après le remplacement d’un disque défaillant, RustFS y répare automatiquement les données manquantes.
+RustFS utilise le codage d’effacement pour que les données restent lisibles et inscriptibles lorsque certains disques tombent en panne. Après le remplacement d’un disque défaillant, RustFS y répare automatiquement les données manquantes. Pour l’état de la réparation et les tâches manuelles de réparation, consultez [Réparation des données des nœuds](/fr/operations/high-availability/node-healing).
 
-<a id="unmount-failed-disk"></a>
+Remplacez `/data/rustfs0` et `/dev/sdb` par le point de montage et le périphérique correspondant au disque défaillant. Confirmez le nom du périphérique avant de le formater : `mkfs.xfs` efface l’intégralité du périphérique sélectionné.
 
-### Démontez le disque défaillant
+## 1. Arrêter RustFS et démonter le disque défaillant
 
-Avant de remplacer le disque dur physique, démontez le disque défaillant au niveau du système d’exploitation afin d’éviter des erreurs d’E/S dans le système de fichiers ou dans RustFS pendant le remplacement.
+Démontez le système de fichiers défaillant. S’il possède plusieurs points de montage, démontez chacun d’eux.
 
 ```bash
 sudo umount /data/rustfs0
 ```
 
-:::note[Remarques]
+:::note[Périphérique occupé]
 
-* Si le disque possède plusieurs points de montage, exécutez `umount` sur chacun d’eux.
-* Si l’erreur « device is busy » apparaît, arrêtez d’abord le service RustFS :
+Si `umount` signale que le périphérique est occupé, arrêtez RustFS ainsi que tout autre processus qui utilise encore ce point de montage, puis réexécutez `umount`.
 
 ```bash
 sudo systemctl stop rustfs
@@ -26,106 +25,71 @@ sudo systemctl stop rustfs
 
 :::
 
-<a id="replace-failed-disk"></a>
+## 2. Remplacer et préparer le disque
 
-### Remplacez le disque défaillant
-
-Après avoir physiquement remplacé le disque défaillant, vous devez partitionner et formater le nouveau disque, puis lui appliquer la même étiquette que le disque d’origine.
+Installez un disque de remplacement au moins aussi grand que le disque défaillant. Utilisez XFS, le même système de fichiers que les autres disques RustFS. La page [Préparation des disques](/fr/installation/requirement/disk-preparation) explique comment identifier le périphérique et choisir une étiquette unique.
 
 ```bash
 sudo mkfs.xfs -f -i size=512 -n ftype=1 -L RUSTFS0 /dev/sdb
 ```
 
-:::note[Exigences]
+## 3. Monter le disque de remplacement au chemin d’origine
 
-* Le nouveau disque est au moins aussi grand que le disque d’origine.
-* Utilisez le même système de fichiers que les autres disques (XFS ; voir le [guide d’installation](../installation/linux/index.md)).
-* Nous recommandons de monter les systèmes de fichiers par étiquette (LABEL) ou par UUID, afin que les montages restent corrects si les noms de périphériques changent après un redémarrage.
-
-:::
-
-<a id="update-etcfstab-or-rustfs-configuration"></a>
-
-### Mettez à jour `/etc/fstab` ou la configuration RustFS
-
-Vérifiez que les étiquettes ou les UUID des entrées de `/etc/fstab` pointent vers le nouveau disque. Le point de montage doit rester identique à celui indiqué dans `RUSTFS_VOLUMES` (dans `/etc/default/rustfs`), afin que le disque réparé rejoigne le cluster au même chemin.
+Le point de montage doit rester identique au chemin figurant dans `RUSTFS_VOLUMES` (dans `/etc/default/rustfs`). Montez le disque par UUID de système de fichiers afin qu’un redémarrage ne puisse pas associer le mauvais disque si les noms de périphériques changent.
 
 ```ini title="/etc/fstab"
 UUID=<filesystem-uuid> /data/rustfs0 xfs defaults,noatime,nodiratime 0 0
 ```
 
-:::tip[Conseils]
-
-* Si vous utilisez un UUID :
+Relevez l’UUID après le formatage :
 
 ```bash
 sudo blkid -s UUID -o value /dev/sdb
 ```
 
-* Après avoir modifié `/etc/fstab`, validez la syntaxe :
+Vérifiez `/etc/fstab`, puis montez toutes les entrées et confirmez le chemin :
 
 ```bash
 sudo mount -a
 findmnt /data/rustfs0
 ```
 
-:::
-
-<a id="remount-new-disk"></a>
-
-### Remontez le nouveau disque
-
-Exécutez les commandes suivantes pour monter tous les systèmes de fichiers configurés et démarrer RustFS :
+Démarrez RustFS une fois le disque de remplacement monté :
 
 ```bash
 sudo systemctl start rustfs
 ```
 
-Vérifiez que tous les systèmes de fichiers attendus sont montés :
+Confirmez que le système de fichiers dispose d’espace libre :
 
 ```bash
 df -hT /data/rustfs0
 ```
 
-:::note[Échecs de montage]
+:::note[Échec du montage]
 
-Si un montage échoue, vérifiez que les étiquettes ou les UUID de `/etc/fstab` correspondent à ceux du système de fichiers cible.
+Si le montage échoue, vérifiez que l’UUID figurant dans `/etc/fstab` correspond au nouveau système de fichiers.
 
 :::
 
-<a id="trigger-and-monitor-data-healing"></a>
-
-### Déclenchez et suivez la réparation des données
-
-Dès que RustFS détecte un disque fraîchement formaté sur un point de montage connu, son scanner en arrière-plan y répare automatiquement les données manquantes. Aucune commande manuelle n’est requise. Confirmez que la récupération a commencé et suivez sa progression dans les journaux du service :
+## 4. Surveiller la réparation des données
 
 ```bash
 journalctl -u rustfs -f
 tail -f /var/log/rustfs/rustfs.log
 ```
 
-Vous pouvez aussi ouvrir la Console RustFS et vérifier l’état des disques du nœud concerné.
+Dès que RustFS détecte un disque fraîchement formaté sur un point de montage connu, il met en file d’attente la réparation des données manquantes. Vous pouvez également vérifier l’état des disques dans la Console, ou suivre la file de réparation avec `rc` comme décrit dans [Réparation des données des nœuds](/fr/operations/high-availability/node-healing).
 
-:::note[Remarques]
+La réparation des données lit les shards sains et écrit les données reconstituées ; l’utilisation des disques et du réseau peut donc augmenter pendant son exécution. Une fois le cycle terminé, les journaux signalent le succès ou listent les objets dont la réparation a échoué.
 
-* La réparation s’exécute en arrière-plan et a généralement peu d’impact sur les requêtes des clients.
-* Une fois la réparation terminée, les journaux signalent le succès ou listent les objets dont la réparation a échoué.
+## 5. Vérifications de suivi
 
-:::
+- Si plusieurs disques d’un même lot de fabrication tombent en panne, inspectez plus souvent les disques restants de ce lot.
+- Répétez cette procédure en exercice afin que votre équipe sache la suivre lors d’un incident.
+- Lorsque plusieurs disques tombent en panne simultanément, planifiez une fenêtre de maintenance afin que le remplacement et la réparation n’entrent pas en concurrence avec le trafic de pointe.
 
-<a id="follow-up-checks-and-notes"></a>
+## Étapes suivantes
 
-### Vérifications et remarques de suivi
-
-1. **Surveillance des performances**
-
- * La charge d’E/S peut fluctuer pendant la réparation. Nous recommandons de surveiller l’utilisation des disques et du réseau.
-2. **Pannes par lot**
-
- * Si plusieurs disques du même lot de fabrication tombent en panne, inspectez plus souvent les disques restants de ce lot.
-3. **Tests de panne réguliers**
-
- * Organisez régulièrement des exercices de panne de disque afin que votre équipe puisse s’exercer à la procédure de reprise.
-4. **Fenêtres de maintenance**
-
- * Lorsque le taux de panne est élevé, planifiez des fenêtres de maintenance dédiées pour accélérer le remplacement et la réparation.
+- [Récupérer un nœud défaillant](/fr/troubleshooting/node)
+- [Surveiller la réparation des données](/fr/operations/high-availability/node-healing)

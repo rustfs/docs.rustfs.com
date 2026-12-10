@@ -3,7 +3,7 @@ title: "Tempo"
 description: "Exécutez Grafana Tempo avec RustFS comme backend de stockage S3 pour les traces, déployé avec Docker Compose."
 ---
 
-Ce guide exécute [Grafana Tempo](https://github.com/grafana/tempo) — le backend de traçage distribué de Grafana Labs — avec **RustFS** comme stockage de traces. Vous allez démarrer Tempo en mode binaire unique (single-binary) avec Docker Compose, pousser une trace via le récepteur compatible Zipkin, l’interroger via l’API de recherche, puis vérifier que le bloc de trace est stocké comme objet Parquet dans RustFS. Le flux a été validé avec `grafana/tempo:2.9.5` et `rustfs/rustfs-x86-musl:v2.3.1`.
+Ce guide exécute [Grafana Tempo](https://github.com/grafana/tempo) — le backend de traçage distribué de Grafana Labs — avec **RustFS** comme stockage de traces. Vous allez démarrer Tempo en mode binaire unique (single-binary) avec Docker Compose, pousser une trace via le récepteur compatible avec Zipkin, l’interroger via l’API de recherche, puis vérifier que le bloc de trace est stocké comme objet Parquet dans RustFS. Le flux a été validé avec `grafana/tempo:2.9.5` et `rustfs/rustfs-x86-musl:v2.3.1`.
 
 Vous avez besoin de Docker avec le plugin Compose. Ce déploiement est destiné aux tests d’intégration locaux, pas à la production.
 
@@ -16,7 +16,7 @@ flowchart LR
 	Init["init-bucket job"] -->|"create my-bucket"| RustFS
 ```
 
-Tempo accepte les spans depuis un point de terminaison compatible Zipkin, les met en mémoire tampon dans un bloc, puis transfère les blocs terminés vers le stockage objet sous forme de fichiers Parquet. Les recherches analysent l’index des blocs et lisent les données depuis le stockage objet, de sorte que chaque trace survit à un redémarrage de Tempo.
+Tempo accepte les spans depuis un point de terminaison compatible avec Zipkin, les met en mémoire tampon dans un bloc, puis transfère les blocs terminés vers le stockage objet sous forme de fichiers Parquet. Les recherches analysent l’index des blocs et lisent les données depuis le stockage objet, de sorte que chaque trace survit à un redémarrage de Tempo.
 
 ## 1. Créer les fichiers du projet
 
@@ -27,14 +27,14 @@ mkdir rustfs-tempo
 cd rustfs-tempo
 ```
 
-Créez un fichier d’environnement et remplacez les deux valeurs d’identifiants indicatives :
+Créez un fichier d’environnement et remplacez les deux valeurs d’exemple par vos identifiants :
 
 ```ini title=".env"
 RUSTFS_ACCESS_KEY=<your-access-key>
 RUSTFS_SECRET_KEY=<your-secret-key>
 ```
 
-Utilisez des identifiants dédiés pour le compartiment. N’ajoutez pas le fichier `.env` au dépôt (ne le versionnez pas).
+Utilisez des identifiants dédiés pour le compartiment (bucket). N’ajoutez pas le fichier `.env` au dépôt (ne le versionnez pas).
 
 Créez la configuration Tempo — un déploiement en binaire unique (single-binary) avec le backend S3 pointant vers RustFS et une durée de bloc courte pour ne pas attendre les 30 minutes par défaut :
 
@@ -154,7 +154,7 @@ docker compose up -d
 docker compose ps -a
 ```
 
-Tempo est démarré quand le point de terminaison de statut répond :
+Tempo est opérationnel lorsque le point de terminaison d’état répond :
 
 ```bash
 curl -s http://localhost:3200/status | head -c 120
@@ -162,7 +162,7 @@ curl -s http://localhost:3200/status | head -c 120
 
 ## 3. Pousser une trace
 
-Publiez une petite trace Zipkin de cinq spans vers le récepteur compatible Zipkin :
+Publiez une petite trace Zipkin de cinq spans vers le récepteur compatible avec Zipkin :
 
 ```bash
 python3 - <<'PY'
@@ -205,7 +205,7 @@ push: 202
 
 ## 4. Rechercher et lire la trace
 
-Après environ une minute, l’ingester transfère le bloc terminé vers RustFS et le compacteur le découvre. Recherchez par tag :
+Après environ une minute, l’ingester transfère le bloc terminé vers RustFS et le compacteur le détecte. Recherchez par tag :
 
 ```bash
 curl -s "http://localhost:3200/api/search?tags=job=rustfs-integration"
@@ -215,7 +215,7 @@ curl -s "http://localhost:3200/api/search?tags=job=rustfs-integration"
 {"traces":[{"traceID":"5354809288c0d1a3de0e09ce74d06987","rootServiceName":"rustfs-tempo-demo","rootTraceName":"rustfs-tempo-span-0",...}]}
 ```
 
-Récupérez la trace par son ID avec l’ID affiché par le script de push :
+Récupérez la trace à l’aide de l’identifiant affiché par le script de push :
 
 ```bash
 curl -s "http://localhost:3200/api/traces/<your-trace-id>" -o /dev/null -w "%{http_code}\n"
@@ -264,11 +264,11 @@ docker compose down --volumes
 
 ### Le fichier de configuration est rejeté avec « field ingester not found »
 
-Tempo 3.x a modifié la structure de configuration. Ce guide épingle `grafana/tempo:2.9.5`, dont la configuration correspond aux blocs classiques `ingester`/`compactor` présentés ci-dessus.
+Tempo 3.x a modifié la structure de configuration. Ce guide fixe la version à `grafana/tempo:2.9.5`, dont la configuration correspond aux blocs classiques `ingester`/`compactor` présentés ci-dessus.
 
 ### La recherche ne renvoie aucune trace juste après le push
 
-L’ingester transfère un bloc terminé après `max_block_duration` (une minute dans ce guide), et le querier découvre les nouveaux blocs à chaque `blocklist_poll` (30 secondes). Attendez le transfert et recherchez à nouveau, puis consultez les journaux de Tempo :
+L’ingester transfère un bloc terminé après `max_block_duration` (une minute dans ce guide), et le querier détecte les nouveaux blocs à chaque `blocklist_poll` (30 secondes). Attendez le transfert et recherchez à nouveau, puis consultez les journaux de Tempo :
 
 ```bash
 docker compose logs tempo

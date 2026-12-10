@@ -5,7 +5,7 @@ description: "Exportez les métriques, les traces et les journaux RustFS via OTL
 
 ## Comment RustFS expose la télémétrie
 
-RustFS **pousse** les métriques, les traces et les journaux via OTLP (OpenTelemetry Protocol). Il **n’expose pas** de point de terminaison Prometheus `/metrics` natif pour la collecte (scrape) : aucune route HTTP sur le port 9000 ou 9001 ne sert le format texte Prometheus. Pour acheminer les métriques RustFS vers Prometheus, vous devez exécuter un collecteur OpenTelemetry qui reçoit l’OTLP depuis RustFS et réexpose les données au format Prometheus :
+RustFS **pousse** les métriques, les traces et les journaux via OTLP (OpenTelemetry Protocol). Il **n’expose pas** de point de terminaison Prometheus `/metrics` natif pour la collecte (scrape) : aucune route HTTP sur le port 9000 ou 9001 ne sert les métriques au format texte Prometheus. Pour acheminer les métriques RustFS vers Prometheus, vous devez exécuter un collecteur OpenTelemetry qui reçoit l’OTLP depuis RustFS et réexpose les données au format Prometheus :
 
 ```text
 RustFS (RUSTFS_OBS_ENDPOINT) --OTLP--> OpenTelemetry Collector --> Prometheus --> Grafana
@@ -25,7 +25,7 @@ Variables d’environnement associées (toutes définies dans la configuration d
 | Variable | Rôle |
 | --- | --- |
 | `RUSTFS_OBS_ENDPOINT` | Point de terminaison OTLP de base pour les traces, les métriques et les journaux |
-| `RUSTFS_OBS_TRACE_ENDPOINT` / `RUSTFS_OBS_METRIC_ENDPOINT` / `RUSTFS_OBS_LOG_ENDPOINT` | Remplacements du point de terminaison pour chaque signal |
+| `RUSTFS_OBS_TRACE_ENDPOINT` / `RUSTFS_OBS_METRIC_ENDPOINT` / `RUSTFS_OBS_LOG_ENDPOINT` | Surcharges du point de terminaison par signal |
 | `RUSTFS_OBS_METRICS_EXPORT_ENABLED` / `RUSTFS_OBS_TRACES_EXPORT_ENABLED` / `RUSTFS_OBS_LOGS_EXPORT_ENABLED` | Active ou désactive chaque signal |
 | `RUSTFS_OBS_METER_INTERVAL` | Intervalle d’export des métriques |
 | `RUSTFS_OBS_SERVICE_NAME` / `RUSTFS_OBS_ENVIRONMENT` | Attributs de ressource attachés à la télémétrie exportée |
@@ -54,7 +54,7 @@ service:
       exporters: [prometheus]
 ```
 
-Prometheus collecte ensuite le collecteur, et non RustFS :
+Prometheus interroge ensuite le collecteur (scrape), et non RustFS :
 
 ```yaml
 # prometheus.yml (excerpt)
@@ -69,7 +69,7 @@ scrape_configs:
 
 :::note
 
-Si Prometheus n’affiche aucune série `rustfs_*`, vérifiez la chaîne dans l’ordre : `RUSTFS_OBS_ENDPOINT` est-il défini sur chaque nœud, le collecteur est-il joignable depuis les nœuds, et Prometheus collecte-t-il le port d’export `8889` du collecteur ?
+Si Prometheus n’affiche aucune série `rustfs_*`, vérifiez la chaîne dans l’ordre : `RUSTFS_OBS_ENDPOINT` est-il défini sur chaque nœud, le collecteur est-il joignable depuis les nœuds, et Prometheus interroge-t-il le port d’export `8889` du collecteur ?
 
 :::
 
@@ -96,7 +96,7 @@ Chaque nom ci-dessous est vérifié dans le code source du serveur. La liste cou
 | `rustfs_scanner_cycle_duration_seconds` | jauge | — | Durée du dernier cycle d’analyse terminé |
 | `rustfs_scanner_bucket_drive_duration_seconds` | histogramme | `bucket`, `disk` | Temps nécessaire pour analyser un compartiment sur un disque |
 | `rustfs_scanner_leader_lock_total` | compteur | `state` | Événements d’acquisition du verrou de leader du scanner |
-| `rustfs_scanner_inline_heal_total` | compteur | — | Objets mis en file pour une réparation directement par le scanner |
+| `rustfs_scanner_inline_heal_total` | compteur | — | Objets mis en file d’attente pour une réparation directement par le scanner |
 | `rustfs_scanner_cache_save_duration_seconds` | histogramme | `cache` | Temps nécessaire pour persister le cache d’utilisation des données |
 | `rustfs_scanner_set_scan_concurrency_limit` | jauge | — | Limite actuelle de concurrence d’analyse par ensemble |
 | `rustfs_scanner_disk_scan_concurrency_limit` | jauge | `pool`, `set` | Limite actuelle de concurrence d’analyse par disque |
@@ -112,7 +112,7 @@ Chaque nom ci-dessous est vérifié dans le code source du serveur. La liste cou
 | `rustfs_heal_mainline_throttle_total` | compteur | `source`, `result`, `reason` | Réparation d’arrière-plan limitée afin de protéger le trafic de premier plan |
 | `rustfs_heal_scheduler_skip_total` | compteur | `reason`, `set` | Planification de réparation ignorée (par exemple, limite par ensemble atteinte) |
 | `rustfs_heal_page_concurrency_current` | jauge | — | Concurrence actuelle de la réparation au niveau des pages |
-| `rustfs_heal_candidate_enqueue_total` | compteur | — | Candidats à la réparation mis en file par le scanner |
+| `rustfs_heal_candidate_enqueue_total` | compteur | — | Candidats à la réparation mis en file d’attente par le scanner |
 | `rustfs_heal_candidate_merge_total` | compteur | — | Candidats fusionnés avec une entrée de file existante |
 | `rustfs_heal_candidate_drop_total` | compteur | — | Candidats écartés |
 | `rustfs_heal_candidate_priority_reject_total` | compteur | — | Candidats rejetés par la politique de priorité |
@@ -144,7 +144,7 @@ Chaque nom ci-dessous est vérifié dans le code source du serveur. La liste cou
 | --- | --- | --- | --- |
 | `rustfs_backpressure_state_changes` | compteur | `from`, `to` | Transitions d’état de contre-pression |
 | `rustfs_backpressure_activations` | compteur | — | Nombre de fois où la contre-pression s’est activée |
-| `rustfs_backpressure_deactivations` | compteur | — | Nombre de fois où la contre-pression a été relâchée |
+| `rustfs_backpressure_deactivations` | compteur | — | Nombre de fois où la contre-pression a été levée |
 | `rustfs_backpressure_rejections` | compteur | — | Requêtes rejetées à cause de la contre-pression |
 | `rustfs_backpressure_concurrent` | jauge | — | Requêtes concurrentes actuellement suivies par le limiteur |
 
@@ -155,8 +155,8 @@ Chaque nom ci-dessous est vérifié dans le code source du serveur. La liste cou
 | `rustfs_capacity_current_bytes` | jauge | — | Capacité utilisée actuelle, en octets |
 | `rustfs_capacity_update_total` | compteur | `source` | Recalculs de capacité |
 | `rustfs_capacity_update_duration_seconds` | histogramme | `source` | Temps nécessaire pour recalculer la capacité |
-| `rustfs_capacity_cache_hits` | compteur | — | Accès réussis au cache de capacité |
-| `rustfs_capacity_cache_misses` | compteur | — | Accès manqués au cache de capacité |
+| `rustfs_capacity_cache_hits` | compteur | — | Succès du cache de capacité (hits) |
+| `rustfs_capacity_cache_misses` | compteur | — | Défauts du cache de capacité (misses) |
 | `rustfs_capacity_cache_served_total` | compteur | `state` | Réponses de capacité servies depuis le cache, selon l’état de fraîcheur |
 
 ### Verrouillage
@@ -164,9 +164,9 @@ Chaque nom ci-dessous est vérifié dans le code source du serveur. La liste cou
 | Métrique | Type | Étiquettes | Signification |
 | --- | --- | --- | --- |
 | `rustfs_lock_contentions` | compteur | — | Événements de contention de verrou |
-| `rustfs_lock_hold_time_secs` | histogramme | — | Durée pendant laquelle les verrous ont été tenus |
+| `rustfs_lock_hold_time_secs` | histogramme | — | Durée de détention des verrous |
 | `rustfs_lock_spin_successes` / `rustfs_lock_spin_failures` | compteur | — | Résultats d’acquisition des verrous à attente active |
-| `rustfs_lock_early_releases` | compteur | — | Verrous relâchés plus tôt par une optimisation |
+| `rustfs_lock_early_releases` | compteur | — | Verrous libérés prématurément par optimisation |
 | `rustfs_object_lock_diag_acquire_duration_seconds` | histogramme | — | Latence d’acquisition du verrouillage d’objet (mode diagnostic) |
 | `rustfs_object_lock_diag_hold_duration_seconds` | histogramme | — | Durée de détention du verrouillage d’objet (mode diagnostic) |
 | `rustfs_object_lock_diag_slow_acquire_total` / `rustfs_object_lock_diag_slow_hold_total` | compteur | — | Événements lents d’acquisition ou de détention de verrou (mode diagnostic) |
@@ -177,7 +177,7 @@ Chaque nom ci-dessous est vérifié dans le code source du serveur. La liste cou
 | --- | --- | --- | --- |
 | `rustfs_log_cleaner_runs_total` | compteur | — | Exécutions du nettoyeur de journaux |
 | `rustfs_log_cleaner_deleted_files_total` | compteur | — | Fichiers journaux supprimés |
-| `rustfs_log_cleaner_freed_bytes_total` | compteur | — | Octets récupérés |
+| `rustfs_log_cleaner_freed_bytes_total` | compteur | — | Octets libérés |
 | `rustfs_log_cleaner_rotation_total` / `rustfs_log_cleaner_rotation_failures_total` | compteur | — | Rotations de journaux et échecs de rotation |
 | `rustfs_log_cleaner_rotation_duration_seconds` | histogramme | — | Durée de la rotation |
 | `rustfs_log_cleaner_active_file_size_bytes` | jauge | — | Taille du fichier journal actif |
@@ -194,7 +194,7 @@ D’autres noms de métriques vérifiés existent, dont le type et les étiquett
 | --- | --- | --- |
 | Nœud non prêt depuis plus de 2 min | jauge `rustfs_runtime_readiness_ready`, ou une sonde externe sur `GET /health/ready` qui renvoie un code autre que 200 | `rustfs_runtime_readiness_ready == 0` pendant `2m` |
 | Boucle de redémarrage | `rustfs_start_total` | `increase(rustfs_start_total[10m]) > 3` |
-| File de réparation en croissance | `rustfs_heal_task_running` et `rustfs_heal_queue_delay_seconds` | tâches en cours durablement non nulles et délai de file en hausse pendant `30m` |
+| File de réparation en croissance | `rustfs_heal_task_running` et `rustfs_heal_queue_delay_seconds` | tâches en cours durablement non nulles et temps d’attente en file en hausse pendant `30m` |
 | Scanner bloqué | `rustfs_scanner_cycles_total` | `increase(rustfs_scanner_cycles_total[24h]) == 0` |
 | Seuil de capacité utilisée du cluster | `rustfs_capacity_current_bytes` | comparez la valeur à la capacité brute déployée (une constante que vous définissez), par exemple `rustfs_capacity_current_bytes > 0.8 * <total-bytes>` |
 
@@ -208,11 +208,11 @@ L’utilisation par disque et l’état en ligne ou hors ligne des disques sont 
 
 La destination des journaux est contrôlée par `RUSTFS_OBS_LOG_DIRECTORY` :
 
-- **Non définie** — les journaux vont sur stdout. Dans les conteneurs, utilisez votre pilote de journalisation ; sur les hôtes systemd, stdout/stderr est capturé par **journald**, de sorte que `journalctl -u rustfs -f` fonctionne sans configuration supplémentaire.
+- **Non définie** — les journaux sont écrits sur la sortie standard (stdout). Dans les conteneurs, utilisez votre pilote de journalisation ; sur les hôtes systemd, stdout/stderr est capturé par **journald**, de sorte que `journalctl -u rustfs -f` fonctionne sans configuration supplémentaire.
 - **Un répertoire local** (par exemple `/var/log/rustfs/`) — RustFS y écrit des fichiers journaux en rotation. La rotation se règle avec `RUSTFS_OBS_LOG_FILENAME`, `RUSTFS_OBS_LOG_ROTATION_SIZE_MB`, `RUSTFS_OBS_LOG_ROTATION_TIME` et `RUSTFS_OBS_LOG_KEEP_FILES`.
 - **Une URL** (contient `://`) — les journaux sont expédiés vers un point de terminaison distant.
 
-Lorsque `RUSTFS_OBS_ENDPOINT` est défini et que l’export des journaux est activé, les journaux sont en outre exportés via OTLP ; la pile de référence les achemine vers Loki pour les interroger depuis Grafana.
+Lorsque `RUSTFS_OBS_ENDPOINT` est défini et que l’export des journaux est activé, les journaux sont en outre exportés via OTLP ; la pile de référence les achemine vers Loki pour les consulter depuis Grafana.
 
 ```bash title="Example: file logs plus OTLP export"
 RUSTFS_ADDRESS=":9000"

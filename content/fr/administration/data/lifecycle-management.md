@@ -9,7 +9,7 @@ Avant de commencer, [installez `rc`](/fr/operations/rc), configurez un alias nom
 
 :::note[Évaluation asynchrone]
 
-Les règles de cycle de vie ne traitent pas immédiatement chaque objet éligible. Le [scanner d’objets](/fr/administration/data/object/scanner) évalue le travail de cycle de vie en arrière-plan.
+Les règles de cycle de vie ne traitent pas immédiatement chaque objet éligible. Le [scanner d’objets](/fr/administration/data/object/scanner) évalue les règles de cycle de vie en arrière-plan.
 
 :::
 
@@ -27,7 +27,7 @@ La commande crée une règle activée et renvoie l’ID de règle généré. Not
 
 ## Ajouter une règle de transition
 
-Déplacez les données d’objet vers le niveau enregistré `COLDTIER` au bout de 90 jours :
+Déplacez les données objet vers le niveau enregistré `COLDTIER` au bout de 90 jours :
 
 ```bash
 rc bucket lifecycle rule add local/my-bucket \
@@ -132,7 +132,7 @@ Pendant le rapatriement, `HEAD` indique `x-amz-restore: ongoing-request="true"`.
 
 ## Compatibilité des commandes
 
-La dernière version de `rc` accepte aussi `rc ilm` comme alias de compatibilité. Nous recommandons la forme `rc bucket lifecycle`, qui place le nom en premier, pour les nouvelles commandes et les scripts :
+La dernière version de `rc` accepte aussi `rc ilm` comme alias de compatibilité. Nous recommandons la forme hiérarchique `rc bucket lifecycle`, centrée sur la ressource, pour les nouvelles commandes et les scripts :
 
 ```bash
 rc bucket lifecycle --help

@@ -1,6 +1,6 @@
 ---
 title: "SFTPGo"
-description: "Servez les compartiments (bucket) RustFS en SFTP avec SFTPGo."
+description: "Servez les compartiments (buckets) RustFS en SFTP avec SFTPGo."
 ---
 
 Ce guide connecte [SFTPGo](https://github.com/drakkan/sftpgo) — le serveur SFTP, WebDAV et FTP complet — à **RustFS** comme backend S3 par utilisateur. Vous allez créer un utilisateur SFTP dont le répertoire personnel est un préfixe de compartiment RustFS, charger (upload) des fichiers en SFTP, puis vérifier les objets dans le compartiment. Le flux a été validé avec SFTPGo 2.7.6 et `rustfs/rustfs-x86-musl:v2.3.1`.
@@ -26,7 +26,7 @@ docker run -d --name sftpgo --hostname sftpgo --network oo-rustfs_default \
   drakkan/sftpgo:latest
 ```
 
-`SFTPGO_COMMON__TEMP_PATH` est important : pour les backends S3, SFTPGo fait transiter les chargements par un fichier tube local, et le chemin temporaire par défaut peut ne pas exister ou ne pas être accessible en écriture.
+`SFTPGO_COMMON__TEMP_PATH` est important : pour les backends S3, SFTPGo fait transiter les chargements en flux via un tube local (fichier pipe), et le chemin temporaire par défaut peut ne pas exister ou ne pas être accessible en écriture.
 
 ## 2. Créer l’utilisateur administrateur
 
@@ -49,7 +49,7 @@ setup: 302
 
 ## 3. Créer un utilisateur adossé à S3
 
-Obtenez un jeton d’API et créez l’utilisateur. Trois détails comptent : `home_dir` doit être un répertoire existant et accessible en écriture dans le conteneur (`/tmp` convient), `force_path_style` doit valoir `true` pour RustFS, et `access_secret` est un objet KMS — passez le secret dans `{"status": "Plain", "payload": ...}` :
+Obtenez un jeton d’API et créez l’utilisateur. Trois détails comptent : `home_dir` doit être un répertoire existant et accessible en écriture dans le conteneur (`/tmp` convient), `force_path_style` doit valoir `true` pour activer l’adressage de type chemin (path-style) attendu par RustFS, et `access_secret` est un objet KMS — passez le secret dans `{"status": "Plain", "payload": ...}` :
 
 ```json title="sftpgo-user.json"
 {
@@ -133,7 +133,7 @@ rc rm rustfs/sftpgo-demo/ --recursive --force
 
 ### `create resource error` / `InvalidAccessKeyId` au chargement
 
-Vérifiez trois points, dans l’ordre : `force_path_style` doit valoir `true` (le SDK AWS de SFTPGo utilise par défaut l’adressage de type hôte virtuel, qui ne fonctionne pas avec les points de terminaison IP), `access_secret` doit utiliser la forme d’objet KMS, et `home_dir` doit pointer vers un répertoire accessible en écriture (SFTPGo y fait transiter les chargements S3).
+Vérifiez trois points, dans l’ordre : `force_path_style` doit valoir `true` (le SDK AWS de SFTPGo utilise par défaut l’adressage de type hôte virtuel, qui ne fonctionne pas avec les points de terminaison basés sur une adresse IP), `access_secret` doit utiliser le format d’objet KMS, et `home_dir` doit pointer vers un répertoire accessible en écriture (SFTPGo y fait transiter les chargements S3).
 
 ### `unknown command init` / connexion administrateur refusée
 
@@ -147,4 +147,4 @@ Le point de terminaison du jeton n’accepte que `GET` avec une authentification
 
 - Consultez les [notes de compatibilité S3](/fr/administration/protocols/s3) avant d’adopter d’autres backends SFTPGo.
 - Créez des identifiants de production dédiés avec la [gestion des clés d’accès](/fr/security-compliance/iam/access-token).
-- Suivez la [documentation SFTPGo](https://github.com/drakkan/sftpgo/blob/main/README.md) pour ajouter des écouteurs WebDAV et FTP, des quotas par utilisateur et une authentification à deux facteurs sur le même compartiment.
+- Suivez la [documentation SFTPGo](https://github.com/drakkan/sftpgo/blob/main/README.md) pour ajouter des points d’écoute WebDAV et FTP, des quotas par utilisateur et une authentification à deux facteurs sur le même compartiment.

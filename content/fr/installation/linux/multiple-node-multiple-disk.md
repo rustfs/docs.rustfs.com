@@ -1,9 +1,9 @@
 ---
-title: "Installation de RustFS en mode nœuds multiples, disques multiples"
+title: "Installation de RustFS en mode plusieurs nœuds, plusieurs disques"
 description: "Installez un cluster RustFS distribué sur plusieurs serveurs, chacun avec plusieurs disques."
 ---
 
-Le mode nœuds multiples, disques multiples (MNMD) est le déploiement de production pour les clusters qui s’étendent sur plusieurs serveurs. Il faut au minimum **4 serveurs**, chacun avec au moins 1 disque, pour démarrer de façon fiable un cluster de stockage objet distribué.
+Le mode plusieurs nœuds, plusieurs disques (MNMD) est le déploiement de production pour les clusters qui s’étendent sur plusieurs serveurs. Il faut au minimum **4 serveurs**, chacun avec au moins 1 disque, pour démarrer de façon fiable un cluster de stockage objet distribué.
 
 ## Topologie et planification
 
@@ -41,7 +41,7 @@ Créez des enregistrements DNS pour que chaque nom d’hôte séquentiel soit r�
 
 **2. Configuration de `/etc/hosts` :**
 
-Ajoutez les entrées suivantes à `/etc/hosts` sur chaque nœud :
+Ajoutez les entrées suivantes dans `/etc/hosts` sur chaque nœud :
 
 ```text title="/etc/hosts"
 127.0.0.1 localhost localhost.localdomain localhost4 localhost4.localdomain4
@@ -111,7 +111,7 @@ netstat -ntpl
 tail -f /var/log/rustfs/rustfs*.log
 ```
 
-5. Accédez à la Console : saisissez l’adresse IP de n’importe quel nœud (ou l’adresse de l’équilibreur de charge) et le port de la Console (9001 par défaut) dans un navigateur. Vous devriez voir :
+5. Ouvrez la Console : dans un navigateur, accédez à `http://<server-ip>:9001` (ou à l’adresse de l’équilibreur de charge). Vous devriez voir :
 
 ![Console](./images/console.jpg)
 

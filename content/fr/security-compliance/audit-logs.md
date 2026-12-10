@@ -18,7 +18,7 @@ Les cibles d’audit et les notifications d’événements ont des rôles distin
 
 RustFS prend en charge les familles de cibles d’audit webhook, Kafka, MQTT, MySQL, PostgreSQL, NATS, Redis, AMQP et Pulsar. Chaque cible activée reçoit le flux d’audit de façon indépendante.
 
-Les enregistrements d’audit peuvent contenir les chemins de requête, les paramètres de requête, certains en-têtes, les claims d’identité, les identifiants de clé d’accès, les hôtes distants, les agents utilisateur, le statut de réponse et les erreurs. Protégez la destination et restreignez l’accès selon vos exigences de conservation et de conformité.
+Les enregistrements d’audit peuvent contenir les chemins de requête, les paramètres de requête, certains en-têtes, les revendications (claims) d’identité, les ID de clé d’accès, les hôtes distants, les agents utilisateur, le statut de réponse et les erreurs. Protégez la destination et restreignez l’accès selon vos exigences de conservation et de conformité.
 
 ## Configuration
 
@@ -33,9 +33,9 @@ export RUSTFS_AUDIT_WEBHOOK_QUEUE_DIR_PRIMARY="/var/lib/rustfs/audit-primary"
 export RUSTFS_OUTBOUND_ALLOW_ORIGINS="https://audit.example.com"
 ```
 
-Redémarrez RustFS après avoir modifié des cibles gérées par l’environnement. Le nom de la cible est la forme en minuscules du suffixe de la variable d’environnement : `_PRIMARY` crée donc `primary`.
+Redémarrez RustFS après avoir modifié des cibles définies par variables d’environnement. Le nom de la cible est la forme en minuscules du suffixe de la variable d’environnement : `_PRIMARY` crée donc `primary`.
 
-RustFS envoie un contrôle d’intégrité `HEAD` vers le chemin racine de l’origine du point de terminaison, par exemple `https://audit.example.com/`, et envoie des requêtes `POST` JSON vers le point de terminaison configuré complet. L’origine doit répondre à `HEAD`, tandis que les requêtes de livraison doivent renvoyer un statut HTTP de succès. Autorisez le compte de service RustFS à écrire dans le répertoire de file d’attente.
+RustFS envoie un contrôle d’intégrité `HEAD` vers le chemin racine de l’origine du point de terminaison, par exemple `https://audit.example.com/`, et envoie des requêtes `POST` JSON vers le point de terminaison configuré complet. L’origine doit répondre à `HEAD`, tandis que les requêtes de livraison doivent renvoyer un code de statut HTTP de succès. Autorisez le compte de service RustFS à écrire dans le répertoire de file d’attente.
 
 ### Réglages du webhook
 
@@ -66,7 +66,7 @@ Ajoutez un suffixe distinct en majuscules pour définir une autre instance. Par 
 
 RustFS diffuse chaque enregistrement d’audit vers toutes les cibles activées. L’échec d’une cible n’empêche pas les tentatives de livraison vers les autres.
 
-:::note[Cibles gérées par l’environnement]
+:::note[Cibles définies par variables d’environnement]
 
 Une cible définie par des variables d’environnement ne peut être ni modifiée ni supprimée via la Console ou l’API d’administration. Modifiez ses variables d’environnement, puis redémarrez RustFS. Ne définissez pas la même cible à la fois par des variables d’environnement et par une configuration persistée.
 
@@ -134,7 +134,7 @@ Considérez le schéma de la charge utile comme additif. Analysez les champs don
 
 Lorsque `RUSTFS_AUDIT_WEBHOOK_QUEUE_DIR_PRIMARY` est configuré, RustFS stocke les enregistrements en attente sur disque et les rejoue après des échecs de livraison transitoires. Dimensionnez le répertoire de file d’attente et `RUSTFS_AUDIT_WEBHOOK_QUEUE_LIMIT_PRIMARY` pour la fenêtre d’indisponibilité attendue, puis surveillez à la fois l’utilisation du disque et l’état de la cible.
 
-La livraison webhook est au moins une fois. Un délai d’expiration peut survenir après que le récepteur a traité une requête, mais avant que RustFS n’observe la réponse : utilisez `requestID` et d’autres champs stables pour dédupliquer les enregistrements lorsque c’est nécessaire.
+La livraison par webhook suit une sémantique au moins une fois (at-least-once). Un délai d’expiration peut survenir après que le récepteur a traité une requête, mais avant que RustFS n’observe la réponse : utilisez `requestID` et d’autres champs stables pour dédupliquer les enregistrements lorsque c’est nécessaire.
 
 Le récepteur ne devrait accuser réception d’un enregistrement qu’après l’avoir accepté de façon durable. Renvoyer un statut autre que le succès maintient les échecs visibles pour le chemin de livraison ; un enregistrement accepté puis ignoré en silence ne peut pas être récupéré par RustFS.
 

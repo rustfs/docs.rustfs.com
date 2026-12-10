@@ -40,7 +40,7 @@ kubectl -n longhorn-system create secret generic rustfs-s3-secret \
   --from-literal=AWS_ENDPOINTS=http://<your-rustfs-endpoint>:9000
 ```
 
-Longhorn 1.9 gère les cibles de sauvegarde via la ressource `BackupTarget`. Corrigez la cible `default` avec le compartiment RustFS :
+Longhorn 1.9 gère les cibles de sauvegarde via la ressource `BackupTarget`. Mettez à jour la cible `default` avec le compartiment RustFS :
 
 ```bash
 kubectl -n longhorn-system patch backupTarget default --type merge -p '
@@ -235,7 +235,7 @@ sleep 40
 kubectl logs restore-verify
 ```
 
-La sortie affiche le fichier marqueur de l’étape 3, ce qui prouve que les données ont fait l’aller-retour via RustFS :
+La sortie affiche le fichier marqueur de l’étape 3, ce qui confirme que les données ont bien été sauvegardées puis restaurées via RustFS :
 
 ```text
 longhorn rustfs demo
@@ -257,7 +257,7 @@ La sauvegarde dans RustFS reste en place jusqu’à ce que vous la supprimiez de
 
 ### `No available disk candidates to create a new replica`
 
-Longhorn n’a aucun disque planifiable sur le nœud. Vérifiez que le nœud a enregistré son disque par défaut :
+Longhorn ne dispose d’aucun disque disponible pour la planification sur le nœud. Vérifiez que le nœud a enregistré son disque par défaut :
 
 ```bash
 kubectl -n longhorn-system get nodes.longhorn.io -o jsonpath='{.items[0].status.diskStatus}'

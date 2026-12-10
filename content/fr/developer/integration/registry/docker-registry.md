@@ -3,7 +3,7 @@ title: "Docker Registry"
 description: "Stockez dans RustFS les images de conteneurs issues de Docker Registry."
 ---
 
-Ce guide connecte la [Docker Registry](https://github.com/distribution/distribution) open source (distribution) à **RustFS** comme backend de stockage S3. Vous allez exécuter un registre qui stocke toutes les couches et tous les manifestes dans un compartiment (bucket) RustFS, puis pousser une image et la tirer (pull). Le flux a été validé avec `registry:2` et `rustfs/rustfs-x86-musl:v2.3.1`.
+Ce guide connecte le registre open source [Docker Registry](https://github.com/distribution/distribution) (distribution) à **RustFS** comme backend de stockage S3. Vous allez exécuter un registre qui stocke toutes les couches et tous les manifestes dans un compartiment (bucket) RustFS, puis pousser une image et la tirer (pull). Le flux a été validé avec `registry:2` et `rustfs/rustfs-x86-musl:v2.3.1`.
 
 Vous avez besoin de Docker sur l’hôte du registre.
 
@@ -15,7 +15,7 @@ flowchart LR
 	Reg -->|"blobs + manifests"| RustFS["RustFS :9000"]
 ```
 
-Le registre stocke chaque blob (couches et configurations) et chaque manifeste comme objets sous `docker/registry/v2/` dans le compartiment. Le conteneur lui-même est sans état, de sorte que les nœuds du registre peuvent être mis à l’échelle horizontalement face au même compartiment.
+Le registre stocke chaque blob (couches et configurations) et chaque manifeste comme objets sous `docker/registry/v2/` dans le compartiment. Le conteneur lui-même est sans état, de sorte que les nœuds du registre peuvent être mis à l’échelle horizontalement sur le même compartiment.
 
 ## 1. Exécuter le registre
 
@@ -74,7 +74,7 @@ Chaque lien `_layers` pointe vers un objet blob stocké dans le même compartime
 
 ## 4. Tirer l’image
 
-Supprimez la copie locale et tirez l’image depuis le registre — les couches reviennent depuis RustFS :
+Supprimez la copie locale et tirez l’image depuis le registre — les couches sont téléchargées depuis RustFS :
 
 ```bash
 docker rmi localhost:5000/rustfs-demo/alpine:3.20
@@ -98,7 +98,7 @@ rc rm rustfs/registry-demo/ --recursive --force
 
 ### Le push échoue avec `unknown` ou un digest vide
 
-Vérifiez que `REGISTRY_STORAGE_S3_REGIONENDPOINT` est défini — sans cela, le registre envoie les requêtes vers le véritable AWS. Vérifiez aussi que le compartiment existe.
+Vérifiez que `REGISTRY_STORAGE_S3_REGIONENDPOINT` est défini — sans cela, le registre envoie les requêtes directement vers AWS. Vérifiez aussi que le compartiment existe.
 
 ### `InvalidAccessKeyId` au moment du push
 

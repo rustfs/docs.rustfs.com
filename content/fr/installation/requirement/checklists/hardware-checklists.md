@@ -10,7 +10,7 @@ Avant de déployer RustFS en production, évaluez la charge de travail et les be
 1. **Volume de données**
 
    - **Volume initial** : estimez le volume de données utile à la mise en service (en TiB), y compris le ratio entre données chaudes et données froides.
-   - **Prévision de croissance** : estimez la croissance des données pour les 24 prochains mois à partir des plans d’activité. Nous recommandons de modéliser la croissance chaque trimestre.
+   - **Prévision de croissance** : estimez la croissance des données pour les 24 prochains mois en fonction de vos prévisions métier. Nous recommandons de modéliser la croissance chaque trimestre.
    - **Nombre d’objets** : estimez le nombre total d’objets à partir de la taille moyenne d’objet (idéalement de 128 KB à 1 MB). Les déploiements de plus de 100 millions d’objets nécessitent un réglage supplémentaire.
 
 2. **Caractéristiques de la charge**
@@ -21,7 +21,7 @@ Avant de déployer RustFS en production, évaluez la charge de travail et les be
 
 3. **Architecture de stockage**
 
-   - **Planification des compartiments** : organisez les compartiments (bucket) par unité métier. Nous recommandons de ne pas dépasser 500 compartiments actifs par cluster.
+   - **Planification des compartiments** : organisez les compartiments (buckets) par unité métier. Nous recommandons de ne pas dépasser 500 compartiments actifs par cluster.
    - **Reprise après sinistre** : choisissez la réplication actif-actif (recommandée) ou la réplication asynchrone selon la criticité des données.
 
 ## Matrice de configuration matérielle
@@ -37,7 +37,7 @@ Configurations de référence fondées sur les résultats des tests de charge 
 | Mémoire | 64 GB DDR4-3200 ECC | 256 GB DDR5-4800 ECC | 512 GB DDR5-5600 ECC |
 | Contrôleur de stockage | HBA 9500-8i | HBA 9600-16i | Architecture redondante à double contrôleur |
 
-**Consignes de déploiement :**
+**Consignes de déploiement** :
 
 1. Utilisez des nœuds homogènes : chaque nœud devrait avoir un matériel identique, issu du même lot, et les mêmes versions de micrologiciel.
 2. Le réseau doit utiliser une topologie leaf-spine, un réseau de stockage physiquement isolé et des liaisons montantes doubles.
@@ -47,10 +47,10 @@ Configurations de référence fondées sur les résultats des tests de charge 
 
 ### Optimisation de la topologie réseau (priorité maximale)
 
-- **Dimensionnement de la bande passante** : prévoyez 0.5 Gbps de bande passante par TB de données utiles (par exemple, 100 TB de données nécessitent 50 Gbps de bande passante dédiée).
+- **Dimensionnement de la bande passante** : prévoyez 0,5 Gbps de bande passante par TB de données utiles (par exemple, 100 TB de données nécessitent 50 Gbps de bande passante dédiée).
 - **Exigences de latence** :
-  - Latence P99 entre nœuds ≤ 2ms
-  - Latence entre racks ≤ 5ms
+  - Latence P99 entre nœuds ≤ 2 ms
+  - Latence entre racks ≤ 5 ms
 
 ### Réglage du sous-système de stockage
 
@@ -75,15 +75,15 @@ Configurations de référence fondées sur les résultats des tests de charge 
 
 | Réseau | Débit théorique | Type de disque | Nombre maximal de disques par nœud |
 |------------|------------|---------------------|----------------|
-| 10GbE | 1.25 GB/s | 7.2K HDD (180 MB/s) | 8 disques |
-| 25GbE | 3.125 GB/s | SATA SSD (550 MB/s) | 6 disques |
-| 100GbE | 12.5 GB/s | NVMe Gen4 (7 GB/s) | 2 (à pleine vitesse en lecture et en écriture) |
+| 10GbE | 1,25 GB/s | 7.2K HDD (180 MB/s) | 8 disques |
+| 25GbE | 3,125 GB/s | SATA SSD (550 MB/s) | 6 disques |
+| 100GbE | 12,5 GB/s | NVMe Gen4 (7 GB/s) | 2 (à pleine vitesse en lecture et en écriture) |
 
 **Exemple** : une plateforme vidéo exploite un cluster de 16 nœuds. Chaque nœud comporte :
 
-- 8×7.68 TB NVMe SSD
+- 8 × 7,68 TB NVMe SSD
 - Deux cartes réseau NVIDIA ConnectX-5 en 100GbE
-- Atteint un débit agrégé de 38 GB/s
+- Débit agrégé atteint : 38 GB/s
 
 ## Dimensionnement de la mémoire
 
@@ -115,11 +115,13 @@ def calc_memory(data_tb, access_pattern):
 
 | Indicateur | HDD | SATA SSD | NVMe (requis) |
 |-------------|------------------|---------------------|----------------------|
-| Exigences de latence | >50ms | 1 à 10ms | < 1ms |
-| Exigences de débit | < 500 MB/s | 500 MB-3 GB/s | > 3 GB/s |
-| Cas d’usage typiques | Stockage d’archives | Cache de données chaudes | Analytique en temps réel |
+| Exigences de latence | > 50 ms | 1 à 10 ms | < 1 ms |
+| Exigences de débit | < 500 MB/s | 500 MB–3 GB/s | > 3 GB/s |
+| Cas d’usage typiques | Stockage d’archives | Cache de données chaudes | Analyse en temps réel |
 
 ### Configuration du système de fichiers
+
+Formatez chaque disque de données avec son propre système de fichiers XFS et montez-le par UUID. Suivez la procédure de [Préparation des disques](/fr/installation/requirement/disk-preparation). Ne placez pas de données RustFS sur NFS ni sur un volume RAID matériel.
 
 ```bash
 sudo mkfs.xfs -f -i size=512 -n ftype=1 -L RUSTFS0 /dev/sdb
@@ -136,7 +138,7 @@ sudo mkfs.xfs -f -i size=512 -n ftype=1 -L RUSTFS0 /dev/sdb
 2. **Exigences de refroidissement** :
 
    - Densité de puissance ≤ 15 kW par rack.
-   - Maintenez l’écart de température entre l’entrée et la sortie (ΔT) dans une limite de 8 °C.
+   - Maintenez l’écart de température entre l’entrée et la sortie (ΔT) inférieur ou égal à 8 °C.
 
 3. **Gestion des micrologiciels** :
 

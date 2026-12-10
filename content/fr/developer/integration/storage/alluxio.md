@@ -1,9 +1,9 @@
 ---
 title: "Alluxio"
-description: "Mettez en cache les compartiments (bucket) RustFS avec Alluxio afin d’accélérer les lectures."
+description: "Mettez en cache les compartiments (buckets) RustFS avec Alluxio afin d’accélérer les lectures."
 ---
 
-Ce guide connecte [Alluxio](https://github.com/Alluxio/alluxio) — la couche distribuée d’orchestration de données — à **RustFS** comme système de fichiers sous-jacent (under filesystem, UFS). Vous allez exécuter un cluster Alluxio autonome dans Docker, monter un compartiment RustFS, lire un objet via le cache, puis écrire un fichier dans le compartiment via Alluxio. Le flux a été validé avec Alluxio 2.9.4 et `rustfs/rustfs-x86-musl:v2.3.1`.
+Ce guide connecte [Alluxio](https://github.com/Alluxio/alluxio) — la couche d’orchestration de données distribuée — à **RustFS** comme système de fichiers sous-jacent (under filesystem, UFS). Vous allez exécuter un cluster Alluxio autonome dans Docker, monter un compartiment RustFS, lire un objet via le cache, puis écrire un fichier dans le compartiment via Alluxio. Le flux a été validé avec Alluxio 2.9.4 et `rustfs/rustfs-x86-musl:v2.3.1`.
 
 Vous avez besoin de Docker avec une capacité `--shm-size 2g` (le worker utilise un disque mémoire tmpfs).
 
@@ -17,7 +17,7 @@ flowchart LR
 	Writer["Alluxio writes"] -->|"persist"| RustFS
 ```
 
-Les objets lus une seule fois sont mis en cache dans le disque mémoire du worker ; les lectures répétées sont servies depuis la mémoire. Les écritures effectuées via Alluxio arrivent dans le compartiment comme des objets ordinaires.
+Les objets lus une seule fois sont mis en cache dans le disque mémoire du worker ; les lectures répétées sont servies depuis la mémoire. Les écritures effectuées via Alluxio sont enregistrées dans le compartiment comme des objets ordinaires.
 
 ## 1. Exécuter le master et le worker
 
@@ -57,7 +57,7 @@ docker exec alluxio alluxio fs mount \
 Mounted s3://alluxio-demo/ at /rustfs
 ```
 
-`disable.dns.buckets` impose l’adressage de type chemin (path-style), exigé par le point de terminaison de type adresse IP.
+`disable.dns.buckets` impose l’adressage de type chemin (path-style), exigé par un point de terminaison basé sur une adresse IP.
 
 ## 3. Lire via le cache
 
@@ -102,7 +102,7 @@ rc cat rustfs/alluxio-demo/alluxio-write.txt
 written via alluxio cache to rustfs
 ```
 
-![Fichiers gérés par Alluxio, stockés dans la Console RustFS](./images/rustfs-alluxio-mount.png)
+![Objets gérés par Alluxio stockés dans la Console RustFS](./images/rustfs-alluxio-mount.png)
 
 ## 5. Arrêter ou réinitialiser
 
@@ -124,7 +124,7 @@ Les options de montage ont utilisé des noms de clés courts (`s3a.*`, `aws.*`).
 
 ### `S3 client v2 does not support global bucket access`
 
-L’adressage de type chemin est désactivé. Ajoutez `--option alluxio.underfs.s3.disable.dns.buckets=true` — le point de terminaison RustFS de type adresse IP l’exige.
+L’adressage de type chemin est désactivé. Ajoutez `--option alluxio.underfs.s3.disable.dns.buckets=true` — un point de terminaison RustFS basé sur une adresse IP l’exige.
 
 ## Étapes suivantes
 

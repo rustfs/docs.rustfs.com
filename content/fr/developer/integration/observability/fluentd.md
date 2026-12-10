@@ -3,7 +3,7 @@ title: "Fluentd"
 description: "Envoyez les événements de journaux Fluentd vers RustFS avec le plugin de sortie S3."
 ---
 
-Ce guide connecte [Fluentd](https://github.com/fluent/fluentd) — le collecteur de données open source — à **RustFS** via le plugin de sortie `out_s3`. Vous allez exécuter Fluentd avec une source tail, mettre les événements de journaux en tampon, puis vérifier que les objets vidés sont stockés dans RustFS. Le flux a été validé avec `fluent/fluentd:v1.17-1`, `fluent-plugin-s3` 1.8.6 et `rustfs/rustfs-x86-musl:v2.3.1`.
+Ce guide connecte [Fluentd](https://github.com/fluent/fluentd) — le collecteur de données open source — à **RustFS** via le plugin de sortie `out_s3`. Vous allez exécuter Fluentd avec une source tail, mettre les événements de journaux en tampon, puis vérifier que les objets transférés après vidage du tampon sont stockés dans RustFS. Le flux a été validé avec `fluent/fluentd:v1.17-1`, `fluent-plugin-s3` 1.8.6 et `rustfs/rustfs-x86-musl:v2.3.1`.
 
 Vous avez besoin de Docker. Ce déploiement est destiné aux tests d’intégration locaux, pas à la production.
 
@@ -16,7 +16,7 @@ flowchart LR
 	Fluentd -->|"gzip objects"| RustFS["RustFS :9000"]
 ```
 
-La source tail lit les nouvelles lignes de `app.log` et les transmet à la sortie S3, qui met les événements en tampon selon une clé temporelle et charge (upload) un objet gzip par fenêtre de vidage.
+La source tail lit les nouvelles lignes de `app.log` et les transmet à la sortie S3, qui met les événements en tampon selon une clé temporelle et charge (upload) un objet gzip à chaque vidage du tampon.
 
 ## 1. Créer les fichiers du projet
 
@@ -36,7 +36,7 @@ RUN gem install fluent-plugin-s3 --no-document
 USER fluent
 ```
 
-Créez la configuration Fluentd, en remplaçant les deux valeurs d’identifiants indicatives :
+Créez la configuration Fluentd en remplaçant les deux valeurs d’exemple par vos identifiants :
 
 ```nginx title="fluent.conf"
 <source>
@@ -88,7 +88,7 @@ echo "rustfs fluentd demo line 1" >> logs/app.log
 echo "rustfs fluentd demo line 2" >> logs/app.log
 ```
 
-Avec une clé temporelle de 30 secondes et le mode de vidage immédiat, chaque fenêtre charge un objet gzip peu après sa fermeture. Attendez environ une minute.
+Avec une clé temporelle de 30 secondes et le mode de vidage immédiat, un objet gzip est chargé pour chaque fenêtre peu après sa fermeture. Attendez environ une minute.
 
 ## 3. Vérifier les objets dans RustFS
 
@@ -98,7 +98,7 @@ Listez le compartiment :
 rc ls rustfs/fluentd-data/ -r
 ```
 
-Chaque fenêtre de vidage produit un objet compressé en gzip :
+Chaque vidage du tampon produit un objet compressé au format gzip :
 
 ```text
 fluentd-logs20260921154400_0.gz
@@ -139,7 +139,7 @@ L’adressage de type hôte virtuel est utilisé. Ajoutez `force_path_style true
 
 ### Le worker plante dans une boucle de redémarrage
 
-La sortie échoue de façon brutale lorsque le compartiment n’existe pas. Créez `fluentd-data` avant de démarrer Fluentd et consultez le journal de démarrage :
+Le plugin de sortie échoue brutalement lorsque le compartiment n’existe pas. Créez `fluentd-data` avant de démarrer Fluentd et consultez le journal de démarrage :
 
 ```bash
 docker logs fluentd | grep -iE "error|bucket" | tail

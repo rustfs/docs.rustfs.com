@@ -3,7 +3,7 @@ title: "celld"
 description: "Exécutez celld de Denoland, l’environnement Durable Objects auto-hébergé, avec l’état de la flotte sur RustFS."
 ---
 
-Ce guide connecte [celld](https://github.com/denoland/celld) — l’environnement d’exécution distribué et auto-hébergé de Durable Objects, proposé par Denoland — à **RustFS** comme compartiment (bucket) de flotte. Vous allez exécuter `celld diagnose` sur un compartiment RustFS (y compris la sonde d’écriture conditionnelle), déployer un worker Counter, modifier l’état d’un Durable Object via HTTP, redémarrer celld et confirmer que l’état survit. Le flux a été validé avec celld v0.6.2 face à `rustfs/rustfs-x86-musl:v2.3.1`.
+Ce guide connecte [celld](https://github.com/denoland/celld) — l’environnement d’exécution distribué et auto-hébergé de Durable Objects, proposé par Denoland — à **RustFS** comme compartiment (bucket) de flotte. Vous allez exécuter `celld diagnose` sur un compartiment RustFS (y compris la sonde d’écriture conditionnelle), déployer un worker Counter, modifier l’état d’un Durable Object via HTTP, redémarrer celld et confirmer que l’état survit. Le flux a été validé avec celld v0.6.2 et `rustfs/rustfs-x86-musl:v2.3.1`.
 
 Vous avez besoin du binaire `celld`, de l’outil `esbuild` (pour l’empaquetage) et de Node.js pour piloter le worker déployé.
 
@@ -31,7 +31,7 @@ celld --version
 celld 0.6.2
 ```
 
-Installez aussi esbuild — `celld deploy` empaquete les workers avec cet outil :
+Installez aussi esbuild — `celld deploy` empaquette les workers avec cet outil :
 
 ```bash
 npm install -g esbuild
@@ -152,15 +152,15 @@ rc rm rustfs/celld-demo/ --recursive --force
 
 ### `bind --listen 127.0.0.0.1:8080 ... Address already in use`
 
-Le port 8080 est souvent déjà pris (un registre GitLab local ou un serveur de développement). Déplacez l’écouteur du Worker : `--listen 0.0.0.0:18080`.
+Le port 8080 est souvent déjà occupé (un registre GitLab local ou un serveur de développement). Déplacez le port d’écoute du Worker : `--listen 0.0.0.0:18080`.
 
 ### `a non-loopback --listen requires an explicit --internal-listen`
 
-Lier une interface publique exige un écouteur pair distinct : ajoutez `--internal-listen 0.0.0.0:9099 --advertise 127.0.0.1:9099`.
+Lier une interface publique exige un port d’écoute interne entre pairs distinct : ajoutez `--internal-listen 0.0.0.0:9099 --advertise 127.0.0.1:9099`.
 
 ### `esbuild not found`
 
-`celld deploy` empaquete le worker avec esbuild. Installez-le globalement (`npm install -g esbuild`) ou faites pointer `CELLD_ESBUILD` vers le binaire.
+`celld deploy` empaquette le worker avec esbuild. Installez-le globalement (`npm install -g esbuild`) ou faites pointer `CELLD_ESBUILD` vers le binaire.
 
 ### `celld deploy` sur l’exemple affiche `unknown command init for argo` à l’exécution
 
@@ -170,4 +170,4 @@ Cela signifie que le conteneur ou le pod d’exécuteur exécute un binaire CLI 
 
 - Comparez avec la [documentation Cloudflare Durable Objects](https://developers.cloudflare.com/durable-objects/) — celld exécute le même modèle de programmation sur votre propre compartiment.
 - Créez des identifiants de production dédiés avec la [gestion des clés d’accès](/fr/security-compliance/iam/access-token).
-- Suivez le [README de celld](https://github.com/denoland/celld) pour les flottes multi-nœuds : pointez un second nœud vers le même compartiment et laissez les écritures conditionnelles élire le propriétaire.
+- Suivez le [README de celld](https://github.com/denoland/celld) pour les flottes multi-nœuds : faites pointer un second nœud vers le même compartiment et laissez les écritures conditionnelles élire le propriétaire.

@@ -1,6 +1,6 @@
 ---
 title: "Utilisateurs, groupes et politiques"
-description: "Cette page décrit l’administration des utilisateurs et des groupes IAM RustFS, le format JSON des documents de politique, les opérateurs de condition et les politiques intégrées."
+description: "Administrez les utilisateurs et les groupes IAM de RustFS, rédigez des documents de politique JSON, utilisez les opérateurs de condition et les politiques intégrées."
 ---
 
 Cette page couvre l’administration IAM au quotidien : création d’utilisateurs et de groupes, association de politiques et rédaction de documents de politique personnalisés.
@@ -52,7 +52,7 @@ Corps de mise à jour de l’appartenance :
 }
 ```
 
-Réglez `isRemove` sur `true` pour retirer les membres indiqués au lieu de les ajouter. Les utilisateurs temporaires (STS) et l’identifiant racine ne peuvent pas être ajoutés à un groupe.
+Réglez `isRemove` sur `true` pour retirer les membres indiqués au lieu de les ajouter. Les utilisateurs temporaires (STS) et le compte racine ne peuvent pas être ajoutés à un groupe.
 
 ## Associer des politiques
 
