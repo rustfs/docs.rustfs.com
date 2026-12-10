@@ -15,7 +15,7 @@ flowchart LR
 	RustFS -->|"upload_files, secrets"| API["api / worker"]
 ```
 
-Dify stores uploaded documents, knowledge-base files, and its bootstrap secret (`​.dify_secret_key` and workspace keys) in the configured storage backend. When backed by a bucket, none of these files remain on local container disks.
+Dify stores uploaded documents, knowledge-base files, and its bootstrap secret (`.dify_secret_key` and workspace keys) in the configured storage backend. When backed by a bucket, none of these files remain on local container disks.
 
 ## 1. Configure storage for RustFS
 
