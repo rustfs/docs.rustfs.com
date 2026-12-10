@@ -9,13 +9,13 @@ description: "介绍如何在 RustFS 中使用其他语言的 SDK。"
 
 S3 协议是一套标准 RESTful API。你可以使用任何支持 HTTP 请求的语言（例如 C、Rust、Lua、Erlang）自行封装访问逻辑。
 
-### 要点包括：
+### 核心要点
 
-* **签名算法**：实现 AWS Signature Version 4 签名（较复杂）
+* **签名算法**：实现 AWS Signature Version 4 签名（实现较复杂）
 * **构造正确的标头和规范请求**
 * **使用 HTTPS/HTTP 客户端发送请求**
 
-👉 建议参考开源项目的签名实现，例如：
+建议参考官方文档或开源项目的签名实现，例如：
 
 * [https://docs.aws.amazon.com/general/latest/gr/sigv4-signed-request-examples.html](https://docs.aws.amazon.com/general/latest/gr/sigv4-signed-request-examples.html)
 
@@ -25,7 +25,7 @@ S3 协议是一套标准 RESTful API。你可以使用任何支持 HTTP 请求�
 
 如果不想自行实现签名，可以：
 
-### 2.1. 使用已有语言支持调用 AWS CLI 工具：
+### 2.1. 通过子进程调用 AWS CLI
 
 例如，通过 Shell 调用：
 
@@ -33,7 +33,7 @@ S3 协议是一套标准 RESTful API。你可以使用任何支持 HTTP 请求�
 aws s3 cp /path/to/hello.txt s3://my-bucket/hello.txt --endpoint-url http://localhost:9000
 ```
 
-或者使用 Node.js/Python SDK 编写简单的中继服务，让你的语言通过调用该服务上传或下载文件。
+也可以使用 Node.js/Python SDK 编写轻量的中继服务，由目标语言调用该服务上传或下载对象。
 
 ### 2.2. 设置代理（例如 Flask、FastAPI、Express）
 

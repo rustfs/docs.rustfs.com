@@ -1,9 +1,9 @@
 ---
 title: "Traefik"
-description: "在 Traefik 后方部署 RustFS，并为独立的 S3 API 和控制台主机名启用自动 TLS。"
+description: "将 RustFS 部署在 Traefik 之后，并为独立的 S3 API 和控制台主机名启用自动 TLS。"
 ---
 
-使用 **Traefik** 及其 Docker 提供程序发现 RustFS、从 Let's Encrypt 获取 TLS 证书，并将不同的主机名分别路由到 S3 API 和控制台。你需要 Docker Engine、Docker Compose、一台公网服务器，以及两条解析到该服务器的 DNS 记录。
+使用 **Traefik** 及其 Docker Provider 发现 RustFS、从 Let's Encrypt 获取 TLS 证书，并将不同的主机名分别路由到 S3 API 和控制台。你需要 Docker Engine、Docker Compose、一台公网服务器，以及两条解析到该服务器的 DNS 记录。
 
 本指南使用以下示例主机名：
 
@@ -31,7 +31,7 @@ chmod 600 acme.json
 
 ## 2. 设置部署变量
 
-创建环境文件并替换每个值：
+创建环境变量文件并替换各项占位值：
 
 ```ini title=".env"
 S3_HOSTNAME=s3.example.com
@@ -41,7 +41,7 @@ RUSTFS_ACCESS_KEY=<your-access-key>
 RUSTFS_SECRET_KEY=<your-secret-key>
 ```
 
-请使用能够接收证书到期通知的电子邮件地址。不要将 `.env` 或 `acme.json` 提交到源代码管理系统。
+请使用能够接收证书到期通知的电子邮件地址。不要将 `.env` 或 `acme.json` 提交到版本控制系统。
 
 ## 3. 创建 Compose 文件
 
@@ -128,15 +128,15 @@ networks:
 
 两个路由器使用不同的主机规则和后端端口。RustFS 不会在 Docker 主机上发布端口 `9000` 或 `9001`，Traefik Dashboard 也不会对外公开。
 
-:::note[Docker 套接字访问]
+:::note[Docker Socket 访问]
 
-Traefik 通过只读 Docker 套接字挂载读取容器标签。任何能够修改 Docker 工作负载的用户都可以影响 Docker 提供程序发现的路由。请限制对代理主机上 Docker 的访问。
+Traefik 通过只读 Docker Socket 挂载读取容器标签。任何能够修改 Docker 工作负载的用户都可以影响 Docker Provider 发现的路由，请严格限制对代理主机上 Docker 的访问权限。
 
 :::
 
 ## 4. 验证并启动部署
 
-渲染 Compose 配置并检查所有变量是否都已解析：
+校验并解析 Compose 配置，确认所有变量均已正确替换：
 
 ```bash
 docker compose config
@@ -149,28 +149,28 @@ docker compose up -d
 docker compose ps
 ```
 
-在 Traefik 完成 ACME 质询并创建两张证书期间跟踪其日志：
+查看 Traefik 日志，等待其完成 ACME 质询并签发两张证书：
 
 ```bash
 docker compose logs --follow traefik
 ```
 
-如果证书签发失败，请确认两条 DNS 记录均解析到此主机，并且端口 `80` 和 `443` 可从互联网访问。Let's Encrypt 存在速率限制，因此请先修正 DNS 和防火墙问题，再反复重新创建部署。
+如果证书签发失败，请确认两条 DNS 记录均解析到此主机，并且端口 `80` 和 `443` 可从互联网访问。Let's Encrypt 存在速率限制，请先修正 DNS 和防火墙问题，切勿反复重建部署。
 
 ## 5. 验证两个端点
 
-通过 Traefik 验证 S3 API 就绪端点和控制台健康端点：
+通过 Traefik 验证 S3 API 就绪状态端点和控制台健康检查端点：
 
 ```bash
 curl --fail https://s3.example.com/health/ready
 curl --fail https://console.example.com/rustfs/console/health
 ```
 
-将 S3 客户端端点配置为 `https://s3.example.com`，并启用路径样式寻址。打开 `https://console.example.com/rustfs/console/` 登录控制台。
+将 S3 客户端端点配置为 `https://s3.example.com` 并启用路径式寻址，然后打开 `https://console.example.com/rustfs/console/` 登录控制台。
 
 ## 多节点服务
 
-对于外部多节点 RustFS 集群，请在 `traefik` 服务中启用 Traefik 文件提供程序：
+对于外部多节点 RustFS 集群，请在 `traefik` 服务中启用 Traefik File Provider：
 
 ```yaml title="compose.yaml"
 services:
@@ -239,5 +239,5 @@ http:
 ## 后续步骤
 
 - [配置 S3 客户端](/developer/examples/aws-cli)
-- [启用虚拟主机样式的存储桶 URL](/integration/virtual)
-- [查看健康和就绪端点](/operations/status-check)
+- [启用虚拟主机式存储桶 URL](/integration/virtual)
+- [查看健康检查和就绪状态端点](/operations/status-check)

@@ -1,11 +1,11 @@
 ---
 title: "Apache Zeppelin"
-description: "通过 S3 notebook 仓库把 Apache Zeppelin 笔记本存储到 RustFS。"
+description: "通过 S3 笔记本仓库将 Apache Zeppelin 笔记本持久化存储至 RustFS。"
 ---
 
-本指南通过 Zeppelin 的 S3 笔记本存储，将数据分析笔记本 [Apache Zeppelin](https://github.com/apache/zeppelin) 连接到 **RustFS**。你将启动指向 RustFS 存储桶的 Zeppelin，创建一个笔记本，并验证笔记本文件已存储在 RustFS 中且在重启后依然保留。整个流程使用 `apache/zeppelin:0.12.0` 和 `rustfs/rustfs-x86-musl:v2.3.1` 验证通过。
+本指南通过 Zeppelin 的 S3 笔记本存储后端，将交互式数据分析笔记本 [Apache Zeppelin](https://github.com/apache/zeppelin) 接入 **RustFS**。你将启动指向 RustFS 存储桶的 Zeppelin，创建笔记本，并验证笔记本文件已存入 RustFS 且在容器重启后保持不丢。整个流程已在 `apache/zeppelin:0.12.0` 和 `rustfs/rustfs-x86-musl:v2.3.1` 环境下验证通过。
 
-你需要安装 Docker。本部署用于本地集成测试，不适用于生产环境。
+前置条件：已安装 Docker。本部署方案仅用于本地集成测试，不适用于生产环境。
 
 ## 架构
 
@@ -40,7 +40,7 @@ docker run -d --name zeppelin --network oo-rustfs_default \
   apache/zeppelin:0.12.0
 ```
 
-Zeppelin 把 `ZEPPELIN_*` 环境变量作为配置属性读取，因此无需修改 `zeppelin-site.xml`。本指南使用现有的 `my-bucket`；笔记本会落到它的 `user/notebook/` 前缀下，该前缀由 S3 存储按需创建。
+Zeppelin 会自动将 `ZEPPELIN_*` 环境变量解析为配置属性，无需手动修改 `zeppelin-site.xml`。本指南使用已存在的 `my-bucket`；笔记本文件会写入其 `user/notebook/` 前缀下，该前缀由 S3 仓库按需自动创建。
 
 ## 2. 创建笔记本
 
@@ -61,7 +61,7 @@ echo "note id: $NOTE"
 rc ls rustfs/my-bucket/user/notebook/ -r
 ```
 
-笔记本以"笔记本名 + ID"命名的 JSON 文件存储：
+笔记本以“笔记本名 + ID”格式命名的 JSON 文件存储：
 
 ```text
 user/notebook/rustfs-demo_2N4PY7UY5.zpln
@@ -94,16 +94,16 @@ rc rm rustfs/my-bucket/user/notebook/ --recursive --force
 
 ## 故障排查
 
-### Zeppelin 启动了但桶里始终没有笔记本
+### Zeppelin 已启动但存储桶中始终没有笔记本
 
-确认三个 `ZEPPELIN_NOTEBOOK_S3_*` 变量都已设置，且凭证环境变量能进入容器——S3 仓库在启动时初始化，任何修改后都需要重建容器。
+请确认三个 `ZEPPELIN_NOTEBOOK_S3_*` 环境变量均已正确配置，且凭证变量已成功注入容器——S3 仓库仅在容器启动时初始化，修改配置后必须重建容器。
 
 ### `UnknownHostException: my-bucket.rustfs`
 
-path-style 开关没有生效。保持 `ZEPPELIN_NOTEBOOK_S3_PATH_STYLE_ACCESS=true` 原样；禁用 path-style 后 Zeppelin 会把桶当作主机名。
+路径式寻址开关未生效。请保持 `ZEPPELIN_NOTEBOOK_S3_PATH_STYLE_ACCESS=true` 不变；禁用路径式寻址后，Zeppelin 会尝试采用虚拟主机式寻址，将存储桶名称拼入主机名。
 
 ## 后续步骤
 
-- 在采用更多 Zeppelin 操作之前，请查阅 [S3 兼容性说明](/administration/protocols/s3)。
+- 在使用更多 Zeppelin 功能之前，请先查阅 [S3 兼容性说明](/administration/protocols/s3)。
 - 通过[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
-- 按照 [Zeppelin 存储文档](https://zeppelin.apache.org/docs/latest/setup/storage/storage.html#notebook-storage-in-s3)按用户组织笔记本前缀。
+- 参考 [Zeppelin 存储文档](https://zeppelin.apache.org/docs/latest/setup/storage/storage.html#notebook-storage-in-s3)按用户划分笔记本存储前缀。

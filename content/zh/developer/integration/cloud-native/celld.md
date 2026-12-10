@@ -1,11 +1,11 @@
 ---
 title: "celld"
-description: "以 RustFS 作为 denoland celld——自托管 Durable Objects——的舰队状态桶。"
+description: "将 RustFS 作为 Denoland celld（自托管 Durable Objects 运行时）的集群状态存储桶。"
 ---
 
-本指南将 Denoland 出品的自托管分布式 Durable Objects 运行时 [celld](https://github.com/denoland/celld) 连接到 **RustFS** 作为其舰队桶（fleet bucket）。你将先对 RustFS 桶跑 `celld diagnose`（含条件写探测），部署一个 Counter Worker，经 HTTP 修改 Durable Object 状态，重启 celld 后确认状态仍在。整个流程使用 celld v0.6.2 对 `rustfs/rustfs-x86-musl:v2.3.1` 验证通过。
+本指南将 Denoland 出品的自托管分布式 Durable Objects 运行时 [celld](https://github.com/denoland/celld) 接入 **RustFS** 作为集群共享存储桶（fleet bucket）。你将先对 RustFS 存储桶执行 `celld diagnose`（含条件写探测），再部署一个 Counter Worker，通过 HTTP 修改 Durable Object 状态，最后重启 celld 验证状态持久保留。整个流程已在 celld v0.6.2 和 `rustfs/rustfs-x86-musl:v2.3.1` 环境下验证通过。
 
-你需要 `celld` 二进制、`esbuild`（打包用）以及驱动已部署 Worker 的 Node.js。
+前置条件：已准备 `celld` 二进制文件、`esbuild`（用于打包 Worker）以及用于调用已部署 Worker 的 Node.js。
 
 ## 架构
 
@@ -15,7 +15,7 @@ flowchart LR
 	celld -->|"LTX replicas + ownership + deploy"| RustFS["RustFS :9000"]
 ```
 
-celld 本地只留 WAL。每笔已提交的 SQLite 写入都会捕获为 LTX 格式并上传到舰队桶；桶上的条件写（put-if-not-exists）负责节点 ownership 分配。桶即事实来源——节点崩溃或重启都不会丢 Durable Object 状态。
+celld 本地仅保留 WAL。每笔已提交的 SQLite 写入都会以 LTX 格式捕获并上传至集群存储桶；存储桶上的条件写（put-if-not-exists）则用于节点所有权（ownership）分配。存储桶作为唯一数据源，节点崩溃或重启均不会丢失 Durable Object 状态。
 
 ## 1. 安装 celld
 
@@ -31,15 +31,15 @@ celld --version
 celld 0.6.2
 ```
 
-同时安装 esbuild——`celld deploy` 用它打包 Worker：
+同时安装 esbuild，供 `celld deploy` 打包 Worker 代码：
 
 ```bash
 npm install -g esbuild
 ```
 
-## 2. 诊断桶
+## 2. 诊断存储桶
 
-`celld diagnose` 会对桶做探测，包括 celld 分配 ownership 所需的条件写：
+`celld diagnose` 会对存储桶执行连通性与能力探测，包括 celld 分配所有权所需的条件写检测：
 
 ```bash
 export S3_ENDPOINT=http://<your-rustfs-endpoint>:9000
@@ -58,11 +58,11 @@ ok bucket conditional write: create, reject-create, update, reject-stale
 ok fleet: 0 node lease(s) enumerated
 ```
 
-`ok bucket conditional write` 是关键一行——RustFS 原生支持 put-if-not-exists，无需任何兜底存储。
+`ok bucket conditional write` 是关键输出——这表明 RustFS 原生支持 put-if-not-exists 条件写，无需额外的外部协调存储。
 
 ## 3. 启动节点
 
-非环回 `--listen` 必须显式指定 `--internal-listen`：
+指定非环回地址的 `--listen` 时，必须同时显式配置 `--internal-listen`：
 
 ```bash
 nohup celld --bucket s3://celld-demo \
@@ -111,7 +111,7 @@ curl -s "http://127.0.0.1:18080/?name=rustfs"
 
 ## 6. 重启 celld 验证持久化
 
-杀掉节点、重新启动、再打同一 URL——计数器从上次停的地方继续，因为状态一直都在 RustFS 里：
+终止节点进程、重新启动后再次请求同一 URL——由于状态始终持久化在 RustFS 中，计数器会接着上次的值继续递增：
 
 ```bash
 pkill -f "celld --bucket"
@@ -126,7 +126,7 @@ curl -s "http://127.0.0.1:18080/?name=rustfs"
 {"n":4,"url":"http://127.0.0.1:18080/?name=rustfs"}
 ```
 
-列举桶——舰队状态全在里面：
+列出存储桶内容——集群状态与部署产物均保存在其中：
 
 ```bash
 rc ls rustfs/celld-demo/ -r | head -5
@@ -139,7 +139,7 @@ deploy/counter/bf5806589892a6cc/index.js
 deploy/counter/current.json
 ```
 
-![存储在 RustFS 控制台中的 celld 状态](./images/rustfs-celld-state.png)
+![RustFS 控制台中存储的 celld 状态](./images/rustfs-celld-state.png)
 
 ## 7. 停止或重置
 
@@ -152,22 +152,22 @@ rc rm rustfs/celld-demo/ --recursive --force
 
 ### `bind --listen 127.0.0.0.1:8080 ... Address already in use`
 
-8080 端口很常见被占（本地 GitLab registry 或 dev server）。把 Worker 监听挪走：`--listen 0.0.0.0:18080`。
+8080 端口经常被占用（例如本地 GitLab registry 或开发服务器）。请调整 Worker 监听端口：`--listen 0.0.0.0:18080`。
 
 ### `a non-loopback --listen requires an explicit --internal-listen`
 
-绑定公网接口时需要单独的对等监听：加 `--internal-listen 0.0.0.0:9099 --advertise 127.0.0.1:9099`。
+绑定非环回接口时，必须单独配置节点间通信监听地址：附加 `--internal-listen 0.0.0.0:9099 --advertise 127.0.0.1:9099`。
 
 ### `esbuild not found`
 
-`celld deploy` 用 esbuild 打包 Worker。全局安装（`npm install -g esbuild`）或把 `CELLD_ESBUILD` 指向二进制路径。
+`celld deploy` 依赖 esbuild 打包 Worker。请全局安装（`npm install -g esbuild`），或通过 `CELLD_ESBUILD` 指定可执行文件路径。
 
-### `celld deploy` 部署的示例运行时打印 `unknown command init for argo`
+### `celld deploy` 部署的示例运行时输出 `unknown command init for argo`
 
-这说明执行器容器/ Pod 里跑的是 `argo` CLI 而非 argoexec——通常是集群环境中把错误镜像打成了执行器镜像，与 celld 本身无关。纯主机（无集群）部署不会出现。
+这说明执行器容器/Pod 中运行的是 `argo` CLI 而非 argoexec——通常是集群环境中将错误镜像标记为执行器镜像所致，与 celld 本身无关。纯主机（无集群）部署不会出现该问题。
 
 ## 下一步
 
-- 与 [Cloudflare Durable Objects 文档](https://developers.cloudflare.com/durable-objects/)对照——celld 在你自己的桶上运行同样的编程模型。
-- 使用[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
-- 按照 [celld README](https://github.com/denoland/celld) 搭建多节点舰队：让第二个节点指向同一桶，由条件写选出 owner。
+- 参考 [Cloudflare Durable Objects 文档](https://developers.cloudflare.com/durable-objects/)对比概念——celld 在你自己的存储桶上运行相同的编程模型。
+- 通过[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
+- 参考 [celld README](https://github.com/denoland/celld) 搭建多节点集群：将第二个节点指向同一存储桶，由对象存储的条件写机制选举所有权（owner）。

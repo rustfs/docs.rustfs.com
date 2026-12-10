@@ -80,7 +80,7 @@ rc bucket lifecycle rule remove local/my-bucket --all
 rc bucket lifecycle rule export local/my-bucket > lifecycle.json
 ```
 
-导入文件会替换发送到存储桶的生命周期配置。应用前请检查 JSON：
+导入文件将覆盖目标存储桶当前的生命周期配置。应用前请先核对 JSON 内容：
 
 ```bash
 rc bucket lifecycle rule import local/my-bucket lifecycle.json
@@ -126,13 +126,13 @@ RustFS 通过源存储桶和对象键读取已转换的数据。应用无需直�
 rc bucket lifecycle restore local/my-bucket/hello.txt --days 7
 ```
 
-回迁副本期间，`HEAD` 会报告 `x-amz-restore: ongoing-request="true"`。完成后，它会报告 `ongoing-request="false"` 和到期日期。在恢复进行期间再次提交恢复请求会返回 `RestoreAlreadyInProgress`。
+回迁副本期间，`HEAD` 会报告 `x-amz-restore: ongoing-request="true"`；完成后则报告 `ongoing-request="false"` 及到期日期。在恢复过程中重复提交恢复请求会返回 `RestoreAlreadyInProgress`。
 
-恢复期限到期后，RustFS 会删除本地恢复副本及其恢复元数据。已转换的对象仍可从远程层级访问。
+恢复期限到期后，RustFS 会删除本地恢复副本及其恢复元数据，已转换的对象仍可从远程层级访问。
 
 ## 命令兼容性
 
-最新版本的 `rc` 也接受 `rc ilm` 作为兼容别名。对于新命令和脚本，我们建议使用名词优先的 `rc bucket lifecycle` 形式：
+最新版本的 `rc` 也支持 `rc ilm` 作为兼容别名。编写新命令和脚本时，建议优先使用以资源名词开头的 `rc bucket lifecycle` 语法：
 
 ```bash
 rc bucket lifecycle --help

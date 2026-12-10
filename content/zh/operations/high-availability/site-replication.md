@@ -3,7 +3,7 @@ title: "站点复制"
 description: "使用 rc 命令行客户端配置和运维多站点 RustFS 复制。"
 ---
 
-站点复制连接两个或更多独立的 **RustFS** 部署。它在关联站点之间同步存储桶、对象版本以及受支持的身份和访问管理（IAM）数据。当应用需要写入不同的 RustFS 站点，同时保持存储和身份配置一致时，请使用此工作流程。
+站点复制用于连接两个或多个独立的 **RustFS** 部署，在关联站点之间同步存储桶、对象版本及受支持的身份与访问管理（IAM）数据。当应用需要向不同 RustFS 站点写入数据并保持存储与身份配置一致时，可采用本方案。
 
 站点复制不同于[存储桶复制](/administration/data/bucket/replication)。存储桶复制是在选定存储桶之间建立的单向规则；站点复制则在完整的 RustFS 部署之间建立更广泛的关系。
 
@@ -15,7 +15,7 @@ description: "使用 rc 命令行客户端配置和运维多站点 RustFS 复制
 
 ## 复制的资源
 
-RustFS 站点复制会在关联站点之间同步以下资源系列：
+RustFS 站点复制会在关联站点之间同步以下几类资源：
 
 - 存储桶和对象版本，包括删除标记。
 - 站点复制工作流程所需的存储桶元数据。
@@ -27,7 +27,7 @@ RustFS 站点复制会在关联站点之间同步以下资源系列：
 
 关联站点前，请准备：
 
-- 两个或更多独立的 RustFS 部署，运行提供站点复制 Admin API 的发行版。
+- 两个或多个独立的 RustFS 部署，运行包含站点复制 Admin API 的版本。
 - 每个部署具有唯一且稳定的 S3 API 端点。
 - 每个站点端点之间通过 S3 API 端口（通常为 `9000`）双向网络连通。
 - 生产端点使用可信 TLS 证书。
@@ -39,7 +39,7 @@ RustFS 站点复制会在关联站点之间同步以下资源系列：
 
 :::warning[保护管理凭证]
 
-`add` 操作会从本地 `rc` 别名存储中解析每个对等端点和根凭证。请仅从可信管理主机运行此操作，限制对本地 `rc` 配置的访问，并且不要将凭证写入 shell 历史记录、日志或屏幕截图。
+`add` 操作会从本地 `rc` 别名存储中解析每个对等端点和根凭证。请仅从可信管理主机执行此操作，限制对本地 `rc` 配置文件的访问，并避免将凭证写入 shell 历史记录、日志或截图中。
 
 :::
 
@@ -66,11 +66,11 @@ rc admin info cluster site1
 rc admin info cluster site2
 ```
 
-生产环境请使用 HTTPS 端点。如果站点使用私有证书颁发机构，请先在管理主机的信任存储中安装该证书颁发机构，再继续操作。
+生产环境请使用 HTTPS 端点。如果站点使用私有 CA，请先将该 CA 证书安装到管理主机的信任存储中再继续操作。
 
-:::warning[环回端点仅用于测试]
+:::warning[回环端点仅用于测试]
 
-作为出站请求安全控制，RustFS 默认拒绝环回复制目标。服务器选项 `RUSTFS_REPLICATION_ALLOW_LOOPBACK_TARGET=true` 仅用于单主机开发和自动化测试。切勿在生产环境中启用。
+作为出站请求安全控制，RustFS 默认拒绝以回环地址作为复制目标。服务器选项 `RUSTFS_REPLICATION_ALLOW_LOOPBACK_TARGET=true` 仅用于单主机开发和自动化测试，切勿在生产环境中启用。
 
 :::
 
@@ -88,7 +88,7 @@ rc admin replicate add site1 site2
 rc admin replicate add site1 site2 site3
 ```
 
-请勿运行单独的成对 `add` 命令来构建同一个多站点关系。
+切勿分多次成对运行 `add` 命令来构建同一个多站点复制关系。
 
 至少从两个站点检查生成的配置：
 
@@ -107,7 +107,7 @@ rc admin replicate info site2
 rc admin replicate status site1
 ```
 
-调查问题时选择特定状态部分：
+排查问题时，可按需查看指定维度的状态：
 
 ```bash
 rc admin replicate status site1 --buckets
@@ -115,7 +115,7 @@ rc admin replicate status site1 --users --groups --policies
 rc admin replicate status site1 --metrics
 ```
 
-从每个站点检查状态。来自 `site1` 的健康响应确认该站点对关系的视图，不能替代对其他部署的检查。
+请从每个站点分别检查状态。`site1` 返回健康仅代表该站点视角下的复制状态，不能替代对其他站点的检查。
 
 ## 4. 验证数据和 IAM 复制
 
@@ -181,7 +181,7 @@ rc admin replicate edit site1 \
 	--yes
 ```
 
-对于私有证书颁发机构，请提供仅含证书的 PEM 包：
+对于私有 CA，请提供仅包含证书的 PEM 文件：
 
 ```bash
 rc admin replicate edit site1 \
@@ -200,11 +200,11 @@ rc admin replicate edit site1 \
 	--yes
 ```
 
-端点必须是没有路径、查询、片段或嵌入凭证的 HTTP 或 HTTPS 源。请优先使用可信证书，而不是 `--skip-tls-verify`。
+端点必须是纯粹的 HTTP 或 HTTPS 源地址（不包含路径、查询参数、片段或内嵌凭证）。请优先使用可信证书，而非 `--skip-tls-verify`。
 
 ## 6. 重新同步站点
 
-修复不可用的站点后，或状态检查显示复制状态缺失时，请使用重新同步。为一个准确的对等站点启动重新同步：
+修复不可用的站点后，或状态检查显示复制状态缺失时，可执行重新同步。针对指定对等站点启动重新同步：
 
 ```bash
 rc admin replicate resync start site1 \
@@ -268,11 +268,11 @@ rc admin replicate status site1
 
 ### 对等端点被拒绝
 
-确认端点是可访问的 HTTP 或 HTTPS 源，并且不会解析为环回地址。对于生产环境，请使每个站点都可通过其稳定网络地址访问，并保持环回覆盖禁用。
+确认端点是可访问的 HTTP 或 HTTPS 源地址，且不会解析为回环地址。生产环境中，请确保每个站点都可通过稳定的网络地址访问，并保持回环地址覆盖选项禁用。
 
 ### TLS 验证失败
 
-确认端点证书包含对等主机名，并且颁发证书的证书颁发机构受信任。对于私有 CA 包，请使用 `replicate edit --ca-cert`。请勿将 `--skip-tls-verify` 作为永久修复方法。
+确认端点证书包含对等主机名，且签发该证书的 CA 受信任。对于私有 CA 证书包，请使用 `replicate edit --ca-cert`，切勿将 `--skip-tls-verify` 作为长期解决方案。
 
 ### 修改操作超时
 
@@ -293,10 +293,10 @@ rc ready site1
 rc ready site2
 ```
 
-应用写入速度可能超过异步复制。请勿从单个状态样本推断恢复点目标；请测量工作负载下的延迟，并针对持续积压发出告警。
+应用写入速率可能超过异步复制速度。切勿仅凭单次状态采样推断 RPO（恢复点目标）；应在实际工作负载下测量复制延迟，并针对持续积压配置告警。
 
 ## 后续步骤
 
-- 当您需要为选定存储桶进行单向复制，而不是建立完整站点关系时，请查看[存储桶复制](/administration/data/bucket/replication)。
+- 若只需为选定存储桶配置单向复制，而非建立完整的站点复制关系，请参阅[存储桶复制](/administration/data/bucket/replication)。
 - 监控每个站点的[集群状态和就绪状态](/operations/status-check)。
 - 查看 [`rc` 命令指南](/operations/rc)，并保持客户端与 RustFS 服务器发行版一致。

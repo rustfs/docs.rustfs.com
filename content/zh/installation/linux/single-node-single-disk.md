@@ -5,9 +5,9 @@ description: 在单台服务器的一块磁盘上安装 RustFS，数据将存储
 
 在单节点单磁盘（SNSD）模式下，一台服务器将所有数据存储在一块数据盘中。这是最简单的部署模式，也是 [Linux 快速入门](./quick-start.md)脚本设置的拓扑。
 
-:::warning
+:::warning[无冗余保护]
 
-单块磁盘不提供冗余：磁盘故障会导致数据丢失。SNSD 适用于开发、测试和低密度非关键业务。用于生产环境时，请定期备份数据，或选择 [SNMD](./single-node-multiple-disk.md)/[MNMD](./multiple-node-multiple-disk.md)。
+单块磁盘不提供冗余：磁盘故障即会导致数据丢失。SNSD 适用于开发、测试及小型非关键业务。如需用于生产环境，请定期备份数据，或改用 [SNMD](./single-node-multiple-disk.md) / [MNMD](./multiple-node-multiple-disk.md)。
 
 :::
 
@@ -25,11 +25,11 @@ flowchart TD
 
 - 1 台服务器、1 块数据盘（例如挂载到 `/data/rustfs0` 的 XFS 格式磁盘）。
 - 不跨磁盘使用纠删码，容错能力完全依赖备份。
-- 对于生产部署，还请审查[安装前检查清单](../requirement/checklists/index.md)。
+- 如需用于生产环境，请一并核对[安装前检查清单](../requirement/checklists/index.md)。
 
-## 前提条件和服务设置
+## 前提条件与服务配置
 
-完成[通用前提条件和服务设置](./prerequisites-and-service.md)，包括操作系统、防火墙、时间同步、磁盘格式化、服务用户、二进制文件下载和 systemd 单元，然后继续执行以下步骤。
+完成[通用前提条件与服务配置](./prerequisites-and-service.md)（包括操作系统、防火墙、时间同步、磁盘格式化、服务用户、二进制文件下载及 systemd 单元配置），然后继续以下步骤。
 
 ## 配置环境变量
 
@@ -56,7 +56,7 @@ sudo chmod -R 750 /data/rustfs* /var/log/rustfs
 
 ## 启动服务并验证
 
-1. 启动服务并启用开机自启动：
+1. 启动服务并设为开机自启：
 
 ```bash
 sudo systemctl enable --now rustfs
@@ -80,7 +80,7 @@ netstat -ntpl
 tail -f /var/log/rustfs/rustfs*.log
 ```
 
-5. 访问控制台：在浏览器中输入服务器 IP 地址和控制台端口（默认 9001）。你将看到：
+5. 访问控制台：在浏览器中打开 `http://<server-ip>:9001`，你将看到：
 
 ![控制台](./images/console.jpg)
 

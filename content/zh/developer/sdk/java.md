@@ -3,12 +3,12 @@ title: "Java SDK 指南"
 description: "将官方 AWS SDK for Java v2 与 RustFS 配合使用。"
 ---
 
-RustFS 不提供第一方 Java SDK。RustFS 与 S3 兼容，因此你可以配置官方 AWS SDK for Java v2，使其指向 RustFS 服务器。
+RustFS 不提供第一方 Java SDK。由于 RustFS 兼容 S3 协议，可直接配置官方 AWS SDK for Java v2 指向 RustFS 服务器。
 
-## 1. 前提条件
+## 前置条件
 
 * Java 8 或更高版本，以及 Maven（或 Gradle）
-* 一个正在运行的 RustFS 实例（请参阅[安装指南](../../installation/index.md)）；S3 API 监听端口 `9000`，控制台监听端口 `9001`
+* 运行中的 RustFS 实例（请参阅[安装指南](../../installation/index.md)）；S3 API 监听端口 `9000`，控制台监听端口 `9001`
 * 安装时通过 `RUSTFS_ACCESS_KEY` / `RUSTFS_SECRET_KEY` 环境变量设置的访问密钥（请参阅[访问密钥管理](../../security-compliance/iam/access-token.md)）
 
 :::tip[本地测试]
@@ -17,7 +17,7 @@ RustFS 不提供第一方 Java SDK。RustFS 与 S3 兼容，因此你可以配�
 
 :::
 
-### 1.1 设置 Maven 项目
+### 创建 Maven 项目
 
 创建一个新的 Maven 项目：
 
@@ -32,7 +32,7 @@ rustfs-java-s3-demo/
                     └── RustfsS3Example.java
 ```
 
-### 1.2 添加依赖项
+### 添加依赖项
 
 在 `pom.xml` 中添加 AWS SDK 依赖项：
 
@@ -46,15 +46,15 @@ rustfs-java-s3-demo/
 </dependencies>
 ```
 
-> 建议使用 AWS SDK v2。该版本功能更完整，并支持异步、响应式等模式。
+建议使用 AWS SDK for Java v2，功能更完整，并支持异步和响应式编程模型。
 
 ---
 
-## 2. 连接到 RustFS
+## 连接到 RustFS
 
-### 2.1 完整示例
+### 完整示例
 
-以下类可直接编译和运行。如果 RustFS 在另一台计算机上运行，请将 `localhost` 替换为服务器 IP 地址，并填写你自己的访问密钥：
+以下类可直接编译和运行。如果 RustFS 运行在另一台主机上，请将 `localhost` 替换为服务器 IP 地址，并填入对应的访问密钥：
 
 ```java title="RustfsS3Example.java"
 package com.example;
@@ -133,20 +133,18 @@ Deleted hello.txt
 
 ---
 
-## 3. 常见问题与故障排除
+## 常见错误排查
 
 | 问题 | 原因 | 解决方案 |
 | -------------------------------------- | ------------------------------------ | ----------------------------------------- |
-| `S3Exception: 301 Moved Permanently` | 未启用路径风格或区域错误 | 设置 `.forcePathStyle(true)` 并使用区域 `us-east-1` |
-| `ConnectException: Connection refused` | RustFS 未启动或端口不正确 | 检查 RustFS 状态和端口 |
-| `403 Forbidden` | AccessKey / SecretKey 错误 | 检查身份验证配置 |
-| 上传失败且无响应 | SDK 默认使用 HTTPS，而 RustFS 仅支持 HTTP（或需要证书） | 使用 `http://` 地址并配置 `endpointOverride` |
+| `S3Exception: 301 Moved Permanently` | 未启用路径式寻址或区域配置错误 | 设置 `.forcePathStyle(true)` 并使用区域 `us-east-1` |
+| `ConnectException: Connection refused` | RustFS 未启动或端口不正确 | 检查 RustFS 运行状态和端口 |
+| `403 Forbidden` | 访问密钥或秘密密钥错误 | 检查身份认证配置 |
+| 上传无响应或挂起 | SDK 默认使用 HTTPS，而 RustFS 使用 HTTP（或未配置 TLS） | 将 `endpointOverride` 指向 `http://` 地址 |
 
 ---
 
-## 4. 附录
-
-### 4.1 Maven 打包和运行
+## 打包并运行
 
 打包项目：
 
@@ -154,34 +152,24 @@ Deleted hello.txt
 mvn clean package
 ```
 
-执行：
+运行：
 
 ```bash
 java -cp target/rustfs-java-s3-demo-1.0-SNAPSHOT.jar com.example.RustfsS3Example
 ```
 
-### 4.2 RustFS 配置建议
+### 推荐配置
 
-* 服务使用 HTTP 协议时，确保已禁用 SSL 验证。
-* 如果用于 Web 前端，请启用 CORS 支持。
-* 建议设置 `max_object_size` 和 `max_part_size` 等限制，以防止大文件传输失败。
+* 如果 RustFS 使用明文 HTTP 提供服务，则无需 TLS 证书校验，将客户端指向 `http://` 端点即可。
+* 如果浏览器直接访问 RustFS，请启用 CORS，详见 [CORS 配置](/administration/cors)。
 
----
+## 高级示例
 
-以下高级示例涵盖：
+### 生成预签名 URL
 
-* 生成和使用预签名 URL
-* 完整的分段上传流程
+预签名 URL 允许客户端在不暴露凭证的前提下临时访问私有对象，常用于浏览器直传和直下场景。
 
----
-
-## 5. Java 高级功能示例
-
-### 5.1 生成和使用预签名 URL
-
-> 预签名 URL 允许客户端在不暴露凭证的情况下临时访问私有对象，广泛用于浏览器直接上传或下载文件等场景。
-
-#### 5.1.1 生成下载链接（GET）
+#### 下载（GET）
 
 ```java
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
@@ -229,11 +217,11 @@ System.out.println("Presigned URL: " + presignedRequest.url());
 Presigned URL: http://localhost:9000/my-bucket/hello.txt?X-Amz-Algorithm=AWS4-HMAC-SHA256&...
 ```
 
-> 🔗 在浏览器中打开该链接即可访问对象。
+在浏览器中打开该 URL 即可访问对象。
 
-#### 5.1.2 上传预签名 URL（PUT）
+#### 上传（PUT）
 
-同样，你也可以生成上传 URL：
+同样可以生成用于上传的预签名 URL：
 
 ```java
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
@@ -257,11 +245,11 @@ System.out.println("Upload URL: " + presignedPut.url());
 
 ---
 
-### 5.2 实现分段上传
+### 分片上传对象
 
-> 分段上传是上传大文件的建议方式，可在网络波动时实现断点续传。
+分片上传是上传大文件的推荐方式。网络中断时，只需重试失败的分片，无需重新上传整个文件。
 
-以下示例复用第 2 节中的 `s3` 客户端，并需要额外导入：
+以下示例复用前面创建的 `s3` 客户端，需额外添加以下导入：
 
 ```java
 import software.amazon.awssdk.services.s3.model.*;
@@ -271,7 +259,7 @@ import java.util.ArrayList;
 import java.util.List;
 ```
 
-#### 5.2.1 开始分段上传
+#### 开始分片上传
 
 ```java
 CreateMultipartUploadRequest createRequest = CreateMultipartUploadRequest.builder()
@@ -283,7 +271,7 @@ CreateMultipartUploadResponse createResponse = s3.createMultipartUpload(createRe
 String uploadId = createResponse.uploadId();
 ```
 
-#### 5.2.2 上传各分段
+#### 上传各分片
 
 ```java
 List<CompletedPart> completedParts = new ArrayList<>();
@@ -306,7 +294,7 @@ for (int i = 1; i <= 3; i++) {
 }
 ```
 
-#### 5.2.3 完成分段上传
+#### 完成分片上传
 
 ```java
 CompletedMultipartUpload completedUpload = CompletedMultipartUpload.builder()
@@ -328,7 +316,7 @@ System.out.println("Multipart upload completed.");
 Multipart upload completed.
 ```
 
-#### 5.2.4 出现异常时中止上传（可选）
+#### 失败时中止上传
 
 ```java
 AbortMultipartUploadRequest abortRequest = AbortMultipartUploadRequest.builder()
@@ -342,4 +330,4 @@ s3.abortMultipartUpload(abortRequest);
 
 ---
 
-有关其他操作（对象标签、存储桶策略等），请参阅 [AWS SDK for Java v2 文档](https://docs.aws.amazon.com/sdk-for-java/latest/developer-guide/)。所有 S3 兼容调用都能以相同方式用于 RustFS。
+有关其他操作（如对象标签、存储桶策略等），请参阅 [AWS SDK for Java v2 文档](https://docs.aws.amazon.com/sdk-for-java/latest/developer-guide/)。大多数 S3 操作在 RustFS 中的用法相同；例外情况请参阅 [S3 兼容性矩阵](/reference/s3-compatibility)。

@@ -3,7 +3,7 @@ title: "Elasticsearch"
 description: "使用 Docker Compose 部署 Elasticsearch，以 RustFS 作为其索引的 S3 快照仓库。"
 ---
 
-本指南将 [Elasticsearch](https://github.com/elastic/elasticsearch)——分布式搜索与分析引擎——连接到 **RustFS**，作为其索引的 S3 快照仓库。你将启动带 `repository-s3` 插件的 Elasticsearch，注册以 RustFS 为后端的快照仓库，写入文档，打快照，并通过删除索引后从 RustFS 恢复来验证完整闭环。整个流程使用 `docker.elastic.co/elasticsearch/elasticsearch:8.18.0` 和 `rustfs/rustfs-x86-musl:v2.3.1` 验证通过。
+本指南将分布式搜索与分析引擎 [Elasticsearch](https://github.com/elastic/elasticsearch) 连接到 **RustFS**，将其用作索引的 S3 快照仓库。你将启动带 `repository-s3` 插件的 Elasticsearch，注册以 RustFS 为后端的快照仓库，写入文档并创建快照，随后删除索引并从 RustFS 恢复，以此验证完整闭环。整个流程使用 `docker.elastic.co/elasticsearch/elasticsearch:8.18.0` 和 `rustfs/rustfs-x86-musl:v2.3.1` 验证通过。
 
 你需要安装带有 Compose 插件的 Docker。本部署用于本地集成测试，不适用于生产环境。
 
@@ -16,7 +16,7 @@ flowchart LR
 	Init["init-bucket job"] -->|"create my-bucket"| RustFS
 ```
 
-Elasticsearch 的主数据存放在本地磁盘，索引备份则卸载到快照仓库。`repository-s3` 插件通过 S3 API、以纯 HTTP 上的 path-style 寻址，把快照元数据和分片数据 blob 写入 RustFS。
+Elasticsearch 的主数据存放在本地磁盘，索引备份则转存到快照仓库。`repository-s3` 插件通过 S3 API，在明文 HTTP 下采用路径式寻址，将快照元数据和分片数据块（blob）写入 RustFS。
 
 ## 1. 创建项目文件
 
@@ -34,7 +34,7 @@ RUSTFS_ACCESS_KEY=<your-access-key>
 RUSTFS_SECRET_KEY=<your-secret-key>
 ```
 
-请为桶使用专用的凭证，不要将 `.env` 提交到版本控制。
+请为存储桶使用专用凭证，不要将 `.env` 提交到版本控制。
 
 Elasticsearch 把 S3 设置分成两部分：非机密值放在 `elasticsearch.yml`，凭证放在 keystore。创建配置文件：
 
@@ -121,7 +121,7 @@ volumes:
   rustfs-data:
 ```
 
-`repository-s3` 是内置插件，无需联网即可安装。keystore 中只放访问密钥和私有密钥——端点等非机密设置必须写在 `elasticsearch.yml` 中，否则节点会拒绝启动。
+`repository-s3` 是内置插件，无需联网即可安装。keystore 中只存放访问密钥和秘密密钥——端点等非机密设置必须写在 `elasticsearch.yml` 中，否则节点会拒绝启动。
 
 ## 2. 启动部署
 
@@ -164,9 +164,9 @@ curl -s "http://localhost:9200/rustfs_index/_count"
 {"count":5,...}
 ```
 
-## 4. 打快照
+## 4. 创建快照
 
-使用 `wait_for_completion` 创建快照，立即得到结果：
+使用 `wait_for_completion` 创建快照并立即返回结果：
 
 ```bash
 curl -s -X PUT "http://localhost:9200/_snapshot/rustfs_repo/snap1?wait_for_completion=true"
@@ -178,14 +178,14 @@ curl -s -X PUT "http://localhost:9200/_snapshot/rustfs_repo/snap1?wait_for_compl
 
 ## 5. 在 RustFS 中验证对象
 
-通过桶初始化镜像列出快照对象：
+通过存储桶初始化镜像列出快照对象：
 
 ```bash
 docker compose run --rm --entrypoint /bin/sh create-bucket -c \
   '/usr/bin/rc alias set rustfs http://rustfs:9000 "$RUSTFS_ACCESS_KEY" "$RUSTFS_SECRET_KEY" >/dev/null && /usr/bin/rc ls rustfs/my-bucket/indices --recursive'
 ```
 
-快照元数据和分片数据 blob 位于桶内 `indices/` 之下：
+快照元数据和分片数据块（blob）位于存储桶的 `indices/` 前缀下：
 
 ```text
 [2026-09-21 02:58:01]   3.56 KiB indices/mvyat2-dSEOG3uiCCiFzRA/0/__LbLsSgUUTpqji_EXvqHYCg
@@ -211,7 +211,7 @@ curl -s "http://localhost:9200/rustfs_index/_count"
 {"count":5,...}
 ```
 
-文档全部恢复，因为快照 blob 是从 RustFS 读取的。
+快照数据从 RustFS 读取后，所有文档均已完整恢复。
 
 ## 7. 停止或重置环境
 
@@ -227,11 +227,11 @@ docker compose down
 docker compose down --volumes
 ```
 
-## 故障排除
+## 故障排查
 
 ### 节点拒绝启动并提示 "non-secure setting ... must be stored inside elasticsearch.yml"
 
-keystore 中只允许存放 `s3.client.default.access_key` 和 `s3.client.default.secret_key`。端点、协议、path-style 和区域属于非机密设置，必须定义在 `elasticsearch.yml` 中。
+keystore 中只允许存放 `s3.client.default.access_key` 和 `s3.client.default.secret_key`。端点、协议、路径式寻址和区域属于非机密设置，必须定义在 `elasticsearch.yml` 中。
 
 ### 恢复或新建的分片一直未分配
 
@@ -259,4 +259,4 @@ docker compose logs create-bucket
 
 - 在采用其他 S3 操作前，请查看 [S3 兼容性说明](/administration/protocols/s3)。
 - 通过[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
-- 按照 [Elasticsearch 快照文档](https://www.elastic.co/docs/deploy-manage/tools/snapshot-and-restore)了解快照生命周期管理（SLM）。
+- 参阅 [Elasticsearch 快照文档](https://www.elastic.co/docs/deploy-manage/tools/snapshot-and-restore)，了解快照生命周期管理（SLM）。

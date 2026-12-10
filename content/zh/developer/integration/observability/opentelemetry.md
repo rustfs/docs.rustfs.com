@@ -1,9 +1,9 @@
 ---
 title: "OpenTelemetry"
-description: "通过 AWS S3 导出器把 OpenTelemetry Collector 日志导出到 RustFS。"
+description: "通过 AWS S3 导出器将 OpenTelemetry Collector 日志导出到 RustFS。"
 ---
 
-本指南通过 `awss3` 导出器，将 [OpenTelemetry Collector](https://opentelemetry.io/docs/collector/)——CNCF 遥测管道——连接到 **RustFS**。你将运行带 `filelog` 接收器的 contrib 版 Collector，把一个日志文件的内容发送到 `otel-data` 存储桶，并验证 RustFS 中的分区对象。整个流程使用 `otel/opentelemetry-collector-contrib:0.138.0` 和 `rustfs/rustfs-x86-musl:v2.3.1` 验证通过。
+本指南通过 `awss3` 导出器，将 CNCF 遥测管道 [OpenTelemetry Collector](https://opentelemetry.io/docs/collector/) 连接到 **RustFS**。你将运行带 `filelog` 接收器的 contrib 版 Collector，将日志文件的内容发送到 `otel-data` 存储桶，并验证 RustFS 中的分区对象。整个流程使用 `otel/opentelemetry-collector-contrib:0.138.0` 和 `rustfs/rustfs-x86-musl:v2.3.1` 验证通过。
 
 你需要安装 Docker。本部署用于本地集成测试，不适用于生产环境。
 
@@ -15,11 +15,11 @@ flowchart LR
 	Collector -->|awss3| RustFS["RustFS :9000"]
 ```
 
-`filelog` 接收器监视日志文件，`awss3` 导出器把批次上传到存储桶并按时间分区。指标和链路可以通过同一导出器走各自的管道。
+`filelog` 接收器监视日志文件，`awss3` 导出器将日志批次上传到存储桶并按时间分区。指标和链路追踪也可通过同一导出器使用各自的管道导出。
 
 ## 1. 创建项目文件
 
-先创建存储桶——导出器不会创建桶：
+先创建存储桶——导出器不会自动创建存储桶：
 
 ```bash
 rc alias set rustfs http://<your-rustfs-endpoint>:9000 <your-access-key> <your-secret-key>
@@ -52,7 +52,7 @@ service:
       exporters: [awss3]
 ```
 
-导出器从标准的 `AWS_ACCESS_KEY_ID`、`AWS_SECRET_ACCESS_KEY`、`AWS_REGION` 环境变量读取凭证。`marshaler: body` 把每行日志写为纯文本；省略它则存储 OTLP JSON。纯 HTTP 的非 AWS 端点必须设置 `s3_force_path_style` 和 `disable_ssl`。
+导出器从标准的 `AWS_ACCESS_KEY_ID`、`AWS_SECRET_ACCESS_KEY`、`AWS_REGION` 环境变量读取凭证。`marshaler: body` 将每行日志写为纯文本；省略该项则存储 OTLP JSON。明文 HTTP 的非 AWS 端点必须设置 `s3_force_path_style` 和 `disable_ssl`。
 
 创建 Compose 文件：
 
@@ -132,14 +132,14 @@ rc rb rustfs/otel-data --force
 
 ### Collector 启动时报 `has invalid keys`
 
-`awss3` 导出器的配置结构随 Collector 版本变化。0.138 版把上传配置嵌套在 `s3uploader` 下（如上所示），端点键名为 `endpoint`（不是 `s3_endpoint`）；更新的版本把这些键移到顶层。请核对你所用版本的 README。
+`awss3` 导出器的配置结构随 Collector 版本变化。0.138 版将上传配置嵌套在 `s3uploader` 下（如上所示），端点键名为 `endpoint`（而非 `s3_endpoint`）；更新版本将这些键移至顶层。请核对所用版本的 README。
 
 ### 存储桶中没有出现对象
 
-确认 Collector 容器设置了凭证环境变量、`s3_force_path_style` 为 `true`，并且 `http://rustfs:9000` 在 Compose 网络内可达。在同一管道上启用 `debug` 导出器可以确认数据是否在流动。
+确认 Collector 容器设置了凭证环境变量、`s3_force_path_style` 为 `true`，并且 `http://rustfs:9000` 在 Compose 网络内可达。在同一管道上启用 `debug` 导出器可验证数据是否正在流经管道。
 
 ## 后续步骤
 
 - 在采用更多 Collector 操作之前，请查阅 [S3 兼容性说明](/administration/protocols/s3)。
 - 通过[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
-- 按照 [AWS S3 导出器文档](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/exporter/awss3exporter)添加指标和链路管道。
+- 参阅 [AWS S3 导出器文档](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/exporter/awss3exporter)，添加指标和链路追踪管道。

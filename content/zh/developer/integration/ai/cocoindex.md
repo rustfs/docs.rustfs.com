@@ -1,11 +1,11 @@
 ---
 title: "CocoIndex"
-description: "用 CocoIndex 把存放在 RustFS 桶中的文档索引成向量。"
+description: "使用 CocoIndex 将存放在 RustFS 存储桶中的文档索引为向量。"
 ---
 
-本指南将面向 AI 管道的增量索引引擎 [CocoIndex](https://github.com/cocoindex-io/cocoindex) 连接到 **RustFS** 作为文档源。你将构建一个流：从桶前缀列出 markdown 文件、分块并向量化、把向量存进 Postgres，最后查询索引。整个流程使用 CocoIndex `1.0.26` 通过自定义 S3 端点从 RustFS 桶读取验证通过。
+本指南将面向 AI 数据流水线的增量索引引擎 [CocoIndex](https://github.com/cocoindex-io/cocoindex) 接入 **RustFS** 作为文档源。你将构建一条处理流（flow）：从存储桶前缀列出 Markdown 文件，切分并生成向量嵌入（embedding），将向量写入 Postgres，最后执行语义检索。整个流程已在 CocoIndex `1.0.26` 上通过自定义 S3 API 端点读取 RustFS 存储桶验证通过。
 
-你需要 Python 3.11+ 和带 `pgvector` 扩展的 Postgres（流的与状态存储）。
+前置条件：Python 3.11+ 以及启用了 `pgvector` 扩展的 Postgres（用于存放处理流的目标表与状态数据）。
 
 ## 架构
 
@@ -16,11 +16,11 @@ flowchart LR
 	Query["semantic query"] --> PG
 ```
 
-CocoIndex 通过你自建的 aiobotocore 客户端读取源对象，因此任何 S3 兼容端点都能用——包括路径样式寻址的 RustFS。增量更新只处理内容变化的文件，以稳定的 S3 路径为键。
+CocoIndex 通过你自行创建的 aiobotocore 客户端读取源对象，因此适配任意兼容 S3 的端点——包括采用路径式寻址的 RustFS。增量更新以稳定的 S3 路径为键，仅重新处理内容发生变更的对象。
 
 ## 1. 准备环境
 
-安装带 S3 连接器的 CocoIndex 和 embedding 栈：
+安装带 S3 连接器的 CocoIndex 及向量化相关依赖：
 
 ```bash
 python3 -m venv .venv
@@ -28,7 +28,7 @@ python3 -m venv .venv
 ./.venv/bin/pip install "cocoindex[amazon_s3]" asyncpg pgvector numpy python-dotenv sentence-transformers
 ```
 
-把源文档上传到桶前缀，替换全部连接占位符：
+将源文档上传至存储桶前缀（请替换所有连接占位符）：
 
 ```bash
 aws s3 cp ./docs s3://my-bucket/cocoindex-docs/ --recursive \
@@ -40,9 +40,9 @@ upload: docs/rag-basics.md to s3://my-bucket/cocoindex-docs/rag-basics.md
 upload: docs/rustfs-overview.md to s3://my-bucket/cocoindex-docs/rustfs-overview.md
 ```
 
-## 2. 编写流
+## 2. 编写处理流
 
-创建环境文件和流。S3 客户端在 `AWS_ENDPOINT_URL` 已设置时创建，aiobotocore 会据此指向 S3 兼容端点：
+创建环境变量文件与处理流脚本。设置 `AWS_ENDPOINT_URL` 后，aiobotocore 创建的 S3 客户端会自动指向兼容 S3 的端点：
 
 ```ini title=".env"
 S3_BUCKET=my-bucket
@@ -191,7 +191,7 @@ set -a && . ./.env && set +a
 ✅ process_file: 2 total | 2 added
 ```
 
-两个 markdown 文件都从 RustFS 桶读出、分块并向量化进 Postgres。用 `main.py` 的入口查询索引。脚本会加载 `.env`，用同一模型计算问题的嵌入，并打印最近的 chunk：
+两份 Markdown 文档均已从 RustFS 存储桶读取、切分并向量化写入 Postgres。使用 `main.py` 入口查询索引，脚本会加载 `.env`，用同一模型对查询文本生成向量并输出最相近的分块（chunk）：
 
 ```bash
 ./.venv/bin/python main.py "what does RustFS expose"
@@ -203,13 +203,13 @@ set -a && . ./.env && set +a
 ---
 ```
 
-查询命中的 chunk 以桶为事实来源——在 RustFS 里编辑文件后重跑 `cocoindex update main`，只会增量重建变化的部分。
+检索命中的分块以存储桶中的文档为唯一数据源——在 RustFS 中更新文档后重新运行 `cocoindex update main`，系统仅会对变更部分执行增量重建。
 
 ![RustFS 控制台中的 CocoIndex 源文档](./images/rustfs-cocoindex-source.png)
 
 ## 4. 停止或重置
 
-删除已索引的文档：
+删除已索引的文档对象：
 
 ```bash
 aws s3 rm s3://my-bucket/cocoindex-docs --recursive \
@@ -220,18 +220,18 @@ aws s3 rm s3://my-bucket/cocoindex-docs --recursive \
 
 ### `Environment settings must provide Settings.db_path`
 
-CocoIndex 自己的状态也存 Postgres。把 `COCOINDEX_DB`（目标表用 `POSTGRES_URL`）指向启用了 `pgvector` 扩展的数据库。
+CocoIndex 自身的状态数据也存储在 Postgres 中。请将 `COCOINDEX_DB`（以及目标表使用的 `POSTGRES_URL`）指向已启用 `pgvector` 扩展的数据库。
 
-### 流报 `InvalidAccessKeyId` 或连接超时
+### 处理流报 `InvalidAccessKeyId` 或连接超时
 
-运行流之前没有导出环境变量（`set -a && . ./.env && set +a`）。`AWS_ENDPOINT_URL` 必须带协议；凭证走标准 `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`。
+运行处理流前未导出环境变量（`set -a && . ./.env && set +a`）。`AWS_ENDPOINT_URL` 必须包含协议前缀；访问凭证使用标准的 `AWS_ACCESS_KEY_ID` 与 `AWS_SECRET_ACCESS_KEY`。
 
-### 流看不到文件
+### 处理流读取不到对象
 
-检查前缀与匹配器——`list_objects` 遍历 `S3_PREFIX` 并按 `included_patterns` 过滤。先用 `aws s3 ls s3://my-bucket/cocoindex-docs/` 确认对象存在。
+请检查前缀与路径匹配规则——`list_objects` 会遍历 `S3_PREFIX` 并按 `included_patterns` 过滤。可先运行 `aws s3 ls s3://my-bucket/cocoindex-docs/` 确认对象存在。
 
 ## 下一步
 
-- 在接入更多源之前，先阅读 [S3 兼容性说明](/administration/protocols/s3)。
-- 使用[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
-- 按照 [CocoIndex Amazon S3 连接器文档](https://cocoindex.io/docs/connectors/amazon_s3)使用路径匹配器、大小限制与实时更新。
+- 在接入更多数据源之前，请先阅读 [S3 兼容性说明](/administration/protocols/s3)。
+- 通过[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
+- 参考 [CocoIndex Amazon S3 连接器文档](https://cocoindex.io/docs/connectors/amazon_s3)配置路径匹配器、大小限制与实时增量更新。

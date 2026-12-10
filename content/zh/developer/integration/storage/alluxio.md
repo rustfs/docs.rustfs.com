@@ -1,9 +1,9 @@
 ---
 title: "Alluxio"
-description: "用 Alluxio 缓存 RustFS 桶以加速读取。"
+description: "使用 Alluxio 缓存 RustFS 存储桶以加速读取。"
 ---
 
-本指南将分布式数据编排层 [Alluxio](https://github.com/Alluxio/alluxio) 连接到 **RustFS** 作为其底层文件系统（UFS）。你将以 Docker 运行独立模式的 Alluxio 集群、挂载 RustFS 桶、经缓存读取对象，并把文件经 Alluxio 写回桶内。整个流程使用 Alluxio 2.9.4 对 `rustfs/rustfs-x86-musl:v2.3.1` 验证通过。
+本指南将分布式数据编排层 [Alluxio](https://github.com/Alluxio/alluxio) 连接到 **RustFS** 作为底层文件系统（UFS）。你将以 Docker 运行独立模式的 Alluxio 集群、挂载 RustFS 存储桶、经缓存读取对象，并将文件经 Alluxio 写回存储桶。整个流程使用 Alluxio 2.9.4 对 `rustfs/rustfs-x86-musl:v2.3.1` 验证通过。
 
 你需要支持 `--shm-size 2g` 的 Docker（worker 使用 tmpfs 内存盘）。
 
@@ -17,7 +17,7 @@ flowchart LR
 	Writer["Alluxio writes"] -->|"persist"| RustFS
 ```
 
-读过的对象缓存在 worker 的内存盘中；重复读取直接由内存服务。经 Alluxio 的写入会作为普通对象落入桶内。
+读过的对象会缓存在 worker 的内存盘中，重复读取将直接命中内存缓存。经由 Alluxio 写入的数据会作为普通对象持久化到存储桶中。
 
 ## 1. 运行 master 与 worker
 
@@ -39,7 +39,7 @@ Capacity information for all workers:
 
 若 worker 立即退出并报 `tmpfs is smaller than the configured size`，说明容器启动时没加 `--shm-size`。
 
-## 2. 挂载 RustFS 桶
+## 2. 挂载 RustFS 存储桶
 
 凭证选项必须使用完整的 `alluxio.underfs.s3.*` 键名——短的 `s3a.*` 或 `aws.*` 键 CLI 会接受，但 UFS 客户端会忽略：
 
@@ -57,11 +57,11 @@ docker exec alluxio alluxio fs mount \
 Mounted s3://alluxio-demo/ at /rustfs
 ```
 
-`disable.dns.buckets` 强制路径风格寻址，IP 形式的端点必须要它。
+`disable.dns.buckets` 用于强制启用路径式寻址，IP 形式的端点必须配置该选项。
 
 ## 3. 经缓存读取
 
-列举挂载点并读取一个预置对象：
+列出挂载点内容并读取一个预置对象：
 
 ```bash
 docker exec alluxio alluxio fs ls /rustfs
@@ -73,7 +73,7 @@ docker exec alluxio alluxio fs cat /rustfs/rustfs-test.txt
 hello from s3fs
 ```
 
-`PERSISTED` 表示事实来源在 RustFS；worker 在首次读取后缓存数据块。
+`PERSISTED` 表示底层持久化存储位于 RustFS；worker 在首次读取后缓存数据块。
 
 ## 4. 经 Alluxio 写入
 
@@ -120,14 +120,14 @@ worker 把内存盘放在 `/dev/shm`，Docker 默认只给 64MB。用 `--shm-siz
 
 ### 挂载成功但 `fs ls` 返回 `InvalidAccessKeyId`
 
-挂载选项用了短键名（`s3a.*`、`aws.*`）。Alluxio 的 UFS 客户端只认第 2 步展示的完整 `alluxio.underfs.s3.*` 键。
+挂载选项使用了短键名（`s3a.*`、`aws.*`）。Alluxio 的 UFS 客户端仅识别第 2 步所示的完整 `alluxio.underfs.s3.*` 配置键。
 
 ### 报 `S3 client v2 does not support global bucket access`
 
-路径风格寻址未开启。加 `--option alluxio.underfs.s3.disable.dns.buckets=true`——IP 形式的 RustFS 端点必须要它。
+路径式寻址未开启。请添加 `--option alluxio.underfs.s3.disable.dns.buckets=true`——IP 形式的 RustFS 端点必须配置该选项。
 
-## 下一步
+## 后续步骤
 
-- 在启用更多 Alluxio UFS 类型前，先阅读 [S3 兼容性说明](/administration/protocols/s3)。
+- 在启用更多 Alluxio UFS 类型前，请先阅读 [S3 兼容性说明](/administration/protocols/s3)。
 - 使用[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
-- 按照 [Alluxio 文档](https://docs.alluxio.io/os/user/stable/ufs/S3.html)在同一桶之上配置缓存策略、TTL 与多层存储。
+- 参阅 [Alluxio 文档](https://docs.alluxio.io/os/user/stable/ufs/S3.html)，在同一存储桶之上配置缓存策略、TTL 与多层存储。

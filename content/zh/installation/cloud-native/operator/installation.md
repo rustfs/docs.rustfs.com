@@ -3,7 +3,7 @@ title: "安装 RustFS Operator"
 description: 准备 Kubernetes、安装 RustFS Operator 并安全访问其控制台。
 ---
 
-本指南使用 Helm 安装 Operator、验证部署，并在本地或通过 HTTPS 公开 Operator 控制台。
+本指南介绍如何使用 Helm 安装 Operator、验证部署状态，并在本地或通过 HTTPS 暴露 Operator 控制台。
 
 ## 环境要求
 
@@ -34,7 +34,7 @@ helm upgrade --install rustfs-operator deploy/rustfs-operator/ \
   --create-namespace
 ```
 
-通用设置应放在 values 文件中：
+常用配置建议统一写入 values 文件：
 
 ```yaml title="values.yaml"
 operator:
@@ -63,7 +63,7 @@ kubectl -n rustfs-system rollout status deployment/rustfs-operator-console
 
 ## 3. 访问 Operator 控制台
 
-控制台监听端口 `9090`。生成短期登录 token：
+控制台监听端口 `9090`。生成短期登录令牌（token）：
 
 ```bash
 kubectl -n rustfs-system create token rustfs-operator-console --duration=24h
@@ -76,17 +76,17 @@ kubectl -n rustfs-system port-forward \
   svc/rustfs-operator-console 19090:9090
 ```
 
-打开 `http://127.0.0.1:19090`，将 token 粘贴到登录表单中。当 release 名称或命名空间不同时，Helm 安装说明会输出准确的 ServiceAccount 和 Service 名称。
+打开 `http://127.0.0.1:19090`，将令牌粘贴到登录表单中。若 Release 名称或命名空间不同，Helm 安装说明会输出对应的 ServiceAccount 和 Service 名称。
 
 :::note[本地 HTTP 访问]
 
-如果浏览器无法通过 HTTP 保持登录，请仅为本地测试在 `console.env` 下设置 `CONSOLE_COOKIE_SECURE=false`。使用 HTTPS 时请保持安全 cookie 启用。
+若浏览器在 HTTP 下无法保持登录状态，仅在本地测试时可在 `console.env` 中设置 `CONSOLE_COOKIE_SECURE=false`；使用 HTTPS 时请务必保持安全 Cookie 启用。
 
 :::
 
 ## 4. 配置控制台 TLS
 
-为控制台 UI 和 `/api/v1` 使用同一个 HTTPS 主机名。创建 TLS Secret，或让 cert-manager 创建，然后启用 Ingress：
+控制台 UI 与 `/api/v1` 需共用同一个 HTTPS 主机名。创建 TLS Secret（或交由 cert-manager 自动签发），然后启用 Ingress：
 
 ```yaml title="values.yaml"
 console:
@@ -114,6 +114,6 @@ helm upgrade rustfs-operator deploy/rustfs-operator/ \
   -f values.yaml
 ```
 
-请根据环境替换 Ingress class、issuer 和主机名。如果未安装 cert-manager，请在升级前使用证书和私钥创建 `console-tls` Secret。
+请根据集群环境替换 IngressClass、Issuer 与主机名。若未安装 cert-manager，请在升级前使用证书和私钥手动创建 `console-tls` Secret。
 
 接下来，[创建 Tenant](./tenant.md)。

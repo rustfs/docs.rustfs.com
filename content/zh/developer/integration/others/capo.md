@@ -3,7 +3,7 @@ title: "capo (Python)"
 description: "将 capo 连接到 RustFS，并通过 Python 的同步或异步客户端执行基本对象操作。"
 ---
 
-[capo](https://github.com/kap-sh/capo) 是一个社区驱动的 Python AWS SDK，开箱即用地提供完全类型标注的客户端，同时支持同步与异步调用。其 S3 客户端以 [`capo-s3`](https://pypi.org/project/capo-s3/) 包的形式发布，可通过自定义端点连接到 RustFS。
+[capo](https://github.com/kap-sh/capo) 是一个社区驱动的 Python AWS SDK，开箱即用，提供完整类型标注的客户端，同时支持同步与异步调用。其 S3 客户端以 [`capo-s3`](https://pypi.org/project/capo-s3/) 包的形式发布，可通过自定义端点连接到 RustFS。
 
 ## 安装
 
@@ -15,7 +15,7 @@ pip install capo-s3
 
 ## 配置
 
-将客户端指向您的 RustFS 端点。请将 `http://localhost:9000` 替换为您的服务器地址，并使用您自己的[访问密钥](../../../security-compliance/iam/access-token.md)。RustFS 要求使用路径样式寻址，capo 可通过 `force_path_style` 原生开启：
+将客户端指向你的 RustFS 端点。请将 `http://localhost:9000` 替换为实际服务器地址，并使用你自己的[访问密钥](../../../security-compliance/iam/access-token.md)。RustFS 要求使用路径式寻址，capo 可通过 `force_path_style` 原生开启：
 
 ```python
 from capo_s3 import Credentials, S3Client
@@ -59,7 +59,7 @@ with s3.get_object(bucket="my-bucket", key="hello.txt") as response:
 print(content.decode())
 ```
 
-您还可以生成预签名 URL，在无需凭据的情况下授予限时访问权限：
+你还可以生成预签名 URL，在无需凭证的情况下授予限时访问权限：
 
 ```python
 url = s3.presigned_get_object(bucket="my-bucket", key="hello.txt", expire_in=3600)
@@ -68,7 +68,7 @@ print(url)
 
 ## 异步客户端
 
-异步客户端接受相同的参数，并镜像提供所有操作。调用时使用 `await`，客户端与流式响应则使用异步上下文管理器：
+异步客户端接受相同的参数，并提供与同步客户端完全一致的操作接口。需通过 await 执行每次调用，并使用异步上下文管理器管理客户端与流式响应：
 
 ```python
 import asyncio

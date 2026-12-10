@@ -1,9 +1,9 @@
 ---
 title: "Nginx"
-description: "在 Nginx 后方部署 RustFS，为 S3 API 和控制台配置独立的 HTTPS 端点。"
+description: "将 RustFS 部署在 Nginx 之后，为 S3 API 和控制台配置独立的 HTTPS 端点。"
 ---
 
-使用 **Nginx** 终止 TLS，并将不同的主机名分别路由到 RustFS S3 API 和控制台。此部署使用 Docker Compose 运行 Nginx 和单节点 RustFS 实例。你需要 Docker Engine、Docker Compose、两条 DNS 记录，以及一张涵盖两个主机名的 TLS 证书。
+使用 **Nginx** 终结 TLS，并将不同的主机名分别路由到 RustFS S3 API 和控制台。此部署使用 Docker Compose 运行 Nginx 和单节点 RustFS 实例。你需要 Docker Engine、Docker Compose、两条 DNS 记录，以及一张涵盖两个主机名的 TLS 证书。
 
 本指南使用以下示例主机名：
 
@@ -45,14 +45,14 @@ chmod 600 certs/privkey.pem
 
 ## 2. 设置 RustFS 凭证
 
-创建环境文件并替换两个凭证占位符：
+创建环境变量文件并替换两个凭证占位符：
 
 ```ini title=".env"
 RUSTFS_ACCESS_KEY=<your-access-key>
 RUSTFS_SECRET_KEY=<your-secret-key>
 ```
 
-不要将此文件提交到源代码管理系统。
+不要将此文件提交到版本控制系统。
 
 ## 3. 配置 Nginx
 
@@ -141,7 +141,7 @@ server {
 }
 ```
 
-S3 服务器会保留原始主机和请求路径，禁用请求缓冲以支持流式上传，并且不会转换已签名的 `HEAD` 请求。控制台服务器还会转发 WebSocket 升级标头。两个服务器都保持较短的 `proxy_connect_timeout`，使请求在节点不可达时于几秒内失败或转移到下一个节点；`proxy_read_timeout` 与 `proxy_send_timeout` 则保持宽松，确保大文件上传和下载不会被中途切断。
+S3 服务器会保留原始主机和请求路径，禁用请求缓冲以支持流式上传，并且不会转换已签名的 `HEAD` 请求。控制台服务器还会转发 WebSocket 升级请求头。两个服务器都保持较短的 `proxy_connect_timeout`，使请求在节点不可达时于几秒内失败或转移到下一个节点；`proxy_read_timeout` 与 `proxy_send_timeout` 则保持宽松，确保大文件上传和下载不会被中途切断。
 
 ## 4. 创建 Compose 文件
 
@@ -231,7 +231,7 @@ curl --fail https://s3.example.com/health/ready
 curl --fail https://console.example.com/rustfs/console/health
 ```
 
-将 S3 客户端端点配置为 `https://s3.example.com`，并启用路径样式寻址。打开 `https://console.example.com/rustfs/console/` 登录控制台。
+将 S3 客户端端点配置为 `https://s3.example.com` 并启用路径式寻址，然后打开 `https://console.example.com/rustfs/console/` 登录控制台。
 
 替换 `certs/` 中续订后的证书或密钥时，请验证配置并重新加载 Nginx，且不会中断活动连接：
 
@@ -269,5 +269,5 @@ upstream rustfs_console {
 ## 后续步骤
 
 - [配置 S3 客户端](/developer/examples/aws-cli)
-- [启用虚拟主机样式的存储桶 URL](/integration/virtual)
-- [查看健康和就绪端点](/operations/status-check)
+- [启用虚拟主机式存储桶 URL](/integration/virtual)
+- [查看健康检查和就绪状态端点](/operations/status-check)

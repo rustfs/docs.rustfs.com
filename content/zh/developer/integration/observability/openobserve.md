@@ -1,6 +1,6 @@
 ---
 title: "OpenObserve"
-description: "使用 Docker Compose 运行 OpenObserve，以 RustFS 作为其 S3 兼容对象存储后端，并验证日志的摄入、存储与查询。"
+description: "使用 Docker Compose 运行 OpenObserve，以 RustFS 作为兼容 S3 的对象存储后端，并验证日志的摄入、存储与查询。"
 ---
 
 本指南以 **RustFS** 作为对象存储后端运行 **OpenObserve**。你将使用 Docker Compose 启动两个服务，向 OpenObserve 摄入日志记录，将数据刷写到对象存储，在 RustFS 中验证生成的 Parquet 文件，并通过 OpenObserve UI 和搜索 API 查询这些数据。
@@ -11,13 +11,13 @@ description: "使用 Docker Compose 运行 OpenObserve，以 RustFS 作为其 S3
 
 ### OpenObserve
 
-[OpenObserve](https://openobserve.ai/) 是一个开源的可观测性平台，覆盖日志、指标、链路追踪和真实用户监控。它采用存算分离架构：摄入的数据首先落入本地预写日志（WAL），随后被转换为带全文索引的 Parquet 文件并上传到对象存储——对象存储是其唯一的持久化数据层。查询时通过文件列表元数据定位远端 Parquet 文件，并按需下载到本地缓存。
+[OpenObserve](https://openobserve.ai/) 是一个开源可观测性平台，覆盖日志、指标、链路追踪和真实用户监控。它采用存算分离架构：摄入的数据首先落入本地预写日志（WAL），随后转换为带全文索引的 Parquet 文件并上传到对象存储——对象存储是其唯一的持久化数据层。查询时通过文件列表元数据定位远端 Parquet 文件，并按需下载到本地缓存。
 
-OpenObserve 通过 Rust `object_store` 客户端访问对象存储，默认使用 **Path-Style** 请求和 SigV4 签名。只要提供端点 URL、区域、凭证和桶名，任何 S3 兼容端点（包括 RustFS）都可以作为其后端。
+OpenObserve 通过 Rust `object_store` 客户端访问对象存储，默认采用**路径式寻址**和 SigV4 签名。只要提供端点 URL、区域、凭证和存储桶名称，任何兼容 S3 的端点（包括 RustFS）均可作为其后端。
 
 ### RustFS
 
-RustFS 是基于 Rust 构建的分布式对象存储系统，实现了 Amazon S3 API，包括 SigV4 签名、Path-Style 与 Virtual-Host Style 寻址以及分片上传，并内置 Web 控制台与多租户 IAM。RustFS 支持从单节点到多节点集群的部署，覆盖 OpenObserve 存储遥测数据所需的 S3 操作。
+RustFS 是基于 Rust 构建的分布式对象存储系统，实现了 Amazon S3 API，支持 SigV4 签名、路径式寻址与虚拟主机式寻址以及分片上传，并内置 Web 控制台与多租户 IAM。RustFS 支持从单节点到多节点集群的部署，覆盖 OpenObserve 存储遥测数据所需的 S3 操作。
 
 ### 集成原理
 
@@ -30,7 +30,7 @@ flowchart LR
 	Init["init-bucket job"] -->|create my-bucket| RustFS
 ```
 
-- **写入路径**：当数据达到大小阈值或 `ZO_MAX_FILE_RETENTION_TIME`（默认 600 秒）后，OpenObserve 将 WAL 记录合并为 Parquet 文件，上传到桶的 `files/` 前缀下，并写入其文件列表元数据。
+- **写入路径**：当数据达到大小阈值或 `ZO_MAX_FILE_RETENTION_TIME`（默认 600 秒）后，OpenObserve 将 WAL 记录合并为 Parquet 文件，上传到存储桶的 `files/` 前缀下，并写入其文件列表元数据。
 - **查询路径**：搜索 API 按时间范围解析文件列表，从 RustFS 下载文件到本地缓存后执行查询。
 
 ## 集成步骤
@@ -146,7 +146,7 @@ volumes:
   oo-data:
 ```
 
-`ZO_LOCAL_MODE_STORAGE=s3` 是必需的：单节点模式下若不设置，OpenObserve 会将 Parquet 文件写入本地磁盘并忽略 `ZO_S3_*` 变量。`init-bucket` 任务使用 [`rc` 镜像](https://github.com/rustfs/cli)在 RustFS 健康检查通过后创建 `my-bucket`，若桶已存在则跳过创建。
+`ZO_LOCAL_MODE_STORAGE=s3` 为必填项：单节点模式下若不设置，OpenObserve 会将 Parquet 文件写入本地磁盘并忽略 `ZO_S3_*` 变量。`init-bucket` 任务使用 [`rc` 镜像](https://github.com/rustfs/cli)在 RustFS 健康检查通过后创建 `my-bucket`，若存储桶已存在则跳过创建。
 
 ### 2. 启动部署
 
@@ -158,7 +158,7 @@ docker compose up -d
 docker compose ps
 ```
 
-`init-bucket` 服务创建桶后应以退出码 `0` 结束：
+`init-bucket` 服务创建存储桶后应以退出码 `0` 结束：
 
 ```text
 ✓ Bucket 'rustfs/my-bucket' created successfully.
@@ -178,7 +178,7 @@ docker compose logs openobserve | grep "s3 init config"
 INFO infra::storage::remote: s3 init config: StorageConfig { name: "default", provider: "s3", server_url: "http://rustfs:9000", region_name: "us-east-1", access_key: "<your-access-key>", secret_key: "<your-secret-key>", bucket_name: "my-bucket", bucket_prefix: "" }
 ```
 
-OpenObserve 启动时还会执行存储探测：向桶写入文件 `o2_test/check.txt` 并读回。在 RustFS 中看到该文件即说明写入链路正常。
+OpenObserve 启动时还会执行存储探测：向存储桶写入文件 `o2_test/check.txt` 并读回。在 RustFS 中看到该文件即说明写入链路正常。
 
 ### 4. 摄入日志记录
 
@@ -208,13 +208,13 @@ curl -u "root@example.com:Complexpass#123" \
 curl -s -u "root@example.com:Complexpass#123" -X PUT "http://localhost:5080/node/flush"
 ```
 
-ingester 会将 WAL 记录转换为 Parquet 文件，并在文件年龄超过 `ZO_MAX_FILE_RETENTION_TIME`（本 Compose 文件中为 60 秒，默认 600 秒）后由后台任务上传到 RustFS。
+ingester 会将 WAL 记录转换为 Parquet 文件，并在文件驻留时间超过 `ZO_MAX_FILE_RETENTION_TIME`（本 Compose 文件中为 60 秒，默认 600 秒）后由后台任务上传到 RustFS。
 
 ## 验收结果
 
 ### 在 RustFS 中验证对象
 
-通过桶初始化镜像列出桶内容：
+通过存储桶初始化镜像列出存储桶内容：
 
 ```bash
 docker compose run --rm --entrypoint /bin/sh init-bucket -c \
@@ -229,7 +229,7 @@ docker compose run --rm --entrypoint /bin/sh init-bucket -c \
    6.5 KiB files/default/index/rustfs_test_logs/2026/09/20/02/75072592621841940484907.ttv
 ```
 
-你也可以在 RustFS 控制台中查看该桶，地址为 `http://localhost:9001/rustfs/console/`:
+你也可以通过 `http://localhost:9001/rustfs/console/` 在 RustFS 控制台中查看该存储桶：
 
 ![RustFS 控制台中的 my-bucket 存储桶](./images/rustfs-bucket-list.png)
 
@@ -272,17 +272,17 @@ docker run --rm -v rustfs-openobserve_oo-data:/data busybox rm -rf /data/cache
 docker compose start openobserve
 ```
 
-等待 UI 恢复后重复上面的搜索查询，同样的记录会再次返回，因为 OpenObserve 从 RustFS 重新下载了 Parquet 文件。项目目录名（`rustfs-openobserve`）会作为卷名的前缀；如果使用了其他目录，请先执行 `docker volume ls` 确认卷名。
+等待 UI 恢复后重复上述搜索查询，OpenObserve 会从 RustFS 重新下载 Parquet 文件，因此仍能返回相同的记录。项目目录名（`rustfs-openobserve`）会作为卷名的前缀；如果使用了其他目录，请先执行 `docker volume ls` 确认卷名。
 
-## 故障排除
+## 故障排查
 
-### 数据被写入本地磁盘而不是 RustFS
+### 数据写入本地磁盘而非 RustFS
 
 单节点模式（`ZO_LOCAL_MODE=true`）下存储后端默认为 `disk`。若不设置 `ZO_LOCAL_MODE_STORAGE=s3`，OpenObserve 会忽略 `ZO_S3_*` 变量，并将 Parquet 文件保留在 `/data/wal/files/` 下。
 
-### flush 后桶里没有出现 Parquet 文件
+### flush 后存储桶中未出现 Parquet 文件
 
-上传由后台任务执行，只有当 Parquet 文件的年龄超过 `ZO_MAX_FILE_RETENTION_TIME`（默认 600 秒）时才会上传。本指南将该值设置为 60 秒。如果文件仍未出现，请检查 ingester 日志：
+上传由后台任务执行，只有当 Parquet 文件的驻留时间超过 `ZO_MAX_FILE_RETENTION_TIME`（默认 600 秒）时才会触发上传。本指南已将该值调整为 60 秒。如果文件仍未出现，请检查 ingester 日志：
 
 ```bash
 docker compose logs openobserve | grep "INGESTER:JOB"
@@ -302,10 +302,10 @@ RustFS v2.x 的控制台位于 `/rustfs/console/` 路径前缀下。直接访问
 
 ### RustFS 启动时报权限错误
 
-RustFS 镜像以用户和组 `10001` 运行。如果你改为 bind mount 宿主机目录（而不是本指南中的命名卷），请先执行 `chown -R 10001:10001 <host-directory>`。
+RustFS 镜像以用户和组 `10001` 运行。如果改为绑定挂载（bind mount）宿主机目录（而非本指南中的命名卷），请先执行 `chown -R 10001:10001 <host-directory>`。
 
 ## 后续步骤
 
 - 在采用其他 S3 操作前，请查看 [S3 兼容性说明](/administration/protocols/s3)。
 - 通过[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
-- 按照 [OpenObserve 文档](https://openobserve.ai/docs/)接入 Fluent Bit 或 OpenTelemetry Collector 等真实的日志生产者。
+- 参阅 [OpenObserve 文档](https://openobserve.ai/docs/)，接入 Fluent Bit 或 OpenTelemetry Collector 等生产级日志生产者。

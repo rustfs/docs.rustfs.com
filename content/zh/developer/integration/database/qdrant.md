@@ -1,11 +1,11 @@
 ---
 title: "Qdrant"
-description: "通过 S3 快照存储把 Qdrant 集合快照存放到 RustFS 桶。"
+description: "通过 S3 快照存储将 Qdrant 集合快照存放至 RustFS 存储桶。"
 ---
 
-本指南将开源向量数据库 [Qdrant](https://github.com/qdrant/qdrant)（面向 AI 搜索与 RAG）连接到 **RustFS** 作为其快照存储。你将启用 S3 快照存储，创建集合并插入向量，把快照上传进桶，再在全新节点上恢复它。整个流程使用 `qdrant/qdrant:v1.20.0` 以路径样式寻址向 RustFS 桶写入快照验证通过。
+本指南将面向 AI 搜索与 RAG 的开源向量数据库 [Qdrant](https://github.com/qdrant/qdrant) 接入 **RustFS** 作为其快照存储后端。你将启用 S3 快照存储，创建集合并插入向量，将快照上传至存储桶，随后在全新节点上完成恢复。整个流程已在 `qdrant/qdrant:v1.20.0` 上采用路径式寻址写入 RustFS 存储桶验证通过。
 
-你需要 Docker。本部署用于本地集成测试，不适用于生产环境。
+前置条件：已安装 Docker。本部署方案仅用于本地集成测试，不适用于生产环境。
 
 ## 架构
 
@@ -15,11 +15,11 @@ flowchart LR
 	S3 -->|"recover"| Fresh["Fresh Qdrant node"]
 ```
 
-启用 `snapshots_storage: s3` 后，每个集合快照都会上传到桶的 `<prefix>/snapshots/<collection>/` 下，指向同一个桶的新节点无需本地文件即可重建任意集合。
+启用 `snapshots_storage: s3` 后，每个集合快照都会上传至存储桶的 `<prefix>/snapshots/<collection>/` 前缀下，指向同一存储桶的新节点无需依赖本地文件即可重建任意集合。
 
-## 1. 让 Qdrant 指向 RustFS
+## 1. 配置 Qdrant 指向 RustFS
 
-通过环境变量配置快照存储——`QDRANT__` 前缀映射到配置树，`S3_CONFIG__ENDPOINT_URL` 是 MinIO 类存储的自定义端点字段。桶需预先创建；前缀可以为空。
+通过环境变量配置快照存储——`QDRANT__` 前缀对应层级配置项，`S3_CONFIG__ENDPOINT_URL` 用于指定兼容 S3 的自定义端点。存储桶需提前创建，前缀可留空。
 
 ```bash
 docker run -d --name qdrant -p 6333:6333 \
@@ -35,13 +35,13 @@ docker run -d --name qdrant -p 6333:6333 \
 
 :::note[注意 QDRANT__STORAGE__SNAPSHOTS_CONFIG 路径]
 
-已发布版本的配置在 `storage.snapshots_config` 下（不是 `storage.snapshots`），S3 段的端点键是 `endpoint_url`。挂载带旧键名的 `custom_config.yaml` 会被静默忽略——快照仍会写进本地 `./snapshots` 目录。验证方式：打一次快照后检查本地目录是否为空。
+已发布版本的配置位于 `storage.snapshots_config` 下（而非 `storage.snapshots`），S3 配置段的端点键名为 `endpoint_url`。如果挂载了沿用旧键名的 `custom_config.yaml`，配置会被静默忽略，快照仍会写入本地 `./snapshots` 目录。验证方式：创建一次快照后检查本地目录是否保持为空。
 
 :::
 
-## 2. 创建集合并打快照
+## 2. 创建集合并生成快照
 
-创建集合、插入向量、请求快照：
+创建集合、插入向量并触发快照：
 
 ```bash
 curl -s -X PUT http://localhost:6333/collections/demo \
@@ -59,7 +59,7 @@ curl -s -X POST http://localhost:6333/collections/demo/snapshots
 {"result":{"name":"demo-8437507706552082-2026-11-01-13-31-15-0.snapshot","size":64512},"status":"ok"}
 ```
 
-确认快照对象已落在 RustFS，替换全部连接占位符：
+确认快照对象已写入 RustFS（请替换所有连接占位符）：
 
 ```bash
 aws s3 ls s3://my-bucket/qdrant/ --recursive \
@@ -74,7 +74,7 @@ aws s3 ls s3://my-bucket/qdrant/ --recursive \
 
 ## 3. 在全新节点上恢复
 
-快照恢复到同名集合。清空本地节点（或另起一个节点）指向同一个桶，从 RustFS 下载快照，经恢复 API 上传：
+快照将恢复至同名集合。清空本地节点（或启动全新节点）并指向同一存储桶，从 RustFS 下载快照后通过恢复 API 上传：
 
 ```bash
 aws s3 cp "s3://my-bucket/qdrant/snapshots/demo/demo-8437507706552082-2026-11-01-13-31-15-0.snapshot" . \
@@ -95,11 +95,11 @@ curl -s -X POST http://localhost:6333/collections/demo/points/scroll \
 {"result":{"points":[{"id":1,"payload":{"city":"Berlin"}},{"id":2,"payload":{"city":"Tokyo"}}]},"status":"ok"}
 ```
 
-向量与 payload 全部从 RustFS 存储的快照恢复回来。
+所有向量数据与 payload 均已从 RustFS 中存储的快照完整恢复。
 
 ## 4. 停止或重置
 
-保留桶内对象并拆除演示环境：
+保留存储桶中的对象并清理演示容器：
 
 ```bash
 docker rm -f qdrant
@@ -116,18 +116,18 @@ aws s3 rm s3://my-bucket/qdrant --recursive \
 
 ### 快照仍出现在容器的 `/qdrant/snapshots` 下
 
-存储切换没有生效——环境变量路径写错，或旧配置文件覆盖了它。严格按第 1 步使用 `QDRANT__STORAGE__SNAPSHOTS_CONFIG__*` 变量并重启容器；然后确认本地快照目录保持为空。
+存储切换未生效——通常是环境变量路径拼写有误，或被旧配置文件覆盖。请严格按第 1 步设置 `QDRANT__STORAGE__SNAPSHOTS_CONFIG__*` 环境变量并重启容器，随后确认本地快照目录保持为空。
 
 ### `Wrong input: Snapshot is not compatible with existing collection`
 
-目标集合已存在且模式不同。恢复前先删除空的或过期的集合——上传 API 会按快照创建集合。
+目标集合已存在且结构定义不一致。恢复前请先删除已有集合——上传恢复 API 会按快照定义自动重建集合。
 
-### 打完快照桶里没有对象
+### 生成快照后存储桶中没有对象
 
-桶名或端点错误。端点必须带协议，桶必须存在；对象 key 是 `<prefix>/snapshots/<collection>/<name>.snapshot`，请递归列出。
+存储桶名称或端点配置有误。端点必须包含协议前缀且存储桶必须已存在；快照对象键格式为 `<prefix>/snapshots/<collection>/<name>.snapshot`，请使用递归列举查看。
 
 ## 下一步
 
-- 在规划快照备份前，先阅读 [S3 兼容性说明](/administration/protocols/s3)。
-- 使用[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
-- 按照 [Qdrant 快照文档](https://qdrant.tech/documentation/snapshots/)在同一个桶上使用全量存储快照、分片级快照与版本兼容性管理。
+- 在规划定时快照备份前，请先阅读 [S3 兼容性说明](/administration/protocols/s3)。
+- 通过[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
+- 参考 [Qdrant 快照文档](https://qdrant.tech/documentation/snapshots/)，在同一存储桶上使用全量存储快照、分片级快照及版本兼容性管理。

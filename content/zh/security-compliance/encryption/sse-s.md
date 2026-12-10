@@ -26,7 +26,7 @@ rc bucket encryption set rustfs/my-bucket --mode sse-s3
 rc bucket encryption info rustfs/my-bucket
 ```
 
-报告的模式应为 `SSE-S3`。
+返回的加密模式应为 `SSE-S3`。
 
 上传并读取一个测试对象：
 
@@ -64,13 +64,13 @@ rc bucket encryption info rustfs/my-bucket
 
 ## 请求约定
 
-S3 客户端使用以下请求启用 SSE-S3：
+S3 客户端通过以下请求标头启用 SSE-S3：
 
 ```http
 x-amz-server-side-encryption: AES256
 ```
 
-对象级请求会覆盖该次写入的存储桶默认设置。如果未提供对象级模式，RustFS 会从存储桶加密配置中确定有效模式。
+对象级请求会覆盖该次写入的存储桶默认设置。若未指定对象级模式，RustFS 将按存储桶默认加密配置生效。
 
 ## 后续步骤
 

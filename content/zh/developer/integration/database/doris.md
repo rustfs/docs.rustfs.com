@@ -1,11 +1,11 @@
 ---
 title: "Apache Doris"
-description: "通过 S3 仓库把 Apache Doris 表备份到 RustFS 并恢复。"
+description: "通过 S3 备份仓库将 Apache Doris 表备份至 RustFS 并执行恢复。"
 ---
 
-本指南通过 S3 备份仓库，将实时分析型数据仓库 [Apache Doris](https://github.com/apache/doris) 连接到 **RustFS**。你将启动一个 all-in-one Doris 容器，创建指向 RustFS 存储桶的 S3 仓库，备份一张表，删除后再从 RustFS 恢复。整个流程使用 `apache/doris:all-in-one-4.1.3` 和 `rustfs/rustfs-x86-musl:v2.3.1` 验证通过。
+本指南通过 S3 备份仓库，将实时分析型数据仓库 [Apache Doris](https://github.com/apache/doris) 接入 **RustFS**。你将启动一个 all-in-one Doris 容器，创建指向 RustFS 存储桶的 S3 仓库，备份测试表，删表后再从 RustFS 恢复。整个流程已在 `apache/doris:all-in-one-4.1.3` 和 `rustfs/rustfs-x86-musl:v2.3.1` 环境下验证通过。
 
-你需要安装 Docker。本部署用于本地集成测试，不适用于生产环境。
+前置条件：已安装 Docker。本部署方案仅用于本地集成测试，不适用于生产环境。
 
 ## 架构
 
@@ -19,7 +19,7 @@ flowchart LR
 
 ## 1. 启动 Doris 并创建仓库
 
-先创建存储桶——Doris 不会创建桶：
+先创建存储桶——Doris 不会自动创建存储桶：
 
 ```bash
 rc alias set rustfs http://<your-rustfs-endpoint>:9000 <your-access-key> <your-secret-key>
@@ -33,7 +33,7 @@ docker run -d --name doris --network oo-rustfs_default \
   -p 8030:8030 -p 9030:9030 apache/doris:all-in-one-4.1.3
 ```
 
-等待前端健康后，用 MySQL 协议连接（端口 9030，用户 `root`，all-in-one 镜像无密码）。
+等待 FE 节点就绪后，通过 MySQL 协议连接（端口 9030，用户 `root`，all-in-one 镜像默认无密码）。
 
 创建带数据的测试表：
 
@@ -61,11 +61,11 @@ CREATE REPOSITORY `rustfs_repo`
   );
 ```
 
-Doris 4.1 即使启用了 `AWS_PATH_STYLE_ACCESS` 也会把桶解析进端点主机名，因此主机名端点会报 `UnknownHostException: doris-backups.rustfs`。改用容器 IP 地址即可强制 path-style 请求；`SHOW REPOSITORIES` 确认仓库注册成功且 `ErrMsg` 为空。
+Doris 4.1 即使启用了 `AWS_PATH_STYLE_ACCESS`，面对域名形式的端点仍会将存储桶名拼入主机名，导致报错 `UnknownHostException: doris-backups.rustfs`。改用容器 IP 地址即可强制启用路径式寻址；随后执行 `SHOW REPOSITORIES` 确认仓库注册成功且 `ErrMsg` 为空。
 
-## 2. 把表备份到 RustFS
+## 2. 将表备份至 RustFS
 
-对表做快照：
+为测试表创建备份快照：
 
 ```sql
 BACKUP SNAPSHOT rustfs_demo.demo_snapshot
@@ -142,20 +142,20 @@ rc rb rustfs/doris-backups --force
 
 ## 故障排查
 
-### 创建仓库时报 `UnknownHostException: doris-backups.rustfs`
+### 创建仓库时报错 `UnknownHostException: doris-backups.rustfs`
 
-Doris 正在用桶和端点构造 virtual-hosted 主机名。按上文所示，在 `AWS_ENDPOINT` 中使用 RustFS 容器的 IP 地址并设置 `AWS_PATH_STYLE_ACCESS = "true"`。
+Doris 正在将存储桶名与端点拼接为虚拟主机式寻址主机名。请按上文所示，在 `AWS_ENDPOINT` 中使用 RustFS 容器的 IP 地址，并设置 `AWS_PATH_STYLE_ACCESS = "true"`。
 
 ### 备份长时间停留在 `SNAPSHOTING`
 
-后端正在上传 tablet 文件。确认后端健康（`SHOW BACKENDS;`）且能访问端点；all-in-one 镜像启动后需要一两分钟两个进程才全部就绪。
+BE 节点正在上传 tablet 文件。请确认后端节点健康（`SHOW BACKENDS;`）且可访问 S3 API 端点；all-in-one 镜像启动后通常需要一至两分钟待 FE 与 BE 进程全部就绪。
 
 ### `Failed to create repository: ... file status`
 
-存储桶不存在或凭证错误。用 `rc mb` 创建 `doris-backups`，并重新检查访问密钥对。
+存储桶不存在或访问凭证错误。请先用 `rc mb` 创建 `doris-backups`，并核对访问密钥和秘密密钥。
 
 ## 后续步骤
 
-- 在采用更多 Doris 操作之前，请查阅 [S3 兼容性说明](/administration/protocols/s3)。
+- 在使用更多 Doris 功能之前，请先查阅 [S3 兼容性说明](/administration/protocols/s3)。
 - 通过[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
-- 按照 [Doris 备份恢复文档](https://doris.apache.org/docs/data-operate/backup-restore/)配置周期性快照。
+- 参考 [Doris 备份恢复文档](https://doris.apache.org/docs/data-operate/backup-restore/)配置周期性自动快照。

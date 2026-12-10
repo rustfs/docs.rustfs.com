@@ -14,7 +14,7 @@ RustFS 目前支持基于字节的硬配额。接受写入前，RustFS 会将存
 | 操作 | 配额行为 |
 | --- | --- |
 | 上传对象 | 当前用量加对象大小超过限制时拒绝上传。 |
-| 完成分段上传 | 提交上传前检查完成后的对象大小。 |
+| 完成分片上传 | 提交上传前检查完成后的对象大小。 |
 | 将对象复制到存储桶 | 根据目标存储桶配额检查源对象大小。 |
 | 删除对象 | 始终允许，以便释放容量。 |
 
@@ -28,12 +28,12 @@ RustFS 目前支持基于字节的硬配额。接受写入前，RustFS 会将存
 
 ## 在控制台中配置
 
-1. 登录 RustFS 控制台并打开 **Browser**。
-2. 找到存储桶并选择 **Settings**。
-3. 在 **Capacity & Metadata** 下找到 **Bucket Quota**，然后选择 **Edit**。
+1. 登录 RustFS 控制台并打开 **Browser（浏览）**。
+2. 找到目标存储桶并选择 **Settings（设置）**。
+3. 在 **Capacity & Metadata** 下找到 **Bucket Quota（存储桶配额）**，然后点击 **Edit**。
 4. 启用 **Bucket Quota**。
 5. 输入配额大小并选择 **MiB**、**GiB**、**TiB** 或 **PiB**。
-6. 选择 **Save Quota**。
+6. 点击 **Save Quota**。
 
 ![包含配额大小和单位控件的存储桶配额设置对话框](./images/bucket-quota-console.png)
 
@@ -59,9 +59,9 @@ rc alias set rustfs http://localhost:9000 \
 | --- | --- |
 | 设置或清除配额 | `admin:SetBucketQuota` |
 | 读取配额配置或统计信息 | `s3:GetBucketQuota` |
-| 检查建议操作是否符合配额 | `s3:GetBucketQuota` |
+| 预检待执行操作是否超出配额 | `s3:GetBucketQuota` |
 
-根凭证拥有这些权限。进行委派管理时，只附加工作流所需的操作权限。
+根凭证默认拥有上述权限。委派管理权限时，请仅附加工作流所需的最小权限。
 
 ### 设置配额
 
@@ -92,7 +92,7 @@ rc bucket quota info rustfs/my-bucket
 rc bucket quota info rustfs/my-bucket --json
 ```
 
-未配置限制时，人类可读输出会报告 `Quota: unlimited`。
+未配置限制时，默认文本输出会显示 `Quota: unlimited`。
 
 :::note[配置传播]
 
@@ -113,7 +113,7 @@ rc bucket quota info rustfs/my-bucket
 
 ## 高级配额检查
 
-`rc 0.1.29` 不提供详细用量统计或建议写入检查命令。请使用 RustFS Admin API 执行这些操作。请求必须使用 AWS Signature Version 4 和有效的 RustFS 凭证。
+`rc 0.1.29` 暂不提供详细用量统计或写入配额预检命令，需通过 RustFS Admin API 执行这些操作。请求必须使用 AWS Signature Version 4 和有效的 RustFS 凭证。
 
 示例使用以下 shell 变量：
 
@@ -153,9 +153,9 @@ curl --fail-with-body \
 
 用量值来自 RustFS 数据用量统计。将统计响应用于外部计费或编排前，请留出时间让该视图反映最近的更改。
 
-### 检查建议上传
+### 预检待执行上传
 
-在不写入对象的情况下，检查 64 MiB 上传是否符合配额：
+在不实际写入对象的情况下，预检一次 64 MiB 上传是否满足配额限制：
 
 ```bash
 curl --fail-with-body \
@@ -167,7 +167,7 @@ curl --fail-with-body \
 	"${RUSTFS_ENDPOINT}/rustfs/admin/v3/quota-check/${BUCKET_NAME}"
 ```
 
-`allowed` 字段报告判定结果。此检查仅供参考：另一个写入可能在计划的上传开始前消耗容量，因此实际上传结果才是最终依据。
+`allowed` 字段表示预检判定结果。此结果仅供参考：其他并发写入可能在本次上传开始前占用剩余容量，因此应以实际写入结果为准。
 
 ## 验证
 

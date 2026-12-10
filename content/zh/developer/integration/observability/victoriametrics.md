@@ -1,9 +1,9 @@
 ---
 title: "VictoriaMetrics"
-description: "用 vmbackup 把 VictoriaMetrics 快照备份到 RustFS。"
+description: "使用 vmbackup 将 VictoriaMetrics 快照备份到 RustFS。"
 ---
 
-本指南将 Prometheus 兼容时序数据库 [VictoriaMetrics](https://github.com/VictoriaMetrics/VictoriaMetrics) 通过 `vmbackup` 与 `vmrestore` 连接到 **RustFS**。你将运行单节点实例、导入指标、创建即时快照、备份到 RustFS 桶，并把数据还原到全新目录。整个流程使用 `victoria-metrics`、`vmbackup` 与 `vmrestore` v1.x 镜像对 `rustfs/rustfs-x86-musl:v2.3.1` 验证通过。
+本指南通过 `vmbackup` 与 `vmrestore`，将兼容 Prometheus 的时序数据库 [VictoriaMetrics](https://github.com/VictoriaMetrics/VictoriaMetrics) 连接到 **RustFS**。你将运行单节点实例、导入指标、创建即时快照、备份到 RustFS 存储桶，并将数据还原到全新目录。整个流程使用 `victoria-metrics`、`vmbackup` 与 `vmrestore` v1.x 镜像对 `rustfs/rustfs-x86-musl:v2.3.1` 验证通过。
 
 你需要安装 Docker。本部署用于本地集成测试，不适用于生产环境。
 
@@ -17,11 +17,11 @@ flowchart LR
 	RustFS -->|"restore"| Restore["vmrestore"]
 ```
 
-`vmbackup` 把存储目录在某一时间点的一致性快照上传到任意 S3 兼容端点。`vmrestore` 执行相反过程，产出一个 VictoriaMetrics 实例可通过 -storageDataPath 直接打开的数据目录。
+`vmbackup` 将存储目录在某一时间点的一致性快照上传到任意兼容 S3 的端点。`vmrestore` 执行反向过程，生成可供 VictoriaMetrics 实例通过 -storageDataPath 直接打开的数据目录。
 
 ## 1. 运行 VictoriaMetrics
 
-创建桶并启动单节点实例：
+创建存储桶并启动单节点实例：
 
 ```bash
 rc mb rustfs/vm-backups
@@ -63,7 +63,7 @@ curl -s http://localhost:8428/snapshot/create
 {"status":"ok","snapshot":"20260929112134-18D9C6C76704F913"}
 ```
 
-## 4. 把快照备份到 RustFS
+## 4. 将快照备份到 RustFS
 
 在同一个存储卷上运行 `vmbackup`，替换凭证占位符。快照名来自第 3 步：
 
@@ -83,11 +83,11 @@ docker run --rm --network oo-rustfs_default \
 backup ... to S3{bucket: "vm-backups", dir: "demo/"} is complete; uploaded 760 bytes
 ```
 
-`-customS3Endpoint` 把 AWS SDK 重定向到 RustFS；自定义端点自动使用路径风格寻址。在没有 EC2 元数据服务的主机上，建议同时设置 `AWS_EC2_METADATA_DISABLED=true`，避免凭证探测带来的延迟。
+`-customS3Endpoint` 将 AWS SDK 重定向到 RustFS；自定义端点会自动采用路径式寻址。在没有 EC2 元数据服务的主机上，建议同时设置 `AWS_EC2_METADATA_DISABLED=true`，避免凭证探测带来的延迟。
 
 ## 5. 验证与还原
 
-列举桶内前缀：
+列出存储桶前缀内容：
 
 ```bash
 rc ls rustfs/vm-backups/demo/
@@ -117,13 +117,13 @@ docker run --rm --network oo-rustfs_default \
 restored 760 bytes from backup in 0.055 seconds
 ```
 
-还原出的目录包含 `data/`、`metadata/` 和锁文件——正是 VictoriaMetrics 实例在 `-storageDataPath` 处期望的内容。
+还原后的目录包含 `data/`、`metadata/` 和锁文件——这正是 VictoriaMetrics 实例通过 `-storageDataPath` 启动所需的目录结构。
 
 ![存储在 RustFS 控制台中的 VictoriaMetrics 备份](./images/rustfs-vm-backups.png)
 
 ## 6. 停止或重置
 
-保留桶内对象、仅拆除演示环境：
+仅移除演示容器、保留存储桶内对象：
 
 ```bash
 docker rm -f vm
@@ -150,8 +150,8 @@ rc rm rustfs/vm-backups/ --recursive --force
 
 导入是异步接收的，繁忙的单节点上即时查询端点可能有短暂延迟。创建快照前先用 `/api/v1/export` 验证（或等几秒）。
 
-## 下一步
+## 后续步骤
 
-- 在启用更多 VictoriaMetrics 组件前，先阅读 [S3 兼容性说明](/administration/protocols/s3)。
+- 在启用更多 VictoriaMetrics 组件前，请先阅读 [S3 兼容性说明](/administration/protocols/s3)。
 - 使用[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
-- 按照 [vmbackup 文档](https://docs.victoriametrics.com/vmbackup/)安排备份计划并清理旧快照。
+- 参阅 [vmbackup 文档](https://docs.victoriametrics.com/vmbackup/)，了解如何编排备份计划并清理旧快照。

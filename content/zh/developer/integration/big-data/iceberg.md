@@ -3,15 +3,15 @@ title: "Apache Iceberg"
 description: "使用 Docker Compose 运行 Apache Iceberg、Spark、REST catalog 和 RustFS 对象存储。"
 ---
 
-本指南将运行 **Apache Iceberg**、Spark、Iceberg REST catalog，并将 **RustFS** 用作兼容 S3 的仓库。你将创建一个 Iceberg 表、写入并查询数据行，然后验证表文件是否存储在 RustFS 中。
+本指南将运行 **Apache Iceberg**、Spark 与 Iceberg REST catalog，并将 **RustFS** 用作兼容 S3 的数据仓库。你将创建一张 Iceberg 表、写入并查询数据行，最后验证表文件已保存在 RustFS 中。
 
-如需使用 RustFS 内置 REST 目录，请参阅 [S3 Tables 配置](/administration/data/s3-tables)和 [PyIceberg 指南](/developer/integration/big-data/pyiceberg)。下文的部署方式会运行独立的目录服务。
+如需使用 RustFS 内置 REST 目录，请参阅 [S3 Tables 配置](/administration/data/s3-tables)和 [PyIceberg 指南](/developer/integration/big-data/pyiceberg)。下文部署采用独立的目录服务。
 
-你需要安装带 Compose 插件的 Docker，并具备足够的本地资源来运行四个容器。此部署仅用于本地集成测试，不适用于生产环境。
+前置条件：已安装带 Compose 插件的 Docker，并具备足够本地资源以运行四个容器。本部署方案仅用于本地集成测试，不适用于生产环境。
 
 :::note[上游状态]
 
-Apache Iceberg [PR #14928](https://github.com/apache/iceberg/pull/14928) 展示了相同的 Spark、REST catalog、`S3FileIO` 和 RustFS 工作流，包括表创建与写入。该拉取请求已关闭且未合并，当前的 [Spark 快速入门](https://iceberg.apache.org/spark-quickstart/#docker-compose) 仍使用另一种兼容 S3 的存储。因此，以下配置记录的是 RustFS 集成方式，而不是 Apache Iceberg 的默认配置。
+Apache Iceberg [PR #14928](https://github.com/apache/iceberg/pull/14928) 演示了相同的 Spark、REST catalog、`S3FileIO` 与 RustFS 工作流，包含建表与写入。该 PR 已关闭且未合入主干，当前的 [Spark 快速入门](https://iceberg.apache.org/spark-quickstart/#docker-compose)仍默认使用另一款兼容 S3 的存储。因此，下文配置记录的是 RustFS 集成方案，而非 Apache Iceberg 官方默认配置。
 
 :::
 
@@ -25,7 +25,7 @@ flowchart LR
 	Init["Bucket initializer"] -->|Create my-bucket| RustFS
 ```
 
-Spark 使用 REST 服务执行 catalog 操作。Spark 和 REST catalog 都会接收 RustFS 端点、区域、凭证和路径样式设置，以便访问 `s3://my-bucket/warehouse` 中的元数据和数据文件。
+Spark 通过 REST 服务执行 catalog 操作。Spark 与 REST catalog 都会配置 RustFS 端点、区域、访问凭证与路径式寻址，以访问 `s3://my-bucket/warehouse` 中的元数据和数据文件。
 
 ## 1. 创建项目文件
 
@@ -60,7 +60,7 @@ spark.sql.defaultCatalog demo
 spark.sql.catalogImplementation in-memory
 ```
 
-此容器网络端点必须使用路径样式访问。主机名 `rustfs` 只能在 Compose 网络内部解析；在主机上运行的客户端应改用 `http://localhost:9000`。
+此容器网络端点必须启用路径式寻址。主机名 `rustfs` 仅在 Compose 网络内部可解析；运行在宿主机上的客户端请改用 `http://localhost:9000`。
 
 创建 Compose 文件：
 
@@ -152,7 +152,7 @@ volumes:
 
 :::warning[镜像版本]
 
-Apache Iceberg 快速入门镜像在上游示例中发布时没有稳定版本标签。在将此模式用于本地测试之外的场景前，请将每个镜像固定到经过测试的标签或摘要，并同时验证 Spark、Iceberg runtime 和 REST catalog 的版本。
+Apache Iceberg 快速入门镜像在上游示例中未指定稳定版本标签。在将该方案用于本地测试之外的环境前，请先将各镜像固定为经过验证的版本标签或摘要，并核对 Spark、Iceberg runtime 与 REST catalog 的版本兼容性。
 
 :::
 
@@ -171,7 +171,7 @@ docker compose up -d
 docker compose ps -a
 ```
 
-`create-bucket` 服务应显示退出代码 `0`。如果该服务未完成，请检查其日志：
+`create-bucket` 服务应以退出码 `0` 结束。如果该服务未能成功完成，请查看其日志：
 
 ```bash
 docker compose logs create-bucket
@@ -256,7 +256,7 @@ docker compose down --volumes
 
 在 Compose 内部使用 `http://rustfs:9000`。在 `spark-defaults.conf` 中使用 `http://localhost:9000` 时，它指向的是 Spark 容器自身。
 
-确认 `spark.sql.catalog.demo.s3.path-style-access` 为 `true`。虚拟主机样式请求需要额外的 RustFS 域名和 DNS 配置。
+确认 `spark.sql.catalog.demo.s3.path-style-access` 为 `true`。虚拟主机式寻址需要额外的 RustFS 域名和 DNS 配置。
 
 ### Catalog 返回 S3 错误
 
@@ -270,6 +270,6 @@ REST catalog 属性 `CATALOG_IO__IMPL` 和 `CATALOG_S3_PATH__STYLE__ACCESS` 使�
 
 ## 后续步骤
 
-- 在采用其他 Iceberg 操作前，请查看 [S3 兼容性说明](/administration/protocols/s3)。
+- 在使用更多 Iceberg 操作前，请先查阅 [S3 兼容性说明](/administration/protocols/s3)。
 - 通过[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
-- 按照 [Apache Iceberg Spark 文档](https://iceberg.apache.org/docs/latest/spark-getting-started/)配置现有 Spark 环境。
+- 参考 [Apache Iceberg Spark 文档](https://iceberg.apache.org/docs/latest/spark-getting-started/)配置现有的 Spark 环境。

@@ -1,20 +1,20 @@
 ---
 title: "Envoy"
-description: "在 Envoy 后部署 RustFS，用 TLS 终结的独立路由分别转发 S3 API 与 Console。"
+description: "将 RustFS 部署在 Envoy 之后，通过终结 TLS 的独立路由分别转发 S3 API 与控制台。"
 ---
 
-使用 **Envoy** 终结 TLS，并把独立主机名分别路由到 RustFS 的 S3 API 与 Console。本部署在同一个 Docker 网络上运行 Envoy 和单节点 RustFS。你需要 Docker Engine、两条 DNS 记录，以及一张覆盖两个主机名的 TLS 证书（本指南测试环境使用自签证书）。
+使用 **Envoy** 终结 TLS，并将独立主机名分别路由到 RustFS S3 API 与控制台。本部署在同一个 Docker 网络中运行 Envoy 和单节点 RustFS 实例。你需要 Docker Engine、两条 DNS 记录，以及一张覆盖两个主机名的 TLS 证书（本指南测试环境使用自签名证书）。
 
 本指南使用以下示例主机名：
 
-- `s3.example.com` 对应 S3 API
-- `console.example.com` 对应 Console
+- S3 API 使用 `s3.example.com`
+- 控制台使用 `console.example.com`
 
-请替换为解析到 Docker 主机的主机名。
+请将其替换为解析到 Docker 主机的主机名。
 
-:::warning[Serve S3 from the root path]
+:::warning[从根路径提供 S3 服务]
 
-不要把 S3 API 发布在 `/s3/` 之类的路径下。AWS Signature Version 4 的签名包含请求路径与主机，改写其中任何一个都会导致签名失效。Envoy 原样转发传入的 `Host` 头，签名因此保持有效。
+不要在 `/s3/` 等路径下发布 S3 API。AWS Signature Version 4 会将请求路径与主机纳入签名，改写任一值都可能导致签名失效。Envoy 会原样转发传入的 `Host` 请求头，从而确保签名有效。
 
 :::
 
@@ -27,7 +27,7 @@ mkdir -p rustfs-envoy/certs
 cd rustfs-envoy
 ```
 
-本地测试可以生成覆盖两个主机名的自签证书：
+本地测试可生成覆盖两个主机名的自签名证书：
 
 ```bash
 openssl req -x509 -newkey rsa:2048 -nodes \
@@ -129,11 +129,11 @@ s3 api: 200
 console: 200
 ```
 
-`-k` 跳过证书校验，因为这里是自签证书；使用受信任的证书后去掉该参数即可。
+`-k` 用于跳过证书校验（此处为自签名证书）；使用受信任的证书时去掉该参数即可。
 
 ## 5. 通过 Envoy 发送签名 S3 请求
 
-把任意 S3 客户端的端点指向代理即可，如同指向 RustFS。将客户端配置为 `https://s3.example.com:8443` 并启用路径风格寻址；代理证书受信任时，签名后的 AWS Signature Version 4 请求原样透传。要在纯 HTTP 上快速测试，可以增加一个与 HTTPS 监听器共享相同虚拟主机路由的 HTTP 监听器（端口 8080），然后使用以下端点：`http://s3.example.com:8080`
+将任意 S3 客户端的端点指向代理即可，如同直接访问 RustFS。将客户端端点配置为 `https://s3.example.com:8443` 并启用路径式寻址；代理证书受信任时，签名后的 AWS Signature Version 4 请求会原样透传。如需在明文 HTTP 下快速测试，可添加一个与 HTTPS 监听器共享相同虚拟主机路由的 HTTP 监听器（端口 8080），然后将端点指向 `http://s3.example.com:8080` 并执行以下命令：
 
 ```bash
 rc alias set rustfs-envoy http://s3.example.com:8080 <your-access-key> <your-secret-key>
@@ -145,11 +145,11 @@ rc ls rustfs-envoy/rclone-demo/
 [2026-09-29 11:12:41]        5 B write-test.txt
 ```
 
-由于 Envoy 原样转发 `Host` 头，签名可以在 RustFS 侧通过校验。
+由于 Envoy 原样转发 `Host` 请求头，签名可在 RustFS 侧通过校验。
 
 ## 多节点后端
 
-分布式 RustFS 部署时，把每个节点加入 S3 cluster：
+对于分布式 RustFS 部署，请将每个节点加入 S3 cluster：
 
 ```yaml title="envoy.yaml"
   - name: rustfs_s3
@@ -169,24 +169,24 @@ rc ls rustfs-envoy/rclone-demo/
         - endpoint: {address: {socket_address: {address: node4, port_value: 9000}}}
 ```
 
-Console cluster 按相同模式使用 `9001` 端口。
+控制台 cluster 按相同模式使用 `9001` 端口。
 
 ## 故障排查
 
 ### `Failed to load incomplete private key from path`
 
-Envoy 容器以非 root 用户运行，读不了 `600` 且属主为 root 的私钥。执行 `chmod 644`（或把属主改为容器用户，官方镜像中为 UID `1001`）。
+Envoy 容器以非 root 用户运行，无法读取权限为 `600` 且属主为 root 的私钥。请执行 `chmod 644`（或将属主改为容器用户，官方镜像中为 UID `1001`）。
 
 ### 主机名正确但路由返回 `404`
 
-Envoy 按 authority（含端口）匹配。如上文配置所示，在每个虚拟主机的 `domains` 里加入 `host:*` 变体。
+Envoy 按 authority（含端口）匹配。请如上文配置所示，在每个虚拟主机的 `domains` 中加入 `host:*` 变体。
 
 ### 经代理访问 RustFS 返回 `Access Denied`
 
-确认代理没有改写路径或 `Host` 头。签名请求必须以客户端签名时的主机名到达 RustFS。
+确认代理没有改写路径或 `Host` 请求头。签名请求必须以客户端签名时的主机名到达 RustFS。
 
-## 下一步
+## 后续步骤
 
 - [配置 S3 客户端](/developer/examples/aws-cli)
-- [启用虚拟主机风格的桶 URL](/integration/virtual)
-- [查看健康与就绪端点](/operations/status-check)
+- [启用虚拟主机式存储桶 URL](/integration/virtual)
+- [查看健康检查和就绪状态端点](/operations/status-check)

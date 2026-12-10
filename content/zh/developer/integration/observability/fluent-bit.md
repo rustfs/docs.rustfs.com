@@ -1,9 +1,9 @@
 ---
 title: "Fluent Bit"
-description: "通过 S3 输出插件把 Fluent Bit 的日志与事件投递到 RustFS 桶。"
+description: "通过 S3 输出插件将 Fluent Bit 的日志与事件投递到 RustFS 存储桶。"
 ---
 
-本指南将 CNCF 的日志处理器与转发器 [Fluent Bit](https://github.com/fluent/fluent-bit) 连接到 **RustFS** 作为日志目的地。你将运行带 `s3` 输出的 Fluent Bit，把记录缓冲到磁盘、上传进 RustFS 桶，并读回一条已投递的日志文件。整个流程使用 `fluent/fluent-bit:3.2.10` 以路径样式寻址写入 RustFS 桶验证通过。
+本指南将 CNCF 的日志处理器与转发器 [Fluent Bit](https://github.com/fluent/fluent-bit) 连接到 **RustFS** 作为日志目的地。你将运行带 `s3` 输出的 Fluent Bit，将记录缓冲到磁盘、上传至 RustFS 存储桶，并读回已投递的日志文件。整个流程使用 `fluent/fluent-bit:3.2.10` 以路径式寻址写入 RustFS 存储桶验证通过。
 
 你需要 Docker。本部署用于本地集成测试，不适用于生产环境。
 
@@ -17,11 +17,11 @@ flowchart LR
 	Reader["aws cli / Console"] -->|"JSON lines"| RustFS
 ```
 
-S3 输出把带标签的记录缓冲在 `store_dir` 中，文件达到 `total_file_size` 或 `upload_timeout` 到期时上传——以先到者为准。每个上传的对象是一个 JSON Lines 文件。
+S3 输出插件将带标签的记录缓冲在 `store_dir` 中，在文件达到 `total_file_size` 或 `upload_timeout` 到期时触发上传——以先满足者为准。每个上传的对象均为 JSON Lines 文件。
 
-## 1. 创建桶
+## 1. 创建存储桶
 
-S3 输出从不创建桶，桶不存在时上传会报 `NoSuchBucket`。先创建桶，替换全部连接占位符：
+S3 输出插件不会自动创建存储桶，若存储桶不存在，上传将返回 `NoSuchBucket` 错误。请先创建存储桶，并替换所有连接占位符：
 
 ```bash
 aws s3 mb s3://my-bucket \
@@ -56,11 +56,11 @@ aws s3 mb s3://my-bucket \
     json_date_format iso8601
 ```
 
-`use_put_object On` 让每个缓冲文件用一次 `PutObject` 上传。`upload_timeout` 在缓冲未达到 `total_file_size` 时也会在 30 秒后强制上传——低流量输入必须设置它，否则记录会一直留在本地磁盘。
+`use_put_object On` 指定通过单次 `PutObject` 调用上传每个缓冲文件。即使缓冲尚未达到 `total_file_size`，`upload_timeout` 也会在 30 秒后强制触发上传——低流量输入必须配置该项，否则记录将滞留在本地磁盘。
 
-:::note[自定义端点默认就是路径样式]
+:::note[自定义端点默认采用路径式寻址]
 
-Fluent Bit 3.2 没有 `s3_force_path_style` 选项——插件会把它当作未知属性拒绝。当 `endpoint` 指向自定义 S3 服务时，请求按路径样式访问桶，与 RustFS 默认行为一致，无需任何额外开关。
+Fluent Bit 3.2 没有 `s3_force_path_style` 选项——插件会将其作为未知属性拒绝。当 `endpoint` 指向自定义 S3 服务时，请求默认通过路径式寻址访问存储桶，与 RustFS 默认行为一致，无需任何额外开关。
 
 :::
 
@@ -76,7 +76,7 @@ docker run -d --name fluent-bit \
   fluent/fluent-bit:3.2.10
 ```
 
-等待第一次上传，并确认 worker 正常启动：
+等待首次上传完成，并确认 worker 正常启动：
 
 ```bash
 docker logs fluent-bit 2>&1 | grep "worker #0 started"
@@ -88,7 +88,7 @@ docker logs fluent-bit 2>&1 | grep "worker #0 started"
 
 ## 4. 验证上传的对象
 
-列出桶内容——默认 key 布局是 `fluent-bit-logs/<tag>/YYYY/MM/DD/HH/MM/`：
+列出存储桶内容——默认对象键布局为 `fluent-bit-logs/<tag>/YYYY/MM/DD/HH/MM/`：
 
 ```bash
 aws s3 ls s3://my-bucket/ --recursive \
@@ -116,7 +116,7 @@ aws s3 cp s3://my-bucket/fluent-bit-logs/rustfs.test/2026/10/25/01/13/59-objectb
 
 ## 5. 停止或重置
 
-保留桶内对象并拆除演示环境：
+仅移除演示容器、保留存储桶内对象：
 
 ```bash
 docker rm -f fluent-bit
@@ -133,22 +133,22 @@ aws s3 rm s3://my-bucket/fluent-bit-logs --recursive \
 
 ### `PutObject request failed` 且报 `NoSuchBucket`
 
-输出桶不存在。按第 1 步创建桶——插件从不自建桶。
+输出存储桶不存在。请按第 1 步创建存储桶——该插件不会自动创建存储桶。
 
 ### `[config] s3: unknown configuration property 's3_force_path_style'`
 
-Fluent Bit 3.2 没有这个选项。删掉它即可；自定义端点本来就使用路径样式寻址。
+Fluent Bit 3.2 不支持该选项，将其删除即可；自定义端点默认即采用路径式寻址。
 
 ### 对象一直不出现且日志无报错
 
-缓冲未达到 `total_file_size`，且没有设置 `upload_timeout`。加上 `upload_timeout 30s`，低流量输入就会定期上传。
+缓冲未达到 `total_file_size`，且未设置 `upload_timeout`。添加 `upload_timeout 30s` 后，低流量输入即可定期刷写上传。
 
-### Fluent Bit 日志里出现 `InvalidAccessKeyId`
+### Fluent Bit 日志中出现 `InvalidAccessKeyId`
 
-容器的凭证环境变量缺失或值有误。S3 输出读取 `AWS_ACCESS_KEY_ID` 和 `AWS_SECRET_ACCESS_KEY`。
+容器的凭证环境变量缺失或值有误。S3 输出插件读取 `AWS_ACCESS_KEY_ID` 和 `AWS_SECRET_ACCESS_KEY`。
 
-## 下一步
+## 后续步骤
 
-- 在启用分段上传或压缩前，先阅读 [S3 兼容性说明](/administration/protocols/s3)。
+- 在启用分片上传或压缩前，请先阅读 [S3 兼容性说明](/administration/protocols/s3)。
 - 使用[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
-- 按照 [Fluent Bit S3 输出文档](https://docs.fluentbit.io/manual/pipeline/outputs/s3)在同一个桶上使用 `s3_key_format`、压缩与 `tail` 输入调优。
+- 参阅 [Fluent Bit S3 输出文档](https://docs.fluentbit.io/manual/pipeline/outputs/s3)，了解在同一存储桶中配置 `s3_key_format`、压缩与 `tail` 输入调优的方法。

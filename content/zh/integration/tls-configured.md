@@ -1,18 +1,18 @@
 ---
 title: "TLS 配置"
-description: "配置 TLS 以实现安全访问。"
+description: "在 Linux 和 Docker 环境下为 RustFS S3 API 与控制台启用 TLS。"
 ---
 
-配置 TLS 以实现安全访问。设置 `RUSTFS_TLS_PATH` 环境变量。
+配置 TLS 以保障访问安全：设置 `RUSTFS_TLS_PATH` 环境变量即可启用。
 
 ## 配置
 
 ### 前提条件
 
-- 一个正在运行的 RustFS 实例（请参阅[安装指南](../installation/index.md)）。
-- 一对证书（证书和密钥）。
+- 已运行的 RustFS 实例（参见[安装指南](../installation/index.md)）。
+- TLS 证书及其匹配的私钥。
 
-**注意**：证书必须命名为 `rustfs_cert.pem` 和 `rustfs_key.pem`，并放置在指定路径中。
+**注意**：证书和私钥文件必须分别命名为 `rustfs_cert.pem` 和 `rustfs_key.pem`，并放置于指定目录中。
 
 ### Linux
 
@@ -26,7 +26,7 @@ description: "配置 TLS 以实现安全访问。"
     RUSTFS_TLS_PATH="/opt/tls"
     ```
 
-**注意**：你可以为 `RUSTFS_TLS_PATH` 指定任意路径，但该路径必须同时包含 `rustfs_cert.pem` 和 `rustfs_key.pem`。
+**注意**：`RUSTFS_TLS_PATH` 可指向任意目录，但该目录下必须同时包含 `rustfs_cert.pem` 和 `rustfs_key.pem`。
 
 2. 重启 RustFS 实例。
 
@@ -34,11 +34,11 @@ description: "配置 TLS 以实现安全访问。"
     systemctl restart rustfs
     ```
 
-TLS 现在同时应用于两个监听器：位于 `https://rustfs.example.com:9000` 的 S3 API，以及位于 `https://rustfs.example.com:9001` 的控制台。
+启用后，TLS 将同时作用于两个监听端口：S3 API（`https://rustfs.example.com:9000`）与控制台（`https://rustfs.example.com:9001`）。
 
 ### Docker
 
-1. 通过 `-v` 挂载证书路径，并指定 `RUSTFS_TLS_PATH`（通过 `-e`）。
+1. 使用 `-v` 挂载证书目录，并通过 `-e` 指定 `RUSTFS_TLS_PATH`。
 
     ```bash
         docker pull rustfs/rustfs:latest
@@ -54,4 +54,8 @@ TLS 现在同时应用于两个监听器：位于 `https://rustfs.example.com:90
 
 2. 重启 RustFS 实例容器，然后通过 `https://rustfs.example.com:9000` 访问 S3 API，通过 `https://rustfs.example.com:9001` 访问控制台。
 
-**注意**：由于 RustFS 实例容器默认以 `rustfs` 用户身份运行，你需要确保 `rustfs_key.pem` 和 `rustfs_cert.pem` 证书文件归 `rustfs` 用户所有，否则 RustFS 实例会因权限问题而无法读取证书文件，导致 TLS 配置失败。
+:::note[证书文件所有权]
+
+RustFS 容器默认以 `rustfs` 用户（UID `10001`）运行。请确保 `rustfs_key.pem` 和 `rustfs_cert.pem` 归该用户所有，否则 RustFS 无法读取证书，TLS 启动将会失败。
+
+:::

@@ -9,23 +9,23 @@ RustFS 通过 OpenID Connect（OIDC）授权码流程与 **Keycloak** 集成。�
 
 浏览器登录流程如下：
 
-1. RustFS 发送包含授权码交换证明（Proof Key for Code Exchange，PKCE）S256 质询的授权码请求。
-2. Keycloak 验证用户身份，并使用 `code` 和 `state` 将浏览器重定向到 RustFS。
-3. RustFS 在 Keycloak 令牌端点交换授权码。
-4. RustFS 验证 ID 令牌的签名、签发者、受众、有效期和 nonce。
+1. RustFS 发起包含 PKCE（Proof Key for Code Exchange，授权码交换证明）S256 质询的授权码请求。
+2. Keycloak 验证用户身份，并携带 `code` 和 `state` 将浏览器重定向回 RustFS。
+3. RustFS 向 Keycloak 令牌端点交换授权码。
+4. RustFS 校验 ID 令牌的签名、签发者、受众、有效期和 nonce。
 5. RustFS 将 ID 令牌声明值映射到本地 RustFS 身份与访问管理（IAM）策略，并为控制台会话签发临时凭证。
 
-Keycloak 负责验证用户身份，RustFS 策略则负责授权 S3 操作和管理操作。RustFS 不使用 Keycloak Authorization Services 对对象或控制台操作进行授权。
+Keycloak 负责认证用户身份，RustFS 策略则负责授权 S3 操作和管理操作。RustFS 不使用 Keycloak Authorization Services 授权对象或控制台操作。
 
-示例使用以下值。请根据你的环境替换主机名和客户端密钥：
+下文示例使用以下参数，请按实际环境替换主机名与客户端密钥：
 
 | 设置 | 示例 |
 | --- | --- |
 | Keycloak realm | `rustfs` |
-| Keycloak issuer | `https://keycloak.example.com/realms/rustfs` |
-| Keycloak client ID | `rustfs-console` |
-| Public RustFS origin | `https://rustfs.example.com` |
-| RustFS callback URL | `https://rustfs.example.com/rustfs/admin/v3/oidc/callback/default` |
+| Keycloak 签发者（issuer） | `https://keycloak.example.com/realms/rustfs` |
+| Keycloak 客户端 ID | `rustfs-console` |
+| RustFS 公网源地址 | `https://rustfs.example.com` |
+| RustFS 回调 URL | `https://rustfs.example.com/rustfs/admin/v3/oidc/callback/default` |
 
 ## 配置
 
@@ -119,7 +119,7 @@ RUSTFS_OUTBOUND_ALLOW_ORIGINS="http://kc:8080"
 
 :::
 
-`RUSTFS_BROWSER_REDIRECT_URL` 必须包含不带路径的公共 scheme 和 authority。它控制控制台成功重定向和注销回退 URL。提供商回调 URL 必须与 Keycloak 中注册的 URL 完全匹配。
+`RUSTFS_BROWSER_REDIRECT_URL` 必须仅包含公网协议与主机部分（scheme 与 authority），不得包含路径。该配置决定控制台登录成功后的重定向地址和注销回退 URL。提供商回调 URL 必须与 Keycloak 中注册的地址完全一致。
 
 :::warning[在生产环境中映射声明]
 
@@ -151,7 +151,7 @@ curl -fsS "https://keycloak.example.com/realms/rustfs/.well-known/openid-configu
 - `issuer` 为 `https://keycloak.example.com/realms/rustfs`。
 - 存在 `authorization_endpoint`、`token_endpoint` 和 `jwks_uri`。
 - `code_challenge_methods_supported` 包含 `S256`。
-- 令牌端点支持在请求正文中进行客户端密钥身份验证。
+- 令牌端点支持在请求正文中提交客户端密钥完成身份认证。
 
 ### 验证 RustFS 提供商
 

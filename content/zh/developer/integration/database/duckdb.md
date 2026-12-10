@@ -1,11 +1,11 @@
 ---
 title: "DuckDB"
-description: "使用 DuckDB 及其 httpfs 扩展查询和写入 RustFS 对象存储中的 Parquet 文件，通过 Docker Compose 部署。"
+description: "使用 Docker Compose 部署 DuckDB，借助 httpfs 扩展读写 RustFS 对象存储中的 Parquet 文件。"
 ---
 
-本指南将 **DuckDB** 与 **RustFS** 作为其 S3 兼容存储结合使用。你将使用 Docker Compose 启动两个服务，配置 DuckDB 的 `httpfs` 扩展以对接 RustFS 端点，将查询结果以 Parquet 格式写入桶中并读回，最后在 RustFS 中验证这些对象。整个流程使用 `duckdb/duckdb:latest` 镜像（v1.5.5）和 `rustfs/rustfs-x86-musl:v2.3.1` 验证通过。
+本指南将 **DuckDB** 与兼容 S3 的对象存储 **RustFS** 结合使用。你将通过 Docker Compose 启动两个服务，配置 DuckDB 的 `httpfs` 扩展指向 RustFS 端点，将查询结果以 Parquet 格式写入存储桶并读回，最后在 RustFS 中验证对象。整个流程已在 `duckdb/duckdb:latest`（v1.5.5）和 `rustfs/rustfs-x86-musl:v2.3.1` 环境下验证通过。
 
-你需要安装带有 Compose 插件的 Docker。本部署用于本地集成测试，不适用于生产环境。
+前置条件：已安装带有 Compose 插件的 Docker。本部署方案仅用于本地集成测试，不适用于生产环境。
 
 ## 架构
 
@@ -16,7 +16,7 @@ flowchart LR
 	Init["init-bucket job"] -->|"create my-bucket"| RustFS
 ```
 
-DuckDB 通过 [`httpfs` 扩展](https://duckdb.org/docs/stable/extensions/httpfs/overview)读写对象，该扩展实现了 S3 API。S3 secret 中配置 RustFS 端点、凭证、path-style 寻址和纯 HTTP 设置；此后即可像访问本地文件一样，通过 `s3://my-bucket/...` 路径加载和写入 Parquet 文件。
+DuckDB 通过实现 S3 API 的 [`httpfs` 扩展](https://duckdb.org/docs/stable/extensions/httpfs/overview)读写对象。在 S3 secret 中配置好 RustFS 端点、访问凭证、路径式寻址和明文 HTTP 参数后，即可像访问本地文件一样通过 `s3://my-bucket/...` 路径读写 Parquet 文件。
 
 ## 1. 创建项目文件
 
@@ -34,7 +34,7 @@ RUSTFS_ACCESS_KEY=<your-access-key>
 RUSTFS_SECRET_KEY=<your-secret-key>
 ```
 
-请为桶使用专用的凭证，不要将 `.env` 提交到版本控制。
+请为存储桶配置专用访问凭证，不要将 `.env` 提交至版本控制。
 
 创建 Compose 文件：
 
@@ -109,14 +109,14 @@ volumes:
 docker compose config
 ```
 
-启动服务并等待桶初始化任务完成：
+启动服务并等待存储桶初始化任务完成：
 
 ```bash
 docker compose up -d
 docker compose ps -a
 ```
 
-`create-bucket` 服务的退出码应为 `0`。随时可以打开 `http://localhost:9001/rustfs/console/` 的 RustFS 控制台查看桶内容。
+`create-bucket` 服务的退出码应为 `0`。你可以随时访问 `http://localhost:9001/rustfs/console/` 打开 RustFS 控制台查看存储桶内容。
 
 ## 3. 在 DuckDB 中配置 S3 secret
 
@@ -142,11 +142,11 @@ CREATE SECRET rustfs (
 );
 ```
 
-端点使用不带协议的 `host:port` 形式。`USE_SSL FALSE` 表示在 Compose 网络内使用纯 HTTP；`URL_STYLE 'path'` 选择 path-style 寻址，这正是 RustFS 所期望的。secret 只在当前会话有效——每次启动新会话时都需要重新创建。
+端点填写不含协议前缀的 `host:port`。`USE_SSL FALSE` 表示在 Compose 网络内使用明文 HTTP；`URL_STYLE 'path'` 启用 RustFS 所需的路径式寻址。请注意，该 secret 仅在当前会话生效，每次开启新会话时都需重新创建。
 
 ## 4. 将查询结果写入 RustFS
 
-把一张小表以 Parquet 格式写入桶中：
+将一张测试表以 Parquet 格式写入存储桶：
 
 ```sql
 COPY
@@ -182,11 +182,11 @@ FROM read_parquet('s3://my-bucket/duckdb-demo/events.parquet');
 └───────┴────────┴────────┘
 ```
 
-桶中任何 Parquet 对象都可以这样查询，包括 OpenObserve、Spark 或 Iceberg 等其他系统写入的文件。
+存储桶中的任意 Parquet 对象均可按此方式直接查询，包括 OpenObserve、Spark 或 Iceberg 等其他系统写入的数据文件。
 
 ## 6. 在 RustFS 中验证对象
 
-通过桶初始化镜像列出该前缀下的对象：
+通过存储桶初始化镜像列出该前缀下的对象：
 
 ```bash
 docker compose run --rm --entrypoint /bin/sh create-bucket -c \
@@ -227,18 +227,18 @@ docker compose down --volumes
 
 ### 返回 AccessDenied 响应
 
-检查 secret 中的凭证是否与 RustFS 凭证一致，并确认桶初始化任务已成功完成：
+检查 secret 中的凭证是否与 RustFS 凭证一致，并确认存储桶初始化任务已成功完成：
 
 ```bash
 docker compose logs create-bucket
 ```
 
-### Virtual-host 风格的请求
+### 虚拟主机式寻址请求
 
-容器网络端点需要 `URL_STYLE 'path'`。Virtual-host 风格的请求需要 RustFS 域名配置（`RUSTFS_SERVER_DOMAINS`）和对应的 DNS 记录，本方案不需要。
+容器网络端点需要配置 `URL_STYLE 'path'`。虚拟主机式寻址需要额外的 RustFS 域名配置（`RUSTFS_SERVER_DOMAINS`）及对应 DNS 记录，本方案无需使用。
 
 ## 后续步骤
 
-- 在采用其他 S3 操作前，请查看 [S3 兼容性说明](/administration/protocols/s3)。
+- 在使用其他 S3 操作前，请先查阅 [S3 兼容性说明](/administration/protocols/s3)。
 - 通过[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
-- 阅读 [DuckDB httpfs 文档](https://duckdb.org/docs/stable/extensions/httpfs/overview)了解区域覆盖、连接数限制等高级选项。
+- 参考 [DuckDB httpfs 文档](https://duckdb.org/docs/stable/extensions/httpfs/overview)了解区域覆盖、连接数限制等高级选项。

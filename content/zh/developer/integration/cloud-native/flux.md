@@ -1,11 +1,11 @@
 ---
 title: "Flux"
-description: "通过 Bucket source API，将 RustFS 作为 Flux CD 的 Kubernetes 清单来源。"
+description: "通过 Bucket source API，将 RustFS 用作 Flux CD 的 Kubernetes 清单源。"
 ---
 
-本指南将 Kubernetes 的 GitOps 工具包 [Flux CD](https://github.com/fluxcd/flux2) 通过 source-controller 的 Bucket API 连接到 **RustFS**。你将向 RustFS 存储桶播种 Kubernetes 清单，把该桶注册为 `generic` provider 的 Flux `Bucket` source，并由 Kustomization 应用其中的全部内容。整个流程使用 `flux v2.9.5`（source-controller）在 `k3s v1.36.4+k3s1` 上对 `rustfs/rustfs-x86-musl:v2.3.1` 验证通过。
+本指南通过 source-controller 的 Bucket API 将 Kubernetes GitOps 工具包 [Flux CD](https://github.com/fluxcd/flux2) 接入 **RustFS**。你将向 RustFS 存储桶上传初始 Kubernetes 清单，将该存储桶注册为使用 `generic` provider 的 Flux `Bucket` source，并由 Kustomization 将其中的清单同步应用到集群。整个流程已在 `k3s v1.36.4+k3s1` 上基于 `flux v2.9.5`（source-controller）和 `rustfs/rustfs-x86-musl:v2.3.1` 验证通过。
 
-你需要一个已安装 Flux（`flux install`）的 Kubernetes 集群以及 `rc` 客户端。本部署用于本地集成测试，不适用于生产环境。
+前置条件：已安装 Flux（`flux install`）的 Kubernetes 集群以及 `rc` 客户端。本部署方案仅用于本地集成测试，不适用于生产环境。
 
 ## 架构
 
@@ -17,11 +17,11 @@ flowchart LR
 	kustomize-controller -->|"apply"| Cluster["Kubernetes cluster"]
 ```
 
-source-controller 通过 S3 API 列举并下载桶内对象，打包为工件（artifact），kustomize-controller 再应用工件中的清单。RustFS 充当集群拉取式的事实来源。
+source-controller 通过 S3 API 列举并下载存储桶中的对象，将其打包为制品（artifact），随后由 kustomize-controller 将制品中的清单应用到集群。RustFS 充当集群拉取模式的唯一配置源。
 
-## 1. 播种存储桶
+## 1. 向存储桶上传初始清单
 
-向桶内存放一个 Kustomize overlay，并替换全部连接占位符：
+在本地准备一个 Kustomize overlay 清单并上传至存储桶（请替换所有连接占位符）：
 
 ```yaml title="clusters/staging/kustomization.yaml"
 apiVersion: kustomize.config.k8s.io/v1beta1
@@ -92,11 +92,11 @@ NAME        REVISION       SUSPENDED READY MESSAGE
 rustfs-demo sha256:481816d1 False     True  stored artifact: revision 'sha256:481816d1'
 ```
 
-`generic` provider 使用路径风格请求，配合 `--insecure` 走纯 HTTP，因此 endpoint 为裸 `host:port`。
+`generic` provider 默认采用路径式寻址，配合 `--insecure` 使用明文 HTTP 连接，因此 endpoint 填写纯 `host:port` 即可。
 
 ## 4. 应用清单
 
-创建消费该工件的 Kustomization：
+创建消费该制品的 Kustomization：
 
 ```bash
 flux create kustomization rustfs-demo \
@@ -111,7 +111,7 @@ flux create kustomization rustfs-demo \
 ✔ applied revision sha256:481816d1
 ```
 
-确认清单已落到集群：
+确认清单已成功同步至集群：
 
 ```bash
 kubectl -n default get configmap rustfs-flux-demo -o jsonpath="{.data}"
@@ -123,14 +123,14 @@ kubectl -n default get configmap rustfs-flux-demo -o jsonpath="{.data}"
 
 ## 5. 停止或重置
 
-保留桶内对象、挂起或删除 Flux 资源：
+保留存储桶中的对象，仅挂起或删除 Flux 资源：
 
 ```bash
 flux suspend source bucket rustfs-demo --namespace=flux-system
 flux delete kustomization rustfs-demo --namespace=flux-system
 ```
 
-删除桶内内容：
+删除存储桶中的演示数据：
 
 ```bash
 rc rm rustfs/flux-src/ --recursive --force
@@ -142,16 +142,16 @@ rc rm rustfs/flux-src/ --recursive --force
 
 secret 的键为小写。用 `accesskey` 和 `secretkey` 作为字面键名重建 secret。
 
-### 调和一直无法就绪
+### 调和状态始终未就绪
 
-确认端点可以从集群内部访问——Pod 无法使用 `localhost`，应将 source 指向发布 RustFS 端口的主机 IP 或 Docker 网桥网关（通常为 `172.17.0.1`）。纯 HTTP 必须 `--insecure`。
+确认端点对集群内部网络可达——Pod 内无法访问 `localhost`，应将 source 指向暴露 RustFS 端口的宿主机 IP 或 Docker 网桥网关（通常为 `172.17.0.1`）。对接明文 HTTP 端点时必须指定 `--insecure`。
 
-### 凭证有效仍报 `AuthenticationFailed`
+### 凭证有效但仍报错 `AuthenticationFailed`
 
-检查 secret 是否与 Bucket source 位于同一命名空间，且键值没有多余空白或引号。
+请检查 Secret 是否与 Bucket source 处于同一命名空间，且键值中不包含多余的空格或引号。
 
 ## 下一步
 
-- 在启用更多 source 类型前，先阅读 [S3 兼容性说明](/administration/protocols/s3)。
-- 使用[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
-- 按照 [Flux Bucket source 文档](https://fluxcd.io/flux/components/source/buckets/)将桶 source 与 Helm release、镜像自动化组合使用。
+- 在启用更多 source 类型前，请先阅读 [S3 兼容性说明](/administration/protocols/s3)。
+- 通过[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
+- 参考 [Flux Bucket source 文档](https://fluxcd.io/flux/components/source/buckets/)，将存储桶 source 与 Helm release、镜像自动化等能力组合使用。

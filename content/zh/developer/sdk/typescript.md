@@ -1,14 +1,14 @@
 ---
-title: "RustFS TypeScript SDK 使用指南"
+title: "TypeScript SDK 指南"
 description: "通过 AWS SDK for JavaScript v3 从 TypeScript 操作 RustFS，包括创建和删除存储桶与对象。"
 ---
 
-RustFS 不提供第一方 TypeScript SDK。RustFS 与 S3 兼容，因此你可以配置自带 TypeScript 类型定义的官方 AWS SDK for JavaScript v3，使其指向 RustFS 服务器。通过该 SDK，你可以操作 RustFS，包括创建和删除存储桶或对象、上传和下载文件等。
+RustFS 不提供第一方 TypeScript SDK。由于 RustFS 兼容 S3 协议，可直接配置自带 TypeScript 类型定义的官方 AWS SDK for JavaScript v3 指向 RustFS 服务器，用于创建和删除存储桶、上传和下载对象等操作。
 
-## 前提条件
+## 前置条件
 
 - Node.js 18 或更高版本（示例使用 ES 模块，请将 `"type": "module"` 写入 `package.json`）
-- 一个可用的 RustFS 实例（安装方法请参阅[安装指南](../../installation/index.md)）；S3 API 监听端口 `9000`，控制台监听端口 `9001`
+- 运行中的 RustFS 实例（安装方法请参阅[安装指南](../../installation/index.md)）；S3 API 监听端口 `9000`，控制台监听端口 `9001`
 - 安装时通过 `RUSTFS_ACCESS_KEY` / `RUSTFS_SECRET_KEY` 环境变量设置的访问密钥（创建方法请参阅[访问密钥管理](../../security-compliance/iam/access-token.md)）
 
 :::tip[本地测试]
@@ -26,7 +26,7 @@ npm install --save-dev typescript tsx @types/node
 
 ## 初始化客户端
 
-以下是一个可直接运行的完整示例。如果 RustFS 在另一台计算机上运行，请将 `localhost` 替换为服务器 IP 地址，并填写你自己的访问密钥：
+以下是一个可直接运行的完整示例。如果 RustFS 运行在另一台主机上，请将 `localhost` 替换为服务器 IP 地址，并填入对应的访问密钥：
 
 ```typescript title="main.ts"
 import {
@@ -201,4 +201,4 @@ async function getObject() {
 Object content: hello rustfs
 ```
 
-有关其他操作（预签名 URL、分段上传等），请参阅 [AWS SDK for JavaScript v3 文档](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/)。所有 S3 兼容调用都能以相同方式用于 RustFS。
+有关其他操作（如预签名 URL、分片上传等），请参阅 [AWS SDK for JavaScript v3 文档](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/)。兼容 S3 的常见调用均可以相同方式用于 RustFS。

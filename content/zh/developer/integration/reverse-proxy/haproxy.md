@@ -1,9 +1,9 @@
 ---
 title: "HAProxy"
-description: "在 HAProxy 后方部署 RustFS，为 S3 API 和控制台配置独立的 HTTPS 路由。"
+description: "将 RustFS 部署在 HAProxy 之后，为 S3 API 和控制台配置独立的 HTTPS 路由。"
 ---
 
-使用 **HAProxy** 终止 TLS，并将不同的主机名分别路由到 RustFS S3 API 和控制台。此部署使用 Docker Compose 运行 HAProxy 和单节点 RustFS 实例。你需要 Docker Engine、Docker Compose、两条 DNS 记录，以及一张涵盖两个主机名的 TLS 证书。
+使用 **HAProxy** 终结 TLS，并将不同的主机名分别路由到 RustFS S3 API 和控制台。此部署使用 Docker Compose 运行 HAProxy 和单节点 RustFS 实例。你需要 Docker Engine、Docker Compose、两条 DNS 记录，以及一张涵盖两个主机名的 TLS 证书。
 
 本指南使用以下示例主机名：
 
@@ -38,14 +38,14 @@ chmod 600 certs/rustfs.pem
 
 ## 2. 设置 RustFS 凭证
 
-创建环境文件并替换两个凭证占位符：
+创建环境变量文件并替换两个凭证占位符：
 
 ```ini title=".env"
 RUSTFS_ACCESS_KEY=<your-access-key>
 RUSTFS_SECRET_KEY=<your-secret-key>
 ```
 
-不要将此文件或证书私钥提交到源代码管理系统。
+不要将此文件或证书私钥提交到版本控制系统。
 
 ## 3. 配置 HAProxy
 
@@ -157,7 +157,7 @@ networks:
 
 ## 5. 验证并启动部署
 
-渲染 Compose 配置并启动 RustFS：
+校验并解析 Compose 配置，然后启动 RustFS：
 
 ```bash
 docker compose config
@@ -193,7 +193,7 @@ curl --fail https://s3.example.com/health/ready
 curl --fail https://console.example.com/rustfs/console/health
 ```
 
-将 S3 客户端端点配置为 `https://s3.example.com`，并启用路径样式寻址。打开 `https://console.example.com/rustfs/console/` 登录控制台。
+将 S3 客户端端点配置为 `https://s3.example.com` 并启用路径式寻址，然后打开 `https://console.example.com/rustfs/console/` 登录控制台。
 
 替换续订后的 `certs/rustfs.pem` 时，请验证配置并重新创建 HAProxy 容器以加载证书：
 
@@ -232,5 +232,5 @@ backend rustfs_console
 ## 后续步骤
 
 - [配置 S3 客户端](/developer/examples/aws-cli)
-- [启用虚拟主机样式的存储桶 URL](/integration/virtual)
-- [查看健康和就绪端点](/operations/status-check)
+- [启用虚拟主机式存储桶 URL](/integration/virtual)
+- [查看健康检查和就绪状态端点](/operations/status-check)

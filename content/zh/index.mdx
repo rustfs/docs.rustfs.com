@@ -1,13 +1,13 @@
 ---
 title: "RustFS 文档 | 兼容 S3 的对象存储"
-description: "了解如何安装和运维兼容 S3 的分布式对象存储 RustFS，包括 S3 API、Kubernetes、纠删码、兼容 MinIO 的迁移和集群运维。"
+description: "了解如何安装和运维兼容 S3 的分布式对象存储系统 RustFS，涵盖 S3 API、Kubernetes、纠删码、兼容 MinIO 的迁移及集群运维。"
 ---
 
 <div className="rustfs-install-home">
   <div className="rustfs-install-intro">
     <div className="rustfs-install-lede">
-      RustFS 是使用 Rust 编写的分布式对象存储系统，面向兼容 S3 的工作负载。
-      本文档涵盖 RustFS 集群的安装、管理、安全配置和日常运维。
+      RustFS 是采用 Rust 编写的分布式对象存储系统，适用于兼容 S3 的工作负载。
+      本文档涵盖 RustFS 集群的安装、管理、安全配置与日常运维。
     </div>
     <a className="rustfs-install-overview" href="/zh/installation">
       查看安装要求
@@ -40,7 +40,7 @@ description: "了解如何安装和运维兼容 S3 的分布式对象存储 Rust
       <span className="rustfs-install-icon rustfs-install-icon--podman"><BrandLogo name="podman" /></span>
       <span className="rustfs-install-copy">
         <strong>使用 Podman 安装</strong>
-        <span>使用 Podman 部署无需 root 权限、无需守护进程的 RustFS 容器。</span>
+        <span>使用 Podman 部署无 root 权限或无守护进程的 RustFS 容器。</span>
       </span>
       <ArrowRight className="rustfs-install-arrow" aria-hidden="true" />
     </a>
@@ -49,7 +49,7 @@ description: "了解如何安装和运维兼容 S3 的分布式对象存储 Rust
       <span className="rustfs-install-icon rustfs-install-icon--helm"><BrandLogo name="helm" /></span>
       <span className="rustfs-install-copy">
         <strong>使用 Helm 安装</strong>
-        <span>使用 RustFS Helm Chart 在 Kubernetes 上部署 RustFS 集群。</span>
+        <span>使用 RustFS Helm Chart 在 Kubernetes 上部署单个 RustFS 集群。</span>
       </span>
       <ArrowRight className="rustfs-install-arrow" aria-hidden="true" />
     </a>
@@ -58,7 +58,7 @@ description: "了解如何安装和运维兼容 S3 的分布式对象存储 Rust
       <span className="rustfs-install-icon rustfs-install-icon--kubernetes"><BrandLogo name="kubernetes" /></span>
       <span className="rustfs-install-copy">
         <strong>使用 Operator 安装</strong>
-        <span>管理 Kubernetes 原生的 RustFS 租户、存储池和生命周期操作。</span>
+        <span>以 Kubernetes 原生方式管理 RustFS 租户、存储池及生命周期操作。</span>
       </span>
       <ArrowRight className="rustfs-install-arrow" aria-hidden="true" />
     </a>
@@ -67,7 +67,7 @@ description: "了解如何安装和运维兼容 S3 的分布式对象存储 Rust
       <span className="rustfs-install-icon rustfs-install-icon--apple"><BrandLogo name="apple" /></span>
       <span className="rustfs-install-copy">
         <strong>在 macOS 上安装</strong>
-        <span>在 Apple 芯片或 Intel 芯片的 Mac 电脑上运行 RustFS。</span>
+        <span>在 Apple 芯片或 Intel 芯片的 Mac 上本地运行 RustFS。</span>
       </span>
       <ArrowRight className="rustfs-install-arrow" aria-hidden="true" />
     </a>
@@ -76,7 +76,7 @@ description: "了解如何安装和运维兼容 S3 的分布式对象存储 Rust
       <span className="rustfs-install-icon rustfs-install-icon--windows"><BrandLogo name="windows" /></span>
       <span className="rustfs-install-copy">
         <strong>在 Windows 上安装</strong>
-        <span>Windows 版本的 RustFS 仅用于本地开发和调试。</span>
+        <span>在 Windows 上本地运行 RustFS（仅限开发与调试）。</span>
       </span>
       <ArrowRight className="rustfs-install-arrow" aria-hidden="true" />
     </a>
@@ -103,7 +103,7 @@ description: "了解如何安装和运维兼容 S3 的分布式对象存储 Rust
       <span className="rustfs-install-icon rustfs-install-icon--sealos"><BrandLogo name="sealos" /></span>
       <span className="rustfs-install-copy">
         <strong>在 Sealos 上部署</strong>
-        <span>通过 Sealos 应用商店一键部署 RustFS，自带托管的 HTTPS 与持久化存储。</span>
+        <span>通过 Sealos 应用商店一键部署 RustFS，内置托管 HTTPS 与持久化存储。</span>
       </span>
       <ArrowUpRight className="rustfs-install-arrow" aria-hidden="true" />
     </a>
@@ -117,7 +117,21 @@ description: "了解如何安装和运维兼容 S3 的分布式对象存储 Rust
       <span className="rustfs-install-icon rustfs-install-icon--elestio"><BrandLogo name="elestio" /></span>
       <span className="rustfs-install-copy">
         <strong>在 Elestio 上部署</strong>
-        <span>由 Elestio 全托管的 RustFS，运行在独立虚拟机上，附带自动备份、SSL 与监控。</span>
+        <span>由 Elestio 全托管的 RustFS，部署于独立虚拟机，提供自动备份、SSL 与监控。</span>
+      </span>
+      <ArrowUpRight className="rustfs-install-arrow" aria-hidden="true" />
+    </a>
+
+    <a
+      className="rustfs-install-card rustfs-install-card--external"
+      href="https://weeny.cloud/deploy/rustfs"
+      target="_blank"
+      rel="noreferrer"
+    >
+      <span className="rustfs-install-icon rustfs-install-icon--docker"><BrandLogo name="docker" /></span>
+      <span className="rustfs-install-copy">
+        <strong>在 Weeny Cloud 上部署</strong>
+        <span>在你的 Weeny Cloud 服务器上运行带持久化存储的单节点 S3 端点。</span>
       </span>
       <ArrowUpRight className="rustfs-install-arrow" aria-hidden="true" />
     </a>
@@ -131,7 +145,7 @@ description: "了解如何安装和运维兼容 S3 的分布式对象存储 Rust
       <span className="rustfs-install-icon rustfs-install-icon--stackhero"><BrandLogo name="stackhero" /></span>
       <span className="rustfs-install-copy">
         <strong>在 Stackhero 上部署</strong>
-        <span>托管型 RustFS：流量和请求不限，运行在欧洲和美国的专属私有实例上。</span>
+        <span>托管型 RustFS：不限流量与请求次数，部署于欧洲和美国的专属私有实例。</span>
       </span>
       <ArrowUpRight className="rustfs-install-arrow" aria-hidden="true" />
     </a>

@@ -15,7 +15,7 @@ curl https://rclone.org/install.sh | sudo bash
 
 ## 配置
 
-在 `~/.config/rclone/rclone.conf` 中添加远程存储。请将 `http://localhost:9000` 替换为您的服务器地址，并使用您自己的[访问密钥](../../security-compliance/iam/access-token.md)。RustFS 使用路径样式寻址，因此必须设置 `force_path_style = true`：
+在 `~/.config/rclone/rclone.conf` 中添加远程存储配置。请将 `http://localhost:9000` 替换为实际服务器地址，并填入对应的[访问密钥](../../security-compliance/iam/access-token.md)。RustFS 使用路径式寻址，因此必须设置 `force_path_style = true`：
 
 ```ini title="~/.config/rclone/rclone.conf"
 [rustfs]

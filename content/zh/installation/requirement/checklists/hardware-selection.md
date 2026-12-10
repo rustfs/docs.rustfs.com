@@ -3,7 +3,7 @@ title: 硬件选型
 description: RustFS 的硬件要求。
 ---
 
-> RustFS 注重效率并具有较低的内存占用。
+> RustFS 注重资源效率，内存占用较低。
 
 ## 测试环境
 

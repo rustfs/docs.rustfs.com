@@ -5,7 +5,7 @@ description: "将官方 AWS SDK for Python（Boto3）与 RustFS 配合使用。"
 
 ## 1. 概述
 
-RustFS 不提供第一方 SDK。RustFS 与 S3 兼容，因此你可以配置官方 AWS SDK for Python [Boto3](https://boto3.amazonaws.com/v1/documentation/api/latest/index.html)，使其指向 RustFS 服务器。
+RustFS 不提供第一方 SDK。由于 RustFS 兼容 S3 协议，可直接配置官方 AWS SDK for Python [Boto3](https://boto3.amazonaws.com/v1/documentation/api/latest/index.html) 指向 RustFS 服务器。
 
 本指南涵盖：
 
@@ -13,14 +13,14 @@ RustFS 不提供第一方 SDK。RustFS 与 S3 兼容，因此你可以配置官�
 * 上传、下载和删除对象
 * 列出对象
 * 生成预签名 URL
-* 对大文件执行分段上传
+* 对大文件执行分片上传
 
 ---
 
-## 2. 前提条件
+## 2. 前置条件
 
 * Python 3.8 或更高版本
-* 一个正在运行的 RustFS 实例（请参阅[安装指南](../../installation/index.md)）；S3 API 监听端口 `9000`，控制台监听端口 `9001`
+* 运行中的 RustFS 实例（请参阅[安装指南](../../installation/index.md)）；S3 API 监听端口 `9000`，控制台监听端口 `9001`
 * 安装时通过 `RUSTFS_ACCESS_KEY` / `RUSTFS_SECRET_KEY` 环境变量设置的访问密钥（请参阅[访问密钥管理](../../security-compliance/iam/access-token.md)）
 
 :::tip[本地测试]
@@ -45,7 +45,7 @@ pip install boto3
 
 ## 3. 连接到 RustFS
 
-以下是一个可直接运行的完整脚本。如果 RustFS 在另一台计算机上运行，请将 `localhost` 替换为服务器 IP 地址，并填写你自己的访问密钥：
+以下是一个可直接运行的完整脚本。如果 RustFS 运行在另一台主机上，请将 `localhost` 替换为服务器 IP 地址，并填入对应的访问密钥：
 
 ```python title="main.py"
 import boto3
@@ -79,7 +79,7 @@ python main.py
 - `endpoint_url`：指向 RustFS S3 API（端口 `9000`，而不是控制台端口 `9001`）
 - `signature_version='s3v4'`：RustFS 支持 v4 签名
 - `region_name='us-east-1'`：RustFS 的默认区域
-- `addressing_style='path'`：RustFS 默认使用路径风格 URL；虚拟主机风格需要配置 `RUSTFS_SERVER_DOMAINS`
+- `addressing_style='path'`：RustFS 默认使用路径式寻址 URL；虚拟主机式寻址需要配置 `RUSTFS_SERVER_DOMAINS`
 
 :::
 
@@ -202,9 +202,9 @@ curl -X PUT --upload-file /path/to/hello.txt "http://localhost:9000/my-bucket/up
 
 ---
 
-### 5.2 分段上传
+### 5.2 分片上传
 
-适用于大于 10 MB 的文件，并允许手动控制每个分段。
+适用于大于 10 MB 的文件，支持手动控制每个分片。
 
 ```python
 file_path = 'largefile.bin'
@@ -266,8 +266,8 @@ Multipart upload complete.
 | ------------------------- | ----------------- | -------------------------------------------------------------- |
 | `SignatureDoesNotMatch` | 未使用 v4 签名 | 设置 `signature_version='s3v4'` |
 | `EndpointConnectionError` | RustFS 地址错误或服务未启动 | 检查端点和 RustFS 服务状态 |
-| `AccessDenied` | 凭证错误或权限不足 | 检查 AccessKey/SecretKey 或存储桶策略 |
-| `PermanentRedirect` / 存储桶 URL 错误 | 未启用路径风格 | 在 `Config` 中设置 `s3={'addressing_style': 'path'}` |
+| `AccessDenied` | 凭证错误或权限不足 | 检查访问密钥/秘密密钥或存储桶策略 |
+| `PermanentRedirect` / 存储桶 URL 错误 | 未启用路径式寻址 | 在 `Config` 中设置 `s3={'addressing_style': 'path'}` |
 
 ---
 
@@ -284,6 +284,6 @@ def download_file(bucket, object_key, local_path):
     print(f"Downloaded s3://{bucket}/{object_key} to {local_path}")
 ```
 
-有关其他操作（对象标签、存储桶策略等），请参阅 [Boto3 S3 文档](https://boto3.amazonaws.com/v1/documentation/api/latest/reference/services/s3.html)。所有 S3 兼容调用都能以相同方式用于 RustFS。
+有关其他操作（如对象标签、存储桶策略等），请参阅 [Boto3 S3 文档](https://boto3.amazonaws.com/v1/documentation/api/latest/reference/services/s3.html)。兼容 S3 的常见调用均可以相同方式用于 RustFS。
 
-如果需要原生异步支持和完整类型标注，社区驱动的 [capo](https://github.com/kap-sh/capo) SDK 同样可用于 RustFS——请参阅 [capo (Python) 集成指南](../integration/others/capo.md)。
+如果需要原生异步支持和完整类型标注，社区驱动的 [capo](https://github.com/kap-sh/capo) SDK 同样可用于 RustFS——请参阅 [capo（Python）集成指南](../integration/others/capo.md)。

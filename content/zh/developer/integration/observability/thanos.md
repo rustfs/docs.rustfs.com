@@ -3,7 +3,7 @@ title: "Thanos"
 description: "使用 Docker Compose 部署 Thanos，以 RustFS 作为 Prometheus 块的 S3 对象存储后端。"
 ---
 
-本指南将 [Thanos](https://github.com/thanos-io/thanos)——具备长期存储的高可用 Prometheus 方案——连接到 **RustFS** 作为其对象存储。你将运行带 Thanos sidecar 的 Prometheus，sidecar 会把 TSDB 块上传到 RustFS，然后通过 Store Gateway 和 Query 前端把历史数据查询回来。整个流程使用 `thanosio/thanos:v0.37.2`、`prom/prometheus:v2.53.1` 和 `rustfs/rustfs-x86-musl:v2.3.1` 验证通过。
+本指南将具备长期存储能力的高可用 Prometheus 方案 [Thanos](https://github.com/thanos-io/thanos) 连接到 **RustFS** 作为其对象存储后端。你将运行带 Thanos sidecar 的 Prometheus，由 sidecar 将 TSDB 块上传到 RustFS，随后通过 Store Gateway 和 Query 前端查询历史数据。整个流程使用 `thanosio/thanos:v0.37.2`、`prom/prometheus:v2.53.1` 和 `rustfs/rustfs-x86-musl:v2.3.1` 验证通过。
 
 你需要安装带有 Compose 插件的 Docker。本部署用于本地集成测试，不适用于生产环境。
 
@@ -18,7 +18,7 @@ flowchart LR
 	Query -->|gRPC| Store
 ```
 
-sidecar 监视 Prometheus 的 TSDB 目录，并把每个两小时的块上传到 RustFS 的 `thanos-data` 存储桶。Store Gateway 读取同一存储桶并回答针对历史块的查询，Query 因此既能通过 sidecar 解析实时数据，也能通过 Store Gateway 解析旧数据。
+sidecar 监视 Prometheus 的 TSDB 目录，并将每个两小时的块上传到 RustFS 的 `thanos-data` 存储桶。Store Gateway 读取同一存储桶并响应历史块查询，因此 Query 既能通过 sidecar 获取实时数据，也能通过 Store Gateway 查询历史数据。
 
 ## 1. 创建项目文件
 
@@ -29,7 +29,7 @@ mkdir rustfs-thanos
 cd rustfs-thanos
 ```
 
-创建环境文件，并替换两个凭证占位符：
+创建环境变量文件，并替换两个凭证占位符：
 
 ```ini title=".env"
 RUSTFS_ACCESS_KEY=<your-access-key>
@@ -189,7 +189,7 @@ volumes:
   store-data:
 ```
 
-`--storage.tsdb.min-block-duration` 和 `--storage.tsdb.max-block-duration` 两个参数用于禁用 Prometheus 压缩。如果 TSDB 会本地压缩块，sidecar 会拒绝上传，因为本地块将不再与已上传的块一致。
+`--storage.tsdb.min-block-duration` 和 `--storage.tsdb.max-block-duration` 两个参数用于禁用 Prometheus 本地压缩。如果 TSDB 在本地压缩数据块，本地块将不再与已上传的块一致，因此 sidecar 会拒绝上传。
 
 ## 2. 校验并启动部署
 
@@ -212,7 +212,7 @@ docker compose logs sidecar | grep -m1 "status=ready"
 docker compose logs sidecar | grep "external labels"
 ```
 
-Thanos Query UI 在 `http://localhost:9091` 上提供服务，RustFS 控制台位于 `http://localhost:9001`。
+Thanos Query UI 通过 `http://localhost:9091` 提供服务，RustFS 控制台则通过 `http://localhost:9001` 访问。
 
 ## 3. 上传一个块到 RustFS
 
@@ -284,7 +284,7 @@ docker compose exec rustfs /usr/bin/rc ls local/thanos-data/ -r
 docker compose down
 ```
 
-RustFS 卷会保留已上传的块，重启后 Store Gateway 依然可以回答历史查询。若要删除包括 RustFS 中块在内的所有数据，请追加 `--volumes`。
+RustFS 数据卷会保留已上传的块，重启后 Store Gateway 依然可以响应历史查询。若要删除包括 RustFS 中块在内的所有数据，请追加 `--volumes`。
 
 ## 故障排查
 
@@ -308,4 +308,4 @@ docker compose logs create-bucket
 
 - 在采用更多 Thanos 组件之前，请查阅 [S3 兼容性说明](/administration/protocols/s3)。
 - 通过[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
-- 按照 [Thanos 文档](https://thanos.io/tip/thanos/getting-started.md)添加 Compactor、Ruler 或 Receive，搭建生产拓扑。
+- 参阅 [Thanos 文档](https://thanos.io/tip/thanos/getting-started.md)，添加 Compactor、Ruler 或 Receive 以搭建生产拓扑。

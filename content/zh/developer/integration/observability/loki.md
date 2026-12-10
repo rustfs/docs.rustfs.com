@@ -3,7 +3,7 @@ title: "Loki"
 description: "使用 Docker Compose 运行 Grafana Loki，以 RustFS 作为其 S3 对象存储后端。"
 ---
 
-本指南运行 [Grafana Loki](https://github.com/grafana/loki)——Grafana Labs 的日志聚合系统——并以 **RustFS** 作为其对象存储后端。你将使用 Docker Compose 启动单节点 Loki，通过 HTTP API 推送日志流，查询它们，并确认日志 chunk 以对象形式存储在 RustFS 中。整个流程使用 `grafana/loki:latest`（v3.7.8）和 `rustfs/rustfs-x86-musl:v2.3.1` 验证通过。
+本指南运行 Grafana Labs 的日志聚合系统 [Grafana Loki](https://github.com/grafana/loki)，并以 **RustFS** 作为对象存储后端。你将使用 Docker Compose 启动单节点 Loki，通过 HTTP API 推送并查询日志流，并确认日志 chunk 以对象形式存储在 RustFS 中。整个流程使用 `grafana/loki:latest`（v3.7.8）和 `rustfs/rustfs-x86-musl:v2.3.1` 验证通过。
 
 你需要安装带有 Compose 插件的 Docker。本部署用于本地集成测试，不适用于生产环境。
 
@@ -16,7 +16,7 @@ flowchart LR
 	Init["init-bucket job"] -->|"create my-bucket"| RustFS
 ```
 
-Loki 将日志流摄入内存 chunk 和预写日志（WAL），在流空闲后把压缩后的 chunk 刷写到对象存储，并把 TSDB 索引文件上传到同一个桶。查询时通过索引定位 chunk 并从对象存储读取。
+Loki 将日志流摄入内存 chunk 和预写日志（WAL），在流空闲后将压缩后的 chunk 刷写到对象存储，并将 TSDB 索引文件上传到同一个存储桶。查询时通过索引定位 chunk 并从对象存储读取。
 
 ## 1. 创建项目文件
 
@@ -34,7 +34,7 @@ RUSTFS_ACCESS_KEY=<your-access-key>
 RUSTFS_SECRET_KEY=<your-secret-key>
 ```
 
-请为桶使用专用的凭证，不要将 `.env` 提交到版本控制。
+请为存储桶使用专用凭证，不要将 `.env` 提交到版本控制。
 
 创建 Loki 配置——采用 TSDB 模式、S3 后端指向 RustFS 的单节点配置：
 
@@ -78,7 +78,7 @@ ruler:
   alertmanager_url: http://localhost:9093
 ```
 
-`s3forcepathstyle: true` 和 `insecure: true` 表示对容器网络端点使用纯 HTTP 上的 path-style 寻址，这正是 RustFS 所期望的。`chunk_idle_period` 和 `max_chunk_age` 被调小了，这样验证时不必等待默认的 30 分钟才会刷写 chunk。
+`s3forcepathstyle: true` 和 `insecure: true` 指定在明文 HTTP 下采用路径式寻址，符合 RustFS 容器网络端点的访问要求。此处调小了 `chunk_idle_period` 和 `max_chunk_age`，以便在验证时无需等待默认的 30 分钟即可触发 chunk 刷写。
 
 创建 Compose 文件：
 
@@ -155,7 +155,7 @@ volumes:
 docker compose config
 ```
 
-启动服务并等待桶初始化任务完成：
+启动服务并等待存储桶初始化任务完成：
 
 ```bash
 docker compose up -d
@@ -212,7 +212,7 @@ push: 204
 
 ## 4. 查询日志
 
-通过范围查询 API 把日志查询回来：
+通过范围查询 API 检索已写入的日志：
 
 ```bash
 curl -sG "http://localhost:3100/loki/api/v1/query_range" \
@@ -234,7 +234,7 @@ curl -sG "http://localhost:3100/loki/api/v1/query_range" \
 
 ## 5. 在 RustFS 中验证 chunk
 
-设置了 `chunk_idle_period: 30s` 后，ingester 会在最后一行日志大约一分钟后把流刷写到对象存储。通过桶初始化镜像列出租户前缀：
+设置了 `chunk_idle_period: 30s` 后，ingester 会在最后一行日志写入约一分钟后将日志流刷写到对象存储。通过存储桶初始化镜像列出租户前缀：
 
 ```bash
 docker compose run --rm --entrypoint /bin/sh create-bucket -c \
@@ -266,7 +266,7 @@ docker compose down
 docker compose down --volumes
 ```
 
-## 故障排除
+## 故障排查
 
 ### Loki 节流写入并提示 "disk usage exceeded threshold"
 
@@ -292,4 +292,4 @@ docker compose logs create-bucket
 
 - 在采用其他 S3 操作前，请查看 [S3 兼容性说明](/administration/protocols/s3)。
 - 通过[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
-- 按照 [Grafana Loki 文档](https://grafana.com/docs/loki/latest/)接入 Promtail、Alloy 或 OpenTelemetry Collector 作为日志生产者。
+- 参阅 [Grafana Loki 文档](https://grafana.com/docs/loki/latest/)，接入 Promtail、Alloy 或 OpenTelemetry Collector 作为日志生产者。

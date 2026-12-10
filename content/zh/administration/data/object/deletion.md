@@ -1,6 +1,6 @@
 ---
 title: "删除对象"
-description: "使用 RustFS UI、rc 或 S3 API 删除对象。"
+description: "使用 RustFS 控制台、rc 或 S3 API 删除对象。"
 ---
 
 本指南介绍如何删除对象。
@@ -8,20 +8,20 @@ description: "使用 RustFS UI、rc 或 S3 API 删除对象。"
 ## 要求
 
 - 使用命令行工作流前，请安装并配置 [`rc`](/operations/rc)。
-- 删除对象前，请确认别名、存储桶和对象键。
+- 删除对象前，请仔细核对别名、存储桶及对象键。
 
-## 使用 RustFS UI
+## 使用 RustFS 控制台
 
 1. 登录 RustFS 控制台。
-2. 选择包含待删除文件的存储桶。
-3. 在存储桶页面选择待删除文件。
-4. 单击右上角的 **Delete Selected Items**，然后在弹出对话框中单击 **Confirm**。
+2. 选择包含待删除对象的存储桶。
+3. 在存储桶页面勾选待删除对象。
+4. 点击右上角的 **Delete Selected Items**，然后在确认对话框中点击 **Confirm**。
 
-![通过 UI 删除对象](images/delete_file_from_ui.png)
+![通过控制台删除对象](images/delete_file_from_ui.png)
 
 ## 使用 `rc`
 
-删除文件：
+删除对象：
 
 ```bash
 rc object remove rustfs/my-bucket/hello.txt
@@ -37,7 +37,7 @@ Removed: rustfs/my-bucket/hello.txt
 
 ## 使用 API
 
-通过 API 删除文件：
+通过 API 删除对象：
 
 ```http
 DELETE /{bucketName}/{objectName} HTTP/1.1

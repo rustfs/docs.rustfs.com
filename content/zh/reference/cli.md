@@ -3,7 +3,7 @@ title: "CLI 参考"
 description: "介绍 rustfs 子命令、服务器参数及对应环境变量，以及卷路径语法。"
 ---
 
-`rustfs` 二进制文件提供六个子命令。不带子命令运行 `rustfs` 时会启动服务器。
+`rustfs` 二进制文件提供 6 个子命令。不带子命令运行 `rustfs` 时默认启动服务器。
 
 ## 子命令
 
@@ -42,14 +42,14 @@ RustFS 会预处理参数以保持向后兼容，因此旧版调用方式仍可�
 | --- | --- | --- | --- |
 | `<VOLUMES>...`（位置参数） | `RUSTFS_VOLUMES` | 必填 | 存储卷或端点，以空格分隔。 |
 | `--address` | `RUSTFS_ADDRESS` | `:9000` | S3 API 绑定地址（`ADDRESS:PORT`、IP 或主机名）。 |
-| `--server-domains` | `RUSTFS_SERVER_DOMAINS` | 未设置 | 用于虚拟主机风格请求的域名，以逗号分隔。 |
+| `--server-domains` | `RUSTFS_SERVER_DOMAINS` | 未设置 | 用于虚拟主机式寻址请求的域名，以逗号分隔。 |
 | `--access-key` | `RUSTFS_ACCESS_KEY` | 未设置 | 根访问密钥（与 `--access-key-file` 冲突）。 |
 | `--access-key-file` | `RUSTFS_ACCESS_KEY_FILE` | 未设置 | 包含根访问密钥的文件。 |
-| `--secret-key` | `RUSTFS_SECRET_KEY` | 未设置 | 根私有密钥（与 `--secret-key-file` 冲突）。 |
-| `--secret-key-file` | `RUSTFS_SECRET_KEY_FILE` | 未设置 | 包含根私有密钥的文件。 |
+| `--secret-key` | `RUSTFS_SECRET_KEY` | 未设置 | 根秘密密钥（与 `--secret-key-file` 冲突）。 |
+| `--secret-key-file` | `RUSTFS_SECRET_KEY_FILE` | 未设置 | 包含根秘密密钥的文件。 |
 | `--console-enable` | `RUSTFS_CONSOLE_ENABLE` | `true` | 启用内嵌 Web 控制台。 |
 | `--console-address` | `RUSTFS_CONSOLE_ADDRESS` | `:9001` | 控制台绑定地址。 |
-| `--obs-endpoint` | `RUSTFS_OBS_ENDPOINT` | 空 | 用于链路、指标和日志的 OTLP/HTTP 基础 URL。 |
+| `--obs-endpoint` | `RUSTFS_OBS_ENDPOINT` | 空 | 用于链路追踪、指标和日志的 OTLP/HTTP 基础 URL。 |
 | `--tls-path` | `RUSTFS_TLS_PATH` | 未设置 | API 和控制台的 TLS 证书目录。 |
 | `--license` | `RUSTFS_LICENSE` | 未设置 | 许可证字符串。 |
 | `--region` | `RUSTFS_REGION` | 未设置 | 向客户端报告的服务区域。 |
@@ -77,7 +77,7 @@ RustFS 会预处理参数以保持向后兼容，因此旧版调用方式仍可�
 
 ### 省略号展开
 
-卷标记可以包含一个或多个 `{N...M}` 范围，并按数字展开：
+卷参数可以包含一个或多个 `{N...M}` 范围，并按数值展开：
 
 ```bash title="Ellipses expansion"
 # Expands to /data/rustfs0 /data/rustfs1 /data/rustfs2 /data/rustfs3
@@ -90,12 +90,12 @@ rustfs server http://node{1...4}:9000/data/rustfs{0...3}
 解析器验证的规则如下：
 
 - 范围格式为 `{N...M}`，其中 `N` 和 `M` 是十进制或十六进制正整数，且 `M` 必须大于 `N`。
-- 单个标记可以包含多个范围（例如主机范围和磁盘范围）；所有组合都会展开。
+- 单个参数可以包含多个范围（例如主机范围和磁盘范围），所有组合都会展开。
 - 单个范围最多展开为 10,000 个条目。
 
-### 多个池
+### 多存储池
 
-不同服务器池表示为以空格分隔的端点组。每个参数（每个空格分隔项）形成独立的展开组：
+不同存储池表示为以空格分隔的端点组。每个参数（即每个空格分隔项）构成一个独立的展开组：
 
 ```bash title="Two pools"
 rustfs server http://node{1...4}:9000/data/rustfs{0...3} http://node{5...8}:9000/data/rustfs{0...3}

@@ -15,7 +15,7 @@ flowchart LR
 	Gitea -->|"LFS + attachments"| RustFS["RustFS :9000"]
 ```
 
-Gitea 将 Git 仓库本身保存在本地磁盘上，而 `minio` 存储类型会把大文件——LFS 对象、issue 附件、头像、仓库归档、软件包和 Actions 制品——路由到 RustFS 的 `gitea-data` 存储桶。如果桶不存在，Gitea 会在启动时自动创建。
+Gitea 将 Git 仓库本身保存在本地磁盘上，而 `minio` 存储类型会将大文件（包括 LFS 对象、issue 附件、头像、仓库归档、软件包和 Actions 制品）路由到 RustFS 的 `gitea-data` 存储桶。如果存储桶不存在，Gitea 会在启动时自动创建。
 
 ## 1. 创建项目文件
 
@@ -26,7 +26,7 @@ mkdir rustfs-gitea
 cd rustfs-gitea
 ```
 
-创建环境文件，并替换两个凭证占位符：
+创建环境变量文件，并替换两个凭证占位符：
 
 ```ini title=".env"
 RUSTFS_ACCESS_KEY=<your-access-key>
@@ -70,7 +70,7 @@ INSTALL_LOCK = true
 SECRET_KEY = change-me-to-a-random-string
 ```
 
-`LFS_START_SERVER` 用于启用 Git LFS HTTP API。`MINIO_ENDPOINT` 使用 Compose 网络内的主机名 `rustfs`；该端点默认以 path-style 方式访问。
+`LFS_START_SERVER` 用于启用 Git LFS HTTP API。`MINIO_ENDPOINT` 使用 Compose 网络内的主机名 `rustfs`；该端点默认采用路径式寻址访问。
 
 创建 Compose 文件：
 
@@ -123,7 +123,7 @@ volumes:
   gitea-data:
 ```
 
-由卷承载的 `/data` 目录让 SQLite 数据库和 Git 仓库在容器重启后得以保留，而 LFS 对象和附件则存放在 RustFS 中。
+通过数据卷持久化的 `/data` 目录可在容器重启后保留 SQLite 数据库和 Git 仓库，而 LFS 对象和附件则存放在 RustFS 中。
 
 ## 2. 校验并启动部署
 
@@ -148,7 +148,7 @@ docker compose logs gitea | grep "Initialising"
 
 输出应列出 `Attachment`、`Avatar`、`LFS` 等存储段，每段后面跟着一行 `Creating Minio storage at rustfs:9000:gitea-data`。
 
-打开 `http://localhost:3000` 创建管理员账号，然后打开 `http://localhost:9001` 的 RustFS 控制台——第一次存储操作后会出现 `gitea-data` 存储桶。
+打开 `http://localhost:3000` 创建管理员账号，然后通过 `http://localhost:9001` 打开 RustFS 控制台——首次执行存储操作后，即可看到 `gitea-data` 存储桶。
 
 ## 3. 推送 Git LFS 对象
 
@@ -176,11 +176,11 @@ sha256sum dataset.bin
 cd ../lfs-demo-clone && git lfs pull && sha256sum dataset.bin
 ```
 
-两个校验和一致，因为两个客户端都从 RustFS 读取对象。
+由于两个客户端均从 RustFS 读取对象，二者的校验和完全一致。
 
 ## 4. 在 issue 中上传附件
 
-打开 `rustfs-demo` 仓库，创建一个 issue，并通过 issue 表单上传一个小的文本文件。Gitea 会将上传内容以 `attachments/<前缀>/<uuid>` 的形式存入 `gitea-data` 存储桶，并通过 `/attachments/<uuid>` 提供下载。
+打开 `rustfs-demo` 仓库，创建一个 issue，并通过 issue 表单上传一个小型文本文件。Gitea 会将上传内容以 `attachments/<prefix>/<uuid>` 的形式存入 `gitea-data` 存储桶，并通过 `/attachments/<uuid>` 提供下载。
 
 ## 5. 在 RustFS 中验证对象
 
@@ -209,7 +209,7 @@ LFS 对象的键是 Git LFS 协议使用的 SHA-256 内容哈希。
 docker compose down
 ```
 
-RustFS 卷会保留 `gitea-data` 存储桶，LFS 对象和附件在重启后依然可用。若要删除包括 RustFS 中对象在内的所有数据，请追加 `--volumes`。
+RustFS 数据卷会保留 `gitea-data` 存储桶，LFS 对象和附件在重启后依然可用。若要删除包括 RustFS 中对象在内的所有数据，请追加 `--volumes`。
 
 ## 故障排查
 
@@ -233,4 +233,4 @@ docker compose logs gitea | grep -i minio
 
 - 在采用更多 Gitea 存储目标之前，请查阅 [S3 兼容性说明](/administration/protocols/s3)。
 - 通过[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
-- 按照 [Gitea 存储文档](https://docs.gitea.com/administration/storage-configurations)将软件包、Actions 制品或单个存储段迁移到独立的存储桶。
+- 参阅 [Gitea 存储文档](https://docs.gitea.com/administration/storage-configurations)，了解如何将软件包、Actions 制品或单个存储段迁移至独立存储桶。

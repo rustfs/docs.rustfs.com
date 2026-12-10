@@ -1,9 +1,9 @@
 ---
 title: "lakeFS"
-description: "以 RustFS 作为 lakeFS 的 S3 blockstore，构建带版本管理的数据湖。"
+description: "以 RustFS 作为 lakeFS 的 S3 blockstore，构建带版本控制的数据湖。"
 ---
 
-本指南将 Git 式数据湖版本管理层 [lakeFS](https://github.com/treeverse/lakeFS) 连接到 **RustFS** 作为其 S3 blockstore。你将启动 lakeFS，创建存储命名空间指向 RustFS 存储桶的仓库，提交一个对象，并验证 lakeFS 的元数据和数据文件存放在 RustFS 中。整个流程使用 `treeverse/lakefs:1.58.0` 和 `rustfs/rustfs-x86-musl:v2.3.1` 验证通过。
+本指南将类 Git 数据湖版本控制层 [lakeFS](https://github.com/treeverse/lakeFS) 连接到 **RustFS** 作为 S3 blockstore。你将启动 lakeFS，创建存储命名空间指向 RustFS 存储桶的仓库，提交一个对象，并验证 lakeFS 的元数据和数据文件存放在 RustFS 中。整个流程使用 `treeverse/lakefs:1.58.0` 和 `rustfs/rustfs-x86-musl:v2.3.1` 验证通过。
 
 你需要安装 Docker。本部署用于本地集成测试，不适用于生产环境。
 
@@ -15,7 +15,7 @@ flowchart LR
 	LakeFS -->|"metadata + data"| RustFS["RustFS :9000"]
 ```
 
-lakeFS 把仓库元数据和已提交的数据文件按存储命名空间存入 blockstore。桶内是一个 `repo/` 前缀，包含 `_lakefs/` 元数据和 `data/` 对象，全部通过 S3 API 读写。
+lakeFS 将仓库元数据和已提交的数据文件按存储命名空间存入 blockstore。存储桶内包含一个 `repo/` 前缀，下设 `_lakefs/` 元数据和 `data/` 对象，均通过 S3 API 读写。
 
 ## 1. 创建项目文件
 
@@ -52,9 +52,9 @@ logging:
   level: info
 ```
 
-`force_path_style: true` 是必需的——缺少它 lakeFS 会把 `lakefs-data.<主机名>` 当作主机名，所有请求都会因 DNS 错误失败。凭证通过标准的 `AWS_ACCESS_KEY_ID` 和 `AWS_SECRET_ACCESS_KEY` 环境变量提供。
+`force_path_style: true` 为必填项——若缺少该项，lakeFS 会将 `lakefs-data.<hostname>` 作为主机名，导致所有请求因 DNS 解析失败而报错。凭证通过标准的 `AWS_ACCESS_KEY_ID` 和 `AWS_SECRET_ACCESS_KEY` 环境变量提供。
 
-创建服务凭证与初始管理员用户的环境文件，并替换占位符：
+创建包含服务凭证与初始管理员用户的环境变量文件，并替换占位符：
 
 ```ini title=".env"
 AWS_ACCESS_KEY_ID=<your-access-key>
@@ -75,7 +75,7 @@ docker run -d --name lakefs --network oo-rustfs_default \
   treeverse/lakefs:1.58.0 run
 ```
 
-等待 `http://localhost:8000/api/healthcheck` 返回 `200`，然后创建存储命名空间位于桶内的仓库：
+等待 `http://localhost:8000/api/healthcheck` 返回 `200`，然后创建存储命名空间位于存储桶内的仓库：
 
 ```bash
 curl -s -u <your-lakefs-access-key>:<your-lakefs-secret-key> \
@@ -143,7 +143,7 @@ rc rb rustfs/lakefs-data --force
 
 ### `failed to create repository: failed to access storage` 并伴随 DNS 错误
 
-lakeFS 正在使用 virtual-hosted 寻址。在 `blockstore.s3` 下设置 `force_path_style: true`——1.x 配置 schema 会拒绝旧的 `path_style` 键。
+lakeFS 正在使用虚拟主机式寻址。请在 `blockstore.s3` 下设置 `force_path_style: true`——1.x 配置 schema 会拒绝旧的 `path_style` 键。
 
 ### `missing required keys: [auth.encrypt.secret_key]`
 
@@ -157,4 +157,4 @@ lakeFS 1.x 要求本地数据库的加密密钥。按上文配置添加 `auth.en
 
 - 在采用更多 lakeFS 操作之前，请查阅 [S3 兼容性说明](/administration/protocols/s3)。
 - 通过[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
-- 按照 [lakeFS S3 blockstore 文档](https://docs.lakefs.io/howto/using-s3.html)配置 S3 网关，让讲 S3 协议的工具直接接入。
+- 参阅 [lakeFS S3 blockstore 文档](https://docs.lakefs.io/howto/using-s3.html)，配置 S3 网关，使支持 S3 协议的工具可直接接入。

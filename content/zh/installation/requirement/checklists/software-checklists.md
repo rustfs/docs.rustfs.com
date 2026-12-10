@@ -13,7 +13,7 @@ description: "软件要求和注意事项。"
 - **禁用干扰服务**：禁用文件索引和审计服务（例如 `mlocate`、`auditd`、防病毒软件），避免干扰 I/O。
 
 > **为什么使用 Linux 5.x+？**
-> 新版 LTS 内核提供成熟的异步 I/O 和文件系统改进。RustFS 还提供可选的 `io_uring` 读取路径（`RUSTFS_IO_URING_READ_ENABLE`，默认禁用），需要 Linux 5.10+ 才能有效工作。
+> 新版 LTS 内核提供成熟的异步 I/O 与文件系统改进。RustFS 还提供可选的 `io_uring` 读取路径（`RUSTFS_IO_URING_READ_ENABLE`，默认禁用），需在 Linux 5.10+ 内核上才能正常生效。
 
 ## 二进制部署
 
@@ -25,7 +25,7 @@ description: "软件要求和注意事项。"
 ## 文件系统和磁盘
 
 - **专用数据盘**：为 RustFS 数据使用专用磁盘，不要与操作系统共用。
-- **文件系统**：使用 XFS 或 Ext4，并启用性能选项（例如 `noatime`）。
+- **文件系统**：使用 XFS 或 Ext4，并启用性能优化挂载选项（例如 `noatime`）。
 - **磁盘配置**：使用 JBOD（独立卷），不要使用硬件 RAID。
 - **权限**：确保 RustFS 用户对数据目录具有读写权限。
 
@@ -41,7 +41,7 @@ description: "软件要求和注意事项。"
 
 - **专用用户**：使用专用用户（例如 `rustfs-user`）运行 RustFS。
 - **文件权限**：限制对二进制文件和配置文件的访问。
-- **SELinux/AppArmor**：配置策略以允许 RustFS 操作，或在适当情况下禁用。
+- **SELinux/AppArmor**：配置策略放行 RustFS 相关操作，或在合适场景下将其关闭。
 - **Systemd**：正确配置 systemd 服务文件（`User=`、`ExecStart=`、环境变量）。
 
 ## 其他事项

@@ -1,32 +1,44 @@
 ---
 title: "对象扫描"
-description: "介绍 RustFS 对象扫描器的设计、实现和监控。"
+description: "控制 RustFS 后台扫描器、位腐烂深度检查周期，以及用于确认扫描持续运行的监控指标。"
 ---
 
-本指南介绍 RustFS 对象扫描器的设计和实现，包括与纠删码、擦洗与修复机制的集成、调度策略、监控指标和故障排除。
+后台扫描器会遍历存储桶与磁盘，更新容量用量统计，并在必要时将受损对象加入修复队列；同时还有独立的周期执行更深层次的位腐烂检查。本页介绍扫描器的工作机制、降速限流方法，以及如何通过指标确认扫描仍在正常运行。
 
-## 概述
+## 扫描器的职责
 
-RustFS 对象扫描器内置于存储引擎，负责定期检查对象完整性并执行计划操作。
-扫描任务包括磁盘用量统计、生命周期管理规则评估、对象复制执行，以及触发损坏对象的自修复。
+每次扫描周期中，扫描器会遍历对象和目录并更新用量数据。当发现需要修复的存储数据时，扫描器会将对应对象加入修复队列。修复任务按其自身调度计划执行，关于重建数据的写回机制请参阅[节点修复](/operations/high-availability/node-healing)。
 
-## 架构和设计原则
+深度位腐烂扫描采用独立的周期控制。`RUSTFS_SCANNER_BITROT_CYCLE_SECS` 默认值为 `2592000`（30 天）。将其设为 `0`、`true` 或 `on` 可使每个扫描周期都执行深度扫描；设为 `false` 或 `off` 则关闭深度扫描。
 
-### 扫描器架构
+客户端读取请求同样可能发现数据损坏并提交修复任务，该路径独立于后台扫描周期。
 
-RustFS 扫描器采用哈希采样机制，根据对象名称哈希，每 1024 个对象选择一个进行检查，以尽量降低性能影响。
-扫描器与纠删码模块深度集成，在检测到分片丢失或损坏时利用冗余分片在线重建，确保较高的数据可用性和一致性。
+## 控制扫描速率
 
-## 数据验证和恢复
+通过 `RUSTFS_SCANNER_SPEED` 可选择速率预设：`fastest`、`fast`、`default`、`slow` 或 `slowest`。预设决定了扫描器在对象之间的休眠时长、最大休眠时间以及周期时间间隔。也可逐项覆盖以下参数：
 
-RustFS 数据验证机制会检查元数据一致性，并逐位读取和验证以发现隐藏的坏块。对象扫描器会检测位腐烂等问题，并在必要时触发修复流程。
+| 环境变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| `RUSTFS_SCANNER_DELAY` | 随预设 | 休眠倍数，例如 `30.0` |
+| `RUSTFS_SCANNER_MAX_WAIT_SECS` | 随预设 | 最大休眠时间（秒） |
+| `RUSTFS_SCANNER_CYCLE` | 随预设 | 扫描周期时间间隔（秒），覆盖示例为 `3600` |
+| `RUSTFS_SCANNER_IDLE_MODE` | `true` | 设为 `true` 时，扫描器会自动限速降载 |
 
-## 扫描模式和调度
+关于周期预算、启动延迟和并发上限的完整配置，请参阅[环境变量参考](/reference/environment-variables)。
 
-RustFS 支持三种扫描模式：读取时在线扫描、后台定期扫描和手动全量扫描，以平衡性能与可靠性。
-与 Ceph 中的 `osd_scrub_begin_hour` 配置类似，管理员可以设置扫描开始时间和频率。例如，默认每天进行一次轻量验证。
+## 监控扫描状态
 
-## 监控和指标
+启用 OpenTelemetry 导出后，可使用[可观测性](/operations/observability)文档中列出的扫描器指标序列：
 
-扫描器统计信息包括任务总数、失败数和耗时分布，并通过 Prometheus 数据模型公开 `rustfs_scanner_jobs_total`、`rustfs_scanner_failures_total` 和 `rustfs_scanner_duration_seconds` 等指标。
-结合监控系统，可以根据扫描失败率和持续时间设置告警，及时发现并定位存储或网络层面的潜在问题。
+- `rustfs_scanner_cycles_total`：统计已完成的扫描周期总数，并按结果打标签。
+- `rustfs_scanner_objects_scanned_total`：统计已遍历的对象总数。
+- `rustfs_scanner_inline_heal_total`：统计扫描器提交至修复队列的对象总数。
+- `rustfs_scanner_cycle_duration_seconds`：最近一次已完成扫描周期的耗时。
+
+若 `rustfs_scanner_cycles_total` 长时间不再增长，应视作扫描器停滞，并按该页面中的告警提示排查。单块磁盘的在线状态通过控制台和 Admin API 展示，不提供单独的扫描器指标。
+
+## 后续步骤
+
+- [更换故障磁盘](/troubleshooting/driver)
+- [恢复故障节点](/troubleshooting/node)
+- [监控修复状态](/operations/high-availability/node-healing)

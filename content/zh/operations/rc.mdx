@@ -3,13 +3,13 @@ title: "命令行客户端（rc）"
 description: "安装 RustFS 命令行客户端，并使用它连接和检查 RustFS 集群。"
 ---
 
-`rc` 是用于 S3 对象操作和 RustFS 管理的 RustFS 命令行客户端。本指南介绍如何安装 `rc`、配置集群别名以及使用主要检查命令。下载示例使用 `v0.1.30`；安装前请查看 [RustFS CLI 发行版](https://github.com/rustfs/cli/releases)是否有更新版本。
+`rc` 是 RustFS 官方命令行客户端，可用于 S3 对象操作和集群管理。本指南介绍如何安装 `rc`、配置集群别名及使用常用检查命令。下载示例使用 `v0.1.30`，安装前请先前往 [RustFS CLI 发行版](https://github.com/rustfs/cli/releases)确认是否有更新版本。
 
 ## 安装
 
 ### Linux
 
-默认 Linux 归档使用 musl 静态链接，以提供广泛的兼容性。请选择与 `uname -m` 匹配的选项卡。
+默认 Linux 发布包采用 musl 静态链接，具备广泛的系统兼容性。请选择与 `uname -m` 输出匹配的标签页。
 
 <Tabs items={["AMD64", "ARM64"]} updateAnchor={false}>
 	<Tab value="AMD64" id="rc-linux-amd64">
@@ -36,11 +36,11 @@ sudo install -m 0755 rc /usr/local/bin/rc
 	</Tab>
 </Tabs>
 
-如果您的环境明确要求使用链接 glibc 的二进制文件，请从发行版页面选择 `linux-amd64-gnu` 或 `linux-arm64-gnu` 归档。
+如果运行环境明确要求使用链接 glibc 的二进制文件，请从发行版页面下载 `linux-amd64-gnu` 或 `linux-arm64-gnu` 发布包。
 
 ### macOS
 
-请选择与 `uname -m` 返回值匹配的选项卡。
+请选择与 `uname -m` 返回值匹配的标签页。
 
 <Tabs items={["Intel", "Apple silicon"]} updateAnchor={false}>
 	<Tab value="Intel" id="rc-macos-amd64">
@@ -67,7 +67,7 @@ sudo install -m 0755 rc /usr/local/bin/rc
 	</Tab>
 </Tabs>
 
-您也可以通过 Homebrew 安装软件包：
+也可以通过 Homebrew 安装：
 
 ```bash
 brew install rustfs/tap/rc
@@ -95,7 +95,7 @@ rc --help
 
 ### 配置别名
 
-别名用于存储 RustFS 端点和凭证，因此无需在每条命令中重复输入。运行前请替换凭证：
+别名用于保存 RustFS 端点与凭证，避免在每条命令中重复输入。运行前请替换为实际凭证：
 
 ```bash
 rc alias set local http://localhost:9000 <your-access-key> <your-secret-key>
@@ -106,7 +106,7 @@ rc alias list
 
 ### 检查服务健康状态
 
-检查服务是否存活，以及所需依赖项是否就绪：
+检查服务进程是否存活，以及核心依赖是否就绪：
 
 ```bash
 rc ping local
@@ -121,7 +121,7 @@ rc ready local
 rc admin info cluster local
 ```
 
-部署使用多个存储池时，列出服务器池：
+在多存储池部署中，列出所有存储池：
 
 ```bash
 rc admin pool list local
@@ -131,7 +131,7 @@ rc admin pool list local
 
 ### 检查存储桶和对象
 
-新脚本优先使用名词在前的命令组：
+编写新脚本时，建议优先使用“名词在前”的命令组：
 
 ```bash
 rc bucket list local/
@@ -149,11 +149,11 @@ rc bucket lifecycle tier list local
 rc bucket lifecycle restore local/my-bucket/hello.txt --days 7
 ```
 
-使用 `rule` 命令添加、编辑、删除、导出或导入存储桶生命周期规则。使用 `tier` 命令添加、检查、更新凭证或删除远程存储层。旧版 `rc ilm` 形式仍可作为兼容性别名使用，但我们建议新脚本使用 `rc bucket lifecycle`。
+使用 `rule` 命令添加、编辑、删除、导出或导入存储桶生命周期规则；使用 `tier` 命令添加、检查、更新凭证或删除远程存储层。旧版 `rc ilm` 命令仍作为兼容别名保留，建议在新脚本中使用 `rc bucket lifecycle`。
 
-有关规则和恢复工作流程，请参阅[生命周期管理](/administration/data/lifecycle-management)；有关远程存储层配置和维护，请参阅[分层存储](/administration/data/tiered-storage)。
+有关规则和恢复流程，请参阅[生命周期管理](/administration/data/lifecycle-management)；有关远程存储层配置和维护，请参阅[分层存储](/administration/data/tiered-storage)。
 
-### 发现更多命令
+### 查看更多命令
 
 在任何命令层级使用 `--help`，查看已安装版本支持的命令和选项：
 

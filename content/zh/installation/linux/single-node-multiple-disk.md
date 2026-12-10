@@ -5,9 +5,9 @@ description: "在具有多块磁盘的单台服务器上安装 RustFS，数据�
 
 在单节点多磁盘（SNMD）模式下，一台服务器将数据以分片形式存储在多块数据盘中。每个对象会拆分为 K 个数据分片和 M 个校验分片（纠删码），因此最多丢失 M 块磁盘不会导致数据丢失。
 
-:::warning
+:::warning[单节点部署限制]
 
-SNMD 适用于中等规模的非关键业务。最多 M 块磁盘损坏不会带来数据风险，但如果整台服务器发生故障或超过 M 块磁盘损坏，数据将会丢失。请备份重要数据。如需节点级容错，请使用 [MNMD](./multiple-node-multiple-disk.md)。
+SNMD 适用于中等规模的非关键业务。集群最多可容忍 M 块磁盘故障而不丢失数据，但若整台服务器宕机或损坏磁盘超过 M 块，数据将会丢失。请备份重要数据；如需节点级容错，请使用 [MNMD](./multiple-node-multiple-disk.md)。
 
 :::
 
@@ -26,11 +26,11 @@ flowchart TD
 - 1 台服务器和多块数据盘（本示例使用挂载到 `/data/rustfs0` 至 `/data/rustfs3` 的 4 块磁盘）。
 - 纠删码将数据分片和校验分片分布到各磁盘；容错能力仅限于单节点内的磁盘故障。
 - 按照前提条件页面所述，使用 XFS 格式化每块磁盘并分别挂载（例如标签 `RUSTFS0` – `RUSTFS3`）。
-- 对于生产部署，还请审查[安装前检查清单](../requirement/checklists/index.md)。
+- 如需用于生产环境，请一并核对[安装前检查清单](../requirement/checklists/index.md)。
 
-## 前提条件和服务设置
+## 前提条件与服务配置
 
-完成[通用前提条件和服务设置](./prerequisites-and-service.md)，包括操作系统、防火墙、时间同步、磁盘格式化、服务用户、二进制文件下载和 systemd 单元，然后继续执行以下步骤。
+完成[通用前提条件与服务配置](./prerequisites-and-service.md)（包括操作系统、防火墙、时间同步、磁盘格式化、服务用户、二进制文件下载及 systemd 单元配置），然后继续以下步骤。
 
 ## 配置环境变量
 
@@ -57,7 +57,7 @@ sudo chmod -R 750 /data/rustfs* /var/log/rustfs
 
 ## 启动服务并验证
 
-1. 启动服务并启用开机自启动：
+1. 启动服务并设为开机自启：
 
 ```bash
 sudo systemctl enable --now rustfs
@@ -81,11 +81,11 @@ netstat -ntpl
 tail -f /var/log/rustfs/rustfs*.log
 ```
 
-5. 访问控制台：在浏览器中输入服务器 IP 地址和控制台端口（默认 9001）。你将看到：
+5. 访问控制台：在浏览器中打开 `http://<server-ip>:9001`，你将看到：
 
 ![控制台](./images/console.jpg)
 
 ## 后续步骤
 
-- 需要节点级容错和水平扩展能力？请参阅[多节点多磁盘模式（MNMD）](./multiple-node-multiple-disk.md)。
-- 只想进行试验？[单节点单磁盘模式（SNSD）](./single-node-single-disk.md)设置起来更简单。
+- 需要节点级容错与水平扩展能力？请参阅[多节点多磁盘模式（MNMD）](./multiple-node-multiple-disk.md)。
+- 只想先快速试用？[单节点单磁盘模式（SNSD）](./single-node-single-disk.md)配置更简单。

@@ -1,6 +1,6 @@
 ---
 title: "SSE-C"
-description: "使用客户提供的 AES-256 密钥对 RustFS 对象进行加密和解密。"
+description: "使用客户提供的 AES-256 密钥加密和解密 RustFS 对象。"
 ---
 
 SSE-C 使用客户端在每次写入和读取请求中提供的 256 位密钥加密对象。RustFS 会验证并在该请求中使用密钥，但不会持久保存明文客户密钥。SSE-C 不使用 RustFS KMS 后端。
@@ -29,7 +29,7 @@ SSE_C_KEY_MD5=$(printf '%s' "$SSE_C_KEY_HEX" | xxd -r -p \
 	| openssl dgst -md5 -binary | openssl base64 -A)
 ```
 
-将这些值移入获准使用的密钥管理流程。不要将其输出到终端或 shell 历史记录。
+请将这些值存入合规的密钥管理流程，切勿输出到终端或写入 shell 历史记录。
 
 ## 上传加密对象
 
@@ -61,11 +61,11 @@ rc object show rustfs/my-bucket/hello.txt \
 	-H "x-amz-server-side-encryption-customer-key-md5:$SSE_C_KEY_MD5"
 ```
 
-已经使用 `rc 0.1.29` 对 RustFS 验证了相同的工作流程：上传对象、使用原始密钥读取对象，并将返回的字节与源文件进行比较。
+上述流程已在 RustFS 上使用 `rc 0.1.29` 验证通过：上传加密对象、使用原始密钥读取，并确认返回字节与源文件一致。
 
 :::warning[保护命令参数]
 
-通用 `-H` 方法会将展开后的标头值放入 `rc` 进程参数，主机上的其他进程可能看到这些参数。对于生产自动化，请优先使用能够通过受保护内存或凭证提供程序接收 SSE-C 密钥材料的 S3 SDK，不要使用命令行参数。
+通用 `-H` 方式会将展开后的标头值写入 `rc` 进程参数，主机上的其他进程可能会读取这些参数。生产自动化场景请优先使用支持通过受保护内存或凭证提供程序传入 SSE-C 密钥材料的 S3 SDK，避免使用命令行参数。
 
 :::
 
@@ -77,7 +77,7 @@ rc object show rustfs/my-bucket/hello.txt \
 unset SSE_C_KEY_HEX SSE_C_KEY_B64 SSE_C_KEY_MD5
 ```
 
-更改存储桶的 SSE-S3 或 SSE-KMS 默认设置不会改变 SSE-C 对象。SSE-C 由每个单独请求中的客户密钥标头选择，并对该请求具有优先权。
+更改存储桶的 SSE-S3 或 SSE-KMS 默认设置不会影响 SSE-C 对象。SSE-C 由单次请求携带的客户密钥标头触发，且对该请求具有最高优先级。
 
 ## 后续步骤
 

@@ -1,9 +1,9 @@
 ---
 title: "Kubernetes 安装（Helm）"
-description: "使用官方 Helm chart 在 Kubernetes 上部署 RustFS：单机或分布式模式、存储容量规划、探针、生产环境加固和服务器池扩容。"
+description: "使用官方 Helm Chart 在 Kubernetes 上部署 RustFS：单机或分布式模式、存储容量规划、探针、生产环境加固与存储池扩容。"
 ---
 
-RustFS 提供官方 Helm chart，可部署单节点实例（一个包含一个 PVC 的 `Deployment`）或分布式集群（一个包含多个 Pod 和 PVC 的 `StatefulSet`）。本指南介绍如何安装 chart、选择部署模式、正确规划存储容量，以及 chart 提供的生产环境选项。
+RustFS 提供官方 Helm Chart，支持部署单节点实例（含单个 PVC 的 `Deployment`）或分布式集群（含多个 Pod 与 PVC 的 `StatefulSet`）。本指南介绍如何安装 Chart、选择部署模式、规划存储容量，以及配置生产环境加固选项。
 
 **前提条件**
 
@@ -11,7 +11,7 @@ RustFS 提供官方 Helm chart，可部署单节点实例（一个包含一个 P
 - Helm 3
 - RustFS 镜像版本 `>= 1.0.0-alpha.69`（chart 要求）
 - 具有可用预配器的 StorageClass。chart 默认为 [`local-path`](https://github.com/rancher/local-path-provisioner)；设置 `storageclass.name` 可使用自己的 StorageClass
-- 使用本指南中的服务器池命令前，管理主机上已安装 [`rc`](/operations/rc)
+- 使用本指南中的存储池命令前，管理主机上已安装 [`rc`](/operations/rc)
 
 该 chart 位于 RustFS 源代码仓库的 `helm/rustfs` 下：
 
@@ -41,7 +41,7 @@ helm install rustfs . \
 2. `secret.rustfs.access_key` 和 `secret.rustfs.secret_key` **都**设置为非空、非默认值，或
 3. 设置 `secret.allowInsecureDefaults: true`（仅限本地开发）。
 
-这可以避免意外使用众所周知的默认 `rustfsadmin`/`rustfsadmin` 凭证进行部署。仅设置两个密钥中的一个也会被拒绝，因此 chart 不会静默地为缺失密钥回退到默认值。
+此机制可防止误用公开的默认凭证 `rustfsadmin`/`rustfsadmin` 部署集群。只设置其中一项密钥同样会被拒绝，避免 Chart 静默为缺失密钥回退至默认值。
 
 :::
 
@@ -65,11 +65,11 @@ rustfs-3   1/1     Running   0          2m27s
 
 | 模式 | 值 | 工作负载 | 布局 |
 | --- | --- | --- | --- |
-| 分布式（**默认**） | `mode.distributed.enabled=true` | StatefulSet | `replicaCount` 个 Pod（`>= 2`，默认 `4`）× 每个 Pod `drivesPerNode` 个数据 PVC（`>= 1`，当 `replicaCount: 4` 时推断为 `4`，其他情况推断为 `1`；默认共 16 个驱动器） |
+| 分布式（**默认**） | `mode.distributed.enabled=true` | StatefulSet | `replicaCount` 个 Pod（`>= 2`，默认 `4`）× 每个 Pod `drivesPerNode` 个数据 PVC（`>= 1`，当 `replicaCount: 4` 时推断为 `4`，其他情况推断为 `1`；默认共 16 块数据盘） |
 | 单机 | `mode.standalone.enabled=true`、`mode.distributed.enabled=false` | Deployment | 1 个 Pod、1 个数据 PVC（单节点单磁盘） |
 
-- **单机模式**对应单节点单磁盘：节点之间不提供纠删码冗余。适用于开发、测试或底层存储自身提供持久性的小型部署。它可以通过 `mode.standalone.existingClaim.dataClaim` / `mode.standalone.existingClaim.logsClaim` 复用现有 PVC。
-- **分布式模式**的行为类似[多节点多磁盘](../linux/multiple-node-multiple-disk.md)：对象通过纠删码分布到各 Pod 和 PVC。`replicaCount` 设置 Pod 数量（`>= 2`），`drivesPerNode` 设置每个 Pod 的数据 PVC 数量（`>= 1`），驱动器总数为 `replicaCount * drivesPerNode`。当 `drivesPerNode` 未设置（`null`）时，chart 会在 `replicaCount` 为 `4` 时推断每个 Pod 挂载 `4` 个数据 PVC（共 16 个驱动器），在其他 `replicaCount` 值下推断每个 Pod 挂载 `1` 个数据 PVC（例如 `replicaCount: 16` 对应 16 个 Pod、每个 Pod 1 个 PVC）。如需使用其他拓扑，请显式设置 `replicaCount` 和 `drivesPerNode`（例如设置 `replicaCount: 4` 和 `drivesPerNode: 2` 以使用 8 个驱动器）。
+- **单机模式**对应单节点单磁盘：节点间不提供纠删码冗余，适用于开发、测试或底层存储本身已提供持久性的小型部署。可通过 `mode.standalone.existingClaim.dataClaim` / `mode.standalone.existingClaim.logsClaim` 复用已有 PVC。
+- **分布式模式**类似[多节点多磁盘](../linux/multiple-node-multiple-disk.md)：对象通过纠删码分布到各 Pod 与 PVC。`replicaCount` 控制 Pod 数量（`>= 2`），`drivesPerNode` 控制每个 Pod 的数据 PVC 数量（`>= 1`），数据盘总数为 `replicaCount * drivesPerNode`。当 `drivesPerNode` 未设置（`null`）时，若 `replicaCount` 为 `4`，Chart 推断每个 Pod 挂载 `4` 个数据 PVC（共 16 块数据盘）；其他 `replicaCount` 值下则推断每个 Pod 挂载 `1` 个数据 PVC（例如 `replicaCount: 16` 对应 16 个 Pod、每个 Pod 1 个 PVC）。如需其他拓扑，请显式指定 `replicaCount` 和 `drivesPerNode`（例如设置 `replicaCount: 4` 与 `drivesPerNode: 2` 构成 8 块盘拓扑）。
 
 ```bash
 # Standalone mode
@@ -112,7 +112,7 @@ chart 默认在 S3 端口（9000）上设置 HTTP 探针，与服务器的健康
 
 ### Pod Disruption Budget
 
-默认禁用。启用后，自愿中断（节点排空、集群升级）一次不会导致超过一个 Pod 停止：
+默认禁用。启用后，主动中断（如节点排空、集群升级）期间同时不可用的 Pod 不会超过一个：
 
 ```bash
 --set pdb.create=true    # pdb.maxUnavailable defaults to 1
@@ -134,7 +134,7 @@ Ingress 默认启用（`ingress.enabled=true`），且 `ingress.className: nginx
 
 ## 6. 访问 RustFS
 
-没有 ingress 时，对 Service 进行端口转发：
+未配置 Ingress 时，可通过端口转发访问 Service：
 
 ```bash
 kubectl -n rustfs port-forward svc/rustfs 9000:9000 9001:9001
@@ -145,11 +145,11 @@ kubectl -n rustfs port-forward svc/rustfs 9000:9000 9001:9001
 
 使用安装时设置的访问密钥和秘密密钥登录控制台。启用 ingress 后，改用配置的主机（运行 `kubectl -n rustfs get ing` 检查）。Service 默认为 `ClusterIP`；可将 `service.type` 切换为 `NodePort`（S3 使用 `service.endpoint.nodePort: 32000`，控制台使用 `service.console.nodePort: 32001`）或 `LoadBalancer`。
 
-## 7. 使用服务器池横向扩容
+## 7. 使用存储池横向扩容
 
-在分布式模式下，chart 可以运行多个**服务器池**，每个服务器池都是独立的 StatefulSet，其驱动器共同组成一个集群。这相当于在 chart 层添加[存储池扩容](../../operations/scaling/storage-pool-expansion.md)中所述的服务器池。
+在分布式模式下，Chart 支持运行多个**存储池**，每个存储池对应独立的 StatefulSet，各池磁盘共同组成同一集群。这相当于在 Chart 层执行[存储池扩容](../../operations/scaling/storage-pool-expansion.md)中所述的存储池扩容。
 
-要扩展现有部署，请启用存储池，并将当前布局描述为存储池 0，再添加新容量：
+要扩展现有部署，请启用存储池，将当前布局保留为存储池 0，再追加新容量：
 
 ```yaml title="values-prod.yaml (pools)"
 pools:
@@ -162,23 +162,23 @@ pools:
         dataStorageSize: 10Gi
 ```
 
-然后使用 `helm upgrade` 应用。每个条目可以设置 `replicaCount`（`>= 2`）和/或 `storageclass` 区块；省略的字段继承顶层值。如果显式设置了顶层 `drivesPerNode`，该驱动器数量将应用于所有存储池；如果 `drivesPerNode` 保持未设置（`null`），chart 会根据各存储池自身的 `replicaCount` 为每个存储池推断驱动器数量（当 `replicaCount` 为 `4` 时每个 Pod 挂载 `4` 个驱动器，其他情况下每个 Pod 挂载 `1` 个驱动器）。其他存储池渲染为 `<fullname>-pool<N>` StatefulSet；所有存储池共享无头 Service、主 Service、配置和凭证。
+然后通过 `helm upgrade` 应用变更。每个条目可配置 `replicaCount`（`>= 2`）和/或 `storageclass` 区块；省略的字段继承顶层配置。若显式设置了顶层 `drivesPerNode`，该每节点磁盘数将应用于所有存储池；若 `drivesPerNode` 保持未设置（`null`），Chart 会按各存储池自身的 `replicaCount` 分别推断每节点磁盘数（`replicaCount` 为 `4` 时每 Pod 挂载 `4` 块盘，其他情况每 Pod 挂载 `1` 块盘）。新增存储池渲染为 `<fullname>-pool<N>` StatefulSet，所有存储池共享无头 Service、主 Service、配置与凭证。
 
 :::warning[存储池仅可追加]
 
-列表索引决定 StatefulSet 名称，切勿删除条目或调整顺序。从列表中删除存储池前，请使用 `rc admin decommission` 将其停用。
+列表索引决定 StatefulSet 名称，切勿删除已有条目或调整顺序。从列表中移除存储池前，必须先使用 `rc admin decommission` 执行存储池退役（清空数据并停用该存储池）。
 
 :::
 
-根据 chart 文档，滚动更新期间会出现以下情况：
+根据 Chart 说明，滚动更新期间会出现以下行为：
 
-- **崩溃/重启循环属于正常现象。** Pod 会不断重启，直到所有存储池的所有 Pod 都能解析。服务器拒绝在存在无法解析的对等节点时启动，因此集群收敛前可能出现几次崩溃循环。这不会造成损害。
-- **之后重新平衡。** 集群收敛后，运行 `rc admin rebalance start <alias>` 将现有对象分布到新存储池。
-- PodDisruptionBudget 跨所有存储池生效：使用默认 `pdb.maxUnavailable: 1` 时，整个集群一次最多驱逐一个 Pod。
+- **短暂崩溃/重启循环属于正常现象。** Pod 会持续重启，直到所有存储池的 Pod 均可正常解析。存在无法解析的对等节点时，RustFS 会拒绝启动，因此集群收敛前可能经历数次重启循环，这不会影响数据安全。
+- **扩容后执行数据再平衡。** 集群收敛后，运行 `rc admin rebalance start <alias>` 将存量对象分布到新存储池。
+- PodDisruptionBudget 跨所有存储池生效：采用默认 `pdb.maxUnavailable: 1` 时，整个集群同一时间最多驱逐一个 Pod。
 
 :::note
 
-`rc` 是 RustFS 命令行客户端。使用 `rc admin pool list`、`expand`、`rebalance` 和 `decommission` 完成 chart 所述的服务器池工作流。
+`rc` 是 RustFS 命令行客户端。可通过 `rc admin pool list`、`expand`、`rebalance` 和 `decommission` 完成上述存储池运维操作。
 
 :::
 
@@ -190,12 +190,12 @@ helm uninstall rustfs -n rustfs
 
 :::note
 
-Helm 不会删除 StatefulSet volume claim template 创建的 PVC。如果确定要丢弃数据，请显式删除 PVC（`kubectl -n rustfs delete pvc -l app.kubernetes.io/name=rustfs`）；否则以后使用相同 release 名称重新安装时会重新挂载这些 PVC。
+Helm 不会自动删除 StatefulSet volume claim template 创建的 PVC。若确认不再需要保留数据，请显式删除 PVC（`kubectl -n rustfs delete pvc -l app.kubernetes.io/name=rustfs`）；否则后续以相同 Release 名称重新安装时将重新挂载这些 PVC。
 
 :::
 
 ## 后续步骤
 
-- [存储池扩容](../../operations/scaling/storage-pool-expansion.md)：服务器池扩容在集群层的工作方式
+- [存储池扩容](../../operations/scaling/storage-pool-expansion.md)：了解存储池扩容在集群层的工作原理
 - [Kubernetes 升级](../../operations/upgrade/kubernetes/index.md)：升级由 Helm 和 Operator 管理的部署
-- [TLS 配置](../../integration/tls-configured.md)：端到端 TLS 选项
+- [TLS 配置](../../integration/tls-configured.md)：端到端 TLS 配置选项

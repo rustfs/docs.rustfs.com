@@ -3,14 +3,14 @@ title: "JavaScript SDK 指南"
 description: "将官方 AWS SDK for JavaScript v3 与 RustFS 配合使用。"
 ---
 
-## I. 概述
+## 概述
 
-RustFS 不提供第一方 JavaScript SDK。RustFS 与 S3 兼容，因此你可以配置官方 AWS SDK for JavaScript（v3），使其指向 RustFS 服务器。本指南介绍如何连接 RustFS 并执行常见的对象存储操作。
+RustFS 不提供第一方 JavaScript SDK。由于 RustFS 兼容 S3 协议，可直接配置官方 AWS SDK for JavaScript（v3）指向 RustFS 服务器。本指南介绍如何连接 RustFS 并执行常见的对象存储操作。
 
-## II. 前提条件
+## 前置条件
 
 * Node.js 18 或更高版本
-* 一个正在运行的 RustFS 实例（请参阅[安装指南](../../installation/index.md)）；S3 API 监听端口 `9000`，控制台监听端口 `9001`
+* 运行中的 RustFS 实例（请参阅[安装指南](../../installation/index.md)）；S3 API 监听端口 `9000`，控制台监听端口 `9001`
 * 安装时通过 `RUSTFS_ACCESS_KEY` / `RUSTFS_SECRET_KEY` 环境变量设置的访问密钥（请参阅[访问密钥管理](../../security-compliance/iam/access-token.md)）
 
 :::tip[本地测试]
@@ -19,21 +19,21 @@ RustFS 不提供第一方 JavaScript SDK。RustFS 与 S3 兼容，因此你可�
 
 :::
 
-### 2.1 安装 SDK
+### 安装 SDK
 
-使用 NPM 安装所需的 AWS SDK v3 模块：
+使用 npm 安装所需的 AWS SDK v3 模块：
 
 ```bash
 npm install @aws-sdk/client-s3 @aws-sdk/s3-request-presigner
 ```
 
-以下示例使用 ES 模块（`import`）。请在 `package.json` 中设置 `"type": "module"`，或使用 `.mjs` 扩展名保存文件。
+以下示例使用 ES 模块（`import`）。请在 `package.json` 中设置 `"type": "module"`，或以 `.mjs` 扩展名保存文件。
 
 ---
 
-## III. 初始化客户端
+## 初始化客户端
 
-以下是一个可直接运行的完整脚本。如果 RustFS 在另一台计算机上运行，请将 `localhost` 替换为服务器 IP 地址，并填写你自己的访问密钥：
+以下是一个可直接运行的完整脚本。如果 RustFS 运行在另一台主机上，请将 `localhost` 替换为服务器 IP 地址，并填入对应的访问密钥：
 
 ```js title="main.mjs"
 import { S3Client, ListBucketsCommand } from "@aws-sdk/client-s3";
@@ -67,9 +67,9 @@ node main.mjs
 
 ---
 
-## IV. 基本操作
+## 基本操作
 
-### 4.1 创建存储桶
+### 创建存储桶
 
 ```js
 import { CreateBucketCommand } from "@aws-sdk/client-s3";
@@ -84,7 +84,7 @@ Bucket created
 
 ---
 
-### 4.2 上传对象
+### 上传对象
 
 ```js
 import { PutObjectCommand } from "@aws-sdk/client-s3";
@@ -109,7 +109,7 @@ File uploaded
 
 ---
 
-### 4.3 下载对象
+### 下载对象
 
 ```js
 import { GetObjectCommand } from "@aws-sdk/client-s3";
@@ -137,7 +137,7 @@ File downloaded
 
 ---
 
-### 4.4 列出对象
+### 列出对象
 
 ```js
 import { ListObjectsV2Command } from "@aws-sdk/client-s3";
@@ -152,7 +152,7 @@ hello.txt (12 bytes)
 
 ---
 
-### 4.5 删除对象
+### 删除对象
 
 ```js
 import { DeleteObjectCommand } from "@aws-sdk/client-s3";
@@ -167,11 +167,11 @@ File deleted
 
 ---
 
-## V. 高级功能
+## 高级功能
 
-### 5.1 生成预签名 URL
+### 生成预签名 URL
 
-> 允许前端或第三方使用临时链接上传或下载文件
+预签名 URL 允许浏览器客户端或第三方通过临时链接直接上传或下载对象。
 
 #### 下载（GET）
 
@@ -209,7 +209,7 @@ console.log("Presigned PUT URL:", url);
 
 ---
 
-### 5.2 分段上传
+### 分片上传
 
 ```js
 import {
@@ -275,21 +275,21 @@ Multipart upload completed
 
 ---
 
-## VI. 常见问题和注意事项
+## 故障排查
 
 | 问题 | 原因 | 解决方案 |
 | --------------------------- | -------------------- | --------------------------------------- |
-| SignatureDoesNotMatch | 签名版本错误 | JS SDK v3 默认使用 v4，请确保 RustFS 支持 v4 |
+| SignatureDoesNotMatch | 签名不匹配 | SDK v3 默认采用 SigV4 签名，请检查凭证、区域和端点配置 |
 | EndpointConnectionError | 端点地址配置错误或服务未启动 | 检查 RustFS 地址是否可访问 |
-| NoSuchKey | 文件不存在 | 检查 `Key` 拼写是否正确 |
+| NoSuchKey | 对象不存在 | 检查对象键拼写是否正确 |
 | InvalidAccessKeyId / Secret | 凭证配置错误 | 检查 `accessKeyId` / `secretAccessKey` 配置 |
-| 上传失败（路径问题） | 未启用路径风格 | 设置 `forcePathStyle: true` |
+| 上传失败（路径问题） | 未启用路径式寻址 | 设置 `forcePathStyle: true` |
 
 ---
 
-## VII. 附录：适配前端上传
+## 附录：浏览器直传
 
-使用预签名 URL 后，浏览器可以在不传递 AccessKey 的情况下直接上传文件。
+使用预签名 URL 后，浏览器可在不暴露凭证的情况下直接上传对象。
 
 前端（HTML+JS）上传示例：
 
@@ -312,4 +312,4 @@ Multipart upload completed
 </script>
 ```
 
-有关其他操作（对象标签、存储桶策略等），请参阅 [AWS SDK for JavaScript v3 文档](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/)。所有 S3 兼容调用都能以相同方式用于 RustFS。
+有关其他操作（如对象标签、存储桶策略等），请参阅 [AWS SDK for JavaScript v3 文档](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/)。大多数 S3 操作在 RustFS 中的用法相同；例外情况请参阅 [S3 兼容性矩阵](/reference/s3-compatibility)。

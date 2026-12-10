@@ -7,32 +7,32 @@ RustFS 通过 OpenID Connect（OIDC）授权码流程与 **GitLab** 集成。本
 
 ## 前置条件
 
-开始之前，请准备：
+开始前，请准备：
 
-- 一个[已安装的 GitLab 实例](https://gitlab.cn/install)，以及该实例 Admin area 的访问权限。
-- 一个具有公共 HTTPS 控制台源的 RustFS 部署。
-- 一个分配给 GitLab 用户的 RustFS 策略。示例使用 `consoleAdmin`；在生产环境中，请使用仅包含用户所需权限的策略。
+- [已安装的 GitLab 实例](https://about.gitlab.com/install/)，并拥有该实例管理区域（Admin Area）的访问权限。
+- 具备公网 HTTPS 控制台源地址的 RustFS 部署。
+- 待分配给 GitLab 用户的 RustFS 策略。本文示例使用 `consoleAdmin`；在生产环境中，请改用仅包含所需权限的最小权限策略。
 
 ## 概述
 
 浏览器登录流程如下：
 
-1. RustFS 发送包含授权码交换证明（Proof Key for Code Exchange，PKCE）S256 质询的授权码请求。
-2. GitLab 验证用户身份，并使用 `code` 和 `state` 将浏览器重定向到 RustFS。
-3. RustFS 在 GitLab 令牌端点交换授权码。
-4. RustFS 验证 ID 令牌的签名、签发者、受众、有效期和 nonce。
+1. RustFS 发起包含 PKCE（Proof Key for Code Exchange，授权码交换证明）S256 质询的授权码请求。
+2. GitLab 验证用户身份，并携带 `code` 和 `state` 将浏览器重定向回 RustFS。
+3. RustFS 向 GitLab 令牌端点交换授权码。
+4. RustFS 校验 ID 令牌的签名、签发者、受众、有效期和 nonce。
 5. RustFS 分配已配置的本地身份与访问管理（IAM）策略，并为控制台会话签发临时凭证。
 
-GitLab 负责验证用户身份，RustFS 策略则负责授权 S3 操作和管理操作。
+GitLab 负责认证用户身份，RustFS 策略则负责授权 S3 操作和管理操作。
 
-示例使用以下值。请根据你的环境替换主机名和客户端密钥：
+下文示例使用以下参数，请按实际环境替换主机名与客户端密钥：
 
 | 设置 | 示例 |
 | --- | --- |
-| GitLab issuer | `https://gitlab.example.com` |
-| GitLab application ID | `<gitlab-application-id>` |
-| Public RustFS origin | `https://rustfs.example.com` |
-| RustFS callback URL | `https://rustfs.example.com/rustfs/admin/v3/oidc/callback/default` |
+| GitLab 签发者（issuer） | `https://gitlab.example.com` |
+| GitLab 应用 ID | `<gitlab-application-id>` |
+| RustFS 公网源地址 | `https://rustfs.example.com` |
+| RustFS 回调 URL | `https://rustfs.example.com/rustfs/admin/v3/oidc/callback/default` |
 
 ## 配置
 
@@ -50,17 +50,17 @@ GitLab 负责验证用户身份，RustFS 策略则负责授权 S3 操作和管�
   ```
 
 5. 启用 **Confidential**。
-6. 启用 **Trusted**，使这个 instance-wide 应用跳过用户授权提示。
-7. 选择 `openid`、`profile` 和 `email` scope。
-8. 保存应用，然后复制生成的 application ID 和 secret。
+6. 启用 **Trusted**，使该实例级应用跳过用户授权确认提示。
+7. 勾选 `openid`、`profile` 和 `email` 权限范围（scope）。
+8. 保存应用，并复制生成的 Application ID 和 Secret。
 
-有关应用管理的详细信息，请参阅 [GitLab OAuth provider 文档](https://docs.gitlab.com/integration/oauth_provider/)。
+有关应用管理的详细信息，请参阅 [GitLab OAuth 提供商文档](https://docs.gitlab.com/integration/oauth_provider/)。
 
-![GitLab Admin area 中显示为 trusted 和 confidential 的 RustFS OIDC instance OAuth 应用](./images/gitlab-oidc-configuration.png)
+![GitLab Admin Area 中显示为 Trusted 且 Confidential 的 RustFS OIDC 实例级 OAuth 应用](./images/gitlab-oidc-configuration.png)
 
 :::note[截图中的测试环境]
 
-截图显示的是测试环境中的 HTTP 回调 URL。请为你的 RustFS 部署使用公共 HTTPS 回调 URL。
+截图展示的是测试环境中的 HTTP 回调 URL。实际部署请务必使用公网 HTTPS 回调 URL。
 
 :::
 
@@ -90,7 +90,7 @@ RUSTFS_IDENTITY_OPENID_ROLE_POLICY="consoleAdmin"
 
 应用配置后重启 RustFS。
 
-`RUSTFS_BROWSER_REDIRECT_URL` 必须包含不带路径的公共 scheme 和 authority。它控制控制台成功重定向和注销回退 URL。提供商回调 URL 必须与 GitLab 中注册的 URL 完全匹配。
+`RUSTFS_BROWSER_REDIRECT_URL` 必须仅包含公网协议与主机部分（scheme 与 authority），不得包含路径。该配置决定控制台登录成功后的重定向地址和注销回退 URL。提供商回调 URL 必须与 GitLab 中注册的地址完全一致。
 
 :::warning[限制分配的策略]
 

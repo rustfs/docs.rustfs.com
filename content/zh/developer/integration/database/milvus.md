@@ -62,7 +62,7 @@ minio:
   useVirtualHost: false
 ```
 
-`useVirtualHost: false` 会选择路径样式 S3 请求。主机名 `rustfs` 可在 Compose 网络内部解析；主机上的客户端使用 `http://localhost:9000`。
+`useVirtualHost: false` 表示启用路径式寻址。主机名 `rustfs` 仅在 Compose 网络内部可解析；运行在宿主机上的客户端应改用 `http://localhost:9000`。
 
 创建 Compose 文件：
 
@@ -209,7 +209,7 @@ docker compose up -d
 docker compose ps -a
 ```
 
-`create-bucket` 服务应以代码 `0` 退出，`etcd`、`rustfs` 和 `standalone` 应进入健康状态。如果服务未达到预期状态，请检查日志：
+`create-bucket` 服务应以退出码 `0` 结束，`etcd`、`rustfs` 和 `standalone` 应进入健康状态。如果服务未达到预期状态，请检查日志：
 
 ```bash
 docker compose logs create-bucket rustfs standalone
@@ -219,7 +219,7 @@ docker compose logs create-bucket rustfs standalone
 
 - RustFS 控制台：`http://localhost:9001`
 - Attu：`http://localhost:8000`
-- Milvus 健康端点：`http://localhost:9091/healthz`
+- Milvus 健康检查端点：`http://localhost:9091/healthz`
 
 Attu 通过 Compose 网络连接到 `standalone:19530`。如果 Attu 要求输入连接地址，请使用该服务名称，而不是 `localhost:19530`。
 
@@ -349,6 +349,6 @@ docker compose logs attu standalone
 
 ## 后续步骤
 
-- 在启用其他 Milvus 存储功能前，请查看 [S3 兼容性说明](/administration/protocols/s3)。
+- 在启用其他 Milvus 存储功能前，请先查阅 [S3 兼容性说明](/administration/protocols/s3)。
 - 通过[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
-- 将此本地模式调整为托管或分布式部署时，请遵循 [Milvus 文档](https://milvus.io/docs)。
+- 将此本地模式调整为托管或分布式部署时，请参考 [Milvus 文档](https://milvus.io/docs)。

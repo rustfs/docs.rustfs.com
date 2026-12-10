@@ -1,11 +1,11 @@
 ---
 title: "Feast"
-description: "把 Feast 的特征注册表和离线 Parquet 源存放在 RustFS 桶中。"
+description: "将 Feast 的特征注册表和离线 Parquet 数据源存放在 RustFS 存储桶中。"
 ---
 
-本指南将开源特征存储 [Feast](https://github.com/feast-dev/feast) 连接到 **RustFS**，同时承担两个存储角色：特征注册表（`registry.db`）放在桶里，离线特征源是同一桶里的 Parquet 文件。你将执行 `feast apply`、把特征从 RustFS 物化进在线存储，再读回。整个流程使用 Feast `0.67.0` 验证通过。
+本指南将开源特征存储 [Feast](https://github.com/feast-dev/feast) 接入 **RustFS**，使其同时承担两项存储职责：特征注册表（`registry.db`）保存在存储桶中，离线特征源则读取同一存储桶内的 Parquet 文件。你将应用特征仓库配置、将特征从 RustFS 物化至在线存储，并读回验证。整个流程已在 Feast `0.67.0` 环境中验证通过。
 
-你需要 Python 3.10+。本部署用于本地集成测试，不适用于生产环境。
+前置条件：Python 3.10+。本部署方案仅用于本地集成测试，不适用于生产环境。
 
 ## 架构
 
@@ -17,27 +17,27 @@ flowchart LR
 	Query["get_online_features"] --> Online
 ```
 
-注册表存储通过 boto3 读写桶里的 `registry.db`，文件离线存储通过 s3fs 读 Parquet——两者都支持自定义端点，因此整个特征历史层都在桶上，在线存储保持本地。
+注册表后端通过 boto3 读写存储桶中的 `registry.db`，文件离线存储则通过 s3fs 读取 Parquet 数据——两者均支持自定义 S3 API 端点，从而让整个特征历史层托管在存储桶中，而在线存储保留在本地。
 
 ## 1. 安装带 S3 支持的 Feast
 
-基础包不含 S3 客户端，需要显式安装：
+基础包默认不含 S3 客户端依赖，需要显式安装：
 
 ```bash
 python3 -m venv .venv
 ./.venv/bin/pip install feast boto3 s3fs
 ```
 
-上传离线特征数据，替换全部连接占位符：
+上传离线特征数据（请替换所有连接占位符）：
 
 ```bash
 aws s3 cp driver_stats.parquet s3://my-bucket/feast/driver_stats.parquet \
   --endpoint-url http://<your-rustfs-endpoint>:9000
 ```
 
-## 2. 配置仓库
+## 2. 配置特征仓库
 
-创建仓库文件。注册表是普通的 `s3://` URI，端点覆盖来自 `FEAST_S3_ENDPOINT_URL` 环境变量；数据源自带 `s3_endpoint_override`：
+创建仓库配置文件。注册表采用标准 `s3://` URI，并通过 `FEAST_S3_ENDPOINT_URL` 环境变量覆盖端点；离线数据源则通过 `s3_endpoint_override` 指定端点：
 
 ```yaml title="feature_store.yaml"
 project: rustfs_demo
@@ -69,7 +69,7 @@ driver_stats = FeatureView(
 )
 ```
 
-为注册表客户端导出端点和凭证：
+为注册表客户端导出 S3 API 端点和访问凭证：
 
 ```bash
 export FEAST_S3_ENDPOINT_URL=http://<your-rustfs-endpoint>:9000
@@ -78,9 +78,9 @@ export AWS_SECRET_ACCESS_KEY=<your-secret-key>
 export AWS_DEFAULT_REGION=us-east-1
 ```
 
-## 3. 执行 feast apply 并物化
+## 3. 应用仓库配置并物化特征
 
-`feast apply` 把 `registry.db` 写进桶；`materialize-incremental` 把 RustFS 里的 Parquet 特征读进本地在线存储：
+`feast apply` 会将 `registry.db` 写入存储桶；`materialize-incremental` 则从 RustFS 读取 Parquet 特征并物化至本地在线存储：
 
 ```bash
 ./.venv/bin/feast apply
@@ -94,7 +94,7 @@ Created feature view driver_stats
 driver_stats from 2026-10-31 ... to 2026-11-02 00:00:00+00:00:
 ```
 
-确认注册表对象已在 RustFS：
+确认注册表对象已写入 RustFS：
 
 ```bash
 aws s3 ls s3://my-bucket/feast/ \
@@ -128,11 +128,11 @@ conv_rate: 0.699999988079071
 avg_daily_trips: 130
 ```
 
-被服务的特征来自 RustFS 存储的 Parquet 文件物化而来。
+在线查询返回的特征数据正是由存放在 RustFS 中的 Parquet 文件物化生成的。
 
 ## 5. 停止或重置
 
-删除仓库对象：
+删除特征仓库对应的存储桶对象：
 
 ```bash
 aws s3 rm s3://my-bucket/feast --recursive \
@@ -143,22 +143,22 @@ aws s3 rm s3://my-bucket/feast --recursive \
 
 ### `Could not import module 'feast.infra.registry.s3'`
 
-S3 注册表存储需要 `boto3`，基础 Feast 包不安装它。按第 1 步 `pip install boto3`（离线存储还要 `s3fs`）。
+S3 注册表存储依赖 `boto3`，但 Feast 基础包默认不会安装它。按第 1 步执行 `pip install boto3` 即可解决（离线存储还需安装 `s3fs`）。
 
-### 物化时报 `Install s3fs to access S3`
+### 物化时报错 `Install s3fs to access S3`
 
-文件离线存储通过 `s3fs` 读 Parquet。与 `boto3` 一起安装。
+文件离线存储依赖 `s3fs` 读取 Parquet 数据。请按第 1 步将其与 `boto3` 一并安装。
 
-### 注册表 S3 存储忽略端点
+### 注册表 S3 存储忽略自定义端点
 
-注册表只从 `FEAST_S3_ENDPOINT_URL` 环境变量读端点——普通的 `AWS_ENDPOINT_URL` 在这里无效。`FileSource` 用自己的 `s3_endpoint_override`；两者都要设置。
+注册表后端仅从 `FEAST_S3_ENDPOINT_URL` 环境变量读取端点，常规的 `AWS_ENDPOINT_URL` 对其不生效；`FileSource` 则单独使用自身的 `s3_endpoint_override` 参数。两处均需配置。
 
-### 出现实体键序列化的弃用警告
+### 出现实体键序列化弃用警告
 
-在 `feature_store.yaml` 里设 `entity_key_serialization_version: 3`——低于 3 的版本对新在线存储已不接受。
+请在 `feature_store.yaml` 中设置 `entity_key_serialization_version: 3`——新建的在线存储已不再接受低于 3 的版本。
 
 ## 下一步
 
-- 在把生产注册表指向桶之前，先阅读 [S3 兼容性说明](/administration/protocols/s3)。
-- 使用[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
-- 按照 [Feast 文档](https://docs.feast.dev/)在同一个桶上使用流式源、特征服务与注册表替代方案。
+- 在将生产注册表指向存储桶之前，请先阅读 [S3 兼容性说明](/administration/protocols/s3)。
+- 通过[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
+- 参考 [Feast 文档](https://docs.feast.dev/)，在同一存储桶上进一步使用流式特征源、特征服务与其他注册表方案。

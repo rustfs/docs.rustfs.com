@@ -3,11 +3,11 @@ title: "容器升级"
 description: "升级通过 Docker、Podman 或 Docker Compose 启动的 RustFS 容器，同时保留持久化数据。"
 ---
 
-通过使用较新的镜像重新创建 RustFS 容器来升级容器部署。请选择与原始安装方式相匹配的工作流程：通过 Docker 或 Podman 直接启动的容器，或者由 Docker Compose 管理的服务。
+容器部署通过拉取新镜像并重建 RustFS 容器完成升级。请根据原安装方式选择对应的升级流程：Docker 或 Podman 直接启动的单容器，或由 Docker Compose 编排的服务。
 
 ## 升级前准备
 
-阅读目标版本的发行说明，并使用明确的镜像标签进行升级。记录当前镜像，并保留原始 `docker run`、`podman run` 或 Compose 配置，因为重新创建容器不会自动复制其运行时选项。
+阅读目标版本的发行说明，并指定明确的镜像标签。记录当前镜像版本，同时保留原始 `docker run`、`podman run` 或 Compose 配置，因为重建容器不会自动沿用原有运行时参数。
 
 替换 RustFS 前，确认其处于健康状态：
 
@@ -23,7 +23,7 @@ curl -fsS http://localhost:9000/health/ready
 
 ## 升级 Docker 容器
 
-以下工作流程使用 [Docker 安装指南](/installation/container/docker)中的容器名称和命名卷。如果部署使用不同的端口、环境变量、挂载或启动参数，请在替换命令中保持这些设置不变。
+以下步骤沿用 [Docker 安装指南](/installation/container/docker)中的容器名称和命名卷。如果部署使用了不同的端口、环境变量、挂载或启动参数，请在重建命令中保持这些配置不变。
 
 记录当前镜像，然后拉取目标版本：
 
@@ -32,7 +32,7 @@ docker inspect --format '{{.Config.Image}}' rustfs
 docker pull rustfs/rustfs:<target-version>
 ```
 
-仅停止并删除容器。`rustfs-data` 卷会保持不变：
+仅停止并删除容器，保留 `rustfs-data` 数据卷不变：
 
 ```bash
 docker stop rustfs
@@ -59,7 +59,7 @@ docker run -d \
 	/data
 ```
 
-等待替换容器进入健康状态：
+等待新容器启动并进入健康状态：
 
 ```bash
 docker ps --filter name=rustfs
@@ -69,7 +69,7 @@ curl -fsS http://localhost:9000/health/ready
 
 ## 升级 Podman 容器
 
-Podman 工作流程执行相同的替换操作，并使用 [Podman 安装指南](/installation/container/podman)中的镜像名称。
+Podman 的升级步骤与 Docker 相同，仅镜像名称遵循 [Podman 安装指南](/installation/container/podman)。
 
 ```bash
 podman inspect --format '{{.Config.Image}}' rustfs
@@ -97,7 +97,7 @@ podman run -d \
 	/data
 ```
 
-继续之前验证替换结果：
+验证新容器运行状态后再继续：
 
 ```bash
 podman ps --filter name=rustfs
@@ -107,14 +107,14 @@ curl -fsS http://localhost:9000/health/ready
 
 ## 使用 Docker Compose 升级
 
-在包含部署 `docker-compose.yml` 的目录中运行 Compose 命令。升级前，保存完整解析后的配置并确认当前镜像：
+在包含部署 `docker-compose.yml` 的目录中运行 Compose 命令。升级前，先导出完整渲染后的配置并确认当前镜像：
 
 ```bash
 docker compose config > docker-compose.resolved.yaml
 docker compose images rustfs
 ```
 
-将 `rustfs` 服务更改为明确的目标镜像标签，同时保持其卷、环境变量、端口和命令不变：
+将 `rustfs` 服务的镜像修改为明确的目标版本标签，同时保持卷、环境变量、端口和命令不变：
 
 ```yaml title="docker-compose.yml"
 services:
@@ -142,13 +142,13 @@ curl -fsS http://localhost:9000/health/ready
 
 ## 升级多节点部署
 
-一次替换一个 RustFS 节点。等待已升级节点的就绪端点成功，并确认集群状态后，再继续下一个节点。请勿同时重新创建所有节点。
+一次替换一个 RustFS 节点。待已升级节点的就绪探针返回成功并确认集群状态正常后，再继续升级下一个节点。切勿同时重建所有节点。
 
-在每个节点上使用相同的 Docker、Podman 或 Compose 工作流程，并保留该节点现有的挂载和配置。
+每个节点均使用相同的 Docker、Podman 或 Compose 升级流程，并保留该节点原有的挂载和配置。
 
 ## 回滚
 
-对于 Docker 或 Podman，请停止并删除失败的替换容器，然后使用之前记录的镜像标签重复相应的 `run` 命令。保持相同的持久化卷和运行时配置。
+对于 Docker 或 Podman，请停止并删除升级失败的新容器，然后使用此前记录的镜像标签重新执行 `run` 命令，保持原有持久化卷和运行时配置不变。
 
 对于 Docker Compose，请恢复 `docker-compose.yml` 中先前的 `image` 值，然后重新创建 RustFS 服务：
 

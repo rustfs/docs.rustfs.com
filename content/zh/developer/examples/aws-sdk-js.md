@@ -1,5 +1,5 @@
 ---
-title: "AWS SDK for JavaScript"
+title: "AWS SDK for JavaScript 示例"
 description: "将 AWS SDK for JavaScript v3 连接到 RustFS，并通过 Node.js 执行基本对象操作。"
 ---
 
@@ -13,7 +13,7 @@ npm install @aws-sdk/client-s3
 
 ## 配置
 
-请将 `http://localhost:9000` 替换为您的服务器地址，并使用您自己的[访问密钥](../../security-compliance/iam/access-token.md)。RustFS 要求使用路径样式寻址 (`forcePathStyle: true`)：
+请将 `http://localhost:9000` 替换为实际服务器地址，并填入对应的[访问密钥](../../security-compliance/iam/access-token.md)。RustFS 要求使用路径式寻址（`forcePathStyle: true`）：
 
 ```javascript title="index.mjs" {8}
 import { S3Client, CreateBucketCommand, PutObjectCommand, ListObjectsV2Command } from "@aws-sdk/client-s3";
