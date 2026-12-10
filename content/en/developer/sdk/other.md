@@ -15,7 +15,7 @@ The S3 protocol is a standard RESTful API. You can implement the client logic yo
 * **Headers and canonical request**: Build the canonical request and the required headers.
 * **HTTP client**: Send the signed request with an HTTP or HTTPS client.
 
-We recommend consulting existing open-source implementations of request signing, such as:
+We recommend reviewing the official AWS SigV4 signing reference and examples:
 
 * [https://docs.aws.amazon.com/general/latest/gr/sigv4-signed-request-examples.html](https://docs.aws.amazon.com/general/latest/gr/sigv4-signed-request-examples.html)
 
@@ -23,11 +23,11 @@ We recommend consulting existing open-source implementations of request signing,
 
 ## Use the AWS CLI or a service built on an existing SDK
 
-If you don't want to implement signatures yourself, you can:
+If you prefer not to implement SigV4 signing yourself, you have two alternatives:
 
 ### Call the AWS CLI
 
-For example, run the following command from your application using a shell:
+For example, invoke the AWS CLI from your application shell:
 
 ```bash
 aws s3 cp /path/to/hello.txt s3://my-bucket/hello.txt --endpoint-url http://localhost:9000
@@ -55,7 +55,7 @@ For languages without an official AWS SDK, look for community-maintained S3 clie
 * OCaml: Build your own client on top of `cohttp`
 * Delphi: Commercial libraries with S3 support are available
 
-Community SDKs vary greatly in stability, so you should evaluate activity, documentation, and compatibility before use.
+Community SDKs vary widely in maturity, so evaluate maintenance activity, documentation, and S3 compatibility before adopting one.
 
 ---
 
@@ -63,8 +63,8 @@ Community SDKs vary greatly in stability, so you should evaluate activity, docum
 
 For example:
 
-* Use presigned URLs to upload directly from a browser or mobile app.
-* Implement the upload logic in a backend service (for example, Node.js, Python, or Go)
+* Generate presigned URLs in a backend service (for example, in Node.js, Python, or Go).
+* Upload objects directly from a browser or mobile app using those presigned URLs.
 
 ---
 
@@ -72,7 +72,7 @@ For example:
 
 | Situation | Recommended approach |
 | ------------- | ---------------------------------- |
-| You need full control, or you target an embedded environment | Implement SigV4 signing yourself |
+| You need full control or are targeting an embedded environment | Implement SigV4 signing yourself |
 | Limited SDK support, but a shell is available | Upload with the AWS CLI |
 | You can deploy a relay service | Build a small S3 gateway with Python or Node.js |
 | Frontend upload | Use presigned URLs |

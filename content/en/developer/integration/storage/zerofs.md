@@ -15,11 +15,11 @@ flowchart LR
 	ZeroFS -->|"LSM SSTs, WAL, manifests"| RustFS["RustFS :9000"]
 ```
 
-ZeroFS translates filesystem operations into an LSM key-value tree stored in the bucket: writes land in a write-ahead log, flush into SST segments, and compaction runs in the background. Clients see an ordinary directory tree over NFS (or 9P/NBD).
+ZeroFS translates filesystem operations into an LSM key-value tree stored in the bucket: writes land in a write-ahead log, flush into SST segments, and compaction runs in the background. Clients see a standard directory tree over NFS (or 9P/NBD).
 
 ## 1. Generate the configuration
 
-Create the bucket and the config file, replacing all connection placeholders:
+Create the bucket and initialize a default configuration file:
 
 ```bash
 rc mb rustfs/zerofs-demo
@@ -28,7 +28,7 @@ docker run --rm -u root:root -v /opt/zerofs:/cfg -w /cfg \
   --entrypoint /bin/sh ghcr.io/barre/zerofs:latest -c "zerofs init"
 ```
 
-Then edit `zerofs.toml` so the storage and AWS sections point at RustFS:
+Then edit `zerofs.toml` so the storage and AWS sections point to RustFS, replacing the endpoint placeholder:
 
 ```toml title="zerofs.toml"
 [cache]
@@ -53,7 +53,7 @@ default_region = "us-east-1"
 allow_http = "true"
 ```
 
-The `endpoint` plus `allow_http` pair is what redirects ZeroFS from AWS to RustFS. Custom endpoints use path-style addressing, so no extra option is needed.
+Setting `endpoint` and `allow_http` directs ZeroFS to RustFS instead of AWS. Custom endpoints use path-style addressing by default, so no extra option is needed.
 
 ## 2. Run ZeroFS
 
@@ -87,7 +87,7 @@ mount -t nfs -o async,nolock,rsize=1048576,wsize=1048576,tcp,port=2049,mountport
   127.0.0.1:/ /mnt/zerofs
 ```
 
-The mount is an ordinary POSIX filesystem:
+The mount behaves like a standard POSIX filesystem:
 
 ```bash
 echo "written via zerofs nfs mount on rustfs" > /mnt/zerofs/hello.txt
@@ -130,7 +130,7 @@ zerofs-data/manifest/0000000000000000.json
 zerofs-data/wal/00000000000000000001.sst
 ```
 
-Files are not stored 1:1 — they are keys and values inside the LSM tree, which is what lets ZeroFS serve a bucket as a filesystem.
+Files are not stored 1:1 as individual objects — they are encoded as keys and values inside the LSM tree, which enables ZeroFS to expose a bucket as a POSIX filesystem.
 
 ![ZeroFS LSM data stored in the RustFS Console](./images/rustfs-zerofs-data.png)
 
@@ -161,11 +161,11 @@ The container runs as UID 1001. After mounting the cache volume, run `chown -R 1
 
 ### Mount fails or hangs
 
-Confirm the NFS client package is installed (`nfs-common`) and that ZeroFS is listening on `0.0.0.0:2049` inside a network your client can reach. The `port=2049,mountport=2049` options matter because ZeroFS serves the mountd traffic on the same port.
+Confirm that the NFS client package (`nfs-common`) is installed and that ZeroFS is listening on `0.0.0.0:2049` on a network your client can reach. The `port=2049,mountport=2049` options are required because ZeroFS serves mountd traffic on the same port.
 
 ### Writes vanish after a container crash
 
-ZeroFS buffers writes and flushes periodically. For the demo, run `docker exec zerofs zerofs flush -c /zerofs.toml`; in production, clients that need strict durability should fsync (or use the 9P mount, whose fsync waits for stable storage).
+ZeroFS buffers writes and flushes periodically. For the demo, run `docker exec zerofs zerofs flush -c /zerofs.toml`; in production, clients that require strict durability should call fsync (or use the 9P mount, where fsync waits for durable storage).
 
 ## Next steps
 

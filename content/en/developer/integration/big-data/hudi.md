@@ -1,9 +1,9 @@
 ---
 title: "Apache Hudi"
-description: "Write Apache Hudi tables to RustFS through Spark and the s3a connector."
+description: "Write Apache Hudi tables to RustFS through Spark and the S3A connector."
 ---
 
-This guide connects [Apache Hudi](https://github.com/apache/hudi) — the transactional data lake platform — to **RustFS** as its copy-on-write table store. You will run Spark with the Hudi bundle, write a table to the `s3a://` location inside a RustFS bucket, read it back, and verify the table files. The workflow was verified with `apache/spark:3.5.6`, `hudi-spark3.5-bundle_2.12:0.15.0`, `hadoop-aws:3.3.4`, and `rustfs/rustfs-x86-musl:v2.3.1`.
+This guide connects [Apache Hudi](https://github.com/apache/hudi) — the transactional data lake platform — to **RustFS** as its copy-on-write table store. You will run Spark with the Hudi bundle, write a table to an `s3a://` location in a RustFS bucket, read it back, and verify the table files. The workflow was verified with `apache/spark:3.5.6`, `hudi-spark3.5-bundle_2.12:0.15.0`, `hadoop-aws:3.3.4`, and `rustfs/rustfs-x86-musl:v2.3.1`.
 
 You need Docker. This deployment is intended for local integration testing, not production.
 
@@ -18,7 +18,7 @@ Hudi stores the `.hoodie/` timeline, commit files, and Parquet data blocks under
 
 ## 1. Run the Spark write
 
-Hudi requires the Kryo serializer and the s3a credentials as Hadoop properties. The following `spark-shell` session creates a non-partitioned table in `my-bucket` — replace all connection placeholders:
+Hudi requires the Kryo serializer and S3A credentials passed as Hadoop properties. Save the following script and run it in `spark-shell` to create a non-partitioned table in `my-bucket`, replacing the credential placeholders with your RustFS keys:
 
 ```scala
 import org.apache.spark.sql.SaveMode
@@ -52,7 +52,7 @@ docker run --rm --network oo-rustfs_default \
   -i /tmp/hudi_test.scala
 ```
 
-The `--packages` flags download the Hudi bundle and the s3a connector on first run. The `spark.jars.ivy` setting avoids Ivy cache permission errors in the container. The read-back `show()` prints the three rows:
+The `--packages` flag downloads the Hudi bundle and the S3A connector on the first run. Setting `spark.jars.ivy` avoids Ivy cache permission errors inside the container. Calling `show()` prints the three rows read back from RustFS:
 
 ```text
 +---+----+
@@ -70,7 +70,7 @@ List the table prefix:
 rc ls rustfs/my-bucket/hudi-demo/ -r
 ```
 
-The Hudi table layout appears under the table path — the `.hoodie/` timeline with the commit file, plus the Parquet data block:
+The Hudi table layout appears under the table path — the `.hoodie/` timeline with the commit file, along with the Parquet data file:
 
 ```text
 hudi-demo/events/.hoodie/20260922015803291.commit
@@ -82,7 +82,7 @@ hudi-demo/events/<partition>/<filegroup>/<parquet-block>
 
 ## 3. Stop or reset
 
-Spark runs as a one-shot client and holds no state. To delete the demo table:
+Spark runs as a one-shot client and holds no persistent state. To delete the demo table:
 
 ```bash
 rc rm rustfs/my-bucket/hudi-demo/ --recursive --force
@@ -94,16 +94,16 @@ rc rm rustfs/my-bucket/hudi-demo/ --recursive --force
 
 Hudi rejects the default Spark serializer. Pass `--conf spark.serializer=org.apache.spark.serializer.KryoSerializer` as shown above.
 
-### `Partition-path field has to be non-empty` or keygenerator class errors
+### `Partition-path field has to be non-empty` or key generator class errors
 
 For a non-partitioned table, keep the default key generator (do not set `hoodie.datasource.write.keygenerator.class`) and set `hoodie.datasource.write.partitionpath.field` to the empty string.
 
 ### `NoSuchMethodError` or `ClassNotFoundException` in the Hudi write
 
-The Spark and Hudi bundle versions must match: `hudi-spark3.5-bundle_2.12` goes with Spark 3.5.x, and the bundled Hadoop client must be compatible with `hadoop-aws:3.3.4`.
+The Spark and Hudi bundle versions must match: `hudi-spark3.5-bundle_2.12` targets Spark 3.5.x, and the bundled Hadoop client must be compatible with `hadoop-aws:3.3.4`.
 
 ## Next steps
 
-- Review [S3 compatibility notes](/administration/protocols/s3) before adopting additional Hudi operations.
+- Review the [S3 compatibility notes](/administration/protocols/s3) before adopting additional Hudi operations.
 - Create dedicated production credentials with [Access Key Management](/security-compliance/iam/access-token).
-- Follow the [Hudi Spark guide](https://hudi.apache.org/docs/quick-start-guide/) to add upserts, compaction, and query integrations on the same table.
+- See the [Hudi Spark guide](https://hudi.apache.org/docs/quick-start-guide/) to add upserts, compaction, and query integrations on the same table.

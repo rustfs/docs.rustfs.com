@@ -98,7 +98,7 @@ An Operator deployment has two independent upgrade surfaces:
 - The RustFS Operator and Operator Console run from the `rustfs-operator` Helm release.
 - Each Tenant runs the RustFS image declared in that Tenant's `spec.image` field.
 
-Upgrade and validate the Operator control plane before changing Tenant images. Do not combine an Operator upgrade with multiple Tenant upgrades in one maintenance step.
+Upgrade and validate the Operator control plane before changing Tenant images. Do not combine an Operator upgrade with multiple Tenant upgrades in a single maintenance window.
 
 ### Upgrade the Operator release
 

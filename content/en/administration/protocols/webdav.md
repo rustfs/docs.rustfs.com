@@ -106,7 +106,7 @@ export WEBDAV_PASSWORD
 
 ### List buckets
 
-Send `PROPFIND` with `Depth: 1` to list the buckets visible to the user:
+Send `PROPFIND` with `Depth: 1` to list the buckets visible to your IAM user:
 
 ```bash
 curl --user "$WEBDAV_USER:$WEBDAV_PASSWORD" \

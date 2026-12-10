@@ -12,10 +12,10 @@ RustFS uses the OIDC Authorization Code Flow with Proof Key for Code Exchange (P
 1. RustFS sends an authorization request with an S256 PKCE challenge.
 2. The identity provider authenticates you and returns an authorization code to the RustFS callback URL.
 3. RustFS exchanges the code at the provider's token endpoint.
-4. RustFS verifies the ID token signature, issuer, audience, expiry, and nonce.
+4. RustFS verifies the ID token signature, issuer, audience, expiration, and nonce.
 5. RustFS maps configured token claims to local Identity and Access Management (IAM) policies and creates a Console session with temporary credentials.
 
-The identity provider authenticates you, while RustFS policies authorize S3 and administration operations.
+The identity provider authenticates you, while RustFS policies authorize S3 and administrative operations.
 
 ## Provider requirements
 

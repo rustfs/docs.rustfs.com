@@ -1,6 +1,6 @@
 ---
 title: "JuiceFS"
-description: "Build a POSIX filesystem on RustFS with JuiceFS S3 object storage."
+description: "Mount a POSIX filesystem backed by RustFS using JuiceFS."
 ---
 
 This guide connects [JuiceFS](https://github.com/juicedata/juicefs) — the cloud-native distributed POSIX filesystem — to **RustFS** as its object storage backend. You will format a volume whose data chunks live in a RustFS bucket, mount it locally, and read and write files through the mount. The workflow was verified with `juicefs v1.3.1` (community edition, SQLite metadata engine) against `rustfs/rustfs-x86-musl:v2.3.1`.
@@ -16,11 +16,11 @@ flowchart LR
 	JuiceFS -->|"data chunks"| RustFS["RustFS :9000"]
 ```
 
-JuiceFS splits every file into chunks and stores them as objects under `chunks/` in the bucket, while the metadata engine tracks names, inodes, and layout. The filesystem behaves like a local disk but holds no data locally.
+JuiceFS splits every file into chunks and stores them as objects under `chunks/` in the bucket, while the metadata engine tracks filenames, inodes, and chunk layouts. The filesystem behaves like a local disk while storing all persistent data in RustFS.
 
 ## 1. Format the volume
 
-Create the bucket and format a JuiceFS volume backed by RustFS, replacing all connection placeholders. The bucket URL carries the endpoint, which selects path-style addressing:
+Create the bucket and format a JuiceFS volume backed by RustFS, replacing all connection placeholders. The bucket URL embeds the endpoint, which enables path-style addressing:
 
 ```bash
 rc mb rustfs/jfs-demo
@@ -89,7 +89,7 @@ List the bucket prefixes:
 rc ls rustfs/jfs-demo/ -r
 ```
 
-Every file was split into content-addressed chunk objects:
+Every file is split into chunk objects:
 
 ```text
 rustfs-jfs/chunks/0/0/1_0_17
@@ -97,7 +97,7 @@ rustfs-jfs/chunks/0/0/3_0_3145728
 rustfs-jfs/chunks/0/0/4_0_7
 ```
 
-The chunk name encodes the inode, chunk index, and size — for example `3_0_3145728` is the 3 MiB file written in step 3.
+The chunk name encodes the inode, chunk index, and size — for example, `3_0_3145728` corresponds to the 3 MiB file written in step 3.
 
 ![JuiceFS data chunks stored in the RustFS Console](./images/rustfs-juicefs-chunks.png)
 

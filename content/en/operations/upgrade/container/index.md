@@ -69,7 +69,7 @@ curl -fsS http://localhost:9000/health/ready
 
 ## Upgrade a Podman container
 
-The Podman workflow is the same replacement operation, using the image name from the [Podman installation guide](/installation/container/podman).
+The Podman workflow follows the same replacement procedure, using the image name from the [Podman installation guide](/installation/container/podman).
 
 ```bash
 podman inspect --format '{{.Config.Image}}' rustfs
@@ -138,7 +138,7 @@ docker compose logs --tail=100 rustfs
 curl -fsS http://localhost:9000/health/ready
 ```
 
-If you started RustFS together with the `observability` profile, the RustFS service still upgrades with the same commands. Upgrade observability images separately according to each component's release notes.
+If you started RustFS with the `observability` profile, upgrade the RustFS service using the same commands. Upgrade observability images separately according to each component's release notes.
 
 ## Upgrade a multi-node deployment
 

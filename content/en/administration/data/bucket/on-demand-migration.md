@@ -7,7 +7,7 @@ This page explains on-demand migration, what you need before you start, and a mi
 
 ## 1. Overview
 
-On-demand migration is an inbound pull. When a client reads a key that is not in the local bucket, RustFS reads that object from the configured source, returns it, and stores it locally. You can also start a backfill to pull keys that no client has requested yet. The enable form states that RustFS never writes or deletes objects on the source. The migration page states that new `PUT` and `DELETE` operations in RustFS are not synchronized to the source, and that later source changes do not update local copies. On-demand migration is not continuous replication from the source.
+On-demand migration is an inbound pull. When a client reads a key that is not in the local bucket, RustFS reads that object from the configured source, returns it, and stores it locally. You can also start a backfill to pull keys that no client has requested yet. RustFS never writes to or deletes objects on the source. New `PUT` and `DELETE` operations in RustFS are not synchronized back to the source, and subsequent source updates do not overwrite local copies. On-demand migration is not continuous replication.
 
 | Goal | Use |
 | --- | --- |
@@ -17,7 +17,7 @@ On-demand migration is an inbound pull. When a client reads a key that is not in
 
 [Bucket replication](./replication.md) is an outbound copy of object versions and requires versioning on both buckets. After a key is stored locally, on-demand migration does not keep following the source.
 
-**Source connection** → **Provider** lists these sources. The names below are the Console labels. Google Cloud Storage is two entries, HMAC and Native.
+**Source connection** → **Provider** lists these sources. The names below match the Console labels. Google Cloud Storage appears as two separate entries: HMAC and Native.
 
 1. Amazon S3
 2. S3-compatible storage
@@ -44,7 +44,7 @@ Do not select a bucket that is already a replication target of this local bucket
 
 :::
 
-## 2. Requirement
+## 2. Requirements
 
 - An installed RustFS instance. Use the [Linux quick start](/en/installation/linux/quick-start) to install RustFS, sign in to the Console, and create a bucket. This walkthrough used Console v1.0.3 on port `9001`.
 - The RustFS CLI, [`rc`](/en/operations/rc), on the host that will read the local bucket.
@@ -54,7 +54,7 @@ Do not select a bucket that is already a replication target of this local bucket
 
 This section uses **Cloudflare R2 as the example**. A migration from any other provider in the Overview list follows the same flow: create an empty local bucket, enable on-demand migration, choose **Provider**, select **Test connection**, select **Enable migration**, then pull on a GET miss or with a backfill. Only the endpoint, credential, and bucket fields differ by provider.
 
-Screenshots in this walkthrough use placeholders for the R2 account id and access key. The terminal prompt host is `localhost`.
+Screenshots in this walkthrough use placeholders for the R2 account ID and access key. The terminal prompt host is `localhost`.
 
 The credential and endpoint here are for the Cloudflare R2 example. For another provider, enter that system's endpoint, read credential, and bucket name in the same Console fields.
 
@@ -70,11 +70,11 @@ Point `rc` at the local RustFS S3 API, not at R2:
 rc alias set rustfs http://localhost:9000 <your-access-key> <your-secret-key> --region us-east-1 --bucket-lookup path
 ```
 
-The local bucket in this walkthrough is `migration`. The R2 bucket is `dl-rustfs`. Versioning was enabled on `migration`, and Object Lock was disabled. The walkthrough did not need Object Lock to enable on-demand migration, and it did not treat versioning as a requirement for enabling it. With versioning enabled, a local delete marker can hide the source key.
+In this walkthrough, the local bucket is `migration` and the R2 bucket is `dl-rustfs`. Versioning is enabled on `migration`, and Object Lock is disabled; neither Object Lock nor versioning is required to enable on-demand migration. Note that with versioning enabled, a local delete marker can hide the underlying source key.
 
 :::warning[Use a read-only source token]
 
-Create an R2 token that can read the source bucket and cannot write or delete there. The form states that RustFS stores the secret and does not return it to the Console.
+Create an R2 token that can read the source bucket and cannot write or delete there. RustFS stores the secret server-side and does not return it to the Console.
 
 :::
 
@@ -86,12 +86,12 @@ In the Console, open **Browser** → **Buckets**, create a bucket named `migrati
 
 ### 2. Open on-demand migration
 
-1. Open bucket `migration` and select **Settings**.
+1. Open the `migration` bucket and select **Settings**.
 2. Select **Automation**.
 3. Find **On-demand migration**.
 4. When it is not configured, select **Open migration settings** or **+ Enable on-demand migration**. When it is already active, select **Manage migration**.
 
-The unconfigured page in this walkthrough says that no migration source is configured and offers **+ Enable on-demand migration**.
+Before a source is configured, the page shows no active migration source and displays **+ Enable on-demand migration**.
 
 ![RustFS Console on-demand migration page before a source is configured, with Enable on-demand migration](./images/rustfs-console-enable-on-demand-migration.png)
 
@@ -101,7 +101,7 @@ After the source is enabled, **Automation** shows **Migration active** and **Man
 
 ### 3. Point the bucket at Cloudflare R2
 
-In **Enable on-demand migration**, set the source as follows. Replace the account id and keys with your own R2 token. Leave the session token empty unless the token requires one. Leave **Local prefix** empty to expose the whole source namespace. This walkthrough saved no extra prefix (**All keys**, **No added prefix**).
+In **Enable on-demand migration**, set the source as follows. Replace the account ID and keys with your own R2 token. Leave the session token empty unless the token requires one. Leave **Local prefix** empty to expose the whole source namespace. This walkthrough saved no extra prefix (**All keys**, **No added prefix**).
 
 | Field | Value in this walkthrough |
 | --- | --- |
@@ -110,7 +110,7 @@ In **Enable on-demand migration**, set the source as follows. Replace the accoun
 | Region | `us-east-1` (the form also accepts `auto`) |
 | Source Bucket | `dl-rustfs` |
 | Addressing style | Automatic |
-| Access Key | R2 access key id |
+| Access Key | R2 access key ID |
 | Secret Key | R2 secret |
 | Session token | Empty |
 | Local prefix | Empty |
@@ -133,7 +133,7 @@ The configuration status becomes **Migration active**. Until something is read o
 
 ### 5. Pull one object with rc cp
 
-Read the local bucket with `rc`. Do not send this request to the R2 endpoint. In this walkthrough the local bucket was still empty, and one missing object was pulled. The first miss returns the object to the client and stores it locally. A later read of the same key is served from RustFS.
+Read the local bucket with `rc`. Do not send this request to the R2 endpoint. In this walkthrough, the local bucket starts empty and pulls a single missing object. The first miss returns the object to the client and stores it locally. A later read of the same key is served from RustFS.
 
 ```bash
 rc cp rustfs/migration/artifacts/rustfs/packages/nightly/rustfs-nightly-2026-11-02.deb /tmp/
@@ -143,7 +143,7 @@ rc cp rustfs/migration/artifacts/rustfs/packages/nightly/rustfs-nightly-2026-11-
 rustfs/migration/artifacts/rustfs/packages/nightly/rustfs-nightly-2026-11-02.deb -> /tmp/rustfs-nightly-2026-11-02.deb (71.34 MiB)
 ```
 
-Use another key if the source bucket does not contain this object. The terminal session shows that `rc cp` and later `rc ls` checks of the local nightly prefix. The listing is the local prefix after objects were present. The single `rc cp` above is the 71.34 MiB pull.
+Use another key if your source bucket does not contain this object. The terminal screenshot below shows the 71.34 MiB `rc cp` pull followed by `rc ls` listings of the local nightly prefix.
 
 ![Terminal showing rc cp pulling one 71.34 MiB object through the local migration bucket during on-demand migration](./images/rustfs-rc-cp-on-demand-migration-single-object.png)
 
@@ -171,7 +171,7 @@ After the single-object pull, the Console **Browser** shows that object in the l
 
 ![Start background backfill dialog with a nightly prefix, Always skip, and Dry run enabled](./images/rustfs-console-on-demand-migration-backfill-dry-run.png)
 
-A prefix listing recorded during the walkthrough follows. The first key was truncated in the lab record. The full key has the form `artifacts/rustfs/packages/nightly/rustfs-nightly-2026-10-29.deb`. Timestamps are the lab record, about UTC. The full list is longer than this excerpt.
+A prefix listing recorded during the walkthrough follows. The first key was truncated in the captured terminal output; the full key has the form `artifacts/rustfs/packages/nightly/rustfs-nightly-2026-10-29.deb`. Timestamps are recorded in UTC from the walkthrough environment. The full listing is longer than this excerpt.
 
 ```text
 …ghtly-2026-10-29.deb
@@ -214,7 +214,7 @@ On the on-demand migration page, check:
 2. **Background backfill** — the latest job shows the listed, pulled, skipped, and failed counts.
 3. **Browser** and `rc` — list the prefix with `rc ls`, as in the terminal session above, and read a local key again with `rc cp`.
 
-In this walkthrough the runtime panel showed **Migrated data** 8.1 GiB and **Migrated objects** 128. The latest backfill showed Listed 128, Pulled 127, Skipped 1, Failed objects 0, and Data 8.0 GiB.
+In this walkthrough, the runtime panel showed **Migrated data** of 8.1 GiB and **Migrated objects** of 128. The latest backfill showed Listed 128, Pulled 127, Skipped 1, Failed objects 0, and Data 8.0 GiB.
 
 ![On-demand migration runtime and completed backfill after the Cloudflare R2 pull](./images/rustfs-console-on-demand-migration-runtime-after-backfill.png)
 
@@ -224,7 +224,7 @@ The bucket list after the walkthrough shows `migration` with 128 objects and 8.1
 
 :::warning[The local copy does not track the source]
 
-A later change to the same key on R2 is not pulled over the local object. A local `PUT` of that key is not written back to the source, and it stays in front of the source key. On-demand migration is not continuous replication from the source.
+Subsequent changes to the same key on R2 do not overwrite the local copy. A local `PUT` to that key is not written back to the source and takes precedence over the source key. On-demand migration is not continuous replication.
 
 :::
 

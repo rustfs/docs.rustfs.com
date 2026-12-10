@@ -13,7 +13,7 @@ SSE-S3 uses the S3 `AES256` encryption mode. RustFS generates a unique data encr
 
 :::warning[KMS availability is required]
 
-RustFS accepts an SSE-S3 bucket default even when KMS is unavailable, but encrypted object writes then fail. Verify an encrypted write and read before using the bucket for production data.
+RustFS accepts an SSE-S3 bucket default even when KMS is unavailable, but encrypted object writes will fail. Verify an encrypted write and read before using the bucket for production data.
 
 :::
 
@@ -60,7 +60,7 @@ rc bucket encryption clear rustfs/my-bucket
 rc bucket encryption info rustfs/my-bucket
 ```
 
-Clearing or changing the bucket default affects only later writes. It does not decrypt or rewrite existing objects.
+Clearing or changing the bucket default affects only subsequent writes. It does not decrypt or rewrite existing objects.
 
 ## Request headers
 

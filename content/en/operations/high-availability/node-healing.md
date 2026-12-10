@@ -5,7 +5,7 @@ description: "Recover failed RustFS nodes and disks, monitor automatic healing, 
 
 RustFS healing reconstructs missing or inconsistent erasure-coded data from the healthy shards that remain in a storage set. Use this workflow after restoring an unavailable node, replacing a failed disk, or investigating scanner and heal alerts.
 
-Healing is a cluster storage operation. It is different from [site replication](/operations/high-availability/site-replication), which copies data and identity configuration between independent RustFS deployments.
+Healing is a cluster storage operation. It differs from [site replication](/operations/high-availability/site-replication), which copies data and identity configuration between independent RustFS deployments.
 
 :::warning[Healing is not a backup]
 
@@ -239,7 +239,7 @@ The tokenless stop command targets the global background heal operation:
 rc admin heal stop rustfs
 ```
 
-Use the global stop only when continued background work creates a larger operational risk. Stopping healing leaves recovery incomplete; record the reason and confirm how healing will resume before closing the incident.
+Use the global stop only when ongoing background healing poses a greater operational risk. Stopping healing leaves recovery incomplete; record the reason and confirm how healing will resume before closing the incident.
 
 ## Troubleshooting
 

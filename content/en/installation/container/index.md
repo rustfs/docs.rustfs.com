@@ -1,11 +1,11 @@
 ---
-title: "Container"
+title: "Containers"
 description: "Run the official RustFS container image with Docker or Podman."
 ---
 
 RustFS is an open-source, S3-compatible distributed object storage system. In single-node single-disk (SNSD) mode, RustFS does not use erasure coding and stores no redundant data, so this mode is suitable only for local testing and small workloads. The official RustFS image packages the RustFS binary and its runtime environment into a container, so you can start RustFS with persistent storage by running a single command.
 
-The container runs as non-root user `rustfs` with id `10001`, so a bind-mounted host directory must be owned by `10001` to avoid permission denied errors.
+The container runs as the non-root user `rustfs` (UID `10001`), so any bind-mounted host directory must be owned by UID `10001` to avoid permission-denied errors.
 
 ## Container runtimes
 
@@ -14,7 +14,7 @@ The container runs as non-root user `rustfs` with id `10001`, so a bind-mounted 
 
 :::note[Directory permissions]
 
-If you mount a host directory into the container with `-v`, make sure the owner of the host directory is `10001`:
+If you bind-mount a host directory into the container with `-v`, set its ownership to UID and GID `10001`:
 
 ```bash
 chown -R 10001:10001 /path/to/host_directory

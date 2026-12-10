@@ -47,10 +47,10 @@ Every server flag has an environment variable equivalent; the flag wins when bot
 | `--access-key-file` | `RUSTFS_ACCESS_KEY_FILE` | unset | File containing the root access key. |
 | `--secret-key` | `RUSTFS_SECRET_KEY` | unset | Root secret key (conflicts with `--secret-key-file`). |
 | `--secret-key-file` | `RUSTFS_SECRET_KEY_FILE` | unset | File containing the root secret key. |
-| `--console-enable` | `RUSTFS_CONSOLE_ENABLE` | `true` | Enable the embedded web console. |
+| `--console-enable` | `RUSTFS_CONSOLE_ENABLE` | `true` | Enable the embedded web Console. |
 | `--console-address` | `RUSTFS_CONSOLE_ADDRESS` | `:9001` | Console bind address. |
 | `--obs-endpoint` | `RUSTFS_OBS_ENDPOINT` | empty | OTLP/HTTP base URL for traces, metrics, and logs. |
-| `--tls-path` | `RUSTFS_TLS_PATH` | unset | TLS certificate directory for the API and console. |
+| `--tls-path` | `RUSTFS_TLS_PATH` | unset | TLS certificate directory for the API and Console. |
 | `--license` | `RUSTFS_LICENSE` | unset | License string. |
 | `--region` | `RUSTFS_REGION` | unset | Service region reported to clients. |
 | `--kms-enable` | `RUSTFS_KMS_ENABLE` | `false` | Enable KMS server-side encryption. |
@@ -65,9 +65,9 @@ Every server flag has an environment variable equivalent; the flag wins when bot
 | `--buffer-profile` | `RUSTFS_BUFFER_PROFILE` | `GeneralPurpose` | Workload profile for adaptive buffer sizing. |
 | `--buffer-profile-disable` | `RUSTFS_BUFFER_PROFILE_DISABLE` | `false` | Use legacy fixed-size buffers. |
 
-:::note
+:::note[Default credentials]
 
-If neither `--access-key`/`--secret-key` nor their file variants are provided, the server falls back to the built-in default credentials (`rustfsadmin`/`rustfsadmin`) and logs a warning. Set real credentials for any non-throwaway deployment.
+If neither `--access-key`/`--secret-key` nor their file variants are provided, the server falls back to the built-in default credentials (`rustfsadmin`/`rustfsadmin`) and logs a warning. Configure unique credentials for any production or network-accessible deployment.
 
 :::
 
@@ -75,7 +75,7 @@ If neither `--access-key`/`--secret-key` nor their file variants are provided, t
 
 Volumes are passed as positional arguments (or via `RUSTFS_VOLUMES`) and are space-separated.
 
-### Ellipses expansion
+### Ellipsis expansion
 
 A volume token may contain one or more `{N...M}` ranges, which expand numerically:
 
@@ -87,10 +87,10 @@ rustfs server /data/rustfs{0...3}
 rustfs server http://node{1...4}:9000/data/rustfs{0...3}
 ```
 
-Rules verified from the parser:
+Expansion rules:
 
-- The range format is `{N...M}` where `N` and `M` are decimal or hexadecimal positive integers and `M` must be greater than `N`.
-- A single token may carry multiple ranges (e.g. host range plus disk range); all combinations are expanded.
+- The range format is `{N...M}`, where `N` and `M` are decimal or hexadecimal positive integers and `M` must be greater than `N`.
+- A single token may carry multiple ranges (for example, a host range and a disk range); all combinations are expanded.
 - The maximum expanded size of one range is 10,000 entries.
 
 ### Multiple pools

@@ -1,6 +1,6 @@
 ---
 title: "Users, Groups, and Policies"
-description: "Managing RustFS IAM users and groups, the policy document JSON format, condition operators, and built-in policies."
+description: "Manage RustFS IAM users and groups, write JSON policy documents with condition operators, and use built-in policies."
 ---
 
 This page covers day-to-day IAM administration: creating users and groups, attaching policies, and writing custom policy documents.
@@ -10,9 +10,9 @@ This page covers day-to-day IAM administration: creating users and groups, attac
 - Install [`rc`](/operations/rc) before using RustFS administrative commands.
 - Configure an alias with credentials that permit the corresponding `admin:*` actions.
 
-## Managing Users
+## Managing users
 
-Users can be managed from the Console (**Identity** section in the left navigation), with `rc admin`, or through the admin REST API. The native admin endpoints live under the `/rustfs/admin/v3` prefix. Requests must be signed (AWS Signature V4) by a credential whose policies allow the corresponding `admin:*` action.
+You can manage users in the Console (under **Identity** in the left navigation), with `rc admin`, or through the admin REST API. The native admin endpoints live under the `/rustfs/admin/v3` prefix. Requests must be signed (AWS Signature V4) by a credential whose policies allow the corresponding `admin:*` action.
 
 | Operation | Method and path | Notes |
 | --- | --- | --- |
@@ -24,15 +24,15 @@ Users can be managed from the Console (**Identity** section in the left navigati
 | Export IAM data | `GET /rustfs/admin/v3/export-iam` | Dumps users, groups, policies, and mappings. |
 | Import IAM data | `PUT /rustfs/admin/v3/import-iam` | Restores an exported dataset. |
 
-:::note
+:::note[Username and secret key rules]
 
-A user name (access key) must not contain spaces and cannot equal the root access key. The secret key is required when creating a user.
+A username (access key) must not contain spaces and cannot equal the root access key. A secret key is required when creating a user.
 
 :::
 
-## Managing Groups
+## Managing groups
 
-Groups collect users so a single policy binding covers all members. Group membership and status are managed with these endpoints (Console equivalents exist under **Identity**):
+Groups collect users so a single policy binding covers all members. Manage group membership and status with these endpoints (Console equivalents are available under **Identity**):
 
 | Operation | Method and path | Notes |
 | --- | --- | --- |
@@ -54,7 +54,7 @@ Membership update body:
 
 Set `isRemove` to `true` to remove the listed members instead. Temporary (STS) users and the root credential cannot be added to groups.
 
-## Attaching Policies
+## Attaching policies
 
 Policy bindings connect a named policy to a user or a group:
 
@@ -65,7 +65,7 @@ Policy bindings connect a named policy to a user or a group:
 | Detach policies | `POST /rustfs/admin/v3/idp/builtin/policy/detach` | Same body shape; removes policies from the binding. |
 | List policy bindings | `GET /rustfs/admin/v3/idp/builtin/policy-entities` | Shows which users/groups have which policies. |
 
-## Managing Policy Documents
+## Managing policy documents
 
 | Operation | Method and path | Notes |
 | --- | --- | --- |
@@ -74,7 +74,7 @@ Policy bindings connect a named policy to a user or a group:
 | Create/replace policy | `PUT /rustfs/admin/v3/add-canned-policy?name=<policy>` | Request body is the policy JSON document. Requires `admin:CreatePolicy`. |
 | Delete policy | `DELETE /rustfs/admin/v3/remove-canned-policy?name=<policy>` | Requires `admin:DeletePolicy`. |
 
-## Policy Document Format [#policy-document-format]
+## Policy document format [#policy-document-format]
 
 A policy document is a JSON object with `Version` and `Statement` fields. The only accepted `Version` value is `2012-10-17`.
 
@@ -84,17 +84,17 @@ Each statement supports:
 | --- | --- | --- |
 | `Sid` | No | Statement identifier. |
 | `Effect` | Yes | `Allow` or `Deny`. |
-| `Action` | Yes (or `NotAction`) | Action names, wildcards allowed (e.g. `s3:Get*`). |
+| `Action` | Yes (or `NotAction`) | Action names, wildcards allowed (for example, `s3:Get*`). |
 | `NotAction` | No | Matches every action except the listed ones. |
 | `Resource` | Yes for S3 actions (or `NotResource`) | ARNs in the form `arn:aws:s3:::bucket` or `arn:aws:s3:::bucket/prefix/*`. |
 | `NotResource` | No | Matches every resource except the listed ones. |
 | `Condition` | No | Condition operators keyed by context values. |
 
-Action names are namespaced: `s3:*` for object/bucket operations (e.g. `s3:GetObject`, `s3:PutObject`, `s3:DeleteObject`, `s3:ListBucket`, `s3:GetBucketLocation`, `s3:ListAllMyBuckets`), `admin:*` for management operations, `sts:AssumeRole` for STS, and `kms:*` for key management.
+Action names are namespaced: `s3:*` for object/bucket operations (for example, `s3:GetObject`, `s3:PutObject`, `s3:DeleteObject`, `s3:ListBucket`, `s3:GetBucketLocation`, `s3:ListAllMyBuckets`), `admin:*` for management operations, `sts:AssumeRole` for STS, and `kms:*` for key management.
 
 Supported condition operators include: `StringEquals`, `StringNotEquals`, `StringEqualsIgnoreCase`, `StringNotEqualsIgnoreCase`, `StringLike`, `StringNotLike`, `ArnEquals`, `ArnNotEquals`, `ArnLike`, `ArnNotLike`, `BinaryEquals`, `IpAddress`, `NotIpAddress`, `Null`, `Bool`, `NumericEquals`, `NumericNotEquals`, `NumericLessThan`, `NumericLessThanEquals`, `NumericGreaterThan`, `NumericGreaterThanEquals`, `DateEquals`, `DateNotEquals`, `DateLessThan`, `DateLessThanEquals`, `DateGreaterThan`, and `DateGreaterThanEquals`. Any operator can be suffixed with `IfExists` (the condition passes when the referenced context key is absent).
 
-### Example: Read-Only Access to One Bucket
+### Example: read-only access to one bucket
 
 ```json
 {
@@ -114,7 +114,7 @@ Supported condition operators include: `StringEquals`, `StringNotEquals`, `Strin
 }
 ```
 
-### Example: Read/Write Restricted to a Prefix
+### Example: read/write access restricted to a prefix
 
 ```json
 {
@@ -139,7 +139,7 @@ Supported condition operators include: `StringEquals`, `StringNotEquals`, `Strin
 }
 ```
 
-### Example: Full Access but Deletion Denied
+### Example: full access with deletion denied
 
 ```json
 {
@@ -159,13 +159,13 @@ Supported condition operators include: `StringEquals`, `StringNotEquals`, `Strin
 }
 ```
 
-:::note
+:::note[Explicit Deny precedence]
 
 An explicit `Deny` always overrides `Allow`, so the second statement wins for delete operations even though `s3:*` matches them. See the [evaluation semantics](./index.md#policy-evaluation-semantics).
 
 :::
 
-## Built-In Policies
+## Built-in policies
 
 RustFS defines five built-in policies that can be attached without creating them first:
 
@@ -177,7 +177,7 @@ RustFS defines five built-in policies that can be attached without creating them
 | `diagnostics` | Diagnostic admin actions (`admin:Profiling`, `admin:ServerTrace`, `admin:ConsoleLog`, `admin:ServerInfo`, `admin:TopLocksInfo`, `admin:OBDInfo`, `admin:Prometheus`, `admin:BandwidthMonitor`), plus `sts:AssumeRole`. |
 | `consoleAdmin` | All admin actions (`admin:*`), all KMS actions (`kms:*`), all S3 actions (`s3:*`), plus `sts:AssumeRole`. |
 
-:::warning
+:::warning[Built-in readonly policy scope]
 
 The built-in `readonly` policy does not include `s3:ListBucket` or `s3:ListAllMyBuckets`. Its `s3:GetBucketLocation` permission allows you to see bucket names in RustFS, and `s3:GetObject` allows you to retrieve objects by a known key. To list objects within a bucket, add a custom policy granting `s3:ListBucket` on that bucket.
 

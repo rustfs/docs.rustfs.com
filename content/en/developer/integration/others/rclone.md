@@ -1,5 +1,5 @@
 ---
-title: "rclone integration"
+title: "rclone"
 description: "Sync, mount, and serve RustFS buckets with rclone over its S3-compatible API."
 ---
 
@@ -41,7 +41,7 @@ rc mb rustfs/rclone-demo
 rclone copy /data rustfs:rclone-demo/seed
 ```
 
-List and read back:
+List the uploaded objects and read one back:
 
 ```bash
 rclone ls rustfs:rclone-demo/seed
@@ -70,7 +70,7 @@ rclone lsf rustfs:rclone-demo/seed
 blob.bin
 ```
 
-`hello.txt` disappears from the bucket. Add `--dry-run` first to preview the changes without touching the bucket.
+`hello.txt` is removed from the bucket. Run with `--dry-run` first to preview changes without modifying the bucket.
 
 ## 4. Serve a bucket over HTTP
 
@@ -127,13 +127,13 @@ rclone purge rustfs:rclone-demo
 
 ### `Access Denied` or empty listings
 
-Confirm `endpoint` includes the scheme and that the key pair matches a RustFS access key. The `region` value is required by the S3 signer even though RustFS ignores it; keep `us-east-1`.
+Confirm that `endpoint` includes the URL scheme and that the credentials match a valid RustFS access key. The `region` value is required by the S3 signer even though RustFS ignores it; keep `us-east-1`.
 
 ### Mount fails with `fusermount3: mount failed: Permission denied`
 
 Mounting needs the FUSE device and elevated privileges. Inside a container, run with `--device /dev/fuse --cap-add SYS_ADMIN` — and use `--privileged` if the mount helper still fails. On a host, verify that `fuse3` is installed and `/dev/fuse` exists.
 
-### Sync deleted nothing on the destination
+### Sync did not delete objects at the destination
 
 `rclone copy` never deletes. Only `rclone sync` (or `rclone delete`) removes destination objects, and `--dry-run` is the safe way to preview either.
 

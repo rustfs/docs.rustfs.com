@@ -1,6 +1,6 @@
 ---
 title: "Backup"
-description: "Connect backup tools to RustFS through S3-compatible object storage interfaces."
+description: "Connect backup tools to RustFS through its S3-compatible object storage API."
 ---
 
 Use **RustFS** as the object storage backend for backup tools that store repository data in an S3-compatible service.

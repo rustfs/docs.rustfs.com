@@ -1,6 +1,6 @@
 ---
 title: "Go SDK Guide"
-description: "Use the AWS SDK for Go v2 to operate on RustFS instances, including creating and deleting buckets and objects."
+description: "Use the AWS SDK for Go v2 with RustFS to manage buckets and upload, download, and delete objects."
 ---
 
 RustFS ships no first-party Go SDK — it is S3-compatible, so you use the official AWS SDK for Go v2 configured to point at your RustFS server. With the SDK, you can create and delete buckets, and upload, download, and delete objects.
@@ -8,12 +8,12 @@ RustFS ships no first-party Go SDK — it is S3-compatible, so you use the offic
 ## Prerequisites
 
 - Go 1.21 or later
-- A working RustFS instance (refer to [Installation Guide](../../installation/index.md)) — the S3 API listens on port `9000`, the Console on port `9001`
-- Access keys, set at install time via the `RUSTFS_ACCESS_KEY` / `RUSTFS_SECRET_KEY` environment variables (refer to [Access Key Management](../../security-compliance/iam/access-token.md))
+- A running RustFS instance (see the [Installation Guide](../../installation/index.md)) — the S3 API listens on port `9000`, the Console on port `9001`
+- Access keys, set at install time via the `RUSTFS_ACCESS_KEY` / `RUSTFS_SECRET_KEY` environment variables (see [Access Key Management](../../security-compliance/iam/access-token.md))
 
 :::tip[Local test]
 
-If you did not set credentials at install time, the server defaults to `rustfsadmin` / `rustfsadmin` — fine for a throwaway local trial, never for anything reachable by others.
+If you did not set credentials at install time, the server defaults to `rustfsadmin` / `rustfsadmin`. Use default credentials for local testing only; never use them on any network-accessible deployment.
 
 :::
 
@@ -81,9 +81,9 @@ func main() {
 }
 ```
 
-:::note
+:::note[Client-side environment variables]
 
-These environment variable names (`RUSTFS_ENDPOINT_URL`, `RUSTFS_REGION`, `RUSTFS_ACCESS_KEY_ID`, `RUSTFS_SECRET_ACCESS_KEY`) are just this example's client-side conventions — they are read by your Go program, not by RustFS. They are distinct from the server-side `RUSTFS_ACCESS_KEY` / `RUSTFS_SECRET_KEY` variables used when installing RustFS.
+These environment variable names (`RUSTFS_ENDPOINT_URL`, `RUSTFS_REGION`, `RUSTFS_ACCESS_KEY_ID`, `RUSTFS_SECRET_ACCESS_KEY`) are client-side conventions used only by this example — they are read by your Go program, not by RustFS. They are distinct from the server-side `RUSTFS_ACCESS_KEY` / `RUSTFS_SECRET_KEY` variables used when installing RustFS.
 
 :::
 
@@ -175,7 +175,7 @@ for _, obj := range resp.Contents {
 
 ## Upload an object
 
-Uploading a string body (add `"strings"` to your imports):
+Upload a string body (add `"strings"` to your imports):
 
 ```go
 _, err = client.PutObject(ctx, &s3.PutObjectInput{
@@ -195,7 +195,7 @@ object uploaded
 
 ## Download an object
 
-Reading the object body (add `"io"` to your imports):
+Read the object body (add `"io"` to your imports):
 
 ```go
 resp, err := client.GetObject(ctx, &s3.GetObjectInput{
@@ -219,4 +219,4 @@ fmt.Println("content is :", string(data))
 content is : hello rustfs
 ```
 
-For other operations (presigned URLs, multipart uploads, and more), see the [AWS SDK for Go v2 documentation](https://aws.github.io/aws-sdk-go-v2/docs/) — most S3 operations work the same way against RustFS; see [S3 compatibility](/reference/s3-compatibility) for exceptions.
+For other operations (presigned URLs, multipart uploads, and more), see the [AWS SDK for Go v2 documentation](https://aws.github.io/aws-sdk-go-v2/docs/). Most S3 operations work the same way with RustFS; see the [S3 Compatibility Matrix](/reference/s3-compatibility) for exceptions.

@@ -3,20 +3,24 @@ title: "TLS Configuration"
 description: "Enable TLS for the RustFS S3 API and Console on Linux and Docker."
 ---
 
-Configure TLS for secure access. Set the `RUSTFS_TLS_PATH` environment variable.
+Enable TLS to encrypt traffic to the RustFS S3 API and Console by setting the `RUSTFS_TLS_PATH` environment variable.
 
 ## Configuration
 
 ### Prerequisites
 
-- A running RustFS instance (see [Installation Guide](../installation/index.md)).
+- A running RustFS instance (see the [Installation Guide](../installation/index.md)).
 - A TLS certificate and its matching private key.
 
-**Note**: Certificates must be named `rustfs_cert.pem` and `rustfs_key.pem` and placed in the specified path.
+:::note[Certificate filenames]
+
+Place the TLS certificate and private key in the configured directory and name them `rustfs_cert.pem` and `rustfs_key.pem`.
+
+:::
 
 ### Linux
 
-1. Edit the RustFS instance configuration file (default `/etc/default/rustfs`) and add the `RUSTFS_TLS_PATH` environment variable.
+1. Edit the RustFS configuration file (`/etc/default/rustfs` by default) and set `RUSTFS_TLS_PATH`.
 
     ```bash
     # Edit RustFS instance configuration file
@@ -26,9 +30,13 @@ Configure TLS for secure access. Set the `RUSTFS_TLS_PATH` environment variable.
     RUSTFS_TLS_PATH="/opt/tls"
     ```
 
-**Note**: You can specify any path for `RUSTFS_TLS_PATH`, but it must contain both `rustfs_cert.pem` and `rustfs_key.pem`.
+:::note[Custom certificate directory]
 
-2. Restart the RustFS instance.
+You can set `RUSTFS_TLS_PATH` to any directory, provided it contains both `rustfs_cert.pem` and `rustfs_key.pem`.
+
+:::
+
+2. Restart the RustFS service.
 
     ```bash
     systemctl restart rustfs
@@ -38,7 +46,7 @@ TLS now applies to both listeners: the S3 API at `https://rustfs.example.com:900
 
 ### Docker
 
-1. Mount the certificate path via `-v` and specify `RUSTFS_TLS_PATH` via `-e`.
+1. Mount the certificate directory with `-v` and pass `RUSTFS_TLS_PATH` with `-e`.
 
     ```bash
         docker pull rustfs/rustfs:latest
@@ -52,10 +60,10 @@ TLS now applies to both listeners: the S3 API at `https://rustfs.example.com:900
         rustfs/rustfs:latest
     ```
 
-2. Restart the RustFS instance container, then access the S3 API at `https://rustfs.example.com:9000` and the Console at `https://rustfs.example.com:9001`.
+2. Start or restart the RustFS container, then access the S3 API at `https://rustfs.example.com:9000` and the Console at `https://rustfs.example.com:9001`.
 
 :::note[Certificate file ownership]
 
-The RustFS container runs as the `rustfs` user (UID `10001`) by default. Make sure that user owns `rustfs_key.pem` and `rustfs_cert.pem`. Otherwise, RustFS cannot read the certificates and TLS fails to start.
+The RustFS container runs as the `rustfs` user (UID `10001`) by default. Make sure that user owns `rustfs_key.pem` and `rustfs_cert.pem`. Otherwise, RustFS cannot read the certificate files and TLS fails to start.
 
 :::

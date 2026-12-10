@@ -11,5 +11,5 @@ Use this section to secure access to RustFS and configure the controls required 
 - [Data Encryption](./encryption/index.md) covers server-side encryption options and key management.
 - [OIDC](./oidc/index.md) covers external identity providers.
 - [TLS Configuration](/integration/tls-configured) covers encrypted client and node connections.
-- [Audit Logs](./audit-logs.md) covers audit target configuration.
+- [Audit Targets](./audit-logs.md) covers audit target configuration.
 - [Credential Management](/operations/credentials) covers root credentials and secret injection.

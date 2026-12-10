@@ -3,7 +3,7 @@ title: "Harbor"
 description: "Store container images pushed to Harbor in RustFS object storage through the registry S3 storage driver, deployed with Docker Compose."
 ---
 
-This guide connects [Harbor](https://github.com/goharbor/harbor) — the CNCF graduated cloud native registry — to **RustFS**. Harbor persists image layers, manifests, and other OCI artifacts through its embedded registry component, which implements the S3 storage driver of the [distribution](https://distribution.github.io/distribution/) project. You will run that registry component against RustFS with Docker Compose, push an image, pull it back, and verify the objects in RustFS. The same storage settings apply to a full Harbor deployment. The workflow was verified with `goharbor/registry-photon:v2.12.2` and `rustfs/rustfs-x86-musl:v2.3.1`.
+This guide connects [Harbor](https://github.com/goharbor/harbor) — the CNCF-graduated cloud-native registry — to **RustFS**. Harbor persists image layers, manifests, and other OCI artifacts through its embedded registry component, which implements the S3 storage driver of the [distribution](https://distribution.github.io/distribution/) project. You will run that registry component against RustFS with Docker Compose, push an image, pull it back, and verify the objects in RustFS. The same storage settings apply to a full Harbor deployment. The workflow was verified with `goharbor/registry-photon:v2.12.2` and `rustfs/rustfs-x86-musl:v2.3.1`.
 
 You need Docker with the Compose plugin. This deployment is intended for local integration testing, not production.
 
@@ -64,7 +64,7 @@ health:
     threshold: 3
 ```
 
-`regionendpoint` routes the driver to RustFS instead of AWS, `secure: false` selects plain HTTP inside the Compose network, and `redirect.disable: true` makes the registry serve blobs itself — Harbor sets the same option for backends without redirect support.
+`regionendpoint` routes the driver to RustFS instead of AWS, `secure: false` selects plain HTTP inside the Compose network, and `redirect.disable: true` causes the registry to serve blobs directly — Harbor sets the same option for backends without redirect support.
 
 Create the Compose file:
 
@@ -136,7 +136,7 @@ The [`rc` image](https://github.com/rustfs/cli) provides the official RustFS com
 
 ## 2. Start the deployment
 
-Resolve the Compose file before starting containers:
+Validate the Compose file before starting the containers:
 
 ```bash
 docker compose config
@@ -149,7 +149,7 @@ docker compose up -d
 docker compose ps -a
 ```
 
-The registry API should answer with an empty catalog:
+The registry API should return an empty catalog:
 
 ```bash
 curl -s http://localhost:5000/v2/_catalog
@@ -175,7 +175,7 @@ v1: digest: sha256:1cfa4e2b09e127b9c4ed43578d3f3c18e7d44ea47b9ea98475c0cbe908652
 
 ## 4. Pull the image back
 
-Remove the local tags and pull the image from the registry — the layers now come from RustFS:
+Remove the local image tag and pull the image from the registry so the layers are fetched from RustFS:
 
 ```bash
 docker rmi localhost:5000/demo/app:v1
@@ -188,7 +188,7 @@ localhost:5000/demo/app:v1
 
 ## 5. Verify objects in RustFS
 
-List the repository prefix through the bucket-initializer image:
+List the repository prefix using the `create-bucket` service:
 
 ```bash
 docker compose run --rm --entrypoint /bin/sh create-bucket -c \
@@ -228,7 +228,7 @@ persistence:
       skipverify: true
 ```
 
-For the Harbor installer behind a `harbor.yml` file, place the same driver keys under `storage_service.s3`. Both files accept the storage driver options documented by the [distribution project](https://distribution.github.io/distribution/about/configuration/), which is the configuration surface verified in this guide.
+For the Harbor installer using `harbor.yml`, place the same driver keys under `storage_service.s3`. Both files accept the storage driver options documented by the [distribution project](https://distribution.github.io/distribution/about/configuration/), matching the configuration verified in this guide.
 
 ## 7. Stop or reset the stack
 
@@ -254,7 +254,7 @@ Check the registry logs for the S3 driver message:
 docker compose logs registry
 ```
 
-`regionendpoint` must be reachable from the registry container. Inside the Compose network use `http://rustfs:9000`; from a process on the host, use `http://localhost:9000`.
+`regionendpoint` must be reachable from the registry container. Inside the Compose network, use `http://rustfs:9000`; from a process on the host, use `http://localhost:9000`.
 
 ### TLS or certificate errors with a plain-HTTP endpoint
 
@@ -262,7 +262,7 @@ docker compose logs registry
 
 ### AccessDenied or 403 responses
 
-Confirm the credentials in `config.yml` match the RustFS credentials and that the `create-bucket` service completed successfully:
+Confirm that the credentials in `config.yml` match your RustFS credentials and that the `create-bucket` service completed successfully:
 
 ```bash
 docker compose logs create-bucket
@@ -270,7 +270,7 @@ docker compose logs create-bucket
 
 ### The push succeeds but objects do not appear in the expected prefix
 
-The driver writes below `docker/registry/v2/` inside the bucket. List the whole bucket recursively to locate the repository tree before assuming a configuration problem.
+The driver writes under `docker/registry/v2/` inside the bucket. List the whole bucket recursively to locate the repository tree before assuming a configuration problem.
 
 ## Next steps
 

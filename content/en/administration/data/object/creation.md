@@ -1,13 +1,13 @@
 ---
 title: "Create an object"
-description: "Upload an object on the Console, with rc, or with the S3 API."
+description: "Upload an object in the Console, with rc, or with the S3 API."
 ---
 
 An object is the data RustFS stores under a key, along with its metadata. This guide shows how to upload one.
 
 ## Requirements
 
-- A running RustFS instance (see [Installation Guide](../../../installation/index.md)).
+- A running RustFS instance (see the [Installation Guide](../../../installation/index.md)).
 - [`rc`](/operations/rc) installed and configured with an alias for the command-line workflow.
 - A target bucket. Create one by following [Create a bucket](../bucket/creation.md).
 
@@ -17,20 +17,20 @@ An object is the data RustFS stores under a key, along with its metadata. This g
 
 1. Sign in to the RustFS Console.
 2. Select the target bucket.
-3. On the bucket page, in the top right corner, select **New Directory**, **New File**, or **Upload File/Folder**.
-4. To upload from your local machine, click **Upload File/Folder**, select the files, and click **Start Upload**.
+3. On the bucket page, select **New Directory**, **New File**, or **Upload File/Folder** in the upper-right corner.
+4. To upload from your local machine, select **Upload File/Folder**, choose the local files, and select **Start Upload**.
 
-![object creation from ui](images/upload_file_from_ui.png)
+![Upload File/Folder dialog in the RustFS Console](images/upload_file_from_ui.png)
 
 Select an object to view its details.
 
-![object details info](images/object_details_info.png)
+![Object details panel in the RustFS Console](images/object_details_info.png)
 
 ### Using `rc`
 
 See the [`rc` guide](/operations/rc) for installation and alias configuration.
 
-Upload a file:
+Upload an object:
 
 ```bash
 rc object copy /path/to/hello.txt rustfs/my-bucket/hello.txt
@@ -41,13 +41,13 @@ Verify the upload in the RustFS Console.
 
 ### Using the API
 
-Upload a file via API:
+Upload an object using the S3 API:
 
 ```http
 PUT /{bucketName}/{objectName} HTTP/1.1
 ```
 
-S3 requests must be signed with AWS Signature V4, so use an S3 client rather than hand-crafting headers. With the [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) configured for your access keys:
+S3 requests must be signed with AWS Signature Version 4, so use an S3 client rather than hand-crafting headers. With the [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) configured for your access keys:
 
 ```bash
 aws s3api put-object \

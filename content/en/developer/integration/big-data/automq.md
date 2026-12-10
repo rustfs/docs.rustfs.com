@@ -1,9 +1,9 @@
 ---
 title: "AutoMQ"
-description: "Run AutoMQ with RustFS as the S3-backed log storage."
+description: "Run AutoMQ with RustFS as its S3-backed log storage."
 ---
 
-This guide connects [AutoMQ](https://github.com/AutoMQ/automq) — the cloud-native Kafka distribution that keeps its log storage in object storage — to **RustFS**. You will start a single-node AutoMQ broker in KRaft mode with its S3 log buckets pointed at RustFS, then produce and consume messages. The workflow was verified with AutoMQ 1.3.0 (Kafka 3.9.0 API) against `rustfs/rustfs-x86-musl:v2.3.1`.
+This guide connects [AutoMQ](https://github.com/AutoMQ/automq) — the cloud-native Kafka distribution that stores its log segments in object storage — to **RustFS**. You will start a single-node AutoMQ broker in KRaft mode with its S3 log buckets pointed to RustFS, then produce and consume messages. The workflow was verified with AutoMQ 1.3.0 (Kafka 3.9.0 API) against `rustfs/rustfs-x86-musl:v2.3.1`.
 
 You need Docker. This deployment is intended for local integration testing, not production.
 
@@ -21,7 +21,7 @@ AutoMQ decouples storage from brokers: the write-ahead log is buffered locally, 
 
 ## 1. Run the broker
 
-Start AutoMQ with the S3 buckets pointed at RustFS. Four details are mandatory: space-separated script arguments (`--key=value` makes the startup script loop forever), `JAVA_TOOL_OPTIONS` with `-XX:-UseContainerSupport` (the bundled JDK 17 crashes on cgroup v2 detection otherwise), the `server` combined role, and credentials via `KAFKA_S3_ACCESS_KEY`/`KAFKA_S3_SECRET_KEY` environment variables (the `--s3.access.key` script arguments are ignored):
+Start AutoMQ with its S3 log storage pointing to RustFS. Note four required settings: space-separated script arguments (passing `--key=value` causes the startup script to loop indefinitely), `JAVA_TOOL_OPTIONS` with `-XX:-UseContainerSupport` (otherwise the bundled JDK 17 crashes during cgroup v2 detection), the combined `server` role, and credentials via `KAFKA_S3_ACCESS_KEY`/`KAFKA_S3_SECRET_KEY` environment variables (the `--s3.access.key` script arguments are ignored):
 
 ```bash
 docker run -d --name automq --hostname automq --network oo-rustfs_default -p 9092:9092 \
@@ -39,9 +39,9 @@ docker run -d --name automq --hostname automq --network oo-rustfs_default -p 909
   --s3.endpoint http://rustfs:9000
 ```
 
-The broker binds its listener to the container IP. For the console tools, address it by that IP (the hostname `automq` also works from inside the container).
+The broker binds its listener to the container IP. Use that IP with the Kafka CLI tools (the hostname `automq` also resolves inside the container).
 
-## 2. Create a topic and produce
+## 2. Create a topic and produce messages
 
 ```bash
 AIP=<automq-container-ip>
@@ -82,7 +82,7 @@ automq/logs/rZdE0DjZSrqy96PXrMUZVw/0/2026100701/52877dc7-...
 automq/metrics/rZdE0DjZSrqy96PXrMUZVw/0/2026100701/4733e680-...
 ```
 
-The log stream objects hold the topic data — the broker keeps only the WAL locally, so scaling brokers up or down does not move data.
+The log stream objects hold the topic data — the broker keeps only the WAL locally, so scaling brokers up or down does not require moving partition data.
 
 ![AutoMQ log streams stored in the RustFS Console](./images/rustfs-automq-logs.png)
 
@@ -97,7 +97,7 @@ rc rm rustfs/automq-demo/ --recursive --force
 
 ### Startup script prints `setup_value:` lines forever at 100% CPU
 
-The argument parser only accepts the space-separated form (`--s3.bucket x`, not `--s3.bucket=x`). The `=` form makes the parser loop forever.
+The argument parser only accepts the space-separated form (`--s3.bucket x`, not `--s3.bucket=x`). Using `=` causes the parser to loop indefinitely.
 
 ### `java.lang.NullPointerException ... CgroupInfo.getMountPoint()`
 
@@ -105,18 +105,18 @@ The bundled JDK 17 fails cgroup v2 detection in this image. Set `JAVA_TOOL_OPTIO
 
 ### `unknown process role broker,controller`
 
-AutoMQ 1.3.0's script expects the combined role to be spelled `server`.
+The AutoMQ 1.3.0 startup script expects the combined role to be specified as `server`.
 
 ### Broker starts but clients get `Connection to node -1 could not be established`
 
-The listener binds to the container IP (`hostname -I`). Address the broker by that IP or by the hostname `automq` from inside the same Docker network — `localhost` only works for tools running inside the broker container itself.
+The listener binds to the container IP (`hostname -I`). Connect to the broker using that IP or the `automq` hostname from within the same Docker network — `localhost` works only for tools running inside the broker container itself.
 
 ### `List objects failed, cost: 120000+ ms`
 
-AutoMQ uses virtual-host addressing by default and falls into a retry loop against IP endpoints. Force path-style buckets by overriding the bucket URLs with `KAFKA_CFG_S3_DATA_BUCKETS`/`KAFKA_CFG_S3_OPS_BUCKETS` set to `0@s3://<bucket>?region=us-east-1&endpoint=http://rustfs:9000&pathStyle=true&authType=static`, and pass credentials via `KAFKA_S3_ACCESS_KEY`/`KAFKA_S3_SECRET_KEY`.
+AutoMQ defaults to virtual-hosted-style addressing and enters a retry loop against IP-based endpoints. Force path-style addressing by overriding the bucket URLs with `KAFKA_CFG_S3_DATA_BUCKETS`/`KAFKA_CFG_S3_OPS_BUCKETS` set to `0@s3://<bucket>?region=us-east-1&endpoint=http://rustfs:9000&pathStyle=true&authType=static`, and pass credentials via `KAFKA_S3_ACCESS_KEY`/`KAFKA_S3_SECRET_KEY`.
 
 ## Next steps
 
-- Compare with the [Kafka](/developer/integration/big-data/kafka) guide when you prefer connect-based S3 integration on stock Kafka.
+- See the [Kafka](/developer/integration/big-data/kafka) guide if you prefer Kafka Connect–based S3 integration with standard Apache Kafka.
 - Create dedicated production credentials with [Access Key Management](/security-compliance/iam/access-token).
-- Follow the [AutoMQ documentation](https://docs.automq.com/) for multi-node clusters and WAL parameter tuning on the same bucket.
+- See the [AutoMQ documentation](https://docs.automq.com/) for multi-node cluster setup and WAL parameter tuning on the same bucket.

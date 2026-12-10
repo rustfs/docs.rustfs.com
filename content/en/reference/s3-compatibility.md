@@ -24,7 +24,7 @@ The snapshot below was verified against RustFS commit [`1e6f5f1e`](https://githu
 | [Unimplemented tests](https://github.com/rustfs/rustfs/blob/main/scripts/s3-tests/unimplemented_tests.txt) | 17 | Standard behavior that remains planned |
 | [Excluded tests](https://github.com/rustfs/rustfs/blob/main/scripts/s3-tests/excluded_tests.txt) | 270 | Cases that do not block the RustFS compatibility gate |
 
-Counts ignore blank lines and comments. They change as tests move between lists, so use the linked files for the latest result.
+Counts ignore blank lines and comments. They change as tests move between lists, so check the linked files for the latest status.
 
 ## Bucket operations
 
@@ -51,7 +51,7 @@ Counts ignore blank lines and comments. They change as tests move between lists,
 | SSE-C and selected SSE-KMS behavior | ✅ Tested | RustFS-managed object round trips only |
 | POST Object form checksum handling | ❌ Planned | Tracked in the unimplemented list |
 
-Encrypted object formats are not portable between RustFS and other S3 implementations. A passing encryption test means RustFS can read objects that RustFS encrypted; it does not guarantee that RustFS can read an encrypted object copied directly from another implementation.
+Encrypted object formats are not portable between RustFS and other S3 implementations. A passing encryption test confirms that RustFS can read objects it encrypted; it does not guarantee compatibility with encrypted objects copied directly from another S3 implementation.
 
 ## Multipart operations
 

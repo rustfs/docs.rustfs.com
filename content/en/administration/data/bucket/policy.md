@@ -16,7 +16,7 @@ Bucket policies and IAM policies serve different purposes:
 | Bucket policy | A bucket | Grant public access, add resource-level restrictions, or authorize access to one bucket. |
 | IAM policy | A user or group | Define what an authenticated identity can do across one or more resources. |
 
-An explicit `Deny` takes precedence over an `Allow`. Bucket owners remain able to get, replace, or delete the bucket policy so that a deny statement cannot permanently lock policy administration.
+An explicit `Deny` takes precedence over an `Allow`. Bucket owners can still read, replace, or delete the bucket policy so that a `Deny` statement cannot permanently lock out policy administration.
 
 RustFS implements the standard S3 operations `PutBucketPolicy`, `GetBucketPolicy`, `GetBucketPolicyStatus`, and `DeleteBucketPolicy`.
 
@@ -31,8 +31,8 @@ A statement with `"Principal": "*"` can grant access without authentication. Kee
 ### Requirements
 
 - Create the target bucket before applying a policy.
-- Configure the AWS CLI with a RustFS credential and region `us-east-1`.
-- Use a credential allowed to perform the required policy-management action.
+- Configure the AWS CLI with RustFS credentials and region `us-east-1`.
+- Use credentials authorized to perform the required policy-management action.
 
 Set reusable variables:
 
@@ -118,7 +118,7 @@ aws s3api put-bucket-policy \
 	--endpoint-url "$RUSTFS_ENDPOINT"
 ```
 
-Applying another policy replaces the complete existing policy. Retrieve and review the current document before updating it; statements are not merged automatically.
+Applying another policy replaces the entire existing policy. Retrieve and review the current document before updating it; statements are not merged automatically.
 
 ### Read the policy
 
@@ -164,7 +164,7 @@ Deleting a bucket policy removes only that resource policy. IAM policies attache
 
 ## Verification
 
-Upload a test object with an authenticated credential:
+Upload a test object using authenticated credentials:
 
 ```bash
 printf 'hello from RustFS\n' > /tmp/hello.txt

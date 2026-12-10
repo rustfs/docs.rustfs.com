@@ -1,9 +1,9 @@
 ---
 title: "Cloud Native"
-description: "Connect cloud native platforms to RustFS through S3-compatible object storage interfaces."
+description: "Connect cloud-native platforms to RustFS through its S3-compatible object storage API."
 ---
 
-Use **RustFS** as the object storage layer for cloud native platforms that support an S3-compatible endpoint.
+Use **RustFS** as the object storage layer for cloud-native platforms that support an S3-compatible endpoint.
 
 ## Platforms
 

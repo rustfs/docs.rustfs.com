@@ -34,14 +34,14 @@ docker run -d --name vm --network oo-rustfs_default -p 8428:8428 \
 
 ## 2. Import metrics
 
-Write a couple of samples through the Prometheus import API:
+Write two sample metrics through the Prometheus import API:
 
 ```bash
 echo "vm_demo_metric 123" | curl -s --data-binary @- http://localhost:8428/api/v1/import/prometheus
 echo "vm_demo_metric 456" | curl -s --data-binary @- http://localhost:8428/api/v1/import/prometheus
 ```
 
-The endpoint answers `204 No Content`. Confirm the data is queryable:
+The endpoint returns `204 No Content`. Confirm that the data is queryable:
 
 ```bash
 curl -s "http://localhost:8428/api/v1/export?match[]=vm_demo_metric"
@@ -63,9 +63,9 @@ curl -s http://localhost:8428/snapshot/create
 {"status":"ok","snapshot":"20260929112134-18D9C6C76704F913"}
 ```
 
-## 4. Back the snapshot up to RustFS
+## 4. Back up the snapshot to RustFS
 
-Run `vmbackup` against the same storage volume, replacing the credential placeholders. The snapshot name comes from step 3:
+Run `vmbackup` against the same storage volume, replacing the credential and endpoint placeholders and using the snapshot name from step 3:
 
 ```bash
 docker run --rm --network oo-rustfs_default \
@@ -83,7 +83,7 @@ docker run --rm --network oo-rustfs_default \
 backup ... to S3{bucket: "vm-backups", dir: "demo/"} is complete; uploaded 760 bytes
 ```
 
-`-customS3Endpoint` redirects the AWS SDK to RustFS; custom endpoints are addressed with path-style requests automatically. Set `AWS_EC2_METADATA_DISABLED=true` on hosts without an EC2 metadata service to skip credential lookup delays.
+`-customS3Endpoint` points the AWS SDK at RustFS and uses path-style requests automatically. Set `AWS_EC2_METADATA_DISABLED=true` on hosts without an EC2 metadata service to skip credential lookup delays.
 
 ## 5. Verify and restore
 
@@ -140,7 +140,7 @@ rc rm rustfs/vm-backups/ --recursive --force
 
 ### `vmbackup` hangs at startup or fails to find credentials
 
-The AWS SDK probes the EC2 metadata service when environment credentials are absent. On machines without IMDS, export `AWS_EC2_METADATA_DISABLED=true` next to the key variables.
+The AWS SDK probes the EC2 metadata service when environment credentials are absent. On machines without IMDS, export `AWS_EC2_METADATA_DISABLED=true` alongside the access key variables.
 
 ### Backup parts re-upload on every run
 

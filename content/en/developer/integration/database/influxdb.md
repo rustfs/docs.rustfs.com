@@ -3,7 +3,7 @@ title: "InfluxDB"
 description: "Run InfluxDB 3 Core with RustFS as its S3 object store, deployed with Docker Compose."
 ---
 
-This guide runs [InfluxDB](https://github.com/influxdata/influxdb) — specifically **InfluxDB 3 Core**, the Rust-based time-series database with a Parquet storage engine — with **RustFS** as its object store. You will start InfluxDB with Docker Compose, write line protocol through the HTTP API, query it back with SQL, verify the persisted objects in RustFS, and confirm the data survives an InfluxDB restart. The workflow was verified with `influxdb:3-core` (v3.11.5) and `rustfs/rustfs-x86-musl:v2.3.1`.
+This guide runs [InfluxDB](https://github.com/influxdata/influxdb) — specifically **InfluxDB 3 Core**, the Rust-based time-series database with a Parquet storage engine — with **RustFS** as its object store. You will start InfluxDB with Docker Compose, write line protocol through the HTTP API, query it back with SQL, verify the persisted objects in RustFS, and confirm that the data persists across an InfluxDB restart. The workflow was verified with `influxdb:3-core` (v3.11.5) and `rustfs/rustfs-x86-musl:v2.3.1`.
 
 You need Docker with the Compose plugin. This deployment is intended for local integration testing, not production.
 
@@ -119,7 +119,7 @@ volumes:
 
 ## 2. Start the deployment
 
-Resolve the Compose file before starting containers:
+Validate the Compose file before starting containers:
 
 ```bash
 docker compose config
@@ -134,7 +134,7 @@ docker compose ps -a
 
 ## 3. Create the admin token
 
-InfluxDB 3 Core protects every API request with a bearer token. Create the admin token once after the first start and keep the printed value:
+InfluxDB 3 Core protects every API request with a bearer token. Create the admin token once after the first start and save the printed value:
 
 ```bash
 docker compose exec influxdb3 influxdb3 create token --admin
@@ -198,7 +198,7 @@ curl -sG "http://localhost:8181/api/v3/query_sql" \
 
 ## 6. Verify objects in RustFS
 
-List the node prefix through the bucket-initializer image:
+List the node prefix using the bucket-initializer container:
 
 ```bash
 docker compose run --rm --entrypoint /bin/sh create-bucket -c \
@@ -258,11 +258,11 @@ InfluxDB 3 Core requires the admin bearer token on API requests. Create it once 
 
 ### "token name already exists" when creating the admin token
 
-The node already has an admin token, and the value cannot be recovered. Delete the node prefix in the bucket (for example `influxdb-demo/`) while the container is stopped, start it again, and create the token fresh.
+The node already has an admin token, and the value cannot be recovered. Delete the node prefix in the bucket (for example, `influxdb-demo/`) while the container is stopped, restart it, and create a new token.
 
 ### AccessDenied or 403 responses
 
-Confirm the credentials in the Compose file match the RustFS credentials and that the `create-bucket` service completed successfully:
+Confirm that the credentials in the Compose file match the RustFS credentials and that the `create-bucket` service completed successfully:
 
 ```bash
 docker compose logs create-bucket
@@ -270,10 +270,10 @@ docker compose logs create-bucket
 
 ### Connection or certificate errors
 
-`--aws-endpoint` takes a full URL; `--aws-allow-http` permits plain HTTP for the container-network endpoint. Inside the Compose network use `http://rustfs:9000`; from the host use `http://localhost:9000`.
+`--aws-endpoint` takes a full URL; `--aws-allow-http` permits plain HTTP for the container-network endpoint. Inside the Compose network, use `http://rustfs:9000`; from the host machine, use `http://localhost:9000`.
 
 ## Next steps
 
-- Review [S3 compatibility notes](/administration/protocols/s3) before adopting additional S3 operations.
+- Review the [S3 compatibility notes](/administration/protocols/s3) before adopting additional S3 operations.
 - Create dedicated production credentials with [Access Key Management](/security-compliance/iam/access-token).
-- Follow the [InfluxDB 3 Core documentation](https://docs.influxdata.com/influxdb3/core/) to connect telegraf or the write APIs as data producers.
+- See the [InfluxDB 3 Core documentation](https://docs.influxdata.com/influxdb3/core/) to connect Telegraf or the write APIs as data producers.

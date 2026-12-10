@@ -15,7 +15,7 @@ pip install capo-s3
 
 ## Configure
 
-Point the client at your RustFS endpoint. Replace `http://localhost:9000` with your server address, and use your own [access keys](../../../security-compliance/iam/access-token.md). RustFS requires path-style addressing, which capo enables natively through `force_path_style`:
+Point the client at your RustFS endpoint. Replace `http://localhost:9000` with your server address, and use your own [access keys](../../../security-compliance/iam/access-token.md). RustFS uses path-style addressing by default, which capo enables through `force_path_style`:
 
 ```python
 from capo_s3 import Credentials, S3Client
@@ -50,7 +50,7 @@ Expected output:
 hello.txt 13
 ```
 
-Read the object back — `get_object` returns a streaming response, used as a context manager:
+Read the object back. `get_object` returns a streaming response that you use as a context manager:
 
 ```python
 with s3.get_object(bucket="my-bucket", key="hello.txt") as response:

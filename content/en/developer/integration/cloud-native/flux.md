@@ -3,7 +3,7 @@ title: "Flux"
 description: "Deliver Kubernetes manifests to Flux CD from RustFS through the Bucket source API."
 ---
 
-This guide connects [Flux CD](https://github.com/fluxcd/flux2) — the GitOps toolkit for Kubernetes — to **RustFS** through the source-controller Bucket API. You will seed a RustFS bucket with Kubernetes manifests, register the bucket as a Flux `Bucket` source with the `generic` provider, and let a Kustomization apply everything it contains. The workflow was verified with `flux v2.9.5` (source-controller) on `k3s v1.36.4+k3s1` against `rustfs/rustfs-x86-musl:v2.3.1`.
+This guide connects [Flux CD](https://github.com/fluxcd/flux2) — the GitOps toolkit for Kubernetes — to **RustFS** through the source-controller Bucket API. You will seed a RustFS bucket with Kubernetes manifests, register the bucket as a Flux `Bucket` source with the `generic` provider, and configure a Kustomization to apply the manifests it contains. The workflow was verified with `flux v2.9.5` (source-controller) on `k3s v1.36.4+k3s1` against `rustfs/rustfs-x86-musl:v2.3.1`.
 
 You need a Kubernetes cluster with Flux installed (`flux install`) and the `rc` client. This deployment is intended for local integration testing, not production.
 
@@ -17,11 +17,11 @@ flowchart LR
 	kustomize-controller -->|"apply"| Cluster["Kubernetes cluster"]
 ```
 
-The source-controller lists and downloads objects from the bucket over the S3 API, packs them into an artifact, and the kustomize-controller applies the manifests from that artifact. RustFS acts as the pull-based source of truth for the cluster.
+The source-controller lists and downloads objects from the bucket over the S3 API and packages them into an artifact, which the kustomize-controller then applies to the cluster. RustFS acts as the pull-based source of truth for the cluster.
 
 ## 1. Seed the bucket
 
-Store a Kustomize overlay in the bucket, replacing all connection placeholders:
+Create a Kustomize overlay and upload it to the bucket:
 
 ```yaml title="clusters/staging/kustomization.yaml"
 apiVersion: kustomize.config.k8s.io/v1beta1
@@ -64,7 +64,7 @@ kubectl -n flux-system create secret generic rustfs-creds \
   --from-literal=secretkey=<your-secret-key>
 ```
 
-The field names must be `accesskey` and `secretkey` — capitalization such as `accessKey` fails with an `AuthenticationFailed` status.
+The secret keys must be lowercase (`accesskey` and `secretkey`) — mixed-case names such as `accessKey` fail with an `AuthenticationFailed` status.
 
 ## 3. Register the Bucket source
 
@@ -92,7 +92,7 @@ NAME        REVISION       SUSPENDED READY MESSAGE
 rustfs-demo sha256:481816d1 False     True  stored artifact: revision 'sha256:481816d1'
 ```
 
-The `generic` provider uses path-style requests and plain HTTP with `--insecure`, so the endpoint is the bare `host:port`.
+The `generic` provider uses path-style requests and plain HTTP with `--insecure`, so pass the endpoint as a bare `host:port`.
 
 ## 4. Apply the manifests
 
@@ -111,7 +111,7 @@ flux create kustomization rustfs-demo \
 ✔ applied revision sha256:481816d1
 ```
 
-Confirm the manifest landed on the cluster:
+Confirm that the manifest was applied to the cluster:
 
 ```bash
 kubectl -n default get configmap rustfs-flux-demo -o jsonpath="{.data}"
@@ -140,18 +140,18 @@ rc rm rustfs/flux-src/ --recursive --force
 
 ### `invalid 'rustfs-creds' secret data: required fields 'accesskey' and 'secretkey'`
 
-The secret keys are lowercase. Recreate the secret with `accesskey` and `secretkey` as literal key names.
+The secret key names must be lowercase. Recreate the secret using `accesskey` and `secretkey` as literal key names.
 
 ### Reconciliation never becomes ready
 
-Confirm the endpoint is reachable from inside the cluster — pods cannot use `localhost`, so point the source at the host IP or the Docker bridge gateway (commonly `172.17.0.1`) that publishes the RustFS port. `--insecure` is required for plain HTTP.
+Confirm that the endpoint is reachable from inside the cluster — pods cannot use `localhost`, so point the source to the host IP or the Docker bridge gateway (commonly `172.17.0.1`) that publishes the RustFS port. Include `--insecure` for plain HTTP.
 
 ### `AuthenticationFailed` despite valid credentials
 
-Check that the secret lives in the same namespace as the Bucket source and that the keys have no trailing whitespace or quoting.
+Check that the secret exists in the same namespace as the Bucket source and that the key values contain no trailing whitespace or extra quotes.
 
 ## Next steps
 
-- Review [S3 compatibility notes](/administration/protocols/s3) before adopting additional source types.
+- Review the [S3 compatibility notes](/administration/protocols/s3) before adopting additional source types.
 - Create dedicated production credentials with [Access Key Management](/security-compliance/iam/access-token).
-- Follow the [Flux Bucket source documentation](https://fluxcd.io/flux/components/source/buckets/) to combine bucket sources with Helm releases and image automation.
+- See the [Flux Bucket source documentation](https://fluxcd.io/flux/components/source/buckets/) to combine bucket sources with Helm releases and image automation.

@@ -10,12 +10,12 @@ RustFS integrates with **Keycloak** through the OpenID Connect (OIDC) Authorizat
 The browser login flow is:
 
 1. RustFS sends an authorization-code request with a Proof Key for Code Exchange (PKCE) S256 challenge.
-2. Keycloak authenticates the user and redirects the browser to RustFS with `code` and `state`.
+2. Keycloak authenticates you and redirects your browser to RustFS with `code` and `state`.
 3. RustFS exchanges the code at the Keycloak token endpoint.
-4. RustFS verifies the ID token signature, issuer, audience, expiry, and nonce.
+4. RustFS verifies the ID token signature, issuer, audience, expiration, and nonce.
 5. RustFS maps ID token claim values to local RustFS Identity and Access Management (IAM) policies and issues temporary credentials for the Console session.
 
-Keycloak authenticates the user, while RustFS policies authorize S3 and administration operations. RustFS does not use Keycloak Authorization Services for object or Console authorization.
+Keycloak handles authentication, while RustFS policies authorize S3 and administrative operations. RustFS does not use Keycloak Authorization Services for object or Console authorization.
 
 The examples use the following values. Replace the hostnames and client secret for your environment:
 
@@ -174,10 +174,10 @@ https://rustfs.example.com/rustfs/admin/v3/oidc/authorize/default
 Verify the complete flow:
 
 1. The browser redirects to Keycloak.
-2. The user signs in.
+2. Sign in with your Keycloak account.
 3. Keycloak redirects to the RustFS callback URL with `code` and `state`.
 4. RustFS validates the ID token and creates the Console session.
-5. The Console opens with the permissions mapped from the user's `groups` or `roles` claim.
+5. The Console opens with the permissions mapped from your `groups` or `roles` claim.
 
 If authentication succeeds but access is denied, confirm that the ID token contains a flat `groups` or `roles` claim and that each value exactly matches an existing RustFS policy name.
 

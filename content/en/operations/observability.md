@@ -1,11 +1,13 @@
 ---
-title: "RustFS observability"
+title: "Observability"
 description: "Export RustFS metrics, traces, and logs over OTLP, integrate with monitoring tools, and configure recommended alerts."
 ---
 
-## How RustFS Exposes Telemetry
+RustFS exports metrics, traces, and logs over OpenTelemetry Protocol (OTLP) so you can monitor cluster health, diagnose I/O bottlenecks, and configure alerts.
 
-RustFS **pushes** metrics, traces, and logs over OTLP (OpenTelemetry Protocol). It does **not** expose a native Prometheus `/metrics` scrape endpoint — there is no HTTP route on port 9000 or 9001 that serves Prometheus text format. To get RustFS metrics into Prometheus you must run an OpenTelemetry Collector that receives OTLP from RustFS and re-exposes the data in Prometheus format:
+## How RustFS exposes telemetry
+
+RustFS **pushes** metrics, traces, and logs over OTLP (OpenTelemetry Protocol). It does **not** expose a native Prometheus `/metrics` scrape endpoint — there is no HTTP route on port 9000 or 9001 that serves Prometheus text format. To ingest RustFS metrics into Prometheus, run an OpenTelemetry Collector that receives OTLP from RustFS and re-exposes the data in Prometheus format:
 
 ```text
 RustFS (RUSTFS_OBS_ENDPOINT) --OTLP--> OpenTelemetry Collector --> Prometheus --> Grafana
@@ -31,7 +33,7 @@ Related environment variables (all defined in the server configuration):
 | `RUSTFS_OBS_SERVICE_NAME` / `RUSTFS_OBS_ENVIRONMENT` | Resource attributes attached to exported telemetry |
 | `RUSTFS_OBS_LOGGER_LEVEL` | Log verbosity (e.g. `info`) |
 
-## Reference Deployment (Docker Compose Observability Profile)
+## Reference deployment (Docker Compose observability profile)
 
 The upstream `rustfs/rustfs` repository ships a complete reference stack in `docker-compose.yml` behind the `observability` profile: **otel-collector**, **Prometheus**, **Grafana**, **Loki** (logs), **Tempo** and **Jaeger** (traces). Its Collector configuration receives OTLP on 4317 (gRPC) and 4318 (HTTP) and re-exports metrics for Prometheus on port `8889`:
 
@@ -67,17 +69,17 @@ scrape_configs:
       - targets: ["otel-collector:8888"]   # Collector self-metrics
 ```
 
-:::note
+:::note[Troubleshooting missing metrics]
 
-If Prometheus shows no `rustfs_*` series, check the chain in order: is `RUSTFS_OBS_ENDPOINT` set on every node, is the Collector reachable from the nodes, and is Prometheus scraping the Collector's `8889` exporter port.
+If Prometheus shows no `rustfs_*` series, verify each link in the pipeline: `RUSTFS_OBS_ENDPOINT` is set on every node, the Collector is reachable from every node, and Prometheus is scraping the Collector's `8889` exporter port.
 
 :::
 
-## Metrics Reference
+## Metrics reference
 
-Every name below is verified against the server source. The list covers the operations-relevant subset exported via OTLP; internal and experimental instruments are omitted, and new releases may add metrics not listed here. Label sets are those recorded at the emission site. The Collector and Prometheus may attach additional resource labels, such as `service_name` and instance.
+Every name below is verified against the server source. The list covers the operations-relevant subset exported via OTLP; internal and experimental instruments are omitted, and new releases may add metrics not listed here. Label sets are those recorded at the emission site. The Collector and Prometheus may attach additional resource labels, such as `service_name` and the host instance.
 
-### Readiness and Process
+### Readiness and process
 
 | Metric | Type | Labels | Meaning |
 | --- | --- | --- | --- |
@@ -118,25 +120,25 @@ Every name below is verified against the server source. The list covers the oper
 | `rustfs_heal_candidate_priority_reject_total` | counter | — | Candidates rejected by priority policy |
 | `rustfs_heal_read_repair_dedup_total` | counter | `reason` | Read-path repair requests deduplicated |
 
-### API / IO Path
+### API and I/O path
 
 | Metric | Type | Labels | Meaning |
 | --- | --- | --- | --- |
 | `rustfs_io_get_object_request_duration_seconds` | histogram | `status` | End-to-end GetObject latency |
 | `rustfs_io_get_object_stage_duration_seconds` | histogram | `path`, `stage` | GetObject latency broken down by internal stage |
 | `rustfs_io_get_object_response_size_bytes` | histogram | — | GetObject response sizes |
-| `rustfs_io_operation_duration_seconds` | histogram | `operation` | Duration of IO operations |
-| `rustfs_io_timeout_events_total` | counter | `operation` | IO operations that hit a timeout |
+| `rustfs_io_operation_duration_seconds` | histogram | `operation` | Duration of I/O operations |
+| `rustfs_io_timeout_events_total` | counter | `operation` | I/O operations that hit a timeout |
 | `rustfs_operation_progress` | gauge | `operation` | Progress percentage of long-running operations |
 | `rustfs_operation_stalled` | counter | `operation` | Operations detected as stalled |
 | `rustfs_operation_completions` | counter | `operation`, `status` | Operation completions by status |
-| `rustfs_io_queue_operations` | counter | `operation`, `priority` | IO queue enqueue/dequeue operations |
-| `rustfs_io_queue_size` | gauge | `priority` | Current IO queue depth per priority |
-| `rustfs_io_starvation_events` | counter | `priority` | Low-priority IO starvation events |
-| `rustfs_io_bandwidth_bps` | gauge | — | Observed IO bandwidth (bytes/s) |
-| `rustfs_io_scheduler_decisions` | counter | — | IO scheduler decisions taken |
+| `rustfs_io_queue_operations` | counter | `operation`, `priority` | I/O queue enqueue/dequeue operations |
+| `rustfs_io_queue_size` | gauge | `priority` | Current I/O queue depth per priority |
+| `rustfs_io_starvation_events` | counter | `priority` | Low-priority I/O starvation events |
+| `rustfs_io_bandwidth_bps` | gauge | — | Observed I/O bandwidth (bytes/s) |
+| `rustfs_io_scheduler_decisions` | counter | — | I/O scheduler decisions taken |
 | `rustfs_io_scheduler_load` | counter | `level` | Scheduler decisions by load level |
-| `rustfs_io_load_changes` | counter | `from`, `to` | IO load-level transitions |
+| `rustfs_io_load_changes` | counter | `from`, `to` | I/O load-level transitions |
 
 ### Backpressure
 
@@ -167,11 +169,11 @@ Every name below is verified against the server source. The list covers the oper
 | `rustfs_lock_hold_time_secs` | histogram | — | How long locks were held |
 | `rustfs_lock_spin_successes` / `rustfs_lock_spin_failures` | counter | — | Spin-lock acquisition outcomes |
 | `rustfs_lock_early_releases` | counter | — | Locks released early by optimization |
-| `rustfs_object_lock_diag_acquire_duration_seconds` | histogram | — | Object-lock acquire latency (diagnostics mode) |
+| `rustfs_object_lock_diag_acquire_duration_seconds` | histogram | — | Object-lock acquisition latency (diagnostics mode) |
 | `rustfs_object_lock_diag_hold_duration_seconds` | histogram | — | Object-lock hold duration (diagnostics mode) |
-| `rustfs_object_lock_diag_slow_acquire_total` / `rustfs_object_lock_diag_slow_hold_total` | counter | — | Slow lock acquire/hold events (diagnostics mode) |
+| `rustfs_object_lock_diag_slow_acquire_total` / `rustfs_object_lock_diag_slow_hold_total` | counter | — | Slow lock acquisition and hold events (diagnostics mode) |
 
-### Log Cleaner
+### Log cleaner
 
 | Metric | Type | Labels | Meaning |
 | --- | --- | --- | --- |
@@ -188,31 +190,31 @@ Additional verified metric names exist whose type/label details are not document
 
 :::
 
-## Suggested Alerts
+## Suggested alerts
 
 | Alert | Signal | Suggested rule |
 | --- | --- | --- |
 | Node not ready > 2 min | `rustfs_runtime_readiness_ready` gauge, or an external probe on `GET /health/ready` returning non-200 | `rustfs_runtime_readiness_ready == 0` for `2m` |
 | Restart loop | `rustfs_start_total` | `increase(rustfs_start_total[10m]) > 3` |
-| Heal backlog growing | `rustfs_heal_task_running` and `rustfs_heal_queue_delay_seconds` | sustained non-zero running tasks plus rising queue delay for `30m` |
+| Heal backlog growing | `rustfs_heal_task_running` and `rustfs_heal_queue_delay_seconds` | Sustained non-zero running tasks plus rising queue delay for `30m` |
 | Scanner stalled | `rustfs_scanner_cycles_total` | `increase(rustfs_scanner_cycles_total[24h]) == 0` |
-| Cluster used capacity watermark | `rustfs_capacity_current_bytes` | compare against your deployed raw capacity (a constant you set), e.g. `rustfs_capacity_current_bytes > 0.8 * <total-bytes>` |
+| Cluster used capacity watermark | `rustfs_capacity_current_bytes` | Compare against your deployed raw capacity (a fixed threshold), for example `rustfs_capacity_current_bytes > 0.8 * <total-bytes>` |
 
-:::note
+:::note[Per-disk capacity and health]
 
-Per-disk usage and disk online/offline state are currently surfaced through the console and the admin API (server/storage info), not as dedicated OTLP metrics. For a per-disk watermark alert, poll the admin API from your own exporter or watch the console dashboard.
+Per-disk usage and disk online/offline state are currently surfaced through the Console and the admin API (server/storage info), not as dedicated OTLP metrics. For a per-disk watermark alert, poll the admin API from your own exporter or monitor the Console dashboard.
 
 :::
 
-## Log Collection
+## Log collection
 
-Where logs go is controlled by `RUSTFS_OBS_LOG_DIRECTORY`:
+`RUSTFS_OBS_LOG_DIRECTORY` controls where RustFS writes logs:
 
 - **Unset** — logs go to stdout. In containers, use your log driver; on systemd hosts, stdout/stderr is captured by **journald**, so `journalctl -u rustfs -f` works without extra configuration.
-- **A local directory** (e.g. `/var/log/rustfs/`) — RustFS writes rotating log files there. Rotation is tuned with `RUSTFS_OBS_LOG_FILENAME`, `RUSTFS_OBS_LOG_ROTATION_SIZE_MB`, `RUSTFS_OBS_LOG_ROTATION_TIME`, and `RUSTFS_OBS_LOG_KEEP_FILES`.
+- **A local directory** (for example, `/var/log/rustfs/`) — RustFS writes rotating log files there. Rotation is tuned with `RUSTFS_OBS_LOG_FILENAME`, `RUSTFS_OBS_LOG_ROTATION_SIZE_MB`, `RUSTFS_OBS_LOG_ROTATION_TIME`, and `RUSTFS_OBS_LOG_KEEP_FILES`.
 - **A URL** (contains `://`) — logs are shipped to a remote endpoint.
 
-When `RUSTFS_OBS_ENDPOINT` is set and log export is enabled, logs are additionally exported via OTLP; the reference stack routes them into Loki for querying from Grafana.
+When `RUSTFS_OBS_ENDPOINT` is set and log export is enabled, logs are also exported via OTLP; the reference stack routes them into Loki for querying from Grafana.
 
 ```bash title="Example: file logs plus OTLP export"
 RUSTFS_ADDRESS=":9000"

@@ -3,7 +3,7 @@ title: "GreptimeDB"
 description: "Run GreptimeDB with RustFS as the S3-compatible object storage backend."
 ---
 
-This guide connects [GreptimeDB](https://github.com/GreptimeTeam/greptimedb) — the open-source, cloud-native time-series database — to **RustFS** as its object storage backend. You will start a standalone instance with its `[storage]` section pointed at a RustFS bucket, write time-series rows through the SQL API, and confirm the Parquet files and manifests in the bucket. The workflow was verified with `greptime/greptimedb` (main, commit `179ff8e5`) against `rustfs/rustfs-x86-musl:v2.3.1`.
+This guide connects [GreptimeDB](https://github.com/GreptimeTeam/greptimedb) — the open-source, cloud-native time-series database — to **RustFS** as its object storage backend. You will start a standalone instance with its `[storage]` section pointed at a RustFS bucket, write time-series rows through the SQL API, and verify that the Parquet files and manifests are stored in the bucket. The workflow was verified with `greptime/greptimedb` (main, commit `179ff8e5`) against `rustfs/rustfs-x86-musl:v2.3.1`.
 
 You need Docker, or a local GreptimeDB binary. This deployment is intended for local integration testing, not production.
 
@@ -15,7 +15,7 @@ flowchart LR
 	DB -->|"SST + manifests"| RustFS["RustFS :9000"]
 ```
 
-GreptimeDB keeps its write-ahead log and recent data locally, then persists SSTables (Parquet) and table manifests to object storage. Pointing the storage backend at RustFS makes the bucket the durable home of all table data.
+GreptimeDB keeps its write-ahead log and recent data locally, then persists SSTables (Parquet) and table manifests to object storage. Pointing the storage backend at RustFS makes the bucket the durable store for all table data.
 
 ## 1. Configure the storage backend
 
@@ -32,7 +32,7 @@ endpoint = "http://<your-rustfs-endpoint>:9000"
 region = "us-east-1"
 ```
 
-GreptimeDB uses path-style requests for custom endpoints by default; virtual-hosted style must be opted into explicitly with `enable_virtual_host_style`, so no extra flag is needed for RustFS.
+GreptimeDB uses path-style requests for custom endpoints by default; virtual-hosted-style addressing requires explicitly setting `enable_virtual_host_style`, so no extra flag is needed for RustFS.
 
 ## 2. Run GreptimeDB
 
@@ -47,11 +47,11 @@ docker run -d --name greptimedb --network oo-rustfs_default -p 4000:4000 -p 4002
   --config-file /etc/greptimedb/greptimedb.toml
 ```
 
-Port `4000` serves the HTTP SQL endpoint and `4002` the MySQL protocol.
+Port `4000` serves the HTTP SQL endpoint, and port `4002` serves the MySQL protocol.
 
 ## 3. Write and query time series
 
-Create a table, insert rows, and read them back. The HTTP SQL endpoint takes form-encoded requests:
+Create a table, insert rows, and read them back. The HTTP SQL endpoint expects form-encoded requests:
 
 ```bash
 curl -s -X POST "http://localhost:4000/v1/sql" \
@@ -90,7 +90,7 @@ greptimedb/data/greptime/greptime_private/1025/1025_0000000000/b11e8b25-5763-4f0
 greptimedb/data/greptime/greptime_private/1025/1025_0000000000/manifest/00000000000000000001.json
 ```
 
-Each database gets a directory under `data/`, and per-region `manifest/*.json` files describe the SSTables GreptimeDB reads back during queries.
+Each database uses a prefix under `data/`, and per-region `manifest/*.json` objects describe the SSTables that GreptimeDB reads during queries.
 
 ![GreptimeDB data stored in the RustFS Console](./images/rustfs-greptimedb-data.png)
 
@@ -120,7 +120,7 @@ GreptimeDB flushes memtables to object storage asynchronously. Run a few more in
 
 ### Startup fails with an S3 error
 
-Confirm `endpoint` includes the scheme, the bucket exists, and `access_key_id`/`secret_access_key` match a RustFS access key. The `root` value is optional but keeps the table tree under a known prefix.
+Confirm that `endpoint` includes the URL scheme, that the bucket exists, and that `access_key_id`/`secret_access_key` match a valid RustFS access key. The `root` value is optional, but it keeps the table tree under a dedicated prefix.
 
 ## Next steps
 

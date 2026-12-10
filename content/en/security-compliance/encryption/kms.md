@@ -3,7 +3,7 @@ title: "SSE-KMS"
 description: "Configure SSE-KMS with a local or HashiCorp Vault KMS backend for RustFS."
 ---
 
-RustFS Key Management Service (KMS) generates and wraps per-object data encryption keys for [SSE-S3](./sse-s.md) and SSE-KMS. This guide configures SSE-KMS at server startup with a local key store, Vault KV v2, or Vault Transit.
+RustFS Key Management Service (KMS) generates and wraps per-object data encryption keys for [SSE-S3](./sse-s.md) and SSE-KMS. This guide walks you through configuring SSE-KMS at server startup using a local key store, Vault KV v2, or Vault Transit.
 
 ## Requirements
 
@@ -26,7 +26,7 @@ RustFS does not store a recoverable copy of your KMS master key outside the conf
 | --- | --- | --- | --- |
 | Local | `local` | Key files on the RustFS host | Development, testing, or a carefully backed-up single-host deployment |
 | Vault KV2 | `vault` or `vault-kv2` | Master key material in Vault KV v2; data-key wrapping in RustFS | Centralized key storage |
-| Vault Transit | `vault-transit` | Cryptographic operations through Vault Transit | Centralized production key management without the KV2 backend mode |
+| Vault Transit | `vault-transit` | Cryptographic operations through Vault Transit | Centralized production key management where cryptographic operations stay inside Vault |
 
 SSE-S3 and SSE-KMS both require the KMS service to be running. Configuring a bucket default alone does not make encrypted writes succeed when KMS is unavailable.
 
@@ -49,7 +49,7 @@ RUSTFS_KMS_LOCAL_MASTER_KEY=<your-kms-master-key>
 
 `RUSTFS_KMS_KEY_DIR` is required by the RustFS server startup path. The local backend writes key files with owner-only permissions. RustFS rejects development defaults such as a temporary key directory or missing local master key unless you explicitly set `RUSTFS_KMS_ALLOW_INSECURE_DEV_DEFAULTS=true`; never enable that override in production.
 
-Restart RustFS after updating the environment. This starts the KMS backend but does not create a master key:
+Restart RustFS after updating the environment file. This starts the KMS backend but does not create a master key:
 
 ```bash
 sudo systemctl restart rustfs
@@ -91,12 +91,11 @@ Vault Transit retains historical key versions, so rotating a Transit key does no
 
 For a full OpenBao deployment walkthrough — TLS setup, secrets engines, least-privilege policy, and end-to-end SSE-KMS verification — see [OpenBao](./openbao.md). OpenBao keeps the Vault API surface, so the same `vault-transit` backend applies.
 
-
 ## Create and select the default key
 
 `RUSTFS_KMS_DEFAULT_KEY_ID` selects an existing key; it does not create one. Start the KMS backend without this variable, create the key, and only then add the variable and restart RustFS.
 
-When your installed `rc` exposes the KMS lifecycle commands, create and inspect a key with:
+If your installed version of `rc` includes KMS lifecycle commands, create and inspect a key with:
 
 ```bash
 rc admin kms status rustfs
@@ -110,9 +109,9 @@ Then add the same default key ID on every RustFS node:
 RUSTFS_KMS_DEFAULT_KEY_ID=rustfs-default-key
 ```
 
-Restart every node consistently after changing the default.
+Restart every node after changing the default key ID.
 
-For Vault Transit, you can alternatively create the named Transit key directly in Vault before configuring it as the default:
+For Vault Transit, you can also create the named Transit key directly in Vault before configuring it as the default:
 
 ```bash
 vault write -f transit/keys/rustfs-default-key
@@ -151,12 +150,12 @@ The selector before `=` must exactly match the destination passed to `rc object 
 
 ## Rotate and recover keys
 
-- **Vault token:** issue a replacement token, update every RustFS node, restart consistently, verify encrypted reads and writes, and then revoke the old token.
+- **Vault token:** issue a replacement token, update every RustFS node, restart each node, verify encrypted reads and writes, and then revoke the old token.
 - **Vault Transit key:** rotate the Transit key in Vault. New wrapping operations use the new version while Vault retains older versions for decryption.
 - **Local or Vault KV2 key material:** back up the current material before rotation and verify that objects written before and after rotation remain readable.
 - **Existing objects:** rotating a master key does not rewrite object data. Each object keeps the wrapped data key stored with its encryption metadata.
 
-Do not delete or disable an old master-key version until you have established that no retained object depends on it.
+Do not delete or disable an old master-key version until you confirm that no retained objects depend on it.
 
 ## Next steps
 

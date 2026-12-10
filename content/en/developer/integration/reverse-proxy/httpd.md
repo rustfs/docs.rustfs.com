@@ -220,7 +220,7 @@ Only httpd publishes host ports. RustFS ports `9000` and `9001` remain reachable
 
 :::note[RustFS log directory]
 
-`RUSTFS_OBS_LOG_DIRECTORY` must point to a directory the container can create. The RustFS image runs as a non-root user, so `/logs` works while paths under `/var/log` make the container exit at startup with `Permission denied`.
+`RUSTFS_OBS_LOG_DIRECTORY` must point to a directory the container can create. The RustFS image runs as a non-root user, so `/logs` works, whereas paths under `/var/log` cause the container to exit at startup with `Permission denied`.
 
 :::
 
@@ -266,7 +266,7 @@ Configure S3 clients with `https://s3.example.com` as the endpoint and enable pa
 
 :::note[Console root path]
 
-In RustFS v2.x the Console is served under the `/rustfs/console/` path prefix. Requesting the root path of the Console hostname returns an S3-style XML access-denied response, which is expected.
+In RustFS v2.x, the Console is served under the `/rustfs/console/` path prefix. Requesting the root path of the Console hostname returns an S3-style XML access-denied response, which is expected.
 
 :::
 
@@ -281,7 +281,7 @@ docker compose exec httpd httpd -k graceful
 
 AWS Signature Version 4 signs the HTTP method, the `Host` header, and the raw request path. Every directive below keeps one of those values byte-identical between the client and RustFS:
 
-- **`ProxyPreserveHost On`** keeps the client's `Host` header. With the default (`Off`), Apache rewrites `Host` to the backend host and RustFS answers `SignatureDoesNotMatch`.
+- **`ProxyPreserveHost On`** keeps the client's `Host` header. With the default (`Off`), Apache rewrites `Host` to the backend host and RustFS returns `SignatureDoesNotMatch`.
 - **`nocanon`** on the `ProxyPass` line passes the request path to RustFS without URL canonicalization. Without it, Apache rewrites paths during forwarding (for example collapsing `//`), and any signed path no longer matches.
 - **`AllowEncodedSlashes NoDecode`** lets object keys containing `%2F` reach the proxy handlers instead of returning `404`, and keeps the encoding intact.
 - **`RequestHeader set X-Forwarded-Proto "https"`** tells RustFS the original scheme. Apache's `ProxyAddHeaders` (default `On`) adds `X-Forwarded-For`, `X-Forwarded-Host`, and `X-Forwarded-Server`, but not `X-Forwarded-Proto`.
@@ -294,7 +294,7 @@ The Console virtual host adds `upgrade=websocket` to its `ProxyPass` line so tha
 
 Apache forwards request bodies to RustFS without a size limit and without writing them to the proxy's disk. Bodies that arrive with a `Content-Length` (what AWS CLI, AWS SDKs, and `mc` send) stream through as they arrive. Bodies that arrive with `Transfer-Encoding: chunked` are also forwarded as chunked encoding, which RustFS rejects — see the warnings below.
 
-The timeout directives trade safety for long transfers:
+The timeout directives balance stalled-connection protection with support for long transfers:
 
 - **`Timeout 600`** covers connection I/O in both directions, so slow downloads and uploads are not cut mid-transfer.
 - **`ProxyTimeout 600`** applies the same budget to the connection with RustFS.
@@ -309,11 +309,11 @@ RustFS rejects request bodies forwarded as `Transfer-Encoding: chunked` with `40
 
 :::warning[Presigned URLs and the Content-Type header]
 
-A presigned URL fixes the headers covered by its signature. If the URL was generated without a `Content-Type`, the upload must not add one — RustFS answers `403 SignatureDoesNotMatch` for the unsigned header. Note that `curl -d` and `curl --data-binary` add `Content-Type: application/x-www-form-urlencoded` on their own. When the upload sends a `Content-Type`, presign the URL with the same value (the `ContentType` parameter in AWS SDKs) and make the request match it exactly.
+A presigned URL fixes the headers covered by its signature. If the URL was generated without a `Content-Type`, the upload must not add one — RustFS returns `403 SignatureDoesNotMatch` for the unsigned header. Keep in mind that `curl -d` and `curl --data-binary` automatically add `Content-Type: application/x-www-form-urlencoded`. When an upload sends a `Content-Type`, presign the URL with the same value (the `ContentType` parameter in AWS SDKs) and ensure the request matches it exactly.
 
 :::
 
-## Settings that do not suit RustFS
+## Settings to avoid with RustFS
 
 The following Apache defaults and options break S3 semantics or waste resources. This configuration avoids all of them.
 
@@ -328,10 +328,10 @@ The following Apache defaults and options break S3 semantics or waste resources.
 | `SetEnv proxy-sendchunked 1` | Forces chunked encoding upstream, which RustFS rejects with `400 UnexpectedContent`. |
 | `mod_proxy_wstunnel` (`ProxyPass ... ws://`) | Deprecated since 2.4.47; use `upgrade=websocket` on `mod_proxy_http` instead. |
 
-Two RustFS-side limits are worth marking because no proxy setting can remove them:
+Two RustFS behaviors are worth noting because no proxy setting can override them:
 
 - Object keys containing empty (`//`) or dot (`.`) path segments are rejected with `InvalidArgument` even without a proxy.
-- In RustFS v2.x the Console lives under `/rustfs/console/`; the Console root path answers with S3-style XML.
+- In RustFS v2.x, the Console is served under `/rustfs/console/`; requests to the Console root path return S3-style XML.
 
 ## Multi-node backends
 

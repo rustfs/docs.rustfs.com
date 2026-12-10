@@ -1,11 +1,11 @@
 ---
 title: "Hive"
-description: "Store Hive table data on RustFS over S3A."
+description: "Store Apache Hive table data in RustFS over the S3A filesystem."
 ---
 
-This guide connects [Apache Hive](https://github.com/apache/hive) — the classic data warehouse — to **RustFS** through the S3A filesystem. You will run the Hive 4.0.1 Docker image with a metastore and HiveServer2, configure S3A in three configuration layers, create an external table over a RustFS location, and load and query data. The workflow was verified with Hive 4.0.1 against `rustfs/rustfs-x86-musl:v2.3.1`.
+This guide connects [Apache Hive](https://github.com/apache/hive) — the distributed SQL data warehouse — to **RustFS** through the S3A filesystem. You will run the Hive 4.0.1 Docker image with a metastore and HiveServer2, configure S3A across three configuration paths, create an external table pointing to a RustFS location, and load and query data. The workflow was verified with Hive 4.0.1 against `rustfs/rustfs-x86-musl:v2.3.1`.
 
-You need Docker (two containers: metastore and hiveserver2).
+You need Docker to run the metastore and HiveServer2 containers.
 
 ## Architecture
 
@@ -16,7 +16,7 @@ flowchart LR
 	HS2 -->|"Tez tasks: S3A"| RustFS["RustFS :9000"]
 ```
 
-Hive stores table metadata in the metastore (Derby in this test) and table data in the table's S3A location. Query execution runs on Tez inside the hiveserver2 container.
+Hive stores table metadata in the metastore (Derby in this test) and table data in the table's S3A location. Query execution runs on Tez inside the HiveServer2 container.
 
 ## 1. Run the metastore and HiveServer2
 
@@ -28,11 +28,11 @@ docker run -d --name hive-server --hostname hive-server --network oo-rustfs_defa
   -e SERVICE_NAME=hiveserver2 -e DB_DRIVER=derby apache/hive:4.0.1
 ```
 
-The metastore takes 1-2 minutes to initialize its Derby schema; HiveServer2 listens on 10000, the metastore on 9083.
+The metastore takes 1–2 minutes to initialize its Derby schema. HiveServer2 listens on port 10000, and the metastore listens on port 9083.
 
-## 2. Configure S3A in three places
+## 2. Configure S3A across Hive and Hadoop
 
-Tez tasks read the Hadoop configuration directory, HiveServer2 reads the Hive configuration, and the metastore needs the endpoint too. Create one properties file and copy it to all three paths:
+Tez tasks read the Hadoop configuration directory, HiveServer2 reads the Hive configuration, and the metastore also requires the S3A endpoint. Create a single properties file and copy it to all three locations:
 
 ```xml title="s3a-core-site.xml"
 <?xml version="1.0"?>
@@ -61,7 +61,7 @@ docker exec hive-server bash -c \
 docker restart hive-server
 ```
 
-The `hadoop-aws` jar ships in `/opt/hadoop/share/hadoop/tools/lib` — the `HADOOP_CLASSPATH` export puts it on the query classpath. `mkdir /home/hive/.beeline` silences a harmless beeline home-directory error.
+The `hadoop-aws` JAR ships in `/opt/hadoop/share/hadoop/tools/lib` — exporting `HADOOP_CLASSPATH` adds it to the query classpath. Running `mkdir /home/hive/.beeline` prevents a harmless Beeline home-directory error.
 
 ## 3. Create an external table
 
@@ -76,7 +76,7 @@ An `EXTERNAL` table with an S3A `LOCATION` keeps all data in RustFS. (A managed 
 
 ## 4. Load and query data
 
-`LOAD DATA INPATH` moves a local file into the table's S3A location (the rename is executed by HiveServer2, which has the credentials):
+`LOAD DATA INPATH` moves a local file into the table's S3A location (the rename is executed by HiveServer2, which holds the S3A credentials):
 
 ```bash
 docker exec hive-server bash -c "printf '1,alpha\n2,beta\n3,gamma\n' > /tmp/hive-load.txt"
@@ -101,7 +101,7 @@ docker exec hive-server bash -c "cd /opt/hive && beeline -u 'jdbc:hive2://localh
 3	gamma
 ```
 
-List the table directory — the loaded file is an ordinary object:
+List the table prefix to confirm that the loaded file is stored as an S3 object:
 
 ```bash
 rc ls rustfs/hive-demo/warehouse/events/
@@ -126,15 +126,15 @@ rc rm rustfs/hive-demo/ --recursive --force
 
 ### `NoClassDefFoundError: org.apache.tez.mapreduce.hadoop.InputSplitInfo` on INSERT
 
-The Tez jars are missing from the query classpath. Add the `HADOOP_CLASSPATH` export from step 2 (tools lib + tez + tez lib) to `/opt/hive/conf/hive-env.sh`.
+The Tez JARs are missing from the query classpath. Add the `HADOOP_CLASSPATH` export from step 2 (Hadoop tools, Tez, and Tez libraries) to `/opt/hive/conf/hive-env.sh`.
 
 ### `NoAwsCredentialsException: SimpleAWSCredentialsProvider: No AWS credentials in the Hadoop configuration`
 
-Tez task processes read `/opt/hadoop/etc/hadoop/core-site.xml`, not only the Hive conf directory. Copy the S3A properties to all three paths from step 2.
+Tez task processes read `/opt/hadoop/etc/hadoop/core-site.xml`, not just the Hive configuration directory. Copy the S3A properties to all three paths shown in step 2.
 
-### `Permission denied` printed after every beeline command
+### `Permission denied` printed after every Beeline command
 
-beeline tries to create `/home/hive/.beeline`. Run `mkdir -p /home/hive/.beeline && chmod 777` once (as root in the container).
+Beeline tries to create `/home/hive/.beeline`. Run `mkdir -p /home/hive/.beeline && chmod 777` once as root in the container.
 
 ### `Unable to create database managed path file:/user/hive/warehouse/...`
 
@@ -142,6 +142,6 @@ Hive 4 keeps managed databases inside the managed warehouse root. Use `CREATE EX
 
 ## Next steps
 
-- Compare with the [Trino](/developer/integration/database/trino) guide when you want interactive SQL over the same objects without a metastore.
+- See the [Trino](/developer/integration/database/trino) guide if you want interactive SQL over the same objects without a metastore.
 - Create dedicated production credentials with [Access Key Management](/security-compliance/iam/access-token).
-- Follow the [Hive documentation](https://hive.apache.org/) to attach a MySQL-backed metastore and share the same warehouse across Hive and Spark on the same bucket.
+- See the [Apache Hive documentation](https://hive.apache.org/) to attach a MySQL-backed metastore and share a warehouse between Hive and Spark on the same bucket.

@@ -3,7 +3,7 @@ title: "Apache Doris"
 description: "Back up Apache Doris tables to RustFS through an S3 repository and restore them."
 ---
 
-This guide connects [Apache Doris](https://github.com/apache/doris) — the real-time analytical data warehouse — to **RustFS** through an S3 backup repository. You will start an all-in-one Doris container, create an S3 repository pointing at a RustFS bucket, back up a table, drop it, and restore it from RustFS. The workflow was verified with `apache/doris:all-in-one-4.1.3` and `rustfs/rustfs-x86-musl:v2.3.1`.
+This guide connects [Apache Doris](https://github.com/apache/doris) — the real-time analytical data warehouse — to **RustFS** through an S3 backup repository. You will start an all-in-one Doris container, create an S3 repository pointing to a RustFS bucket, back up a table, drop it, and restore it from RustFS. The workflow was verified with `apache/doris:all-in-one-4.1.3` and `rustfs/rustfs-x86-musl:v2.3.1`.
 
 You need Docker. This deployment is intended for local integration testing, not production.
 
@@ -33,7 +33,7 @@ docker run -d --name doris --network oo-rustfs_default \
   -p 8030:8030 -p 9030:9030 apache/doris:all-in-one-4.1.3
 ```
 
-Wait for the frontend to become healthy, then connect with the MySQL protocol (port 9030, user `root`, no password in the all-in-one image).
+Wait for the frontend to become healthy, then connect using a MySQL client on port 9030 (user `root`, no password in the all-in-one image).
 
 Create a test table with rows:
 
@@ -46,7 +46,7 @@ CREATE TABLE rustfs_demo.events
 INSERT INTO rustfs_demo.events VALUES (1, 'doris-on-rustfs'), (2, 'backup-test');
 ```
 
-Create the S3 repository, replacing the endpoint with the IP address of the RustFS container and both credential placeholders:
+Create the S3 repository, replacing the endpoint placeholder with the IP address of the RustFS container and filling in your access and secret keys:
 
 ```sql
 CREATE REPOSITORY `rustfs_repo`
@@ -61,7 +61,7 @@ CREATE REPOSITORY `rustfs_repo`
   );
 ```
 
-Doris 4.1 resolves the bucket into the endpoint hostname even with `AWS_PATH_STYLE_ACCESS` enabled, so a hostname endpoint fails with `UnknownHostException: doris-backups.rustfs`. Using the container IP address forces path-style requests and works; `SHOW REPOSITORIES` confirms the repository registered with an empty `ErrMsg`.
+Doris 4.1 prepends the bucket name to hostname endpoints even with `AWS_PATH_STYLE_ACCESS` enabled, causing a hostname endpoint to fail with `UnknownHostException: doris-backups.rustfs`. Using the container IP address forces path-style requests; run `SHOW REPOSITORIES` to confirm that the repository registered with an empty `ErrMsg`.
 
 ## 2. Back up a table to RustFS
 
@@ -73,13 +73,13 @@ BACKUP SNAPSHOT rustfs_demo.demo_snapshot
   ON (events);
 ```
 
-The statement returns immediately; the backup job runs in the background. Watch its state:
+The statement returns immediately while the backup job runs in the background. Check its status:
 
 ```sql
 SHOW BACKUP;
 ```
 
-Wait until `State` reaches `FINISHED` — the snapshot metadata and tablet data files are now objects in the bucket.
+Wait until `State` reaches `FINISHED`, indicating that the snapshot metadata and tablet data files have been uploaded to the bucket.
 
 ## 3. Verify the backup in RustFS
 
@@ -134,7 +134,7 @@ Stop Doris while keeping the data:
 docker rm -f doris
 ```
 
-The backup stays in the `doris-backups` bucket and can be restored into any Doris cluster that registers the same repository. To delete it, remove the bucket:
+The backup remains in the `doris-backups` bucket and can be restored into any Doris cluster that registers the same repository. To delete it, remove the bucket:
 
 ```bash
 rc rb rustfs/doris-backups --force
@@ -144,18 +144,18 @@ rc rb rustfs/doris-backups --force
 
 ### `UnknownHostException: doris-backups.rustfs` when creating the repository
 
-Doris is building a virtual-hosted hostname from the bucket and endpoint. Use the RustFS container IP address in `AWS_ENDPOINT` together with `AWS_PATH_STYLE_ACCESS = "true"`, as shown above.
+Doris is constructing a virtual-hosted-style hostname from the bucket name and endpoint. Use the RustFS container IP address in `AWS_ENDPOINT` together with `AWS_PATH_STYLE_ACCESS = "true"`, as shown above.
 
 ### The backup stays in `SNAPSHOTING` for a long time
 
-The backend uploads the tablet files. Confirm the backend is healthy (`SHOW BACKENDS;`) and can reach the endpoint; the all-in-one image needs a minute or two after start before both processes report ready.
+The backend uploads the tablet files. Confirm that the backend is healthy (`SHOW BACKENDS;`) and can reach the endpoint; the all-in-one image needs one to two minutes after startup before both processes report ready.
 
 ### `Failed to create repository: ... file status`
 
-The bucket does not exist or the credentials are wrong. Create `doris-backups` with `rc mb` and re-check the access key pair.
+The bucket does not exist or the credentials are invalid. Create `doris-backups` with `rc mb` and recheck the access key pair.
 
 ## Next steps
 
-- Review [S3 compatibility notes](/administration/protocols/s3) before adopting additional Doris operations.
+- Review the [S3 compatibility notes](/administration/protocols/s3) before adopting additional Doris operations.
 - Create dedicated production credentials with [Access Key Management](/security-compliance/iam/access-token).
-- Follow the [Doris backup and restore documentation](https://doris.apache.org/docs/data-operate/backup-restore/) to schedule periodic snapshots.
+- See the [Doris backup and restore documentation](https://doris.apache.org/docs/data-operate/backup-restore/) to schedule periodic snapshots.

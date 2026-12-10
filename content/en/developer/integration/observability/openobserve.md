@@ -17,7 +17,7 @@ OpenObserve talks to object storage through the Rust `object_store` client. By d
 
 ### RustFS
 
-RustFS is a distributed object storage system built in Rust. It implements the Amazon S3 API, including SigV4 signing, path-style and virtual-host style addressing, and multipart uploads, and it ships with a web console and multi-tenant IAM. RustFS runs from a single node up to multi-node clusters and covers the S3 operations OpenObserve needs for its telemetry data.
+RustFS is a distributed object storage system built in Rust. It implements the Amazon S3 API, including SigV4 signing, path-style and virtual-hosted-style addressing, and multipart uploads, and it ships with a web console and multi-tenant IAM. RustFS scales from a single node to multi-node clusters and supports the S3 operations OpenObserve needs for its telemetry data.
 
 ### How the integration works
 
@@ -31,7 +31,7 @@ flowchart LR
 ```
 
 - **Write path**: OpenObserve merges WAL records into Parquet files once they reach a size threshold or `ZO_MAX_FILE_RETENTION_TIME` (600 seconds by default), then uploads them under the `files/` prefix of the bucket and records them in its file list.
-- **Query path**: the search API resolves files for the requested time range, downloads them from RustFS into the local cache, and runs the query.
+- **Query path**: The search API resolves files for the requested time range, downloads them from RustFS into the local cache, and runs the query.
 
 ## Integration steps
 
@@ -56,7 +56,7 @@ ZO_ROOT_USER_PASSWORD=Complexpass#123
 
 :::note[Sample OpenObserve credentials]
 
-`root@example.com` and `Complexpass#123` are the sample values from the OpenObserve documentation. OpenObserve v1.0.x enforces a password policy of 8 to 128 characters with uppercase, lowercase, digit, and special characters. Change both values for any real deployment, and do not commit `.env` to source control.
+`root@example.com` and `Complexpass#123` are the sample values from the OpenObserve documentation. OpenObserve v1.0.x enforces a password policy of 8 to 128 characters with uppercase, lowercase, numeric, and special characters. Change both values for any real deployment, and do not commit `.env` to source control.
 
 :::
 
@@ -146,11 +146,11 @@ volumes:
   oo-data:
 ```
 
-`ZO_LOCAL_MODE_STORAGE=s3` is required: in single-node mode OpenObserve otherwise stores Parquet files on the local disk and ignores the `ZO_S3_*` variables. The `init-bucket` job uses the [`rc` image](https://github.com/rustfs/cli) to create `my-bucket` once RustFS is healthy, and it skips creation when the bucket already exists.
+`ZO_LOCAL_MODE_STORAGE=s3` is required: in single-node mode, OpenObserve otherwise stores Parquet files on local disk and ignores the `ZO_S3_*` variables. The `init-bucket` job uses the [`rc` image](https://github.com/rustfs/cli) to create `my-bucket` once RustFS is healthy, and it skips creation when the bucket already exists.
 
 ### 2. Start the deployment
 
-Resolve and start the Compose stack:
+Validate and start the Compose stack:
 
 ```bash
 docker compose config
@@ -178,7 +178,7 @@ docker compose logs openobserve | grep "s3 init config"
 INFO infra::storage::remote: s3 init config: StorageConfig { name: "default", provider: "s3", server_url: "http://rustfs:9000", region_name: "us-east-1", access_key: "<your-access-key>", secret_key: "<your-secret-key>", bucket_name: "my-bucket", bucket_prefix: "" }
 ```
 
-During startup OpenObserve also runs a storage probe: it writes the file `o2_test/check.txt` into the bucket and reads it back. Seeing this file in RustFS confirms that the write path works.
+During startup, OpenObserve also runs a storage probe: it writes the object `o2_test/check.txt` to the bucket and reads it back. Seeing this object in RustFS confirms that the write path works.
 
 ### 4. Ingest log records
 
@@ -214,14 +214,14 @@ The ingester converts the WAL records into a Parquet file and uploads it to Rust
 
 ### Verify objects in RustFS
 
-List the bucket through the bucket-initializer image:
+List the bucket using the `init-bucket` service:
 
 ```bash
 docker compose run --rm --entrypoint /bin/sh init-bucket -c \
   '/usr/bin/rc alias set rustfs http://rustfs:9000 "$RUSTFS_ACCESS_KEY" "$RUSTFS_SECRET_KEY" >/dev/null && /usr/bin/rc ls rustfs/my-bucket --recursive'
 ```
 
-The output should include the probe file and the ingester output below `files/`:
+The output should include the probe object and the ingester output under `files/`:
 
 ```text
       19 B o2_test/check.txt
@@ -233,7 +233,7 @@ You can also inspect the bucket in the RustFS Console at `http://localhost:9001/
 
 ![The my-bucket bucket in the RustFS Console](./images/rustfs-bucket-list.png)
 
-OpenObserve stores Parquet data files below `files/<organization>/<stream type>/<stream>/<date partitions>` and full-text index files below `files/<organization>/index/`:
+OpenObserve stores Parquet data files under `files/<organization>/<stream type>/<stream>/<date partitions>` and full-text index files under `files/<organization>/index/`:
 
 ![Parquet data file written by OpenObserve in the RustFS Console](./images/rustfs-parquet-objects.png)
 
@@ -243,7 +243,7 @@ In the OpenObserve UI, open **Logs**, select the stream `rustfs_test`, and run a
 
 ![OpenObserve log search returning the ingested records](./images/openobserve-log-search.jpg)
 
-The same query through the search API. Note that `start_time` and `end_time` are in **microseconds**:
+You can run the same query through the search API. Both `start_time` and `end_time` are specified in **microseconds**:
 
 ```bash
 curl -s -u "root@example.com:Complexpass#123" \
@@ -258,7 +258,7 @@ curl -s -u "root@example.com:Complexpass#123" \
 
 ### Review stream statistics
 
-The **Data → Streams** page shows the event count, the ingested and compressed size, and the index size for `rustfs_test`:
+The **Data → Streams** page shows the event count, ingested and compressed sizes, and index size for `rustfs_test`:
 
 ![OpenObserve stream statistics for the rustfs_test stream](./images/openobserve-streams.jpg)
 
@@ -272,13 +272,13 @@ docker run --rm -v rustfs-openobserve_oo-data:/data busybox rm -rf /data/cache
 docker compose start openobserve
 ```
 
-Wait for the UI to come back, then repeat the search query from above. The same records return because OpenObserve downloads the Parquet files from RustFS again. The directory name of the project (`rustfs-openobserve`) becomes the prefix of the volume name; run `docker volume ls` if you used a different directory.
+Wait for the UI to come back online, then repeat the search query above. The same records are returned because OpenObserve re-downloads the Parquet files from RustFS. The project directory name (`rustfs-openobserve`) becomes the volume name prefix; run `docker volume ls` if you used a different directory name.
 
 ## Troubleshooting
 
 ### Data is written to local disk instead of RustFS
 
-In single-node mode (`ZO_LOCAL_MODE=true`) the storage backend defaults to `disk`. Without `ZO_LOCAL_MODE_STORAGE=s3`, OpenObserve ignores the `ZO_S3_*` variables and keeps Parquet files under `/data/wal/files/`.
+In single-node mode (`ZO_LOCAL_MODE=true`), the storage backend defaults to `disk`. Without `ZO_LOCAL_MODE_STORAGE=s3`, OpenObserve ignores the `ZO_S3_*` variables and keeps Parquet files under `/data/wal/files/`.
 
 ### No Parquet files appear in the bucket after flushing
 
@@ -290,7 +290,7 @@ docker compose logs openobserve | grep "INGESTER:JOB"
 
 ### The search API returns no hits
 
-`start_time` and `end_time` of the search API are in microseconds. A millisecond timestamp such as `1789869600000` selects a range in 1970; multiply by 1000.
+The search API expects `start_time` and `end_time` in microseconds. Passing a millisecond timestamp such as `1789869600000` selects a range in 1970; multiply it by 1000.
 
 ### OpenObserve restarts with a weak-password error
 
@@ -298,7 +298,7 @@ OpenObserve v1.0.x rejects `ZO_ROOT_USER_PASSWORD` values that do not contain at
 
 ### The RustFS Console does not open
 
-In RustFS v2.x the console is served under the `/rustfs/console/` path prefix. Requesting the root path of port `9001` returns an S3-style XML access-denied response, which is expected.
+In RustFS v2.x, the Console is served under the `/rustfs/console/` path prefix. Requesting the root path of port `9001` returns an S3-style XML access-denied response, which is expected.
 
 ### RustFS fails to start with a permission error
 

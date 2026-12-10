@@ -1,9 +1,9 @@
 ---
 title: "Trino"
-description: "Query CSV and Parquet data stored in RustFS object storage with Trino and the hive connector's file metastore."
+description: "Query CSV and Parquet data stored in RustFS object storage with Trino and the Hive connector's file metastore."
 ---
 
-This guide connects [Trino](https://github.com/trinodb/trino) — the distributed SQL query engine — to **RustFS** through the hive connector with its file-based metastore and the native S3 filesystem. You will create a schema and a table, insert rows, read them back, and verify the objects in RustFS. Both the table metadata and the data files live in RustFS. The workflow was verified with `trinodb/trino:435` and `rustfs/rustfs-x86-musl:v2.3.1`.
+This guide connects [Trino](https://github.com/trinodb/trino) — the distributed SQL query engine — to **RustFS** through the Hive connector with its file-based metastore and the native S3 filesystem. You will create a schema and a table, insert rows, read them back, and verify the objects in RustFS. Both the table metadata and the data files live in RustFS. The workflow was verified with `trinodb/trino:435` and `rustfs/rustfs-x86-musl:v2.3.1`.
 
 You need Docker with the Compose plugin. This deployment is intended for local integration testing, not production.
 
@@ -17,7 +17,7 @@ flowchart LR
 	Init["init-bucket job"] -->|"create my-bucket"| RustFS
 ```
 
-The hive connector with `hive.metastore=file` keeps schema and table metadata as JSON objects under the catalog directory, and the native S3 filesystem (`fs.s3.enabled`) stores both metadata and data files in RustFS with path-style addressing over plain HTTP.
+The Hive connector with `hive.metastore=file` keeps schema and table metadata as JSON objects under the catalog directory, and the native S3 filesystem (`fs.s3.enabled`) stores both metadata and data files in RustFS with path-style addressing over plain HTTP.
 
 ## 1. Create the project files
 
@@ -121,7 +121,7 @@ volumes:
 
 ## 2. Start the deployment
 
-Resolve the Compose file before starting containers:
+Validate the Compose file before starting containers:
 
 ```bash
 docker compose config
@@ -134,7 +134,7 @@ docker compose up -d
 docker compose ps -a
 ```
 
-Trino is up when the server log reports `SERVER STARTED`. The container runs as user `trino` (uid 1000); make sure the metastore volume is writable:
+Trino is ready when the server log reports `SERVER STARTED`. The container runs as user `trino` (UID 1000); verify that the metastore volume is writable:
 
 ```bash
 docker compose exec trino id
@@ -183,7 +183,7 @@ docker compose exec trino trino --execute \
 
 ## 5. Verify objects in RustFS
 
-List the metastore prefix through the bucket-initializer image:
+List the metastore prefix using the bucket-initializer container:
 
 ```bash
 docker compose run --rm --entrypoint /bin/sh create-bucket -c \
@@ -205,7 +205,7 @@ You can also browse the prefix in the RustFS Console:
 
 RustFS S3 Tables provides a built-in Apache Iceberg REST catalog, so Trino can treat a table bucket as a managed Iceberg warehouse while the data stays in RustFS. Enable a table bucket and connect Trino's Iceberg connector to the REST catalog as described in [S3 Tables](/administration/data/s3-tables): the REST catalog URI is `http://<rustfs-host>:9000/iceberg`, the warehouse is the bucket name, and both catalog requests (AWS Signature Version 4, signing name `s3`) and S3 file access use path-style addressing.
 
-Per the S3 Tables support matrix, Trino has been probed for read-only access against the catalog; validate write compatibility and the exact Trino version you deploy before adopting this path in production.
+Per the S3 Tables support matrix, Trino has been tested for read-only access against the catalog; validate write compatibility and the exact Trino version you deploy before adopting this path in production.
 
 ## 7. Stop or reset the stack
 
@@ -225,11 +225,11 @@ docker compose down --volumes
 
 ### Configuration errors for `fs.native-s3.enabled` or `fs.s3.enabled`
 
-The native S3 filesystem property changed across Trino versions: Trino 435 uses `fs.native-s3.enabled`, newer releases use `fs.s3.enabled`. This guide pins `trinodb/trino:435`, so use `fs.native-s3.enabled`.
+The native S3 filesystem property changed across Trino versions: Trino 435 uses `fs.native-s3.enabled`, whereas newer releases use `fs.s3.enabled`. This guide pins `trinodb/trino:435`, so use `fs.native-s3.enabled`.
 
 ### "Table directory must be ..." when creating a table
 
-With the file metastore, table locations must stay under `hive.metastore.catalog.dir`. Create the schema without an explicit location, or point the schema location at a directory inside the same bucket prefix.
+With the file metastore, table locations must stay under `hive.metastore.catalog.dir`. Create the schema without an explicit location, or point the schema location to a directory inside the same bucket prefix.
 
 ### Hive CSV storage format only supports VARCHAR
 
@@ -245,6 +245,6 @@ docker compose logs create-bucket
 
 ## Next steps
 
-- Review [S3 compatibility notes](/administration/protocols/s3) before adopting additional S3 operations.
+- Review the [S3 compatibility notes](/administration/protocols/s3) before adopting additional S3 operations.
 - Create dedicated production credentials with [Access Key Management](/security-compliance/iam/access-token).
-- Follow the [Trino documentation](https://trino.io/docs/current/) to connect BI tools and add object storage catalogs.
+- See the [Trino documentation](https://trino.io/docs/current/) to connect BI tools and add object storage catalogs.

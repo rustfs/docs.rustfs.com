@@ -5,7 +5,7 @@ description: "Snapshot OpenSearch indices to RustFS with the repository-s3 plugi
 
 This guide connects [OpenSearch](https://github.com/opensearch-project/OpenSearch) — the open-source search and analytics suite derived from Elasticsearch — to **RustFS** through the `repository-s3` plugin. You will register an S3 snapshot repository backed by a RustFS bucket, take a snapshot of an index, and restore it. The workflow was verified with `opensearchproject/opensearch:3.8.0` and the bundled `repository-s3` plugin against `rustfs/rustfs-x86-musl:v2.3.1`.
 
-You need Docker, or an OpenSearch node where you can install plugins and edit configuration. This deployment is intended for local integration testing, not production.
+You need Docker, or an OpenSearch node where you can install plugins and edit its configuration. This deployment is intended for local integration testing, not production.
 
 ## Architecture
 
@@ -30,11 +30,11 @@ docker run -d --name opensearch --network oo-rustfs_default -p 9200:9200 \
   opensearchproject/opensearch:3.8.0
 ```
 
-The node is ready when `curl http://localhost:9200` returns the cluster header (allow one to two minutes).
+The node is ready when `curl http://localhost:9200` returns the cluster info JSON (allow one to two minutes).
 
 ## 2. Install the repository-s3 plugin
 
-The S3 repository plugin is not preloaded. Install it and restart the node:
+The S3 repository plugin is not preinstalled. Install it and restart the node:
 
 ```bash
 docker exec opensearch bin/opensearch-plugin install --batch repository-s3
@@ -43,7 +43,7 @@ docker restart opensearch
 
 ## 3. Configure the S3 client
 
-Credentials are secure settings: they belong in the OpenSearch keystore, not in the repository request or `opensearch.yml`. Create the keystore entries, replacing all connection placeholders:
+Credentials are secure settings: they belong in the OpenSearch keystore, not in the repository request or `opensearch.yml`. Create the keystore entries, replacing the credential placeholders:
 
 ```bash
 docker exec opensearch sh -c \
@@ -62,13 +62,13 @@ s3.client.default.protocol: http
 s3.client.default.path_style_access: "true"
 ```
 
-Restart the node once more so it reads both the keystore and the new settings:
+Restart the node once more so it loads both the keystore and the new settings:
 
 ```bash
 docker restart opensearch
 ```
 
-Create the bucket while the node boots:
+Create the bucket while the node starts:
 
 ```bash
 rc mb rustfs/opensearch-snapshots
@@ -89,7 +89,7 @@ curl -sX PUT "http://localhost:9200/_snapshot/rustfs-repo" -H "Content-Type: app
   -d '{"type":"s3","settings":{"bucket":"opensearch-snapshots","region":"us-east-1","server_side_encryption_type":"bucket_default"}}'
 ```
 
-The `server_side_encryption_type: bucket_default` setting matters: without it the plugin requests SSE-S3, which a self-hosted RustFS without a server-side encryption master key rejects.
+The `server_side_encryption_type: bucket_default` setting is required here: without it, the plugin requests SSE-S3, which a self-hosted RustFS instance rejects unless a server-side encryption master key is configured.
 
 Take a snapshot and wait for completion:
 
@@ -159,7 +159,7 @@ The plugin encrypts uploads with SSE-S3 by default. Register the repository with
 
 ### `unknown setting [s3.client.default.access_key]` at startup
 
-The settings reference the repository-s3 plugin. If the node fails to start with them present, the plugin is not installed in that container — repeat step 2 (a fresh container loses plugins installed with `docker exec`).
+These settings belong to the repository-s3 plugin. If the node fails to start with them present, the plugin is not installed in that container — repeat step 2, as a fresh container loses plugins installed with `docker exec`.
 
 ### Repository verification fails with `path is not accessible`
 

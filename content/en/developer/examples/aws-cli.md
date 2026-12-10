@@ -28,11 +28,11 @@ Default region name [None]: us-east-1
 Default output format [None]: json
 ```
 
-Pass your RustFS address with `--endpoint-url` on every command. Replace `http://localhost:9000` with your server address. When `--endpoint-url` is set, the AWS CLI uses path-style addressing, which is what RustFS requires.
+Pass your RustFS address with `--endpoint-url` on every command. Replace `http://localhost:9000` with your server address. When `--endpoint-url` is set, the AWS CLI uses path-style addressing, which RustFS uses by default.
 
-:::note
+:::note[Default credentials]
 
-If you did not set credentials at install, the local-test default is `rustfsadmin` / `rustfsadmin` — never use it beyond a throwaway local trial.
+If you did not set credentials at install time, the server defaults to `rustfsadmin` / `rustfsadmin`. Use default credentials for local testing only; never use them on any network-accessible deployment.
 
 :::
 

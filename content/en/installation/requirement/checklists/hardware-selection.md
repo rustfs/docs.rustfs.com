@@ -3,6 +3,8 @@ title: Hardware Selection
 description: Compare minimum and recommended hardware for RustFS test and production environments.
 ---
 
+Use the tables below to compare baseline hardware requirements for RustFS test and production environments.
+
 ## Test environment
 
 Minimum requirements for testing:
@@ -25,8 +27,8 @@ The Windows version of RustFS is intended for development and debugging only and
 
 | Component | Requirement |
 | - | - |
-| CPU | 2 x 12 cores+ |
-| Architecture | x86, ARM, etc. |
+| CPU | 2× 12+ cores |
+| Architecture | x86, ARM, and others |
 | Memory | 64 GB+ |
 | Storage | SSD recommended |
 | Network | 10 Gbps+ |
@@ -36,4 +38,4 @@ The Windows version of RustFS is intended for development and debugging only and
 
 ## Professional services
 
-For complex deployments, contact support at hello@rustfs.com.
+For help sizing complex deployments, email hello@rustfs.com.

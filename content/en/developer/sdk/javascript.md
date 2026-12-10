@@ -15,7 +15,7 @@ RustFS ships no first-party JavaScript SDK — it is S3-compatible, so you use t
 
 :::tip[Local test]
 
-If you did not set credentials at install time, the server defaults to `rustfsadmin` / `rustfsadmin` — fine for a throwaway local trial, never for anything reachable by others.
+If you did not set credentials at install time, the server defaults to `rustfsadmin` / `rustfsadmin`. Use default credentials for local testing only; never use them on any network-accessible deployment.
 
 :::
 
@@ -280,10 +280,10 @@ Multipart upload completed
 | Problem | Cause | Solution |
 | --------------------------- | -------------------- | --------------------------------------- |
 | SignatureDoesNotMatch | Signature mismatch | SDK v3 signs with SigV4 by default; check credentials, region, and endpoint |
-| EndpointConnectionError | Endpoint address misconfigured or not started | Check that the RustFS address is reachable |
+| EndpointConnectionError | Endpoint address is misconfigured or RustFS is not running | Check that the RustFS address is reachable |
 | NoSuchKey | Object does not exist | Check the object key |
-| InvalidAccessKeyId / Secret | Credentials misconfigured | Check `accessKeyId` / `secretAccessKey` configuration |
-| Upload failure (path issue) | Path-style not enabled | Set `forcePathStyle: true` |
+| InvalidAccessKeyId / Secret | Credentials misconfigured | Verify your `accessKeyId` and `secretAccessKey` values |
+| Upload failure (path issue) | Path-style addressing is not enabled | Set `forcePathStyle: true` |
 
 ---
 
@@ -291,7 +291,7 @@ Multipart upload completed
 
 With presigned URLs, browsers can upload objects directly without access to your credentials.
 
-Frontend (HTML+JS) upload example:
+Browser (HTML and JavaScript) upload example:
 
 ```html
 <input type="file" id="fileInput" />
@@ -312,4 +312,4 @@ Frontend (HTML+JS) upload example:
 </script>
 ```
 
-For other operations (object tagging, bucket policies, and more), see the [AWS SDK for JavaScript v3 documentation](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/) — most S3 operations work the same way against RustFS; see [S3 compatibility](/reference/s3-compatibility) for exceptions.
+For other operations (object tagging, bucket policies, and more), see the [AWS SDK for JavaScript v3 documentation](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/). Most S3 operations work the same way with RustFS; see the [S3 Compatibility Matrix](/reference/s3-compatibility) for exceptions.

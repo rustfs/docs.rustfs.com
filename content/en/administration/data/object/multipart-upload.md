@@ -3,7 +3,7 @@ title: "Multipart Upload"
 description: "Upload large objects in parts, monitor Console upload tasks, and verify completed objects with rc."
 ---
 
-Multipart upload splits one object into independently uploaded parts and assembles them on the server. Use it for large objects, retryable transfers, and browser uploads that need progress and cancellation controls.
+Multipart upload splits a single object into independently uploaded parts and assembles them on the server. Use it for large objects, retryable transfers, and browser uploads that need progress and cancellation controls.
 
 ## Overview
 
@@ -17,12 +17,12 @@ Abort an unfinished upload with **AbortMultipartUpload** so temporary parts do n
 
 RustFS accepts part numbers from `1` through `10000`. `ListParts` and `ListMultipartUploads` return at most 1,000 entries per response and use markers for pagination. The completed object appears only after the completion request succeeds.
 
-## Upload on the Console
+## Upload in the Console
 
 1. Sign in to the RustFS Console and open the destination bucket.
 2. Select **Upload File/Folder**.
 3. Optionally enter a **Current Prefix**.
-4. Select **Select File** or **Select Folder**, then choose the content to upload.
+4. Choose **Select File** or **Select Folder**, then pick the files to upload.
 5. Review the selected names and sizes, then select **Start Upload**.
 
 ![Console upload dialog with a selected large file](./images/multipart-upload-console.png)
@@ -44,7 +44,7 @@ rc object stat rustfs/my-bucket/hello.txt --json
 
 :::note[Multipart limitations in rc 0.1.29]
 
-`rc 0.1.29` does not expose create, upload-part, complete, list-parts, or abort multipart commands. A validated 20 MiB `rc object copy` used a single `PutObject` request rather than multipart upload. Use the Console or an S3 SDK when explicit multipart behavior is required; use `rc object stat` to verify the completed object.
+`rc 0.1.29` does not expose create, upload-part, complete, list-parts, or abort multipart commands. In testing, a 20 MiB `rc object copy` used a single `PutObject` request rather than multipart upload. Use the Console or an S3 SDK when explicit multipart behavior is required; use `rc object stat` to verify the completed object.
 
 :::
 

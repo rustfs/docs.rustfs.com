@@ -16,7 +16,7 @@ When versioning is enabled:
 
 Suspending versioning stops normal creation of new version IDs but preserves existing versions and delete markers. Suspension is not the same as disabling or removing version history.
 
-## Configure on the Console
+## Configure in the Console
 
 ### Enable at bucket creation
 
@@ -87,7 +87,7 @@ rc bucket version list rustfs/my-bucket/hello.txt --json
 
 The latest entry should show `is_delete_marker: true`. The earlier versions remain available by version ID.
 
-Suspend versioning when you no longer want normal writes to create new numbered versions:
+Suspend versioning when you no longer want normal writes to create new version IDs:
 
 ```bash
 rc bucket version suspend rustfs/my-bucket
@@ -116,7 +116,7 @@ After enabling versioning:
 - Configure lifecycle rules for noncurrent versions only after defining recovery and retention periods.
 - Bucket replication requires versioning on both source and destination buckets.
 - Object Lock depends on versioning and protects individual versions.
-- Multipart completion creates one new object version in a versioned bucket.
+- Multipart completion creates a new object version in a versioned bucket.
 
 ## Next steps
 

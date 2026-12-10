@@ -20,7 +20,7 @@ Kopia stores the repository format files and deduplicated, encrypted content blo
 
 ## 1. Create the repository
 
-Create the bucket first, then initialize the Kopia repository inside it. The endpoint is a bare `host:port` (no scheme); `--disable-tls` switches the client to plain HTTP:
+Create the bucket first, then initialize the Kopia repository inside it. Pass the endpoint as a bare `host:port` without a URL scheme, and add `--disable-tls` to use plain HTTP:
 
 ```bash
 rc alias set rustfs http://<your-rustfs-endpoint>:9000 <your-access-key> <your-secret-key>
@@ -41,7 +41,7 @@ Kopia validates the provider by reading and writing through the S3 API before it
 
 ## 2. Connect, snapshot, and restore
 
-Run the following commands from the directory holding your `repository.config` (created by the previous step). Kopia reads the connection settings from that file, so the S3 flags are only needed once:
+Run the following commands from your working directory so Kopia writes `repository.config` into the local config directory. After connecting, Kopia reads the connection settings from that file, so you only need to pass the S3 flags once:
 
 ```bash
 export KOPIA_PASSWORD=<your-kopia-password>
@@ -65,7 +65,7 @@ kopia snapshot create /source
 kopia snapshot list
 ```
 
-Restore the snapshot into an empty directory and compare checksums with the source. The snapshot ID is the `ka...` identifier printed by `snapshot list`:
+Restore the snapshot to an empty directory and compare checksums with the source file. Use the `ka...` snapshot ID printed by `snapshot list`:
 
 ```bash
 kopia restore <snapshot-id> /restore
@@ -86,7 +86,7 @@ List the bucket:
 rc ls rustfs/kopia-backups/ -r
 ```
 
-The output shows the repository format files plus the packed content blocks written by the snapshot:
+The output shows the repository format files and the packed content blocks written by the snapshot:
 
 ```text
 kopia.blobcfg
@@ -98,7 +98,7 @@ p0000.../...
 
 ## 4. Stop or reset
 
-Kopia is a client-side tool and holds no running state. To delete the repository and all snapshots, remove the bucket:
+Kopia is a client-side tool and holds no persistent server state. To delete the repository and all snapshots, remove the bucket:
 
 ```bash
 rc rb rustfs/kopia-backups --force
@@ -108,18 +108,18 @@ rc rb rustfs/kopia-backups --force
 
 ### `Endpoint url cannot have fully qualified paths`
 
-The endpoint must be a bare `host:port` value without a scheme or path — Kopia builds the object URLs itself.
+The endpoint must be a bare `host:port` value without a URL scheme or path — Kopia constructs the object URLs automatically.
 
 ### `server gave HTTP response to HTTPS client`
 
-Without `--disable-tls`, Kopia speaks HTTPS. RustFS without TLS needs the `--disable-tls` flag on both `repository create s3` and `repository connect s3`.
+Without `--disable-tls`, Kopia uses HTTPS by default. When connecting to RustFS over plain HTTP, pass `--disable-tls` to both `repository create s3` and `repository connect s3`.
 
 ### `can't connect to storage` with a DNS error
 
-The S3 client is using virtual-hosted addressing. Keep the endpoint as a bare `host:port` value; Kopia uses path-style requests for endpoints given in that form.
+The S3 client is using virtual-hosted-style addressing. Keep the endpoint as a bare `host:port` value so Kopia uses path-style requests.
 
 ## Next steps
 
-- Review [S3 compatibility notes](/administration/protocols/s3) before adopting additional Kopia operations.
+- Review the [S3 compatibility notes](/administration/protocols/s3) before adopting additional Kopia operations.
 - Create dedicated production credentials with [Access Key Management](/security-compliance/iam/access-token).
-- Follow the [Kopia repository documentation](https://kopia.io/docs/repositories/) to add policies, retention, and scheduled snapshots.
+- See the [Kopia repository documentation](https://kopia.io/docs/repositories/) to add policies, retention, and scheduled snapshots.

@@ -1,6 +1,6 @@
 ---
 title: "Weaviate"
-description: "Back up Weaviate collections into a RustFS bucket with the backup-s3 module."
+description: "Back up Weaviate collections to a RustFS bucket with the backup-s3 module."
 ---
 
 This guide connects [Weaviate](https://github.com/weaviate/weaviate) — the open-source vector database for AI search and RAG — to **RustFS** through its `backup-s3` module. You will enable the module, create a collection with vectors, create a backup in the bucket, and restore it. The workflow was verified with `semitechnologies/weaviate:1.31.0` backing up to a RustFS bucket.
@@ -19,7 +19,7 @@ A backup writes `backup_config.json`, per-class `backup.json`, and data chunks i
 
 ## 1. Enable the backup-s3 module
 
-Start Weaviate with the module and its S3 settings. Credentials go through the standard AWS variables — in Weaviate 1.31 the module reads `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, not `BACKUP_S3_ACCESS_KEY_ID`:
+Start Weaviate with the module and its S3 settings. Pass credentials through the standard AWS environment variables — in Weaviate 1.31, the module reads `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, not `BACKUP_S3_ACCESS_KEY_ID`:
 
 ```bash
 docker run -d --name weaviate -p 8080:8080 \
@@ -39,11 +39,11 @@ docker run -d --name weaviate -p 8080:8080 \
 
 :::note[Endpoint format and credentials]
 
-`BACKUP_S3_ENDPOINT` takes host and port without a scheme — the AWS SDK Go v1 client behind the module rejects `http://...` values with `Endpoint url cannot have fully qualified paths`. TLS is controlled by `BACKUP_S3_USE_SSL=false`, and requests are path-style. Passing `BACKUP_S3_ACCESS_KEY_ID` instead of `AWS_ACCESS_KEY_ID` leaves the client anonymous, and every backup call fails with `Access Denied`.
+`BACKUP_S3_ENDPOINT` expects a bare host and port without a URL scheme — the underlying AWS SDK for Go v1 client rejects `http://...` values with `Endpoint url cannot have fully qualified paths`. Disable TLS with `BACKUP_S3_USE_SSL=false`; requests use path-style addressing automatically. Setting `BACKUP_S3_ACCESS_KEY_ID` instead of `AWS_ACCESS_KEY_ID` leaves the client unauthenticated, causing every backup call to fail with `Access Denied`.
 
 :::
 
-Confirm the module is live:
+Verify that the module is enabled:
 
 ```bash
 curl -s http://localhost:8080/v1/meta | grep -o "backup-s3"
@@ -72,7 +72,7 @@ curl -s -X POST http://localhost:8080/v1/backups/s3 -H "Content-Type: applicatio
 {"backend":"s3","classes":["Doc"],"id":"rustfs-demo","path":"s3://my-bucket/rustfs-demo","status":"STARTED"}
 ```
 
-Wait for `SUCCESS`, then confirm the objects in RustFS, replacing all connection placeholders:
+Wait for `SUCCESS`, then verify the stored objects in RustFS (replace the endpoint placeholder with your RustFS host):
 
 ```bash
 curl -s http://localhost:8080/v1/backups/s3/rustfs-demo
@@ -88,9 +88,9 @@ aws s3 ls s3://my-bucket/rustfs-demo/ --recursive \
 
 ![Weaviate backup objects in the RustFS Console](./images/rustfs-weaviate-backup.png)
 
-## 3. Restore
+## 3. Restore the backup
 
-Restore the backup into Weaviate (drop the live class first for a clean restore):
+Restore the backup into Weaviate (delete the existing class first for a clean restore):
 
 ```bash
 curl -s -X POST http://localhost:8080/v1/backups/s3/rustfs-demo/restore \
@@ -127,11 +127,11 @@ aws s3 rm s3://my-bucket/rustfs-demo --recursive \
 
 ### `Endpoint url cannot have fully qualified paths` at startup
 
-`BACKUP_S3_ENDPOINT` contains a scheme. Use the bare `host:port` form and set `BACKUP_S3_USE_SSL=false`.
+`BACKUP_S3_ENDPOINT` includes a URL scheme. Use the bare `host:port` format and set `BACKUP_S3_USE_SSL=false`.
 
 ### `Access Denied` when creating a backup
 
-The module found no credentials. In Weaviate 1.31 the S3 client reads `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` (or `AWS_ACCESS_KEY`/`AWS_SECRET_KEY`) from the environment — the `BACKUP_S3_ACCESS_KEY_ID` variable alone is not enough.
+The module found no credentials. In Weaviate 1.31, the S3 client reads `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` (or `AWS_ACCESS_KEY`/`AWS_SECRET_KEY`) from the environment — setting `BACKUP_S3_ACCESS_KEY_ID` alone is insufficient.
 
 ### `s3://my-bucket/s3Path/...` appears in the error
 
@@ -139,10 +139,10 @@ The module found no credentials. In Weaviate 1.31 the S3 client reads `AWS_ACCES
 
 ### `check if backup ... exists` fails with an unexpected error
 
-RustFS is unreachable from the container. Confirm the endpoint host resolves and the bucket exists.
+RustFS is unreachable from the container. Confirm that the endpoint host resolves and that the bucket exists.
 
 ## Next steps
 
-- Review [S3 compatibility notes](/administration/protocols/s3) before automating backup schedules.
+- Review the [S3 compatibility notes](/administration/protocols/s3) before automating backup schedules.
 - Create dedicated production credentials with [Access Key Management](/security-compliance/iam/access-token).
-- Follow the [Weaviate backups documentation](https://docs.weaviate.io/deploy/configuration/backups) for restore filters, role-based backups, and filesystem alternatives on the same bucket.
+- See the [Weaviate backups documentation](https://docs.weaviate.io/deploy/configuration/backups) for restore filters, role-based backups, and filesystem alternatives on the same bucket.

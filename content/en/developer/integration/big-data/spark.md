@@ -1,6 +1,6 @@
 ---
 title: "Apache Spark"
-description: "Read and write Parquet data stored in RustFS object storage with Apache Spark over the s3a connector."
+description: "Read and write Parquet data stored in RustFS object storage with Apache Spark over the S3A connector."
 ---
 
 This guide connects [Apache Spark](https://github.com/apache/spark) to **RustFS** through the `s3a` connector. You will start RustFS with Docker Compose, run a Spark job that writes a Parquet dataset to the bucket, read it back, and verify the objects in RustFS. The workflow was verified with `apache/spark:3.5.6` (Hadoop 3.3.4 via `hadoop-aws`) and `rustfs/rustfs-x86-musl:v2.3.1`.
@@ -157,7 +157,7 @@ ROWS_READ_BACK: 1000
 
 ## 3. Verify objects in RustFS
 
-List the dataset through the bucket-initializer image:
+List the dataset using the bucket-initializer container:
 
 ```bash
 docker compose run --rm --entrypoint /bin/sh create-bucket -c \
@@ -199,7 +199,7 @@ docker compose down --volumes
 
 ### NumberFormatException: For input string: "60s"
 
-The `hadoop-aws` version does not match the Hadoop version inside the Spark image. Spark 4.x images need `hadoop-aws` 3.4.x; this guide pins `apache/spark:3.5.6` together with `hadoop-aws:3.3.4`.
+The `hadoop-aws` version does not match the Hadoop version inside the Spark image. Spark 4.x images require `hadoop-aws` 3.4.x; this guide pairs `apache/spark:3.5.6` with `hadoop-aws:3.3.4`.
 
 ### Connection failures to `rustfs:9000`
 
@@ -215,6 +215,6 @@ docker compose logs create-bucket
 
 ## Next steps
 
-- Review [S3 compatibility notes](/administration/protocols/s3) before adopting additional S3 operations.
+- Review the [S3 compatibility notes](/administration/protocols/s3) before adopting additional S3 operations.
 - Create dedicated production credentials with [Access Key Management](/security-compliance/iam/access-token).
-- Follow the [Spark documentation](https://spark.apache.org/docs/latest/) for structured streaming and data source options.
+- See the [Spark documentation](https://spark.apache.org/docs/latest/) for structured streaming and data source options.

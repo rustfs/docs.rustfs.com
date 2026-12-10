@@ -1,5 +1,5 @@
 {
-  "title": "Container",
+  "title": "Containers",
   "pages": [
     "[Docker](/en/installation/container/docker)",
     "podman"

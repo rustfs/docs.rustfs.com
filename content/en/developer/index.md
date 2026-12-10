@@ -1,6 +1,6 @@
 ---
 title: Developer
-description: "Integrate applications with RustFS by using STS, MCP, SDKs, and the S3-compatible API."
+description: "Integrate applications with RustFS using STS, MCP, S3 SDKs, and the S3-compatible API."
 ---
 
 Use this section to integrate applications with RustFS through temporary credentials, the Model Context Protocol (MCP), SDKs, and the S3-compatible API.

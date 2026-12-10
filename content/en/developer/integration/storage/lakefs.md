@@ -3,7 +3,7 @@ title: "lakeFS"
 description: "Run lakeFS with RustFS as its S3 blockstore for versioned data lakes."
 ---
 
-This guide connects [lakeFS](https://github.com/treeverse/lakeFS) — the Git-like data lake versioning layer — to **RustFS** as its S3 blockstore. You will start lakeFS, create a repository whose storage namespace points at a RustFS bucket, commit an object, and verify that the lakeFS metadata and data files live in RustFS. The workflow was verified with `treeverse/lakefs:1.58.0` and `rustfs/rustfs-x86-musl:v2.3.1`.
+This guide connects [lakeFS](https://github.com/treeverse/lakeFS) — the Git-like data lake versioning layer — to **RustFS** as its S3 blockstore. You will start lakeFS, create a repository whose storage namespace points at a RustFS bucket, commit an object, and verify that the lakeFS metadata and data files are stored in RustFS. The workflow was verified with `treeverse/lakefs:1.58.0` and `rustfs/rustfs-x86-musl:v2.3.1`.
 
 You need Docker. This deployment is intended for local integration testing, not production.
 
@@ -19,7 +19,7 @@ lakeFS stores repository metadata and committed data files in the blockstore und
 
 ## 1. Create the project files
 
-Create the bucket, then the lakeFS configuration:
+Create the bucket, then create the lakeFS configuration:
 
 ```bash
 rc alias set rustfs http://<your-rustfs-endpoint>:9000 <your-access-key> <your-secret-key>
@@ -52,7 +52,7 @@ logging:
   level: info
 ```
 
-`force_path_style: true` is required — without it lakeFS builds `lakefs-data.<hostname>` as a hostname and every request fails with a DNS error. The credentials are supplied through the standard `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` environment variables.
+`force_path_style: true` is required — without it, lakeFS constructs `lakefs-data.<hostname>` as the hostname and every request fails with a DNS error. The credentials are supplied through the standard `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` environment variables.
 
 Create the environment file for the service credentials and the initial admin user, replacing the placeholders:
 
@@ -133,7 +133,7 @@ Stop lakeFS while keeping the data:
 docker rm -f lakefs
 ```
 
-The repository metadata and data stay in the `lakefs-data` bucket, so restarting lakeFS with the same configuration brings the repository back. To delete everything, remove the bucket:
+The repository metadata and data remain in the `lakefs-data` bucket, so restarting lakeFS with the same configuration restores access to the repository. To delete everything, remove the bucket:
 
 ```bash
 rc rb rustfs/lakefs-data --force
@@ -143,7 +143,7 @@ rc rb rustfs/lakefs-data --force
 
 ### `failed to create repository: failed to access storage` with a DNS error
 
-lakeFS is using virtual-hosted addressing. Set `force_path_style: true` under `blockstore.s3` — in the 1.x configuration schema the older `path_style` key is rejected at startup.
+lakeFS is using virtual-hosted-style addressing. Set `force_path_style: true` under `blockstore.s3`; in the 1.x configuration schema, the older `path_style` key is rejected at startup.
 
 ### `missing required keys: [auth.encrypt.secret_key]`
 
@@ -157,4 +157,4 @@ The container runs as a non-root user and cannot create the database directory. 
 
 - Review [S3 compatibility notes](/administration/protocols/s3) before adopting additional lakeFS operations.
 - Create dedicated production credentials with [Access Key Management](/security-compliance/iam/access-token).
-- Follow the [lakeFS S3 blockstore documentation](https://docs.lakefs.io/howto/using-s3.html) to configure the S3 gateway for tools that speak the S3 protocol.
+- Follow the [lakeFS S3 blockstore documentation](https://docs.lakefs.io/howto/using-s3.html) to configure the S3 gateway for S3-compatible tools.

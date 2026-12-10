@@ -1,6 +1,6 @@
 ---
 title: "Apache Flink"
-description: "Read from and write CSV data stored in RustFS object storage with Apache Flink and its S3 filesystem plugin."
+description: "Read and write CSV data in RustFS with Apache Flink and its S3 filesystem plugin."
 ---
 
 This guide connects [Apache Flink](https://github.com/apache/flink) to **RustFS** through Flink's S3 filesystem plugin (`flink-s3-fs-hadoop`). You will start a session cluster with Docker Compose, write a bounded result set to the bucket in batch mode, and read it back through Flink SQL. The workflow was verified with `flink:1.20` and `rustfs/rustfs-x86-musl:v2.3.1`.
@@ -36,7 +36,7 @@ RUSTFS_SECRET_KEY=<your-secret-key>
 
 Use dedicated credentials for the bucket. Do not commit `.env` to source control.
 
-The S3 plugin ships inside the image under `/opt/flink/opt/` and must be copied to `/opt/flink/plugins/s3fs/` to load. Prepare a local directory for it:
+The S3 plugin ships inside the image under `/opt/flink/opt/` and must be copied to `/opt/flink/plugins/s3fs/` to be loaded by Flink. Prepare a local directory for it:
 
 ```bash
 mkdir -p s3fs
@@ -144,7 +144,7 @@ The `s3.access-key`, `s3.secret-key`, `s3.endpoint`, and `s3.path-style-access` 
 
 ## 2. Start the deployment
 
-Resolve the Compose file before starting containers:
+Validate the Compose file before starting containers:
 
 ```bash
 docker compose config
@@ -159,7 +159,7 @@ docker compose ps -a
 
 ## 3. Write a result set to RustFS
 
-Create the SQL job — batch mode with the filesystem sink:
+Create a batch SQL job using the filesystem sink:
 
 ```yaml title="batch.sql"
 SET 'execution.runtime-mode' = 'batch';
@@ -187,7 +187,7 @@ The job finishes when all rows are written.
 
 ## 4. Read the data back
 
-Create the read query — the filesystem connector scans the prefix:
+Create a query to read the data back through the filesystem connector:
 
 ```yaml title="read.sql"
 CREATE TABLE readings (
@@ -222,7 +222,7 @@ docker compose exec jobmanager bash -c "/opt/flink/bin/sql-client.sh embedded -f
 
 ## 5. Verify objects in RustFS
 
-List the prefix through the bucket-initializer image:
+List the output prefix using the bucket-initializer container:
 
 ```bash
 docker compose run --rm --entrypoint /bin/sh create-bucket -c \
@@ -261,7 +261,7 @@ docker compose down --volumes
 
 ### No AWS Credentials provided / AccessDenied on writes
 
-The S3 plugin reads its credentials from the `s3.*` properties in `flink-conf.yaml`. Confirm that `s3.access-key`, `s3.secret-key`, `s3.endpoint`, and `s3.path-style-access` are present in `FLINK_PROPERTIES` for **both** the JobManager and the TaskManager, and that the plugin jar exists in `/opt/flink/plugins/s3fs/` on each.
+The S3 plugin reads its credentials from the `s3.*` properties in `flink-conf.yaml`. Confirm that `s3.access-key`, `s3.secret-key`, `s3.endpoint`, and `s3.path-style-access` are present in `FLINK_PROPERTIES` for **both** the JobManager and the TaskManager, and that the plugin JAR exists in `/opt/flink/plugins/s3fs/` on each.
 
 ### Cannot resolve the `rustfs` host from the TaskManager
 
@@ -273,6 +273,6 @@ Recovering an in-progress S3 upload after a failure can leave the writer in an u
 
 ## Next steps
 
-- Review [S3 compatibility notes](/administration/protocols/s3) before adopting additional S3 operations.
+- Review the [S3 compatibility notes](/administration/protocols/s3) before adopting additional S3 operations.
 - Create dedicated production credentials with [Access Key Management](/security-compliance/iam/access-token).
-- Follow the [Apache Flink documentation](https://nightlies.apache.org/flink/flink-docs-stable/) for filesystem connector options such as partitioning and compaction.
+- See the [Apache Flink documentation](https://nightlies.apache.org/flink/flink-docs-stable/) for filesystem connector options such as partitioning and compaction.

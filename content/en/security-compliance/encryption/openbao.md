@@ -3,9 +3,9 @@ title: "OpenBao"
 description: "Deploy OpenBao as an external KMS for RustFS SSE-KMS through the Vault Transit backend."
 ---
 
-[OpenBao](https://github.com/openbao/openbao) is the open-source fork of HashiCorp Vault. RustFS manages SSE-KMS keys through an external KMS using its Vault Transit backend, and OpenBao keeps the same API surface, so no RustFS code change is needed — the integration is configuration only. This guide deploys OpenBao, prepares the secrets engines and a least-privilege token, configures RustFS, and verifies SSE-KMS end to end. The workflow was verified with RustFS `1.0.5` and OpenBao `2.7.2`.
+[OpenBao](https://github.com/openbao/openbao) is the open-source fork of HashiCorp Vault. RustFS manages SSE-KMS keys through an external KMS using its Vault Transit backend, and OpenBao keeps the same API surface, so no RustFS code change is needed — the integration is configuration only. This guide walks you through deploying OpenBao, configuring the secrets engines and a least-privilege token, connecting RustFS, and verifying SSE-KMS end to end. The workflow was verified with RustFS `1.0.5` and OpenBao `2.7.2`.
 
-You need Docker on the OpenBao host and a RustFS 1.0.5+ server. This guide is a single-node deployment for integration testing; production deployments additionally require clustered OpenBao with managed unseal, as described at the end.
+You need Docker on the OpenBao host and a RustFS 1.0.5+ server. This guide covers a single-node deployment for integration testing; production deployments also require clustered OpenBao with managed unsealing, as described at the end.
 
 ## Architecture
 
@@ -17,11 +17,11 @@ flowchart LR
 	OpenBao -->|"raft storage"| Disk["Sealed storage"]
 ```
 
-RustFS generates per-object data keys locally and wraps them through the OpenBao Transit engine; key lifecycle metadata is kept in a KV v2 mount with compare-and-set writes. OpenBao holds the master key versions, so an OpenBao outage means new SSE-KMS writes and reads of encrypted objects pause until it is reachable and unsealed again.
+RustFS generates per-object data keys locally and wraps them through the OpenBao Transit engine; key lifecycle metadata is kept in a KV v2 mount with compare-and-set writes. OpenBao holds the master key versions, so during an OpenBao outage, new SSE-KMS writes and reads of encrypted objects fail until OpenBao is reachable and unsealed again.
 
-## 1. Deploy OpenBao with TLS and raft storage
+## 1. Deploy OpenBao with TLS and Raft storage
 
-RustFS refuses plain HTTP to the KMS: startup fails with `Vault Transit requires HTTPS outside explicit development mode`. Set up OpenBao with TLS from the start. Create the directory layout and a config with integrated raft storage:
+RustFS refuses plain HTTP to the KMS: startup fails with `Vault Transit requires HTTPS outside explicit development mode`. Set up OpenBao with TLS from the start. Create the directory layout and a configuration file with integrated Raft storage:
 
 ```bash
 mkdir -p /data/openbao/{data,config,tls}
@@ -67,7 +67,7 @@ docker run -d --name openbao --restart unless-stopped \
   openbao/openbao:2.7.2 server
 ```
 
-Initialize with a single key share and unseal. Keep the unseal key and root token safe — they are shown once:
+Initialize OpenBao with a single key share and unseal it. Store the unseal key and root token securely — they are displayed only once:
 
 ```bash
 docker exec -e BAO_ADDR=https://127.0.0.1:8200 -e BAO_CACERT=/openbao/tls/ca.pem \
@@ -94,7 +94,7 @@ docker exec -e BAO_ADDR=https://127.0.0.1:8200 -e BAO_CACERT=/openbao/tls/ca.pem
   bao secrets enable -path=rustfs-meta -version=2 kv
 ```
 
-Write a policy granting exactly what the RustFS KMS client needs — Transit key management including LIST (the startup probe depends on it), the crypto operations, and the KV v2 data and metadata paths for the configured prefix:
+Write a policy granting exactly what the RustFS KMS client needs — Transit key management including LIST (the startup probe depends on it), cryptographic operations, and the KV v2 data and metadata paths for the configured prefix:
 
 ```hcl title="rustfs-kms.hcl"
 path "rustfs-transit/keys" {
@@ -138,7 +138,7 @@ docker exec -e BAO_ADDR=https://127.0.0.1:8200 -e BAO_CACERT=/openbao/tls/ca.pem
   bao token create -policy=rustfs-kms -orphan -format=json
 ```
 
-Store the token on the RustFS host. The file must have owner-only permissions and be owned by the `rustfs` service account — RustFS rejects group or other read bits:
+Store the token on the RustFS host. The file must have owner-only permissions and be owned by the `rustfs` service account — RustFS rejects files with group or world read permissions:
 
 ```bash
 install -d -m 0755 -o rustfs -g rustfs /data/rustfs/kms
@@ -166,7 +166,7 @@ RUSTFS_KMS_VAULT_CA_CERT=/data/rustfs/kms/openbao-ca.pem
 sudo systemctl restart rustfs
 ```
 
-If the backend fails validation, RustFS refuses to start and names the exact problem in the log — see [Troubleshooting](#troubleshooting). When it starts, check the KMS status in the console under **SSE Settings**, or through the admin API:
+If the backend fails validation, RustFS refuses to start and names the exact problem in the log — see [Troubleshooting](#troubleshooting). When it starts, check the KMS status in the Console under **SSE Settings**, or through the admin API:
 
 ```bash
 curl -s http://localhost:9000/rustfs/admin/v3/kms/service-status
@@ -176,9 +176,9 @@ The response reports `"backend_type":"VaultTransit"` with `"healthy":true`, the 
 
 ## 4. Create a key and select the default
 
-The console exposes the full KMS lifecycle under **SSE Settings**: status overview, key management (create, two-stage deletion), backend configuration, and re-encrypt sweeps for existing objects.
+The Console exposes the full KMS lifecycle under **SSE Settings**: status overview, key management (create, two-stage deletion), backend configuration, and re-encrypt sweeps for existing objects.
 
-Create a key in **KMS Keys Management** — RustFS creates the matching Transit key in OpenBao and its metadata record in the KV v2 mount together. Then set **Default SSE Key** either in the console or through the environment:
+Create a key in **KMS Keys Management** — RustFS creates the matching Transit key in OpenBao and its metadata record in the KV v2 mount together. Then set **Default SSE Key** either in the Console or through the environment:
 
 ```ini title="/etc/default/rustfs"
 RUSTFS_KMS_DEFAULT_KEY_ID=rustfs-e2e-key
@@ -186,7 +186,7 @@ RUSTFS_KMS_DEFAULT_KEY_ID=rustfs-e2e-key
 
 Restart RustFS after changing the default. Creating a key directly in OpenBao without going through RustFS leaves the KV v2 metadata record missing — create keys from the RustFS side.
 
-![RustFS console SSE Settings page showing the VaultTransit backend, key list, and KMS configuration](./images/rustfs-kms-console.png)
+![RustFS Console SSE Settings page showing the VaultTransit backend, key list, and KMS configuration](./images/rustfs-kms-console.png)
 
 ## 5. Verify SSE-KMS end to end
 
@@ -217,7 +217,7 @@ aws s3api get-object \
 
 ## Validation results
 
-The following checks were executed against a live OpenBao 2.7.2 deployment and are expected to pass on any healthy setup:
+The following checks were verified against a live OpenBao 2.7.2 deployment and should pass on any healthy deployment:
 
 | Check | Expected result |
 | --- | --- |
@@ -229,7 +229,7 @@ The following checks were executed against a live OpenBao 2.7.2 deployment and a
 | Ciphertext tampering on storage | Reads fail and deletion is refused; no plaintext fallback |
 | Wrong encryption context | Transit decryption fails with a message authentication error |
 
-On storage layout note: small objects store their encrypted bytes inline in the per-disk `xl.meta` file, so ciphertext greps against the object directory come back empty even though the data is there.
+Storage layout note: small objects store their encrypted data inline in each disk's `xl.meta` file, so searching object data directories for ciphertext may return no matches even though the data is stored there.
 
 ## Troubleshooting
 
@@ -239,7 +239,7 @@ The KMS address is not HTTPS. Configure TLS on OpenBao and trust its CA through 
 
 ### Startup fails with `Vault token file ... has insecure permissions 0o644`
 
-The token file must have `0600` permissions with group and other bits unset, owned by the RustFS service account:
+The token file must have `0600` permissions with no group or world access, owned by the RustFS service account:
 
 ```bash
 chown rustfs:rustfs /data/rustfs/kms/openbao-token
@@ -252,7 +252,7 @@ Expected behavior: encrypted reads require the external KMS. Unseal OpenBao; Rus
 
 ### OpenBao transit decrypts with the wrong `context` parameter
 
-For non-derived keys, transit ignores `context` and binds the S3 encryption context as `associated_data`. A wrong `associated_data` fails with `cipher: message authentication failed`. When testing the binding manually through `bao`, pass `associated_data`, not `context`.
+For non-derived keys, Transit ignores `context` and binds the S3 encryption context as `associated_data`. A wrong `associated_data` fails with `cipher: message authentication failed`. When testing the binding manually through `bao`, pass `associated_data`, not `context`.
 
 ### A tampered encrypted object cannot be read or deleted
 
@@ -260,7 +260,7 @@ Both paths fail by design — deletion also verifies the stored metadata. Remove
 
 ## Production notes
 
-The single-node OpenBao deployment above keeps unseal manual and storage local. For production: run OpenBao as a cluster with integrated storage replication or an auto-unseal mechanism, protect the unseal credentials and the raft data backup independently of RustFS backups, and pin the OpenBao version — validate the vaultrs client against each OpenBao upgrade before rolling it out.
+The single-node OpenBao deployment above keeps unsealing manual and storage local. For production, run OpenBao as a cluster with integrated storage replication or an auto-unseal mechanism, protect the unseal credentials and Raft data backups independently of RustFS backups, and pin the OpenBao version — validate compatibility with the vaultrs client against each OpenBao upgrade before rolling it out.
 
 ## Next steps
 

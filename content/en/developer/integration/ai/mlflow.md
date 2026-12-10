@@ -16,7 +16,7 @@ flowchart LR
 	Server -->|"metadata"| DB["SQLite"]
 ```
 
-The tracking server keeps experiment and run metadata in SQLite and stores artifacts — model files, plots, reports — directly in RustFS through the `s3://` artifact root. The client needs the same RustFS credentials because it uploads artifacts itself, using boto3 and the `MLFLOW_S3_ENDPOINT_URL` setting.
+The tracking server keeps experiment and run metadata in SQLite and stores artifacts (model files, plots, and reports) directly in RustFS through the `s3://` artifact root. The client needs the same RustFS credentials because it uploads artifacts directly using boto3 and the `MLFLOW_S3_ENDPOINT_URL` setting.
 
 ## 1. Create the project files
 
@@ -117,11 +117,11 @@ volumes:
   mlflow-db:
 ```
 
-The `create-bucket` service must run before the server starts because MLflow does not create the bucket. `MLFLOW_S3_ENDPOINT_URL` points the server's boto3 client at RustFS with path-style addressing. The SQLite database lives on a volume so experiment metadata survives restarts; production deployments should use a managed database backend instead.
+The `create-bucket` service must run before the server starts because MLflow does not create the bucket. `MLFLOW_S3_ENDPOINT_URL` points the server's boto3 client to RustFS with path-style addressing. The SQLite database lives on a volume so experiment metadata survives restarts; for production deployments, we recommend a managed database backend instead.
 
 ## 2. Validate and start the deployment
 
-Resolve the Compose file before starting containers:
+Validate the Compose file before starting containers:
 
 ```bash
 docker compose config
@@ -134,17 +134,17 @@ docker compose up -d
 docker compose ps
 ```
 
-The `create-bucket` service should exit with code `0`, and the MLflow UI should answer on `http://localhost:5000`:
+The `create-bucket` service should exit with code `0`, and the MLflow UI should respond on `http://localhost:5000`:
 
 ```bash
 curl -sf http://localhost:5000/ >/dev/null && echo ready
 ```
 
-Open the RustFS Console at `http://localhost:9001` to watch artifacts land in `my-bucket` during the next step.
+Open the RustFS Console at `http://localhost:9001` to verify that artifacts appear in `my-bucket` during the next step.
 
 ## 3. Log a training run
 
-Create the client script — it runs inside the MLflow image, which ships every dependency:
+Create the client script. It runs inside the MLflow container, which already includes the required dependencies:
 
 ```bash title="train_demo.py" {12}
 import mlflow
@@ -170,7 +170,7 @@ docker compose cp train_demo.py mlflow:/tmp/train_demo.py
 docker compose exec -w /tmp mlflow python train_demo.py
 ```
 
-The `artifact_uri` prints as `s3://my-bucket/mlflow-artifacts/<experiment-id>/<run-id>/artifacts` — the artifact is uploaded straight to RustFS by the client.
+The `artifact_uri` prints as `s3://my-bucket/mlflow-artifacts/<experiment-id>/<run-id>/artifacts`, confirming that the client uploaded the artifact directly to RustFS.
 
 ## 4. Verify artifacts in RustFS
 
@@ -186,7 +186,7 @@ path = client.download_artifacts("<your-run-id>", "reports/model-summary.txt")
 print(open(path).read())
 ```
 
-The download reads the object from RustFS through the tracking server. Then confirm the objects in the bucket:
+The download reads the object from RustFS through the tracking server. Next, verify the stored objects in the bucket:
 
 ```bash
 docker compose exec rustfs /usr/bin/rc ls local/my-bucket/mlflow-artifacts/ -r
@@ -223,11 +223,11 @@ The RustFS volume keeps the artifact objects and the MLflow volume keeps the met
 
 ### `ModuleNotFoundError: No module named 'boto3'` when logging artifacts
 
-The client performing `log_artifact` needs boto3 because it uploads directly to S3. Install it in the environment that runs the training script, or run the script inside the MLflow image as shown in step 3.
+The client calling `log_artifact` requires boto3 because it uploads directly to S3. Install it in the environment running your training script, or run the script inside the MLflow container as shown in step 3.
 
 ### `AccessDenied` or connection errors during artifact upload
 
-Confirm that `MLFLOW_S3_ENDPOINT_URL` is set in the client environment — without it, boto3 sends requests to real AWS S3. The endpoint must be reachable from the machine running the training script; use `http://localhost:9000` outside the Compose network and `http://rustfs:9000` inside it.
+Confirm that `MLFLOW_S3_ENDPOINT_URL` is set in the client environment — without it, boto3 sends requests to AWS S3 instead of RustFS. The endpoint must be reachable from the machine running the training script; use `http://localhost:9000` outside the Compose network and `http://rustfs:9000` inside it.
 
 ### The server fails to start with a bucket error
 
@@ -239,6 +239,6 @@ docker compose logs create-bucket
 
 ## Next steps
 
-- Review [S3 compatibility notes](/administration/protocols/s3) before adopting additional MLflow operations.
+- Review the [S3 compatibility notes](/administration/protocols/s3) before adopting additional MLflow operations.
 - Create dedicated production credentials with [Access Key Management](/security-compliance/iam/access-token).
-- Follow the [MLflow documentation](https://mlflow.org/docs/latest/) to add a model registry or move the metadata store to a managed database.
+- See the [MLflow documentation](https://mlflow.org/docs/latest/) to add a model registry or move the metadata store to a managed database.

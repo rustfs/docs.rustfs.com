@@ -3,7 +3,7 @@ title: "OpenTelemetry"
 description: "Export OpenTelemetry Collector logs to RustFS with the AWS S3 exporter."
 ---
 
-This guide connects the [OpenTelemetry Collector](https://opentelemetry.io/docs/collector/) — the CNCF telemetry pipeline — to **RustFS** through the collector's `awss3` exporter. You will run the contrib collector with a `filelog` receiver, ship the log lines of a file into the `otel-data` bucket, and verify the partitioned objects in RustFS. The workflow was verified with `otel/opentelemetry-collector-contrib:0.138.0` and `rustfs/rustfs-x86-musl:v2.3.1`.
+This guide connects the [OpenTelemetry Collector](https://opentelemetry.io/docs/collector/) — the CNCF telemetry pipeline — to **RustFS** through the collector's `awss3` exporter. You will run the contrib collector with a `filelog` receiver, ship log lines from a file to the `otel-data` bucket, and verify the partitioned objects in RustFS. The workflow was verified with `otel/opentelemetry-collector-contrib:0.138.0` and `rustfs/rustfs-x86-musl:v2.3.1`.
 
 You need Docker. This deployment is intended for local integration testing, not production.
 
@@ -26,7 +26,7 @@ rc alias set rustfs http://<your-rustfs-endpoint>:9000 <your-access-key> <your-s
 rc mb rustfs/otel-data
 ```
 
-Create the collector configuration, replacing both credential placeholders:
+Create the collector configuration:
 
 ```yaml title="config.yaml"
 receivers:
@@ -54,7 +54,7 @@ service:
 
 The exporter reads credentials from the standard `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `AWS_REGION` environment variables. `marshaler: body` writes each log line as plain text; omit it to store OTLP JSON instead. `s3_force_path_style` and `disable_ssl` are required for a plain-HTTP, non-AWS endpoint.
 
-Create the Compose file:
+Create the Compose file and replace both credential placeholders:
 
 ```yaml title="compose.yaml"
 services:
@@ -122,7 +122,7 @@ Stop the collector while keeping the data:
 docker compose down
 ```
 
-The objects stay in the `otel-data` bucket. To delete them, remove the bucket:
+The objects remain in the `otel-data` bucket. To delete them, remove the bucket:
 
 ```bash
 rc rb rustfs/otel-data --force
@@ -136,7 +136,7 @@ The `awss3` exporter schema differs between collector releases. Version 0.138 ne
 
 ### Nothing appears in the bucket
 
-Confirm the credentials environment variables are set on the collector container, that `s3_force_path_style` is `true`, and that the exporter can reach `http://rustfs:9000` from inside the Compose network. Enable the `debug` exporter on the same pipeline to see whether records flow at all.
+Confirm that the credential environment variables are set on the collector container, that `s3_force_path_style` is `true`, and that the exporter can reach `http://rustfs:9000` from inside the Compose network. Enable the `debug` exporter on the same pipeline to verify whether records are flowing.
 
 ## Next steps
 

@@ -1,9 +1,9 @@
 ---
 title: "Cortex"
-description: "Run Cortex with RustFS as the S3-compatible blocks, ruler, and alertmanager storage backend."
+description: "Run Cortex with RustFS as the S3-compatible blocks, ruler, and Alertmanager storage backend."
 ---
 
-This guide connects [Cortex](https://github.com/cortexproject/cortex) — the horizontally scalable Prometheus-compatible metrics backend — to **RustFS** through Cortex's native S3 bucket storage. You will run Cortex in single-binary mode with blocks, ruler, and alertmanager storage pointed at a RustFS bucket, push metrics with remote write, store a rule group, and verify the objects. The workflow was verified with `cortexproject/cortex:v1.21.1` and `rustfs/rustfs-x86-musl:v2.3.1`.
+This guide connects [Cortex](https://github.com/cortexproject/cortex) — the horizontally scalable Prometheus-compatible metrics backend — to **RustFS** through Cortex's native S3 bucket storage. You will run Cortex in single-binary mode with blocks, ruler, and Alertmanager storage pointed to a RustFS bucket, push metrics with remote write, store a rule group, and verify the objects. The workflow was verified with `cortexproject/cortex:v1.21.1` and `rustfs/rustfs-x86-musl:v2.3.1`.
 
 You need Docker. This deployment is intended for local integration testing, not production.
 
@@ -15,11 +15,11 @@ flowchart LR
 	Cortex -->|"blocks, rules, configs"| RustFS["RustFS :9000"]
 ```
 
-Cortex stores every TSDB block, ruler rule group, and alertmanager configuration in object storage. Pointing the `s3` backend at RustFS makes the bucket the single source of truth for all tenant data.
+Cortex stores every TSDB block, ruler rule group, and Alertmanager configuration in object storage. Pointing the `s3` backend to RustFS makes the bucket the single source of truth for all tenant data.
 
-## 1. Create the Cortex config
+## 1. Create the Cortex configuration
 
-Create the config file, replacing all connection placeholders:
+Create the configuration file and replace the placeholders with your RustFS endpoint and credentials:
 
 ```yaml title="cortex.yaml"
 target: all
@@ -109,7 +109,7 @@ ts=... caller=cortex.go:469 level=info msg="Cortex started"
 
 ## 3. Push metrics and rules
 
-Start a Prometheus that scrapes itself and remote-writes into Cortex:
+Start a Prometheus instance that scrapes itself and forwards metrics to Cortex via remote write:
 
 ```yaml title="prometheus.yml"
 global:
@@ -169,7 +169,7 @@ List the bucket prefixes:
 rc ls rustfs/cortex/ -r
 ```
 
-The ruler config landed immediately, and the ingester shipped two TSDB blocks (each with `chunks`, `index`, and `meta.json`):
+The ruler configuration was written immediately, and the ingester uploaded two TSDB blocks (each containing `chunks`, `index`, and `meta.json`):
 
 ```text
 fake/01M35WE4B1G6RRKHRV0HSGADY1/chunks/000001
@@ -205,14 +205,14 @@ Cortex uses `bucket_name`, not `bucket`. Path-style addressing is set with `buck
 
 ### Blocks never appear in the bucket
 
-The ingester only ships a block after the head is compacted at a `block_ranges_period` boundary (default 2h). For tests, set a small range such as `[15m]` together with `ship_interval: 30s` and wait for one period.
+The ingester only uploads a block after the TSDB head is compacted at a `block_ranges_period` boundary (default: 2 hours). For testing, set a shorter range such as `[15m]` together with `ship_interval: 30s` and wait for one period.
 
 ### `Unauthorized` or empty bucket listings
 
-Confirm `access_key_id` and `secret_access_key` are present in every `s3` block that uses the bucket, and that `insecure: true` matches the plain-HTTP endpoint.
+Confirm that `access_key_id` and `secret_access_key` are present in every `s3` block that uses the bucket, and that `insecure: true` matches the plain-HTTP endpoint.
 
 ## Next steps
 
-- Review [S3 compatibility notes](/administration/protocols/s3) before adopting additional Cortex storage options.
+- Review the [S3 compatibility notes](/administration/protocols/s3) before adopting additional Cortex storage options.
 - Create dedicated production credentials with [Access Key Management](/security-compliance/iam/access-token).
 - Combine Cortex with [Thanos](/developer/integration/observability/thanos) when you need block storage for long-term Prometheus data as well.

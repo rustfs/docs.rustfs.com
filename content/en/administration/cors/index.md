@@ -31,7 +31,7 @@ The Console uses a separate variable:
 RUSTFS_CONSOLE_CORS_ALLOWED_ORIGINS="https://admin.example.com"
 ```
 
-Use a comma-separated list when more than one browser origin must access the Console. Set `*` only when any origin must be allowed.
+Use a comma-separated list when more than one browser origin must access the Console. Use `*` only if you intend to allow requests from any origin.
 
 ## Verify the response
 

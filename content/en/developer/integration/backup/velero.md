@@ -3,7 +3,7 @@ title: "Velero"
 description: "Back up Kubernetes cluster resources to RustFS with Velero's AWS object store provider."
 ---
 
-This guide connects [Velero](https://github.com/vmware-tanzu/velero) — the Kubernetes backup and restore tool — to **RustFS** as its object storage backend. You will install Velero into a Kubernetes cluster with a RustFS backup location, back up cluster resources, delete them, restore from the bucket, and verify the restored objects. The workflow was verified with Velero CLI 1.16.2, `velero-plugin-for-aws:v1.12.2` on k3s (Kubernetes 1.30), and `rustfs/rustfs-x86-musl:v2.3.1`.
+This guide connects [Velero](https://github.com/vmware-tanzu/velero) — the Kubernetes backup and restore tool — to **RustFS** as its object storage backend. You will install Velero into a Kubernetes cluster with a RustFS backup location, back up cluster resources, delete them, restore them from the bucket, and verify the restored resources. The workflow was verified with Velero CLI 1.16.2, `velero-plugin-for-aws:v1.12.2` on k3s (Kubernetes 1.30), and `rustfs/rustfs-x86-musl:v2.3.1`.
 
 You need a Kubernetes cluster with `kubectl` access and the Velero CLI. This guide is intended for integration testing, not production.
 
@@ -28,7 +28,7 @@ rc mb rustfs/velero-backups
 
 ## 2. Install Velero
 
-Write the credentials to a file and install the Velero server. The `s3Url` must be an endpoint reachable from the cluster pods themselves — use the node IP or an internal address, not a port forward from your workstation:
+Write the credentials to a file and install the Velero server. The `s3Url` must be reachable from pods inside the cluster — use a node IP or an internal address rather than a workstation port forward:
 
 ```bash
 cat > velero-creds <<EOF
@@ -50,7 +50,7 @@ velero install \
   --use-volume-snapshots=false
 ```
 
-Wait for the deployment to become ready and the backup location to turn `Available`:
+Wait for the deployment to become ready and the backup location to report `Available`:
 
 ```bash
 kubectl -n velero get pods
@@ -64,7 +64,7 @@ default   aws        velero-backups   Available  2026-09-22 ...   ReadWrite     
 
 ## 3. Back up cluster resources
 
-Create two demo resources and back up the whole default namespace scope:
+Create two sample resources in the default namespace and run a backup:
 
 ```bash
 kubectl create configmap demo-cm --from-literal=key=rustfs-velero-demo
@@ -105,7 +105,7 @@ kubectl delete deployment nginx
 velero restore create --from-backup demo-backup --wait
 ```
 
-Confirm the resources are back with their original content:
+Verify that the resources were restored with their original contents:
 
 ```bash
 kubectl get configmap demo-cm -o jsonpath="{.data.key}"
@@ -120,7 +120,7 @@ nginx   1/1     1            1           10s
 
 ## 6. Stop or reset
 
-The backups stay in the `velero-backups` bucket and restore into any cluster that runs Velero against the same bucket. To remove the demo backup from RustFS:
+The backups remain in the `velero-backups` bucket and can be restored into any cluster running Velero against the same bucket. To remove the demo backup from RustFS:
 
 ```bash
 velero backup delete demo-backup --confirm
@@ -131,23 +131,23 @@ rc rm rustfs/velero-backups/backups/ --recursive --force
 
 ### The backup location stays `Unavailable`
 
-The Velero pod cannot reach the `s3Url`. Endpoints on a Docker custom bridge network are not routable from Kubernetes pods — use the Docker host bridge IP (for example `http://172.17.0.1:9000` on a single-host cluster) or a node address. Patch the location and let Velero revalidate:
+The Velero pod cannot reach the `s3Url`. Endpoints on a Docker custom bridge network are not routable from Kubernetes pods — use the Docker host bridge IP (for example, `http://172.17.0.1:9000` on a single-host cluster) or a node address. Patch the location and let Velero revalidate:
 
 ```bash
 kubectl -n velero patch backupstoragelocation default --type merge -p \
   '{"spec":{"config":{"s3Url":"http://172.17.0.1:9000"}}}'
 ```
 
-### The backup ends `PartiallyFailed` with a daemonset error
+### Backup finishes as `PartiallyFailed` with a DaemonSet error
 
-The error `daemonset pod not found in running state` means the node-agent pod (used for pod volume backups) was not running. It does not affect the cluster-resource archives. Wait for the agent or keep `--default-volumes-to-fs-backup` only when the agent is running.
+The error `daemonset pod not found in running state` means the node-agent pod (used for pod volume backups) was not running. It does not affect the cluster-resource archives. Wait for the node-agent DaemonSet to start, or pass `--default-volumes-to-fs-backup` only when the agent is running.
 
 ### `FailedValidation` right after install
 
-The first backup attempt runs against a location that has not validated yet. Wait for `velero backup-location get` to report `Available` before creating backups.
+The first backup attempt ran against a location that had not yet been validated. Wait for `velero backup-location get` to report `Available` before creating backups.
 
 ## Next steps
 
-- Review [S3 compatibility notes](/administration/protocols/s3) before adopting additional Velero operations.
+- Review the [S3 compatibility notes](/administration/protocols/s3) before adopting additional Velero operations.
 - Create dedicated production credentials with [Access Key Management](/security-compliance/iam/access-token).
-- Follow the [Velero documentation](https://velero.io/docs/main/) to add schedules, volume snapshots, and cluster migration flows.
+- See the [Velero documentation](https://velero.io/docs/main/) to add schedules, volume snapshots, and cluster migration flows.

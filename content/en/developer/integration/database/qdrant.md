@@ -3,7 +3,7 @@ title: "Qdrant"
 description: "Store Qdrant collection snapshots in a RustFS bucket through S3-backed snapshot storage."
 ---
 
-This guide connects [Qdrant](https://github.com/qdrant/qdrant) — the open-source vector database for AI search and RAG — to **RustFS** as its snapshot storage. You will enable S3-backed snapshots, create a collection with vectors, upload a snapshot into the bucket, and recover it onto a fresh node. The workflow was verified with `qdrant/qdrant:v1.20.0` storing snapshots in a RustFS bucket over path-style addressing.
+This guide connects [Qdrant](https://github.com/qdrant/qdrant) — the open-source vector database for AI search and RAG — to **RustFS** as its snapshot storage. You will enable S3-backed snapshots, create a collection with vectors, upload a snapshot to the bucket, and recover it onto a fresh node. The workflow was verified with `qdrant/qdrant:v1.20.0` storing snapshots in a RustFS bucket using path-style addressing.
 
 You need Docker. This deployment is intended for local integration testing, not production.
 
@@ -15,11 +15,11 @@ flowchart LR
 	S3 -->|"recover"| Fresh["Fresh Qdrant node"]
 ```
 
-With `snapshots_storage: s3`, every collection snapshot is uploaded to the bucket under `<prefix>/snapshots/<collection>/`, so a new node pointed at the same bucket can rebuild any collection without local files.
+With `snapshots_storage: s3`, every collection snapshot is uploaded to the bucket under `<prefix>/snapshots/<collection>/`, so a new node pointed to the same bucket can rebuild any collection without local files.
 
-## 1. Point Qdrant at RustFS
+## 1. Point Qdrant to RustFS
 
-Configure the snapshot storage through environment variables — the `QDRANT__` prefix maps to the config tree, and `S3_CONFIG__ENDPOINT_URL` is the custom-endpoint field for MinIO-class stores. Create the bucket first if it does not exist; the prefix may be empty.
+Configure snapshot storage using environment variables — the `QDRANT__` prefix maps to Qdrant's configuration tree, and `S3_CONFIG__ENDPOINT_URL` specifies the custom endpoint for S3-compatible stores. Create the bucket first if it does not already exist; the prefix is optional.
 
 ```bash
 docker run -d --name qdrant -p 6333:6333 \
@@ -35,7 +35,7 @@ docker run -d --name qdrant -p 6333:6333 \
 
 :::note[Use the QDRANT__STORAGE__SNAPSHOTS_CONFIG path]
 
-In released Qdrant versions the settings live under `storage.snapshots_config` (not `storage.snapshots`), and the s3 section key is `endpoint_url`. A mounted `custom_config.yaml` with the older key names is silently ignored — snapshots keep going to the local `./snapshots` directory. Verify the storage switch by checking that the local directory stays empty after a snapshot.
+In current Qdrant releases, snapshot settings live under `storage.snapshots_config` (not `storage.snapshots`), and the S3 section key is `endpoint_url`. A mounted `custom_config.yaml` with older key names is silently ignored, causing snapshots to continue writing to the local `./snapshots` directory. Verify that S3 storage is active by confirming the local directory remains empty after taking a snapshot.
 
 :::
 
@@ -59,7 +59,7 @@ curl -s -X POST http://localhost:6333/collections/demo/snapshots
 {"result":{"name":"demo-8437507706552082-2026-11-01-13-31-15-0.snapshot","size":64512},"status":"ok"}
 ```
 
-Confirm the snapshot object landed in RustFS, replacing all connection placeholders:
+Verify that the snapshot object was uploaded to RustFS, replacing the endpoint placeholder with your RustFS host:
 
 ```bash
 aws s3 ls s3://my-bucket/qdrant/ --recursive \
@@ -74,7 +74,7 @@ aws s3 ls s3://my-bucket/qdrant/ --recursive \
 
 ## 3. Recover onto a fresh node
 
-A snapshot recovers into a collection with the same name. Wipe the local node (or start a second one) pointed at the same bucket, download the snapshot from RustFS, and upload it through the recovery API:
+Snapshots restore into a collection with the same name. Reset the local node (or start a second one) pointed to the same bucket, download the snapshot from RustFS, and upload it through the recovery API:
 
 ```bash
 aws s3 cp "s3://my-bucket/qdrant/snapshots/demo/demo-8437507706552082-2026-11-01-13-31-15-0.snapshot" . \
@@ -95,7 +95,7 @@ curl -s -X POST http://localhost:6333/collections/demo/points/scroll \
 {"result":{"points":[{"id":1,"payload":{"city":"Berlin"}},{"id":2,"payload":{"city":"Tokyo"}}]},"status":"ok"}
 ```
 
-Both vectors and payloads come back from the snapshot that RustFS stored.
+Both vectors and payloads are restored from the snapshot stored in RustFS.
 
 ## 4. Stop or reset
 
@@ -116,18 +116,18 @@ aws s3 rm s3://my-bucket/qdrant --recursive \
 
 ### Snapshots still appear under `/qdrant/snapshots` in the container
 
-The storage switch did not apply — either the env var path is wrong or an old config file overrides it. Use exactly the `QDRANT__STORAGE__SNAPSHOTS_CONFIG__*` variables from step 1 and restart the container; then confirm the local snapshot directory stays empty.
+The storage configuration was not applied — either an environment variable name is incorrect or an existing configuration file overrides it. Use the exact `QDRANT__STORAGE__SNAPSHOTS_CONFIG__*` variables from step 1, restart the container, and confirm that the local snapshot directory remains empty.
 
 ### `Wrong input: Snapshot is not compatible with existing collection`
 
-The target collection already exists with a different schema. Delete the empty or stale collection before recovering — the upload API creates the collection from the snapshot.
+The target collection already exists with a different schema. Delete the empty or stale collection before restoring — the upload API creates the collection automatically from the snapshot.
 
 ### Bucket listing shows nothing after a snapshot
 
-The bucket name or endpoint is wrong. The endpoint must include the scheme, and the bucket must exist; the object key is `<prefix>/snapshots/<collection>/<name>.snapshot`, so list recursively.
+The bucket name or endpoint is incorrect. Ensure the endpoint includes the URL scheme and the bucket exists; because the object key is `<prefix>/snapshots/<collection>/<name>.snapshot`, list the bucket recursively.
 
 ## Next steps
 
-- Review [S3 compatibility notes](/administration/protocols/s3) before scheduling snapshot backups.
+- Review the [S3 compatibility notes](/administration/protocols/s3) before scheduling snapshot backups.
 - Create dedicated production credentials with [Access Key Management](/security-compliance/iam/access-token).
-- Follow the [Qdrant snapshots documentation](https://qdrant.tech/documentation/snapshots/) for full-storage snapshots, shard-level snapshots, and version compatibility on the same bucket.
+- See the [Qdrant snapshots documentation](https://qdrant.tech/documentation/snapshots/) for full-storage snapshots, shard-level snapshots, and version compatibility on the same bucket.

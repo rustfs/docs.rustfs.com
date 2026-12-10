@@ -7,7 +7,7 @@ The background scanner walks buckets and drives, records usage, and can queue ob
 
 ## What the scanner does
 
-On each cycle the scanner visits objects and directories and updates usage data. When it finds storage that needs repair, it can queue that object for healing. Healing runs on its own schedule. See [Node healing](/operations/high-availability/node-healing) for how reconstructed data is written back.
+On each cycle, the scanner visits objects and directories and updates usage data. When it finds storage that needs repair, it can queue that object for healing. Healing runs on its own schedule. See [Node healing](/operations/high-availability/node-healing) for how reconstructed data is written back.
 
 Deep bit-rot scans use a separate interval. `RUSTFS_SCANNER_BITROT_CYCLE_SECS` defaults to `2592000` (30 days). Set it to `0`, `true`, or `on` to make every cycle a deep scan, or to `false` or `off` to turn deep scans off.
 
@@ -35,7 +35,7 @@ With OpenTelemetry export enabled, use the scanner series documented in [Observa
 - `rustfs_scanner_inline_heal_total` counts objects the scanner queued for healing.
 - `rustfs_scanner_cycle_duration_seconds` is the duration of the last completed cycle.
 
-If `rustfs_scanner_cycles_total` does not increase, treat the scanner as stalled and follow the alert hint on that page. Per-drive online state is shown on the Console and through the admin API, not as a dedicated scanner metric.
+If `rustfs_scanner_cycles_total` does not increase, treat the scanner as stalled and follow the alert hint on that page. Per-drive online state is shown in the Console and through the Admin API, not as a dedicated scanner metric.
 
 ## Next steps
 

@@ -18,7 +18,7 @@ flowchart LR
 	Query -->|gRPC| Store
 ```
 
-The sidecar watches the Prometheus TSDB directory and uploads every two-hour block to the `thanos-data` bucket in RustFS. The Store Gateway reads the same bucket and answers queries about historical blocks, so Query resolves both live data through the sidecar and old data through the Store Gateway.
+The sidecar watches the Prometheus TSDB directory and uploads every two-hour block to the `thanos-data` bucket in RustFS. The Store Gateway reads the same bucket and serves queries for historical blocks, so Query resolves both live data through the sidecar and historical data through the Store Gateway.
 
 ## 1. Create the project files
 
@@ -193,7 +193,7 @@ The `--storage.tsdb.min-block-duration` and `--storage.tsdb.max-block-duration` 
 
 ## 2. Validate and start the deployment
 
-Resolve the Compose file before starting containers:
+Validate the Compose file before starting the containers:
 
 ```bash
 docker compose config
@@ -212,7 +212,7 @@ Check that the sidecar picked up the Prometheus external labels:
 docker compose logs sidecar | grep "external labels"
 ```
 
-The Thanos Query UI answers on `http://localhost:9091`, and the RustFS Console runs at `http://localhost:9001`.
+The Thanos Query UI is available at `http://localhost:9091`, and the RustFS Console is available at `http://localhost:9001`.
 
 ## 3. Upload a block to RustFS
 
@@ -256,7 +256,7 @@ END=$(date -u +%s)
 curl -s "http://localhost:9091/api/v1/query_range?query=up%7Bjob%3D%22prometheus%22%7D&start=$START&end=$END&step=30" | head -c 300
 ```
 
-The Store Gateway serves the response from the blocks it downloaded from RustFS, while the sidecar answers for the live head — both paths resolve through the same Query endpoint.
+The Store Gateway serves historical data from blocks stored in RustFS, while the sidecar serves recent data from the live Prometheus head — both paths resolve through the same Query endpoint.
 
 ## 5. Verify objects in RustFS
 
@@ -284,13 +284,13 @@ Stop the containers while keeping all data:
 docker compose down
 ```
 
-The RustFS volume keeps the uploaded blocks, so the Store Gateway serves historical queries again after a restart. To delete everything, including the blocks in RustFS, add `--volumes`.
+The RustFS volume retains the uploaded blocks, so the Store Gateway serves historical queries again after a restart. To delete everything, including the blocks in RustFS, add `--volumes`.
 
 ## Troubleshooting
 
 ### The sidecar logs `Compaction needs to be disabled`
 
-Prometheus must run with `--storage.tsdb.min-block-duration` equal to `--storage.tsdb.max-block-duration` — set both to `2h` as shown in the Compose file. Otherwise the sidecar cannot guarantee that local blocks stay unchanged and refuses to upload.
+Prometheus must run with `--storage.tsdb.min-block-duration` equal to `--storage.tsdb.max-block-duration` — set both to `2h` as shown in the Compose file. Otherwise, the sidecar cannot guarantee that local blocks remain immutable and refuses to upload them.
 
 ### `The specified bucket does not exist`
 

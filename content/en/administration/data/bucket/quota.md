@@ -26,7 +26,7 @@ The quota check reserves the full incoming object size against the bucket's curr
 
 :::
 
-## Configure on the Console
+## Configure in the Console
 
 1. Sign in to the RustFS Console and open **Browser**.
 2. Find the bucket and select **Settings**.
@@ -61,7 +61,7 @@ Quota operations require these policy actions:
 | Read quota configuration or statistics | `s3:GetBucketQuota` |
 | Check whether a proposed operation fits | `s3:GetBucketQuota` |
 
-The root credential has these permissions. For delegated administration, attach only the actions needed for the workflow.
+Root credentials have these permissions. For delegated administration, attach only the actions needed for the workflow.
 
 ### Set a quota
 
@@ -113,7 +113,7 @@ The bucket becomes unlimited after the configuration change is applied.
 
 ## Advanced quota checks
 
-`rc 0.1.29` does not expose commands for detailed usage statistics or advisory checks for proposed writes. Use the RustFS Admin API for these operations. Requests must use AWS Signature Version 4 with an active RustFS credential.
+`rc 0.1.29` does not expose commands for detailed usage statistics or advisory checks for proposed writes. Use the RustFS Admin API for these operations. Requests must use AWS Signature Version 4 with active RustFS credentials.
 
 The examples use these shell variables:
 

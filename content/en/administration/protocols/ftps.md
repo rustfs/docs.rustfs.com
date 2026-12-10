@@ -106,7 +106,7 @@ openssl req -x509 -newkey rsa:2048 -nodes \
 	-addext "subjectAltName=DNS:localhost,IP:127.0.0.1"
 ```
 
-Use a certificate issued by a trusted certificate authority in production. Protect `rustfs_key.pem` from unauthorized access and ensure the certificate subject alternative names match the host clients use.
+Use a certificate issued by a trusted certificate authority in production. Protect `rustfs_key.pem` from unauthorized access and ensure the certificate Subject Alternative Names match the hostname clients use.
 
 ### Start FTPS
 
@@ -122,7 +122,7 @@ export RUSTFS_FTPS_PASSIVE_PORTS=40000-50000
 rustfs /path/to/data
 ```
 
-RustFS requires TLS on both the FTPS control and data channels. Configure clients for **explicit FTP over TLS**, sometimes labeled **FTPES** or **Require explicit FTP over TLS**. Implicit FTPS is not the mode implemented by this listener.
+RustFS requires TLS on both the FTPS control and data channels. Configure clients for **explicit FTP over TLS**, sometimes labeled **FTPES** or **Require explicit FTP over TLS**. Implicit FTPS is not supported by this listener.
 
 If the certificate directory is missing, does not exist, or does not contain a usable certificate and key, FTPS initialization fails. See [Configure TLS](/integration/tls-configured) for general certificate guidance.
 
@@ -182,7 +182,7 @@ lftp -u <your-access-key> -e '
 '
 ```
 
-:::warning
+:::warning[Keep certificate verification enabled]
 
 Do not disable certificate verification in production. Install the issuing CA in the client trust store instead.
 

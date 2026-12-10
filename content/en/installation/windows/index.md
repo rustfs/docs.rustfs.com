@@ -9,7 +9,7 @@ This guide provides two ways to run **RustFS** on Windows: use the graphical **R
 
 The Windows version of RustFS is intended for development and debugging only and is **not recommended for production deployments**. We recommend [Linux](/en/installation/linux) for production workloads.
 
-These procedures run RustFS as a desktop process, not as a Windows service. For a production or distributed deployment, use the [Linux installation guides](/installation/linux).
+These procedures run RustFS as a desktop process, not as a Windows service. For distributed or background-service deployments, follow the [Linux installation guides](/installation/linux).
 
 :::
 
@@ -62,7 +62,7 @@ Configure the fields in the Launcher window:
 
 Select the data directory with **Browse** or drag it into Launcher. Launcher requires the directory to exist before startup.
 
-Replace the credential placeholders with your own values. Launcher initially displays default local-test credentials; do not retain them on a computer accessible by other users.
+Replace the credential placeholders with your own values. Launcher initially displays default local-test credentials; do not keep them on a computer accessible to other users.
 
 :::warning[Network exposure]
 
@@ -190,4 +190,4 @@ In Launcher, inspect both the application and RustFS tabs in the built-in log vi
 - Review the [S3 API guide](/administration/protocols/s3) before connecting a client.
 - Learn how to [create a bucket](/administration/data/bucket/creation).
 - See [status checks](/operations/status-check) for additional verification methods.
-- Use the [Linux installation guides](/installation/linux) for a production-oriented deployment.
+- Use the [Linux installation guides](/installation/linux) for a production deployment.

@@ -3,7 +3,7 @@ title: "Tiered Storage"
 description: "Configure lifecycle-driven object transitions from RustFS to a remote storage tier."
 ---
 
-RustFS tiered storage moves objects from local storage to a configured remote backend. This page explains the supported targets and shows how to add and maintain a RustFS tier on the Console.
+RustFS tiered storage moves objects from local storage to a configured remote backend. This page explains the supported targets and shows how to add and maintain a RustFS tier in the Console.
 
 Tiering is asynchronous. RustFS keeps the object metadata locally, transfers the object data to the remote tier, and continues to serve S3 reads through the original bucket and object key.
 
@@ -22,12 +22,12 @@ Lifecycle rules refer to a registered tier by its uppercase name, such as `COLDT
 
 ## Supported backends
 
-The RustFS source defines warm-backend implementations for these target types:
+RustFS supports the following remote tier backends:
 
 | Type | Configuration key | Typical target |
 | --- | --- | --- |
 | RustFS | `rustfs` | Another RustFS deployment |
-| S3 | `s3` | Amazon S3 or an S3 endpoint supported by this backend |
+| S3 | `s3` | Amazon S3 or a compatible S3 endpoint |
 | Wasabi | `wasabi` | Wasabi object storage |
 | MinIO | `minio` | A MinIO deployment |
 | Aliyun | `aliyun` | Alibaba Cloud Object Storage Service (OSS) |
@@ -37,7 +37,7 @@ The RustFS source defines warm-backend implementations for these target types:
 | GCS | `gcs` | Google Cloud Storage |
 | R2 | `r2` | Cloudflare R2 |
 
-Provider payloads and credential requirements differ. The complete workflow below uses the RustFS backend because the RustFS source includes an end-to-end hot-cluster-to-cold-cluster test for this path.
+Provider payloads and credential requirements differ. The workflow below uses the RustFS backend to connect a hot source cluster to a cold target cluster.
 
 ## Before you begin
 
@@ -150,7 +150,7 @@ Before editing or removing a tier:
 3. Confirm that no source objects depend on data stored in its target bucket or prefix.
 4. Back up the tier configuration and record the target location.
 
-Normal tier mutations check backend usage and protect non-empty targets. Do not use a `force` option to bypass those checks unless you have independently proved that every transitioned object remains recoverable. Removing configuration for an active tier can make transitioned objects unreadable from the source cluster.
+Normal tier mutations check backend usage and protect non-empty targets. Do not use a `force` option to bypass those checks unless you have independently verified that every transitioned object remains recoverable. Removing configuration for an active tier can make transitioned objects unreadable from the source cluster.
 
 :::warning[Do not modify tier objects directly]
 
@@ -160,7 +160,7 @@ Do not rename, overwrite, or delete generated objects in the target bucket. Mana
 
 ## Admin API reference
 
-The current RustFS source registers these tier routes:
+RustFS exposes the following Admin API routes for tier management:
 
 | Method | Route | Permission |
 | --- | --- | --- |

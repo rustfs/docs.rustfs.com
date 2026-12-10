@@ -1,9 +1,9 @@
 ---
 title: "Apache Camel"
-description: "Route data in and out of a RustFS bucket with Apache Camel integration routes."
+description: "Route data to and from a RustFS bucket with Apache Camel integration routes."
 ---
 
-This guide connects [Apache Camel](https://github.com/apache/camel) — the versatile integration framework — to **RustFS** through its S3 component. You will write a two-route integration in YAML: a producer route that writes a message to a bucket on a timer, and a consumer route that reads those objects back and logs them. The workflow was verified with Camel JBang on `eclipse-temurin:21-jdk`, using the `aws2-s3` component with an overridden endpoint and path-style addressing.
+This guide connects [Apache Camel](https://github.com/apache/camel) — the open-source integration framework — to **RustFS** through its S3 component. You will write a two-route integration in YAML: a producer route that writes a message to a bucket on a timer, and a consumer route that reads those objects back and logs them. The workflow was verified with Camel JBang on `eclipse-temurin:21-jdk`, using the `aws2-s3` component with an overridden endpoint and path-style addressing.
 
 You need Docker. This deployment is intended for local integration testing, not production.
 
@@ -17,11 +17,11 @@ flowchart LR
 	Consumer --> Log["log:from-rustfs"]
 ```
 
-Camel JBang runs the route file directly and resolves the S3 component dependencies automatically — no project scaffolding, build, or deploy step.
+Camel JBang runs the route file directly and resolves the S3 component dependencies automatically, requiring no project scaffolding, build, or deployment step.
 
 ## 1. Write the integration route
 
-Create the route file. Credentials come from the default AWS provider chain (environment variables), so the URIs carry only addressing:
+Create the route file. Credentials come from the default AWS provider chain (environment variables), so the route URIs specify only the bucket and endpoint settings:
 
 ```yaml title="route.yaml"
 - from:
@@ -43,17 +43,17 @@ Create the route file. Credentials come from the default AWS provider chain (env
           uri: "log:from-rustfs"
 ```
 
-The producer sets the object key through the `CamelAwsS3Key` header — here a per-message timestamp, so every tick writes a new object. The consumer polls the `camel/` prefix with `deleteAfterRead=false`, so objects stay in the bucket after they are consumed.
+The producer sets the object key through the `CamelAwsS3Key` header using a per-message timestamp, so every timer tick writes a new object. The consumer polls the `camel/` prefix with `deleteAfterRead=false`, leaving objects in the bucket after reading them.
 
 :::note[Component name and endpoint options]
 
-The component resolved by Camel JBang in this workflow is `aws2-s3`. `overrideEndpoint=true` activates the custom endpoint, `uriEndpointOverride` carries its URL, and `forcePathStyle=true` selects the path-style addressing RustFS expects. `useDefaultCredentialsProvider=true` makes the component read credentials from the standard environment variables.
+In this workflow, Camel JBang resolves the component as `aws2-s3`. Setting `overrideEndpoint=true` enables a custom endpoint, `uriEndpointOverride` sets its URL, `forcePathStyle=true` enables the path-style addressing RustFS expects, and `useDefaultCredentialsProvider=true` tells the component to read credentials from the standard AWS environment variables.
 
 :::
 
 ## 2. Run the route with Camel JBang
 
-Run the integration in a container with the credentials exported. JBang asks to trust the sources on first use, so add the trust rules before starting:
+Run the integration in a container with the credentials exported. JBang prompts you to trust remote sources on first use, so add the trust rules before starting:
 
 ```bash
 docker run --rm --network bridge \
@@ -70,7 +70,7 @@ docker run --rm --network bridge \
   '
 ```
 
-The first run downloads the Camel runtime and dependencies, then starts the routes. Consumers log each object they read:
+The first run downloads the Camel runtime and dependencies, then starts the routes. The consumer route logs each object it reads:
 
 ```text
 2026-10-25 02:02:41.069  INFO 120 --- [-s3://my-bucket] from-rustfs : Exchange[ExchangePattern: InOnly, BodyType: byte[], Body: Hello from Camel at 2026-10-25 02:02:38]
@@ -78,7 +78,7 @@ The first run downloads the Camel runtime and dependencies, then starts the rout
 
 ## 3. Verify the objects
 
-Confirm the producer's objects sit in RustFS, replacing all connection placeholders:
+Verify that the producer's objects appear in RustFS, replacing the endpoint placeholder with your RustFS host:
 
 ```bash
 aws s3 ls s3://my-bucket/camel/ \
@@ -118,10 +118,10 @@ The component found no credential configuration in the URI. Either add `useDefau
 
 ### Consumer reads nothing
 
-The consumer only polls the prefix given by `prefix=camel/`. Confirm the producer ran (`timer` log lines appear) and that its `CamelAwsS3Key` header starts with `camel/`.
+The consumer only polls the prefix given by `prefix=camel/`. Confirm that the producer ran (`timer` log lines appear) and that its `CamelAwsS3Key` header starts with `camel/`.
 
 ## Next steps
 
-- Review [S3 compatibility notes](/administration/protocols/s3) before adopting multipart or streaming operations on this component.
+- Review the [S3 compatibility notes](/administration/protocols/s3) before adopting multipart or streaming operations on this component.
 - Create dedicated production credentials with [Access Key Management](/security-compliance/iam/access-token).
-- Follow the [Camel S3 component documentation](https://camel.apache.org/components/latest/aws2-s3-component.html) for download ranges, bucket operations, and consumer tuning on the same routes.
+- See the [Camel S3 component documentation](https://camel.apache.org/components/latest/aws2-s3-component.html) for byte-range downloads, bucket operations, and consumer tuning on the same routes.

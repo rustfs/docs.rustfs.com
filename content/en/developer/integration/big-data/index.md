@@ -1,6 +1,6 @@
 ---
 title: "Big Data"
-description: "Connect big data systems to RustFS through S3-compatible object storage interfaces."
+description: "Connect big data systems to RustFS through its S3-compatible object storage API."
 ---
 
 Use **RustFS** as the object storage layer for data analytics systems that support an S3-compatible endpoint.

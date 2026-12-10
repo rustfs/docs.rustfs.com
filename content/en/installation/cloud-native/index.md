@@ -3,7 +3,7 @@ title: "Kubernetes Installation (Helm)"
 description: "Deploy RustFS on Kubernetes with the official Helm chart: standalone or distributed mode, storage sizing, probes, production hardening, and server-pool expansion."
 ---
 
-RustFS ships an official Helm chart that deploys either a single-node instance (a `Deployment` with one PVC) or a distributed cluster (a `StatefulSet` with multiple pods and PVCs). This guide walks through installing the chart, choosing a deployment mode, sizing storage correctly, and the production options the chart provides.
+RustFS ships an official Helm chart that deploys either a single-node instance (a `Deployment` with one PVC) or a distributed cluster (a `StatefulSet` with multiple pods and PVCs). This guide walks through installing the chart, choosing a deployment mode, sizing storage, and configuring production options.
 
 **Prerequisites**
 
@@ -93,7 +93,7 @@ storageclass:
 
 :::warning[The default PVC size is 256Mi — change it]
 
-The chart's default size for the data and logs volumes is **256Mi**, which is only enough to verify the chart works. For any real workload set `storageclass.dataStorageSize` (for example `1Ti`) and `storageclass.logStorageSize` (for example `1Gi`) at install time. In distributed mode the data size applies to **each** data PVC (`replicaCount * drivesPerNode`, 16 PVCs by default).
+The chart's default size for the data and logs volumes is **256Mi**, which is only enough to verify the chart works. For any real workload, set `storageclass.dataStorageSize` (for example, `1Ti`) and `storageclass.logStorageSize` (for example, `1Gi`) at install time. In distributed mode, the data size applies to **each** data PVC (`replicaCount * drivesPerNode`, 16 PVCs by default).
 
 :::
 
@@ -147,7 +147,7 @@ Sign in to the Console with the access key and secret key you set at install tim
 
 ## 7. Scaling out with server pools
 
-In distributed mode the chart can run multiple **server pools** — independent StatefulSets whose drives together form one cluster. This is the chart-level equivalent of adding a server pool as described in [Pool Expansion](../../operations/scaling/storage-pool-expansion.md).
+In distributed mode, the chart can run multiple **server pools** — independent StatefulSets whose drives together form one cluster. This is the chart-level equivalent of adding a server pool as described in [Pool Expansion](../../operations/scaling/storage-pool-expansion.md).
 
 To expand an existing deployment, enable pools and describe the current layout as pool 0 plus your new capacity:
 
@@ -176,7 +176,7 @@ What to expect during the rollout, per the chart's documentation:
 - **Rebalance afterwards.** After the cluster converges, run `rc admin rebalance start <alias>` to spread existing objects across the new pool.
 - The PodDisruptionBudget spans all pools: with the default `pdb.maxUnavailable: 1`, at most one pod of the whole cluster may be evicted at a time.
 
-:::note
+:::note[About rc]
 
 `rc` is the RustFS command-line client. Use `rc admin pool list`, `expand`, `rebalance`, and `decommission` for the server-pool workflows described by the chart.
 
@@ -188,7 +188,7 @@ What to expect during the rollout, per the chart's documentation:
 helm uninstall rustfs -n rustfs
 ```
 
-:::note
+:::note[PVCs persist after uninstall]
 
 Helm does not delete PVCs created by StatefulSet volume claim templates. If you intend to discard the data, remove the PVCs explicitly (`kubectl -n rustfs delete pvc -l app.kubernetes.io/name=rustfs`) — otherwise a later reinstall with the same release name reattaches them.
 

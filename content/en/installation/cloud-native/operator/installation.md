@@ -3,7 +3,7 @@ title: "Install the RustFS Operator"
 description: Prepare Kubernetes, install RustFS Operator, and access its Console securely.
 ---
 
-This guide installs the Operator with Helm, verifies the deployment, and exposes the Operator Console locally or through HTTPS.
+This guide walks you through installing the Operator with Helm, verifying the deployment, and exposing the Operator Console locally or over HTTPS.
 
 ## Requirements
 
@@ -14,7 +14,7 @@ This guide installs the Operator with Helm, verifies the deployment, and exposes
 | kubectl | Compatible with the Kubernetes cluster |
 | StorageClass | Dynamic PVC provisioning for Tenant storage |
 
-Your account must be able to create CRDs, cluster RBAC, Deployments, and Services. Confirm the target cluster before installation:
+Your Kubernetes account must have permission to create CRDs, cluster RBAC, Deployments, and Services. Confirm the target cluster before installation:
 
 ```bash
 kubectl config current-context
@@ -86,7 +86,7 @@ If your browser does not retain the login over HTTP, set `CONSOLE_COOKIE_SECURE=
 
 ## 4. Configure Console TLS
 
-Use one HTTPS hostname for both the Console UI and `/api/v1`. Create a TLS Secret, or let cert-manager create it, then enable Ingress:
+Use a single HTTPS hostname for both the Console UI and `/api/v1`. Create a TLS Secret, or let cert-manager create it, then enable Ingress:
 
 ```yaml title="values.yaml"
 console:

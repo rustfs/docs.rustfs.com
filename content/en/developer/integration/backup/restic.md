@@ -3,13 +3,13 @@ title: "Restic"
 description: "Back up local data to RustFS with Restic and restore snapshots from an S3-compatible repository."
 ---
 
-Restic is a command-line backup tool that stores snapshots in a repository. This guide shows how to point Restic at RustFS, back up a local directory, restore a snapshot, and verify the stored objects in RustFS.
+Restic is a command-line backup tool that stores snapshots in a repository. This guide shows how to configure Restic with RustFS, back up a local directory, restore a snapshot, and verify the stored objects in RustFS.
 
-You need a running RustFS instance, a bucket such as `my-bucket`, Restic installed, access keys for the bucket, and a password for the Restic repository.
+You need a running RustFS instance, a bucket (such as `my-bucket`), the Restic CLI installed, access keys for the bucket, and a repository password.
 
 :::note[Path-style access]
 
-Restic's S3 backend should use path-style access for RustFS. This guide sets `-o s3.bucket-lookup=path` and uses the bucket name in the repository URL.
+Restic's S3 backend requires path-style addressing for RustFS. This guide sets `-o s3.bucket-lookup=path` and includes the bucket name in the repository URL.
 
 :::
 
@@ -26,11 +26,11 @@ Restic writes repository metadata and backup snapshots into RustFS through the S
 
 ## 1. Prepare the bucket
 
-Open the RustFS Console at `http://localhost:9001` and create `my-bucket`, or choose an existing bucket that is dedicated to backups.
+Open the RustFS Console at `http://localhost:9001` and create `my-bucket`, or select an existing bucket dedicated to backups.
 
 ![RustFS Console bucket list with the `my-bucket` backup bucket selected](./images/restic-console.png)
 
-Use a dedicated bucket for each backup job. The example screenshot shows the Console in English and light theme.
+Use a dedicated bucket for each backup job.
 
 ## 2. Initialize the Restic repository
 
@@ -87,5 +87,5 @@ restic -o s3.bucket-lookup=path check
 
 ## Next steps
 
-- [CLI Client (rc)](/operations/rc) to create buckets and inspect objects from the command line.
-- [TLS Configuration](/integration/tls-configured) if you expose RustFS outside a trusted network.
+- Use the [CLI Client (rc)](/operations/rc) to create buckets and inspect objects from the command line.
+- Review [TLS Configuration](/integration/tls-configured) if you expose RustFS outside a trusted network.

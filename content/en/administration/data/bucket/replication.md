@@ -35,7 +35,7 @@ Bucket replication is directional. Configure a separate target and rule in the o
 
 - A source RustFS deployment and a reachable target S3-compatible deployment.
 - A source bucket and target bucket with versioning enabled.
-- A dedicated target credential that can inspect the target bucket's versioning and write replicated object versions and delete markers.
+- Dedicated target credentials that can inspect the target bucket's versioning and write replicated object versions and delete markers.
 - A source administrator allowed to manage remote targets and replication configuration.
 - Network access from every source node that can run replication work to the target endpoint.
 - The RustFS [`rc`](/operations/rc) client installed on an administration host.
@@ -58,7 +58,7 @@ The source deployment uses the target alias credentials when it registers the re
 
 :::warning[Protect target credentials]
 
-RustFS stores the target credential as part of the source bucket's remote-target configuration. Use a dedicated credential with access limited to the target bucket and do not reuse a root credential.
+RustFS stores the target credentials as part of the source bucket's remote-target configuration. Use dedicated credentials with access limited to the target bucket, and do not reuse root credentials.
 
 :::
 
@@ -104,7 +104,7 @@ Do not suspend source-bucket versioning while replication is configured.
 
 ## Usage
 
-### Configure replication on the Console
+### Configure replication in the Console
 
 The RustFS Console combines remote-target registration and replication-rule configuration in one form.
 
@@ -156,7 +156,7 @@ rc bucket replication add source/my-bucket \
 	--replicate delete,delete-marker,existing-objects
 ```
 
-`rc` registers the target, obtains its generated ARN, and applies the replication rule in one operation. Omit `--replicate` flags for behaviors you do not want. Add `--sync` only when writes must wait for synchronous replication.
+`rc` registers the target, obtains its generated ARN, and applies the replication rule in a single operation. Omit `--replicate` flags for behaviors you do not want. Add `--sync` only when writes must wait for synchronous replication.
 
 To limit replication to a prefix, add `--prefix`:
 

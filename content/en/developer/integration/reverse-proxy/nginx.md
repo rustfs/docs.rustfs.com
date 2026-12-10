@@ -233,7 +233,7 @@ curl --fail https://console.example.com/rustfs/console/health
 
 Configure S3 clients with `https://s3.example.com` as the endpoint and enable path-style addressing. Open `https://console.example.com/rustfs/console/` to sign in to the Console.
 
-When you replace a renewed certificate or key in `certs/`, validate and reload Nginx without interrupting active connections:
+When you update `certs/` with a renewed certificate or key, validate and reload Nginx without interrupting active connections:
 
 ```bash
 docker compose exec nginx nginx -t

@@ -21,7 +21,7 @@ podman volume create rustfs-data
 
 :::note[Bind-mounting a host directory]
 
-The named volume above needs no extra setup. If you bind-mount a host directory instead, keep in mind that the container runs as non-root user `rustfs` with id `10001`. Make the host directory owned by `10001`, otherwise you will encounter permission denied errors:
+The named volume above needs no extra setup. If you bind-mount a host directory instead, keep in mind that the container runs as the non-root user `rustfs` (UID `10001`). Set the host directory ownership to UID and GID `10001`; otherwise, RustFS fails with permission-denied errors:
 
 ```bash
 chown -R 10001:10001 /path/to/host_directory

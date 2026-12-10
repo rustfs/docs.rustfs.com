@@ -37,7 +37,7 @@ openssl req -x509 -newkey rsa:2048 -nodes \
 chmod 644 certs/privkey.pem
 ```
 
-Make the certificate readable by the non-root user the Envoy image runs as — a `600` private key produces a misleading `Failed to load incomplete private key` error.
+Make the certificate readable by the non-root user that the Envoy container runs as — a private key with `600` permissions produces a misleading `Failed to load incomplete private key` error.
 
 ## 2. Configure Envoy
 
@@ -129,7 +129,7 @@ s3 api: 200
 console: 200
 ```
 
-`-k` skips certificate validation because the certificate is self-signed; with a trusted certificate, drop it.
+`-k` skips certificate validation because the certificate is self-signed; with a trusted certificate, omit `-k`.
 
 ## 5. Send signed S3 requests through Envoy
 
@@ -145,7 +145,7 @@ rc ls rustfs-envoy/rclone-demo/
 [2026-09-29 11:12:41]        5 B write-test.txt
 ```
 
-The signatures validate because Envoy forwards the original `Host` header to RustFS.
+Signature validation succeeds because Envoy forwards the original `Host` header to RustFS.
 
 ## Multi-node backends
 
@@ -175,7 +175,7 @@ The Console cluster follows the same pattern on port `9001`.
 
 ### `Failed to load incomplete private key from path`
 
-The Envoy container runs as a non-root user and cannot read a `600` root-owned key. `chmod 644` the key files (or chown them to the container user, UID `1001` in the official image).
+The Envoy container runs as a non-root user and cannot read a root-owned key with `600` permissions. Run `chmod 644` on the key files, or change their ownership to the container user (UID `1001` in the official image).
 
 ### Routes return `404` with the correct hostnames
 
@@ -183,7 +183,7 @@ Envoy matches the authority including the port. Add the `host:*` variants to eac
 
 ### `Access Denied` from RustFS on proxied requests
 
-Confirm the proxy is not rewriting the path or the `Host` header. Signed requests must reach RustFS with the host the client signed for.
+Confirm that the proxy is not rewriting the request path or the `Host` header. Signed requests must reach RustFS with the exact host that the client signed.
 
 ## Next steps
 

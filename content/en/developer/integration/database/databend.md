@@ -3,7 +3,7 @@ title: "Databend"
 description: "Run Databend with RustFS as the S3-compatible storage backend."
 ---
 
-This guide connects [Databend](https://github.com/datafuselabs/databend) — the open-source cloud data warehouse — to **RustFS** as its object storage backend. You will start the meta service and query node, point the storage backend at a RustFS bucket, create a database and table, and verify the Parquet files in the bucket. The workflow was verified with Databend v1.2.925-patch-13 against `rustfs/rustfs-x86-musl:v2.3.1`.
+This guide connects [Databend](https://github.com/datafuselabs/databend) — the open-source cloud data warehouse — to **RustFS** as its object storage backend. You will start the meta service and query node, point the storage backend to a RustFS bucket, create a database and table, and verify the Parquet files in the bucket. The workflow was verified with Databend v1.2.925-patch-13 against `rustfs/rustfs-x86-musl:v2.3.1`.
 
 You need the Databend release tarball on a Linux host (or Docker). This deployment is intended for local integration testing, not production.
 
@@ -20,7 +20,7 @@ Databend stores table data as Parquet files with bloom-filter indexes in object 
 
 ## 1. Download and install
 
-Grab a release tarball and unpack the binaries:
+Download a release tarball and extract the binaries:
 
 ```bash
 curl -Lo /tmp/databend.tgz \
@@ -59,7 +59,7 @@ single = true
 
 ## 3. Configure the query node
 
-Create `databend-query.toml`. The `tenant_id` and `cluster_id` keys must live inside the `[query]` section, and `[storage.s3]` points at RustFS:
+Create `databend-query.toml`. The `tenant_id` and `cluster_id` keys must be placed inside the `[query]` section, and `[storage.s3]` points to RustFS:
 
 ```toml title="databend-query.toml"
 [query]
@@ -96,7 +96,7 @@ secret_access_key = "<your-secret-key>"
 enable_virtual_host_style = false
 ```
 
-Keep all keys before the `[[query.users]]` array entry — TOML treats everything after it as part of that array element, and misplaced keys fail validation with confusing errors.
+Place all query section keys before the `[[query.users]]` array entry — in TOML, keys appearing after an array-of-tables header belong to that entry, which causes validation errors.
 
 ## 4. Start the services
 
@@ -107,9 +107,9 @@ nohup /opt/databend/bin/databend-query -c /opt/databend/databend-query.toml > /o
 sleep 20
 ```
 
-## 5. Create a table and query
+## 5. Create and query a table
 
-Databend serves an HTTP API on port 8000. Create a database and a table, insert rows, and read them back — quotes inside SQL must be single quotes (double quotes mean identifiers):
+Databend serves an HTTP API on port 8000. Create a database and a table, insert rows, and read them back. Use single quotes for string literals in SQL; double quotes denote identifiers:
 
 ```bash
 curl -s -m 90 -u databend: http://127.0.0.1:8000/v1/query \
@@ -131,7 +131,7 @@ curl -s -m 120 -u databend: http://127.0.0.1:8000/v1/query \
 
 ## 6. Verify objects in RustFS
 
-List the bucket — the table lives as Parquet blocks with index files under numeric prefixes:
+List the bucket to confirm that table data is stored as Parquet blocks and index files under numeric prefixes:
 
 ```bash
 rc ls rustfs/databend-demo/ -r | head -4
@@ -159,18 +159,18 @@ rc rm rustfs/databend-demo/ --recursive --force
 
 ### `CannotListenerPort ... 127.0.0.1:9090`
 
-The flight API defaults to 9090, which other local services often occupy. Set `flight_api_address`, `metric_api_address`, and `admin_api_address` to free ports inside `[query]`.
+The Arrow Flight API defaults to port 9090, which other local services often occupy. Set `flight_api_address`, `metric_api_address`, and `admin_api_address` to available ports inside `[query]`.
 
 ### Query returns `Authentication error: no authorization header provided`
 
-The HTTP API requires basic auth matching the `[[query.users]]` entry, e.g. `-u databend:` with `auth_type = "no_password"`.
+The HTTP API requires HTTP Basic authentication matching the `[[query.users]]` entry (for example, `-u databend:` with `auth_type = "no_password"`).
 
 ### `Unknown table` right after CREATE succeeded
 
-Double-quoted strings in SQL are identifiers, not literals. Use single quotes for VALUES and for the CONNECTION/LOCATION options.
+Double-quoted strings in SQL are identifiers, not literals. Use single quotes for string values in VALUES and for CONNECTION/LOCATION options.
 
 ## Next steps
 
-- Review [S3 compatibility notes](/administration/protocols/s3) before adopting additional Databend storage options.
+- Review the [S3 compatibility notes](/administration/protocols/s3) before adopting additional Databend storage options.
 - Create dedicated production credentials with [Access Key Management](/security-compliance/iam/access-token).
-- Follow the [Databend documentation](https://docs.databend.com/) for multi-node clusters and share tables on top of the same bucket.
+- See the [Databend documentation](https://docs.databend.com/) for multi-node cluster setup and data sharing on the same bucket.

@@ -7,16 +7,16 @@ description: "Connect AI assistants to RustFS object storage with the RustFS MCP
 
 ### What is MCP?
 
-The Model Context Protocol is an open standard that enables AI applications to establish secure, controlled connections with external systems. This server acts as a bridge between AI tools and S3-compatible storage services, providing structured access to file operations while maintaining security and observability.
+The Model Context Protocol is an open standard that enables AI applications to establish secure, controlled connections with external systems. This server acts as a bridge between AI tools and S3-compatible storage services, providing structured access to object storage operations while preserving security and observability.
 
 ## Features
 
 ### Supported S3 operations
 
-- **List Buckets**: Lists all accessible S3 buckets.
-- **List Objects**: Browses bucket contents with optional prefix filtering.
-- **Upload Files**: Uploads local files with automatic MIME type detection and cache control.
-- **Get Objects**: Retrieves objects from S3 storage, supporting read or download modes.
+- **List buckets**: Lists all accessible S3 buckets.
+- **List objects**: Lists bucket contents with optional prefix filtering.
+- **Upload files**: Uploads local files as S3 objects with automatic MIME-type detection and cache-control headers.
+- **Get objects**: Retrieves objects from S3 storage in either direct-read or file-download mode.
 
 ## Installation
 
@@ -69,13 +69,13 @@ export RUST_LOG=info
 rustfs-mcp --help
 ```
 
-The server supports various command line options to customize behavior:
+The server supports the following command-line options:
 
-- `--access-key-id`: AWS access key ID for S3 authentication
-- `--secret-access-key`: AWS secret key for S3 authentication
-- `--region`: AWS region for S3 operations (default: us-east-1)
-- `--endpoint-url`: Custom S3 endpoint URL (for MinIO, LocalStack, etc.)
-- `--log-level`: Log level configuration (default: rustfs_mcp_server=info)
+- `--access-key-id`: AWS access key ID for S3 authentication.
+- `--secret-access-key`: AWS secret access key for S3 authentication.
+- `--region`: AWS region for S3 operations (default: us-east-1).
+- `--endpoint-url`: Custom S3 endpoint URL (for RustFS, MinIO, LocalStack, or other S3-compatible services).
+- `--log-level`: Log level configuration (default: rustfs_mcp_server=info).
 
 ## Usage
 
@@ -142,7 +142,7 @@ After the build succeeds, add the server to your IDE's MCP configuration.
 
 #### Configure MCP in an AI IDE
 
-Many AI IDEs, such as Cursor, Windsurf, and Trae, support MCP. For example, in Trae, add the following content to the MCP configuration (**MCP --> Add**):
+Many AI IDEs, such as Cursor, Windsurf, and Trae, support MCP. For example, in Trae, add the following configuration under **MCP → Add**:
 
 ```json
 {
@@ -180,7 +180,7 @@ Many AI IDEs, such as Cursor, Windsurf, and Trae, support MCP. For example, in T
 
 :::
 
-If the server is added successfully, the MCP configuration page lists its [available tools](#available-tools).
+Once the server is added, the MCP configuration page lists its [available tools](#available-tools).
 
 ![RustFS MCP server added to the MCP configuration in Trae](images/add-rustfs-mcp-succ.png)
 
@@ -194,13 +194,13 @@ Trae returns the following response:
 
 ![Trae listing RustFS buckets with the RustFS MCP server](images/list-rustfs-bucket-with-mcp.png)
 
-Trae uses **Builder with MCP** mode, calling the `list_buckets` tool to list all buckets in the configured RustFS instance. Other tools work the same way.
+In **Builder with MCP** mode, Trae invokes the `list_buckets` tool to list all buckets in the configured RustFS instance. Other tools work the same way.
 
-To expose this server remotely instead of running it locally, [agentgateway](integration/ai/agentgateway.md) federates the RustFS MCP server as a stdio target and serves it over HTTP with authentication and telemetry.
+To expose this server remotely rather than running it locally, you can use [agentgateway](integration/ai/agentgateway.md) to federate the RustFS MCP server as a stdio target and serve it over HTTP with authentication and telemetry.
 
 ## Available tools
 
-The MCP server exposes the following tools that AI assistants can use:
+The MCP server exposes the following tools to AI assistants:
 
 ### `list_buckets`
 
@@ -214,34 +214,34 @@ Lists objects in an S3 bucket with optional prefix filtering.
 
 **Parameters**:
 
-- `bucket_name` (string): Name of the S3 bucket
-- `prefix` (string, optional): Prefix for filtering objects
+- `bucket_name` (string): Name of the S3 bucket.
+- `prefix` (string, optional): Prefix for filtering objects.
 
 ### `upload_file`
 
-Uploads a local file to S3 with automatic MIME type detection.
+Uploads a local file to S3 with automatic MIME-type detection.
 
 **Parameters**:
 
-- `local_file_path` (string): Local file path
-- `bucket_name` (string): Target S3 bucket
-- `object_key` (string): S3 object key (target path)
-- `content_type` (string, optional): Content type (auto-detected if not provided)
-- `storage_class` (string, optional): S3 storage class
-- `cache_control` (string, optional): Cache control header
+- `local_file_path` (string): Local file path.
+- `bucket_name` (string): Target S3 bucket.
+- `object_key` (string): S3 object key (target path).
+- `content_type` (string, optional): Content type (auto-detected if not provided).
+- `storage_class` (string, optional): S3 storage class.
+- `cache_control` (string, optional): Cache-Control header value.
 
 ### `get_object`
 
-Retrieves objects from S3 with two operation modes: direct content reading or download to file.
+Retrieves objects from S3 in two modes: reading content directly or downloading to a local file.
 
 **Parameters**:
 
-- `bucket_name` (string): Source S3 bucket
-- `object_key` (string): S3 object key
-- `version_id` (string, optional): Version ID for versioned objects
-- `mode` (string, optional): Operation mode - "read" (default) returns content directly, "download" saves to local file
-- `local_path` (string, optional): Local file path (required when mode is "download")
-- `max_content_size` (number, optional): Maximum content size for read mode in bytes (default: 1MB)
+- `bucket_name` (string): Source S3 bucket.
+- `object_key` (string): S3 object key.
+- `version_id` (string, optional): Version ID for versioned objects.
+- `mode` (string, optional): Operation mode — "read" (default) returns content directly; "download" saves the object to a local file.
+- `local_path` (string, optional): Local file path (required when mode is "download").
+- `max_content_size` (number, optional): Maximum content size for read mode in bytes (default: 1 MB).
 
 ### `create_bucket`
 
@@ -261,7 +261,7 @@ Deletes the specified RustFS bucket.
 
 ## Architecture
 
-The MCP server is built with a modular architecture:
+The MCP server is organized into the following modules:
 
 ```text
 rustfs-mcp/

@@ -3,7 +3,7 @@ title: Multi-Tenant
 description: Create isolated RustFS Tenants and access their S3 API and Console services.
 ---
 
-A `Tenant` represents one independent RustFS cluster. Use a separate namespace, credentials Secret, and Tenant resource for each team or workload.
+A `Tenant` represents an independent RustFS cluster. Use a separate namespace, credentials Secret, and Tenant resource for each team or workload.
 
 ## 1. Create a namespace and credentials
 
@@ -69,6 +69,6 @@ kubectl get tenants --all-namespaces
 
 :::warning[Production topology]
 
-The one-server example is for evaluation. Production Tenants need a distributed pool layout, resource requests, scheduling constraints, and an immutable image reference.
+The single-server example is for evaluation only. Production Tenants need a distributed pool layout, resource requests, scheduling constraints, and an immutable image reference.
 
 :::

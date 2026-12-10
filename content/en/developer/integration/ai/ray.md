@@ -1,9 +1,9 @@
 ---
 title: "Ray"
-description: "Use Ray Data with RustFS as S3-compatible storage for dataset writes and reads."
+description: "Use Ray Data with RustFS as S3-compatible object storage to write and read Parquet datasets."
 ---
 
-This guide connects [Ray](https://github.com/ray-project/ray) — the distributed AI and Python compute framework — to **RustFS** through Ray Data's S3 filesystem support. You will run a Ray job inside the official image, write a dataset as Parquet to a RustFS bucket, read it back, and verify the objects. The workflow was verified with `rayproject/ray:2.44.0-py311` (Ray 2.44, pyarrow filesystem) and `rustfs/rustfs-x86-musl:v2.3.1`.
+This guide connects [Ray](https://github.com/ray-project/ray) — the distributed AI and Python compute framework — to **RustFS** through Ray Data's S3 filesystem support. You will run a Ray job inside the official image, write a dataset as Parquet to a RustFS bucket, read it back, and verify the objects. The workflow was verified with `rayproject/ray:2.44.0-py311` (Ray 2.44, PyArrow filesystem) and `rustfs/rustfs-x86-musl:v2.3.1`.
 
 You need Docker. This deployment is intended for local integration testing, not production.
 
@@ -15,11 +15,11 @@ flowchart LR
 	DS -->|"Parquet files"| RustFS["RustFS :9000"]
 ```
 
-Ray Data reads and writes datasets through pyarrow's `S3FileSystem`. Passing an `S3FileSystem` configured for RustFS redirects every dataset operation — Parquet, CSV, JSON — to the bucket.
+Ray Data reads and writes datasets through PyArrow's `S3FileSystem`. Passing an `S3FileSystem` configured for RustFS routes all dataset operations (Parquet, CSV, and JSON) to the bucket.
 
 ## 1. Create the job file
 
-Create the script, replacing all connection placeholders:
+Create the job script and replace the connection placeholders with your RustFS details:
 
 ```python title="ray_s3.py"
 import ray
@@ -45,7 +45,7 @@ print("sample:", back[0])
 ray.shutdown()
 ```
 
-`endpoint_override` takes the full endpoint URL including the scheme. pyarrow's `S3FileSystem` uses path-style requests for custom endpoints, so no extra flag is needed. The same filesystem object works for `write_csv`, `read_json`, and the other Ray Data methods.
+`endpoint_override` takes the full endpoint URL including the scheme. PyArrow's `S3FileSystem` uses path-style addressing for custom endpoints automatically, so no extra flag is needed. The same filesystem object works with `write_csv`, `read_json`, and other Ray Data I/O methods.
 
 ## 2. Run the job
 
@@ -90,14 +90,14 @@ rc rm rustfs/my-bucket/ray-demo/ --recursive --force
 
 ### `Unable to connect to endpoint` or timeouts
 
-Confirm `endpoint_override` includes the scheme and is reachable from the Ray container. Inside a Compose network the hostname is `rustfs`; from the host use `http://localhost:9000`.
+Confirm that `endpoint_override` includes the URL scheme and is reachable from the Ray container. Inside a Compose network, the hostname is `rustfs`; from the host machine, use `http://localhost:9000`.
 
 ### `Access Denied` on write
 
-Confirm the access key and secret key are passed to `S3FileSystem` itself — Ray does not read the container's AWS environment variables through this code path.
+Confirm that the access key and secret key are passed directly to `S3FileSystem` — Ray does not read the container's AWS environment variables along this code path.
 
 ## Next steps
 
-- Review [S3 compatibility notes](/administration/protocols/s3) before adopting additional Ray operations.
+- Review the [S3 compatibility notes](/administration/protocols/s3) before adopting additional Ray operations.
 - Create dedicated production credentials with [Access Key Management](/security-compliance/iam/access-token).
-- Follow the [Ray Data documentation](https://docs.ray.io/en/latest/data/data.html) to chain transformations, training ingestion, and checkpointing on the same bucket.
+- See the [Ray Data documentation](https://docs.ray.io/en/latest/data/data.html) to chain transformations, training ingestion, and checkpointing on the same bucket.
