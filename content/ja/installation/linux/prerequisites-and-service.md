@@ -180,7 +180,7 @@ ntpq -p
 date -u '+%Y-%m-%d %H:%M:%S'
 ```
 
-より精密に比較する場合は、`sshpass` をインストールして次を実行します。
+SSH 経由でノード間の時刻をより精密に比較する場合（鍵認証を設定済みの環境）は、次を実行します。
 
 ```bash
 for host in node1 node2 node3 node4; do
