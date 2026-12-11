@@ -5,7 +5,7 @@ description: "Configure and operate multi-site RustFS replication with the rc co
 
 Site replication links two or more independent **RustFS** deployments. It synchronizes buckets, object versions, and supported identity and access management (IAM) data across the linked sites. Use this workflow when applications need to write to separate RustFS sites while keeping their storage and identity configuration aligned.
 
-Site replication is different from [bucket replication](/administration/data/bucket/replication). Bucket replication is a directional rule between selected buckets; site replication establishes a broader relationship between complete RustFS deployments.
+Site replication differs from [bucket replication](/administration/data/bucket/replication). Bucket replication is a directional rule between selected buckets; site replication establishes a broader relationship between complete RustFS deployments.
 
 :::warning[Plan recovery separately]
 
@@ -21,7 +21,7 @@ RustFS site replication synchronizes these resource families across linked sites
 - Bucket metadata required by the site replication workflow.
 - IAM users, groups, policies, policy mappings, and service accounts.
 
-Bucket versioning support is required at every participating site. RustFS configures the site relationship and the underlying replication targets when you add the sites.
+Every participating site must support bucket versioning. RustFS configures the site relationship and the underlying replication targets when you add the sites.
 
 ## Requirements
 
@@ -97,7 +97,7 @@ rc admin replicate info site1
 rc admin replicate info site2
 ```
 
-The output identifies each linked deployment by its deployment ID, site name, and endpoint. Save the deployment IDs because edit and resync operations can select a site by exact deployment ID or exact unique name.
+The output identifies each linked deployment by its deployment ID, site name, and endpoint. Save the deployment IDs because edit and resync operations target a site by its exact deployment ID or unique site name.
 
 ## 3. Check replication status
 
@@ -200,7 +200,7 @@ rc admin replicate edit site1 \
 	--yes
 ```
 
-The endpoint must be an HTTP or HTTPS origin without a path, query, fragment, or embedded credentials. Prefer a trusted certificate over `--skip-tls-verify`.
+The endpoint must be an HTTP or HTTPS origin without a path, query, fragment, or embedded credentials. We recommend using a trusted certificate instead of `--skip-tls-verify`.
 
 ## 6. Resynchronize a site
 
@@ -235,7 +235,7 @@ The current RustFS resync status endpoint returns the persisted result of the mo
 
 ## 7. Remove site replication
 
-Removing a site changes the replication relationship. It does not provide an application cutover or prove that every queued object has arrived. Check status and preserve any required data before proceeding.
+Removing a site updates the replication relationship. It does not perform an application cutover or guarantee that every queued object has finished replicating. Check status and preserve any required data before proceeding.
 
 Remove one named site:
 
@@ -251,7 +251,7 @@ rc admin replicate remove site1 \
 	--site site3
 ```
 
-Dissolve the complete site replication relationship:
+Remove the entire site replication relationship:
 
 ```bash
 rc admin replicate remove site1 --all
@@ -272,7 +272,7 @@ Confirm that the endpoint is a reachable HTTP or HTTPS origin and does not resol
 
 ### TLS validation fails
 
-Confirm that the endpoint certificate contains the peer hostname and that the issuing certificate authority is trusted. Use `replicate edit --ca-cert` for a private CA bundle. Do not make `--skip-tls-verify` the permanent fix.
+Confirm that the endpoint certificate contains the peer hostname and that the issuing certificate authority is trusted. Use `replicate edit --ca-cert` for a private CA bundle. Do not use `--skip-tls-verify` as a permanent workaround.
 
 ### A mutation times out
 
@@ -293,7 +293,7 @@ rc ready site1
 rc ready site2
 ```
 
-Application writes can outpace asynchronous replication. Do not infer a recovery point objective from a single status sample; measure lag under your workload and alert on sustained backlog.
+Application writes can outpace asynchronous replication. Do not infer your recovery point objective (RPO) from a single status sample; measure lag under your workload and alert on sustained backlog.
 
 ## Next steps
 

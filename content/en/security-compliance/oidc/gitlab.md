@@ -9,7 +9,7 @@ RustFS integrates with **GitLab** through the OpenID Connect (OIDC) Authorizatio
 
 Before you begin, prepare:
 
-- An [installed GitLab instance](https://about.gitlab.com/install/) and access to its Admin area.
+- A [GitLab instance](https://about.gitlab.com/install/) with access to its Admin area.
 - A RustFS deployment with a public HTTPS Console origin.
 - A RustFS policy to assign to GitLab users. The examples use `consoleAdmin`; use a policy with only the permissions your users require in production.
 
@@ -18,12 +18,12 @@ Before you begin, prepare:
 The browser login flow is:
 
 1. RustFS sends an authorization-code request with a Proof Key for Code Exchange (PKCE) S256 challenge.
-2. GitLab authenticates the user and redirects the browser to RustFS with `code` and `state`.
+2. GitLab authenticates you and redirects your browser to RustFS with `code` and `state`.
 3. RustFS exchanges the code at the GitLab token endpoint.
-4. RustFS verifies the ID token signature, issuer, audience, expiry, and nonce.
+4. RustFS verifies the ID token signature, issuer, audience, expiration, and nonce.
 5. RustFS assigns the configured local Identity and Access Management (IAM) policy and issues temporary credentials for the Console session.
 
-GitLab authenticates the user, while RustFS policies authorize S3 and administration operations.
+GitLab handles authentication, while RustFS policies authorize S3 and administrative operations.
 
 The examples use the following values. Replace the hostnames and client secret for your environment:
 
@@ -147,7 +147,7 @@ https://rustfs.example.com/rustfs/admin/v3/oidc/authorize/default
 Verify the complete flow:
 
 1. The browser redirects to GitLab.
-2. The user signs in and authorizes the application when prompted.
+2. Sign in and authorize the application when prompted.
 3. GitLab redirects to the RustFS callback URL with `code` and `state`.
 4. RustFS validates the ID token and creates the Console session.
 5. The Console opens with the configured RustFS policy.

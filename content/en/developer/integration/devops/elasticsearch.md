@@ -3,7 +3,7 @@ title: "Elasticsearch"
 description: "Use RustFS as the S3 snapshot repository for Elasticsearch indices, deployed with Docker Compose."
 ---
 
-This guide connects [Elasticsearch](https://github.com/elastic/elasticsearch) — the distributed search and analytics engine — to **RustFS** as the S3 snapshot repository for its indices. You will start Elasticsearch with the `repository-s3` plugin, register a snapshot repository backed by RustFS, index documents, take a snapshot, and prove the full cycle by deleting the index and restoring it from RustFS. The workflow was verified with `docker.elastic.co/elasticsearch/elasticsearch:8.18.0` and `rustfs/rustfs-x86-musl:v2.3.1`.
+This guide connects [Elasticsearch](https://github.com/elastic/elasticsearch) — the distributed search and analytics engine — to **RustFS** as the S3 snapshot repository for its indices. You will start Elasticsearch with the `repository-s3` plugin, register a snapshot repository backed by RustFS, index documents, take a snapshot, and verify the full backup-and-restore cycle by deleting the index and restoring it from RustFS. The workflow was verified with `docker.elastic.co/elasticsearch/elasticsearch:8.18.0` and `rustfs/rustfs-x86-musl:v2.3.1`.
 
 You need Docker with the Compose plugin. This deployment is intended for local integration testing, not production.
 
@@ -121,17 +121,17 @@ volumes:
   rustfs-data:
 ```
 
-`repository-s3` is a bundled plugin and installs without network access. Only the access key and secret key belong in the keystore — non-secure settings such as the endpoint must live in `elasticsearch.yml`, otherwise the node refuses to start.
+`repository-s3` is a bundled plugin and installs without network access. Only the access key and secret key belong in the keystore — non-secure settings such as the endpoint must be configured in `elasticsearch.yml`; otherwise, the node refuses to start.
 
 ## 2. Start the deployment
 
-Resolve the Compose file before starting containers:
+Validate the Compose file before starting the containers:
 
 ```bash
 docker compose config
 ```
 
-Start the services and wait for Elasticsearch to finish booting (the first start installs the plugin and creates the keystore entries, which takes a minute or two):
+Start the services and wait for Elasticsearch to finish starting (the first startup installs the plugin and creates the keystore entries, which takes a minute or two):
 
 ```bash
 docker compose up -d
@@ -166,7 +166,7 @@ curl -s "http://localhost:9200/rustfs_index/_count"
 
 ## 4. Take a snapshot
 
-Create a snapshot with `wait_for_completion` so the result is known immediately:
+Create a snapshot with `wait_for_completion` so the API returns only after the snapshot finishes:
 
 ```bash
 curl -s -X PUT "http://localhost:9200/_snapshot/rustfs_repo/snap1?wait_for_completion=true"
@@ -178,7 +178,7 @@ curl -s -X PUT "http://localhost:9200/_snapshot/rustfs_repo/snap1?wait_for_compl
 
 ## 5. Verify objects in RustFS
 
-List the snapshot objects through the bucket-initializer image:
+List the snapshot objects using the bucket-initializer service:
 
 ```bash
 docker compose run --rm --entrypoint /bin/sh create-bucket -c \
@@ -211,7 +211,7 @@ curl -s "http://localhost:9200/rustfs_index/_count"
 {"count":5,...}
 ```
 
-The documents come back because the snapshot blobs were read from RustFS.
+All five documents are restored from the snapshot blobs stored in RustFS.
 
 ## 7. Stop or reset the stack
 
@@ -235,7 +235,7 @@ Only `s3.client.default.access_key` and `s3.client.default.secret_key` belong in
 
 ### Restored or new shards stay unassigned
 
-Elasticsearch stops allocating shards when disk usage passes the low watermark (85 percent by default). Free disk space, or disable the check for a local test:
+Elasticsearch stops allocating shards when disk usage exceeds the low watermark (85% by default). Free up disk space, or disable the check for local testing:
 
 ```bash
 curl -s -X PUT "http://localhost:9200/_cluster/settings" \

@@ -1,11 +1,11 @@
 ---
 title: "Feast"
-description: "Keep the Feast feature registry and offline parquet sources in a RustFS bucket."
+description: "Store the Feast feature registry and offline Parquet sources in a RustFS bucket."
 ---
 
-This guide connects [Feast](https://github.com/feast-dev/feast) — the open-source feature store — to **RustFS** for two storage roles at once: the feature registry (`registry.db`) lives in a bucket, and the offline feature source is a Parquet file in the same bucket. You will apply a feature repository, materialize features from RustFS into the online store, and read them back. The workflow was verified with Feast `0.67.0`.
+This guide connects [Feast](https://github.com/feast-dev/feast) — the open-source feature store — to **RustFS** in two roles: storing the feature registry (`registry.db`) and hosting offline Parquet feature data in the same bucket. You will apply a feature repository, materialize features from RustFS into the online store, and read them back. The workflow was verified with Feast `0.67.0`.
 
-You need Python 3.10+. This deployment is intended for local integration testing, not production.
+You need Python 3.10 or later. This deployment is intended for local integration testing, not production.
 
 ## Architecture
 
@@ -17,7 +17,7 @@ flowchart LR
 	Query["get_online_features"] --> Online
 ```
 
-The registry store reads and writes `registry.db` in the bucket over boto3, and the file offline store reads Parquet over s3fs — both honor custom endpoints, so the whole feature-history layer is bucket-backed while the online store stays local.
+The registry store reads and writes `registry.db` in the bucket using boto3, and the file offline store reads Parquet using s3fs — both honor custom S3 endpoints, allowing the entire feature-history layer to reside in RustFS while the online store remains local.
 
 ## 1. Install Feast with S3 support
 
@@ -28,7 +28,7 @@ python3 -m venv .venv
 ./.venv/bin/pip install feast boto3 s3fs
 ```
 
-Upload the offline feature data, replacing all connection placeholders:
+Upload the offline feature data, replacing the endpoint placeholder with your RustFS host:
 
 ```bash
 aws s3 cp driver_stats.parquet s3://my-bucket/feast/driver_stats.parquet \
@@ -37,7 +37,7 @@ aws s3 cp driver_stats.parquet s3://my-bucket/feast/driver_stats.parquet \
 
 ## 2. Configure the repository
 
-Create the repository files. The registry is a plain `s3://` URI and the endpoint override comes from the `FEAST_S3_ENDPOINT_URL` environment variable; the data source carries its own `s3_endpoint_override`:
+Create the repository files. The registry uses a standard `s3://` URI and reads its custom endpoint from the `FEAST_S3_ENDPOINT_URL` environment variable, while the file data source specifies its own `s3_endpoint_override`:
 
 ```yaml title="feature_store.yaml"
 project: rustfs_demo
@@ -78,9 +78,9 @@ export AWS_SECRET_ACCESS_KEY=<your-secret-key>
 export AWS_DEFAULT_REGION=us-east-1
 ```
 
-## 3. Apply the repository and materialize
+## 3. Apply the repository and materialize features
 
-`feast apply` writes `registry.db` into the bucket; `materialize-incremental` reads the Parquet features from RustFS into the local online store:
+`feast apply` writes `registry.db` to the bucket, and `materialize-incremental` loads the Parquet features from RustFS into the local online store:
 
 ```bash
 ./.venv/bin/feast apply
@@ -128,7 +128,7 @@ conv_rate: 0.699999988079071
 avg_daily_trips: 130
 ```
 
-The served features were materialized from the Parquet file that RustFS stores.
+The returned features were materialized directly from the Parquet file stored in RustFS.
 
 ## 5. Stop or reset
 
@@ -143,7 +143,7 @@ aws s3 rm s3://my-bucket/feast --recursive \
 
 ### `Could not import module 'feast.infra.registry.s3'`
 
-The S3 registry store needs `boto3`, which the base Feast package does not install. `pip install boto3` (and `s3fs` for the offline store) resolves it.
+The S3 registry store requires `boto3`, which the base Feast package does not install. Run `pip install boto3` (and install `s3fs` for the offline store) to resolve this error.
 
 ### `Install s3fs to access S3` during materialize
 
@@ -151,14 +151,14 @@ The file offline store reads Parquet through `s3fs`. Install it alongside `boto3
 
 ### The registry S3 store ignores the endpoint
 
-The registry reads its endpoint only from the `FEAST_S3_ENDPOINT_URL` environment variable — plain `AWS_ENDPOINT_URL` is not honored there. The `FileSource` carries its own `s3_endpoint_override` instead; both are required.
+The registry reads its endpoint exclusively from the `FEAST_S3_ENDPOINT_URL` environment variable and ignores `AWS_ENDPOINT_URL`. Meanwhile, `FileSource` requires its own `s3_endpoint_override`. Configure both.
 
-### A deprecation warning about entity key serialization
+### Deprecation warning about entity key serialization
 
 Set `entity_key_serialization_version: 3` in `feature_store.yaml` — versions below 3 are rejected for new online stores.
 
 ## Next steps
 
-- Review [S3 compatibility notes](/administration/protocols/s3) before pointing production registries at the bucket.
+- Review the [S3 compatibility notes](/administration/protocols/s3) before pointing production registries to the bucket.
 - Create dedicated production credentials with [Access Key Management](/security-compliance/iam/access-token).
-- Follow the [Feast documentation](https://docs.feast.dev/) for streaming sources, feature serving, and registry alternatives on the same bucket.
+- See the [Feast documentation](https://docs.feast.dev/) for streaming sources, feature serving, and registry alternatives on the same bucket.

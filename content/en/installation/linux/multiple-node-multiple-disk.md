@@ -3,11 +3,11 @@ title: "RustFS Multiple Node Multiple Disk Installation"
 description: "Install a distributed RustFS cluster across multiple servers, each with multiple disks."
 ---
 
-Multiple Node Multiple Disk (MNMD) mode is the production deployment for clusters that span multiple servers. A minimum of **4 servers** is required, each with at least 1 disk, to safely start a distributed object storage cluster.
+Multiple Node Multiple Disk (MNMD) mode is the recommended production topology for multi-server clusters. You need at least **4 servers**, each with at least one dedicated data disk, to run a distributed RustFS cluster.
 
 ## Topology and planning
 
-In the following architecture, requests are distributed to the servers through load balancing. With the default 12 + 4 erasure coding layout, each object is split into 12 data shards and 4 parity shards stored on different disks across different servers:
+In the following architecture, a load balancer distributes client requests across the servers. With the default 12 + 4 erasure coding layout, each object is split into 12 data shards and 4 parity shards stored on different disks across different servers:
 
 - The cluster stays available and loses no data if any single server fails or is taken down for maintenance.
 - The cluster can tolerate the loss of up to 4 disks without data loss.
@@ -33,9 +33,9 @@ Before installation, review the [Pre-Installation Checklists](../requirement/che
 
 ## Hostnames
 
-A RustFS cluster requires hostnames that follow a consistent, sequentially numbered pattern (for example, `node1` through `node4`). There are two ways to achieve sequential hostnames:
+A RustFS cluster requires hostnames that follow a consistent, sequentially numbered pattern (for example, `node1` through `node4`). You can configure sequential hostnames in either of two ways:
 
-**1. DNS Configuration:**
+**1. DNS configuration:**
 
 Create DNS records so that each sequential hostname resolves to the correct node.
 
@@ -87,7 +87,7 @@ sudo chmod -R 750 /data/rustfs* /var/log/rustfs
 
 ## Start and verify the service
 
-1. Start the service on every node and enable auto-start on boot:
+1. Start the service on every node and enable it to start at boot:
 
 ```bash
 sudo systemctl enable --now rustfs
@@ -111,9 +111,9 @@ netstat -ntpl
 tail -f /var/log/rustfs/rustfs*.log
 ```
 
-5. Open the Console: in a browser, go to `http://<server-ip>:9001` (or the load balancer address). You should see:
+5. Open `http://<server-ip>:9001` (or the load balancer address) in a browser to verify the Console login page:
 
-![Console](./images/console.jpg)
+![RustFS Console sign-in page](./images/console.jpg)
 
 ## Next steps
 

@@ -9,11 +9,11 @@ RustFS ships no first-party SDKs — it is S3-compatible, so you use the officia
 
 This guide covers:
 
-* Bucket creation/deletion
-* Object upload/download/deletion
+* Creating and deleting buckets
+* Uploading, downloading, and deleting objects
 * Listing objects
 * Generating presigned URLs
-* Multipart upload for large files
+* Running multipart uploads for large objects
 
 ---
 
@@ -25,7 +25,7 @@ This guide covers:
 
 :::tip[Local test]
 
-If you did not set credentials at install time, the server defaults to `rustfsadmin` / `rustfsadmin` — fine for a throwaway local trial, never for anything reachable by others.
+If you did not set credentials at install time, the server defaults to `rustfsadmin` / `rustfsadmin`. Use default credentials for local testing only; never use them on any network-accessible deployment.
 
 :::
 
@@ -39,7 +39,7 @@ source venv/bin/activate
 pip install boto3
 ```
 
-> Boto3 depends on `botocore`, which will be installed automatically.
+Boto3 depends on `botocore`, which is installed automatically.
 
 ---
 
@@ -79,7 +79,7 @@ python main.py
 - `endpoint_url` — points to your RustFS S3 API (port `9000`, not the Console port `9001`)
 - `signature_version='s3v4'` — RustFS supports v4 signatures
 - `region_name='us-east-1'` — RustFS's default region
-- `addressing_style='path'` — RustFS uses path-style URLs by default; virtual-host style requires `RUSTFS_SERVER_DOMAINS`
+- `addressing_style='path'` — RustFS uses path-style URLs by default; virtual-hosted-style addressing requires `RUSTFS_SERVER_DOMAINS`
 
 :::
 
@@ -194,7 +194,7 @@ url = s3.generate_presigned_url(
 print('Presigned PUT URL:', url)
 ```
 
-You can use the `curl` tool to upload:
+You can upload a file with `curl`:
 
 ```bash
 curl -X PUT --upload-file /path/to/hello.txt "http://localhost:9000/my-bucket/upload-by-url.txt?X-Amz-Algorithm=..."
@@ -204,7 +204,7 @@ curl -X PUT --upload-file /path/to/hello.txt "http://localhost:9000/my-bucket/up
 
 ### Upload an object in parts
 
-Use multipart upload for files larger than 10 MB when you need control over each part.
+Use multipart uploads for objects larger than 10 MB when you need control over individual parts.
 
 ```python
 file_path = 'largefile.bin'
@@ -264,10 +264,10 @@ Multipart upload complete.
 
 | Issue | Cause | Solution |
 | ------------------------- | ----------------- | -------------------------------------------------------------- |
-| `SignatureDoesNotMatch` | Not using v4 signature | Set `signature_version='s3v4'` |
-| `EndpointConnectionError` | Wrong RustFS address or service not started | Check endpoint and RustFS service status |
+| `SignatureDoesNotMatch` | SigV4 signing is not enabled | Set `signature_version='s3v4'` |
+| `EndpointConnectionError` | Incorrect RustFS endpoint or service is not running | Check endpoint and RustFS service status |
 | `AccessDenied` | Wrong credentials or insufficient permissions | Check the access key, secret key, and bucket policies |
-| `PermanentRedirect` / wrong bucket URL | Path-style not enabled | Set `s3={'addressing_style': 'path'}` in the `Config` |
+| `PermanentRedirect` / wrong bucket URL | Path-style addressing is not enabled | Set `s3={'addressing_style': 'path'}` in the `Config` |
 
 ---
 
@@ -284,6 +284,6 @@ def download_file(bucket, object_key, local_path):
     print(f"Downloaded s3://{bucket}/{object_key} to {local_path}")
 ```
 
-For other operations (object tagging, bucket policies, and more), see the [Boto3 S3 documentation](https://boto3.amazonaws.com/v1/documentation/api/latest/reference/services/s3.html) — most S3 operations work the same way against RustFS; see [S3 compatibility](/reference/s3-compatibility) for exceptions.
+For other operations (object tagging, bucket policies, and more), see the [Boto3 S3 documentation](https://boto3.amazonaws.com/v1/documentation/api/latest/reference/services/s3.html). Most S3 operations work the same way with RustFS; see the [S3 Compatibility Matrix](/reference/s3-compatibility) for exceptions.
 
 If you prefer native async support and full type hints, the community-driven [capo](https://github.com/kap-sh/capo) SDK also works with RustFS — see the [capo (Python) integration guide](../integration/others/capo.md).

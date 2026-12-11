@@ -19,7 +19,7 @@ The registry stores every blob (layers and configs) and manifest as objects unde
 
 ## 1. Run the registry
 
-Configure the S3 driver entirely through environment variables. `REGISTRY_STORAGE_S3_REGIONENDPOINT` points the AWS SDK at RustFS:
+Configure the S3 driver through environment variables, replacing all connection placeholders. `REGISTRY_STORAGE_S3_REGIONENDPOINT` points the AWS SDK at RustFS:
 
 ```bash
 docker run -d --name registry --network oo-rustfs_default -p 5000:5000 \
@@ -68,13 +68,13 @@ _repositories/rustfs-demo/alpine/_manifests/revisions/sha256/c64c687c.../link
 _repositories/rustfs-demo/alpine/_manifests/tags/3.20/current/link
 ```
 
-Every `_layers` link points at a blob object stored in the same bucket — the image data itself lives in RustFS, not on the registry host.
+Every `_layers` link points to a blob object stored in the same bucket — the image data itself lives in RustFS, not on the registry host.
 
 ![Registry layers stored in the RustFS Console](./images/rustfs-registry-layers.png)
 
 ## 4. Pull the image back
 
-Remove the local copy and pull from the registry — the layers come back from RustFS:
+Remove the local image and pull it from the registry so the layers are fetched from RustFS:
 
 ```bash
 docker rmi localhost:5000/rustfs-demo/alpine:3.20
@@ -98,15 +98,15 @@ rc rm rustfs/registry-demo/ --recursive --force
 
 ### Push fails with `unknown` or empty digest
 
-Confirm `REGISTRY_STORAGE_S3_REGIONENDPOINT` is set — without it the registry sends requests to real AWS. Also check the bucket exists.
+Confirm that `REGISTRY_STORAGE_S3_REGIONENDPOINT` is set; without it, the registry sends requests to AWS S3. Also confirm that the bucket exists.
 
-### `InvalidAccessKeyId` at push time
+### `InvalidAccessKeyId` when pushing an image
 
 The access key and secret key must be passed with `REGISTRY_STORAGE_S3_ACCESSKEY` / `SECRETKEY`; the registry does not read the AWS credential environment chain in this driver.
 
-### Pull returns `manifest unknown` after the registry restarted
+### Pull returns `manifest unknown` after a registry restart
 
-Manifests and blobs live in the bucket, so a restart cannot lose them — check that both registry instances point at the same `REGISTRY_STORAGE_S3_BUCKET` and `REGIONENDPOINT`.
+Manifests and blobs are stored in the bucket, so they survive restarts. Verify that both registry instances use the same `REGISTRY_STORAGE_S3_BUCKET` and `REGIONENDPOINT` values.
 
 ## Next steps
 

@@ -9,7 +9,7 @@ Compared with a hand-written stack file, the chart adds:
 
 - **Credentials in Docker secrets.** RustFS reads its root keys from files through `RUSTFS_ACCESS_KEY_FILE` and `RUSTFS_SECRET_KEY_FILE`, so neither value appears in the service definition or in `docker inspect`. The default `rustfsadmin` key is refused.
 - **Versioned releases.** Preview an upgrade, apply it, and roll back to an earlier revision. SwarmCLI stores the revision history in the swarm itself, so no extra database is needed.
-- **HTTPS through Traefik.** With the companion [`traefik` chart](https://github.com/Eldara-Tech/swarmcli-charts/tree/main/charts/traefik), the S3 API and the Console get their own host names and Let's Encrypt certificates, and the Console can use single sign-on through OpenID Connect.
+- **HTTPS through Traefik.** With the companion [`traefik` chart](https://github.com/Eldara-Tech/swarmcli-charts/tree/main/charts/traefik), the S3 API and the Console get their own hostnames and Let's Encrypt certificates, and the Console can use single sign-on through OpenID Connect.
 - **Health-checked rollouts.** Buckets listed in the values are created at start, and every rollout of a standalone release is watched through RustFS's `/health/ready` endpoint, so `--wait` reports a broken upgrade instead of success.
 - **Rolling cluster upgrades.** In distributed mode, an upgrade rolls one peer at a time; with the default four peers all running, the cluster keeps serving reads and writes throughout, one peer short.
 
@@ -49,7 +49,7 @@ swarmcli charts repo add swarmcli-charts https://eldara-tech.github.io/swarmcli-
 
 ## 4. Install standalone mode
 
-Follow this step or step 5, not both. A named volume exists on one node only, so the service is pinned to the node labelled `rustfs-data=true`. Label exactly one node:
+Follow this step or step 5, not both. A named volume exists on one node only, so the service is pinned to the node labeled `rustfs-data=true`. Label exactly one node:
 
 ```bash
 docker node update --label-add rustfs-data=true <node-hostname>
@@ -105,7 +105,7 @@ The example creates four peers with one drive each. Objects in the default `STAN
 swarmcli charts install rustfs swarmcli-charts/rustfs -f distributed-values.yaml --wait
 ```
 
-All peers start together. `--wait` returns once each peer's task runs and has outlived its monitor window of two minutes. Peer 1 creates the buckets once the cluster accepts writes; if it cannot within five minutes of starting, it logs the bucket it could not create (see `docker service logs rustfs_rustfs-1`) and keeps serving. A peer's health check shows only that the peer is alive, so `--wait` does not show whether the cluster serves; step 6 checks that.
+All peers start together. `--wait` returns once each peer's task runs and has outlived its monitor window of two minutes. Peer 1 creates the buckets once the cluster accepts writes; if it cannot within five minutes of starting, it logs the bucket it could not create (see `docker service logs rustfs_rustfs-1`) and keeps serving. A peer's health check shows only that the peer is alive, so `--wait` does not confirm whether the cluster is ready to serve requests; step 6 checks that.
 
 ## 6. Verify the deployment
 
@@ -119,7 +119,7 @@ curl --fail http://localhost:9000/health/ready
 
 The S3 API is available at `http://localhost:9000` on every swarm node. Clients use path-style addressing and region `us-east-1`. If the task stays pending with `no suitable node`, no node carries the `rustfs-data=true` label from step 4.
 
-In distributed mode, check the release and the peers' tasks, then ask the cluster whether it serves, from a container on the `rustfs-net` overlay network:
+In distributed mode, check the release and the peers' tasks, then check cluster readiness from a container on the `rustfs-net` overlay network:
 
 ```bash
 swarmcli charts status rustfs
@@ -130,7 +130,7 @@ docker run --rm --network rustfs-net curlimages/curl -s -o /dev/null -w '%{http_
 
 `200` means that every erasure set has write quorum. If a peer's task stays pending with `no suitable node`, no node carries that peer's `rustfs-<n>=true` label from step 5. Once the label is in place, the peer starts; if peer 1's log then reports a bucket it could not create, restart peer 1 to create the buckets again: `docker service update --force rustfs_rustfs-1`.
 
-Services that join `rustfs-net` reach the cluster at `http://rustfs-rustfs:9000`, with path-style addressing and region `us-east-1`. Any peer serves every object, and the name resolves to every peer whose health check passes. That check shows only that a peer is alive, so on a first install, or after every peer has stopped, a peer can answer 503 until the cluster serves. A request in flight to a peer that stops also fails. Clients must retry, as S3 clients do by default. To reach the cluster from outside the swarm, expose it as described under Exposure modes.
+Services that join `rustfs-net` reach the cluster at `http://rustfs-rustfs:9000`, with path-style addressing and region `us-east-1`. Any peer serves every object, and the name resolves to every peer whose health check passes. That check shows only that a peer is alive, so on a first install, or after every peer has stopped, a peer can return HTTP 503 until the cluster is ready. A request in flight to a peer that stops also fails. Clients must retry, as S3 clients do by default. To reach the cluster from outside the swarm, expose it as described under Exposure modes.
 
 ## Upgrade and roll back
 
@@ -156,7 +156,7 @@ A rollback redeploys that revision's service definition; it does not restore dat
 
 In distributed mode, pass the values file you installed with to every upgrade, rather than `--reuse-values`, and put later changes, such as exposure settings, into that file. An upgrade whose values lack `mode: distributed` leaves the peers as they are and starts a standalone service beside them.
 
-SwarmCLI updates the peers one at a time: it stops a peer, starts its new task, and moves to the next peer only once that task runs and has outlived its monitor window. With the default four peers all running, the cluster keeps serving reads and writes throughout, one peer short; with one peer already down, it stops accepting writes each time the upgrade stops another. So first check with the commands from step 6 that every peer's task runs and that the cluster answers `200`; a `200` alone does not show that every peer runs. Then preview and apply the upgrade, and check the cluster again afterwards:
+SwarmCLI updates the peers one at a time: it stops a peer, starts its new task, and moves to the next peer only once that task runs and has outlived its monitor window. With the default four peers all running, the cluster keeps serving reads and writes throughout, one peer short; with one peer already down, it stops accepting writes each time the upgrade stops another. First check with the commands from step 6 that every peer's task is running and that the cluster returns `200`; a `200` response alone does not confirm that every peer is running. Then preview and apply the upgrade, and check the cluster again afterward:
 
 ```bash
 swarmcli charts diff upgrade rustfs swarmcli-charts/rustfs -f distributed-values.yaml
@@ -210,9 +210,9 @@ The chart exposes the S3 API and the Console independently. The Console is off b
 | - | - |
 | `none` (default) | Services attached to the `rustfs-net` overlay network, at `http://<release>-rustfs:9000` (the Console, when enabled, at port 9001); while the other listener uses `traefik`, also services on `traefik-public` |
 | `published` | A published port: `publish.port` for the S3 API, `console.publish.port` (9001) for the Console, on the Swarm routing mesh (in distributed mode, on each peer's own node) |
-| `traefik` | A host name routed by Traefik over HTTPS: `ingress.host` for the S3 API, `console.ingress.host` for the Console |
+| `traefik` | A hostname routed by Traefik over HTTPS: `ingress.host` for the S3 API, `console.ingress.host` for the Console |
 
-The `traefik` mode needs the [`traefik` chart](https://github.com/Eldara-Tech/swarmcli-charts/tree/main/charts/traefik) installed first: it creates the `traefik-public` network that RustFS joins and obtains the Let's Encrypt certificates. Then serve the S3 API of a standalone release under its host name:
+The `traefik` mode needs the [`traefik` chart](https://github.com/Eldara-Tech/swarmcli-charts/tree/main/charts/traefik) installed first: it creates the `traefik-public` network that RustFS joins and obtains the Let's Encrypt certificates. Then serve the S3 API of a standalone release under its hostname:
 
 ```bash
 swarmcli charts install rustfs swarmcli-charts/rustfs \
@@ -237,7 +237,7 @@ The Console listener also serves the full signed S3 and admin API, so exposing o
 
 :::
 
-In distributed mode, every peer gets the same exposure settings; set them in `distributed-values.yaml`, then upgrade as described under Upgrade and roll back. With `traefik`, Traefik balances requests over every healthy peer. The `published` mode needs `publish.mode=host` (and `console.publish.mode=host` for the Console), which publishes the port on each peer's own node instead of the routing mesh, so a node's port reaches only the peer on that node. Put a load balancer in front of the nodes, or use Traefik. Host-mode publishing needs each peer on a node of its own, so a single-node swarm cannot use it.
+In distributed mode, every peer gets the same exposure settings; set them in `distributed-values.yaml`, then upgrade as described under Upgrade and roll back. With `traefik`, Traefik load-balances requests across all healthy peers. The `published` mode needs `publish.mode=host` (and `console.publish.mode=host` for the Console), which publishes the port on each peer's own node instead of the routing mesh, so a node's port reaches only the peer on that node. Put a load balancer in front of the nodes, or use Traefik. Host-mode publishing needs each peer on a node of its own, so a single-node swarm cannot use it.
 
 ## Key values
 
@@ -251,7 +251,7 @@ In distributed mode, every peer gets the same exposure settings; set them in `di
 | `buckets` | Buckets created at start if missing | `[]` |
 | `exposure.mode` | S3 API exposure: `none`, `published`, or `traefik` | `none` |
 | `publish.port` | Published S3 API port | `9000` |
-| `ingress.host` | Host name Traefik routes to the S3 API | `s3.example.com` |
+| `ingress.host` | Hostname Traefik routes to the S3 API | `s3.example.com` |
 | `console.enabled` | Run the Console listener | `false` |
 | `console.exposure.mode` | Console exposure: `none`, `published`, or `traefik` | `none` |
 | `persistence.nodeLabel` | Node label the standalone service is pinned to; `""` for no pin | `rustfs-data` |
@@ -271,13 +271,13 @@ Uninstalling removes the service, or every peer's service in distributed mode, a
 
 :::note[The data volumes survive an uninstall]
 
-In standalone mode, a later install with the same release name reattaches the volume and its data. To discard the data, remove the volume on the labelled node once the task has stopped (up to 30 seconds):
+In standalone mode, a later install with the same release name reattaches the volume and its data. To discard the data, remove the volume on the labeled node once the task has stopped (up to 30 seconds):
 
 ```bash
 docker volume rm rustfs_rustfs-data
 ```
 
-In distributed mode, each peer keeps its own volume, `rustfs_rustfs-data-<n>`, on the node labelled `rustfs-<n>=true`; remove it there once that peer's task has stopped. A later install with the same release name reuses these volumes, so it must keep the same `cluster.peers` and `cluster.drivesPerPeer`.
+In distributed mode, each peer keeps its own volume, `rustfs_rustfs-data-<n>`, on the node labeled `rustfs-<n>=true`; remove it there once that peer's task has stopped. A later install with the same release name reuses these volumes, so it must keep the same `cluster.peers` and `cluster.drivesPerPeer`.
 
 In either mode, remove the secrets if you no longer need them: the pair the release uses, and any pair that a rotation replaced. With the names from step 2:
 

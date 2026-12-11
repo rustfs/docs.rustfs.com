@@ -7,7 +7,7 @@ This page covers running the official RustFS image with Docker: a single-node in
 
 ## 1. Prerequisites
 
-* Docker Engine (≥ 20.10) installed, with the ability to pull images and run containers
+* Docker Engine (≥ 20.10) installed, with permission to pull images and run containers
 * Host ports 9000 (S3 API) and 9001 (Console) available, or the custom ports you plan to use
 * If you bind-mount a host directory, the directory owner must match the container user — see [Bind-mount a host directory](#bind-mount-a-host-directory)
 
@@ -55,7 +55,7 @@ Set unique `RUSTFS_ACCESS_KEY` and `RUSTFS_SECRET_KEY` environment variables bef
 
 ### Environment variables or command-line flags
 
-The example above configures RustFS with environment variables. You can pass the same settings as command-line flags instead; when both are present, command-line flags win:
+The example above configures RustFS with environment variables. You can pass the same settings as command-line flags instead; when both are specified, command-line flags take precedence:
 
 ```bash
 docker run -d \
@@ -73,7 +73,7 @@ docker run -d \
 
 ## 5. Bind-mount a host directory [#bind-mount-a-host-directory]
 
-The named volume above needs no extra setup. If you mount a host directory instead (`-v /path/on/host:/data`), keep in mind that the container runs as non-root user `rustfs` with id `10001`. Make the host directory owned by `10001`, otherwise you will encounter permission denied errors:
+The named volume above needs no extra setup. If you bind-mount a host directory instead (`-v /path/on/host:/data`), keep in mind that the container runs as the non-root user `rustfs` (UID `10001`). Set the host directory ownership to UID and GID `10001`; otherwise, RustFS fails with permission-denied errors:
 
 ```bash
 chown -R 10001:10001 /path/to/host_directory
@@ -92,7 +92,7 @@ The S3 API is available at `http://localhost:9000`, and the Console is available
 
 ## Docker Compose
 
-The RustFS repository ships a [`docker-compose.yml`](https://github.com/rustfs/rustfs/blob/main/docker-compose.yml) that includes `grafana`, `prometheus`, `otel-collector`, and `jaeger` services, mainly for observability. To deploy RustFS together with these services, clone the [RustFS code repository](https://github.com/rustfs/rustfs) locally:
+The RustFS repository includes a [`docker-compose.yml`](https://github.com/rustfs/rustfs/blob/main/docker-compose.yml) with optional observability services (`grafana`, `prometheus`, `otel-collector`, and `jaeger`). To deploy RustFS together with these services, clone the [RustFS repository](https://github.com/rustfs/rustfs) locally:
 
 ```bash
 git clone https://github.com/rustfs/rustfs.git
@@ -104,7 +104,7 @@ Run the command from the repository root:
 docker compose --profile observability up -d
 ```
 
-The compose file uses an initialization container to grant the correct access rights to `rustfs`: the `rustfs_perms` service below changes the ownership of the mounted volumes to `10001` before `rustfs` starts, using `depends_on` to wait for it to complete. To keep logs persistent and accessible, the host log directory is mapped to the container's `/var/log/rustfs/` path:
+The Compose file uses an init container (`rustfs_perms`) to set mounted volume ownership to UID and GID `10001` for `rustfs` before `rustfs` starts, enforced via `depends_on`. To persist logs on the host, the host log directory is mounted at `/var/log/rustfs/` inside the container:
 
 ```yaml title="docker-compose.yml"
   services:
@@ -134,13 +134,13 @@ The compose file uses an initialization container to grant the correct access ri
       # ... other configurations
 ```
 
-If you only want RustFS without Grafana, Prometheus, and the other observability services, start just the `rustfs` service (the compose file marks the collector dependency as optional):
+If you only want RustFS without Grafana, Prometheus, and the other observability services, start just the `rustfs` service (the Compose file marks the collector dependency as optional):
 
 ```bash
 docker compose -f docker-compose.yml up -d rustfs
 ```
 
-This starts only the `rustfs-server` container. Whether you start only `rustfs-server` or the full stack, the S3 API is served at `http://localhost:9000`, and the RustFS Console is at `http://localhost:9001`. Open the Console in a browser and sign in with the access key and secret key you configured above. Generate a strong secret with, for example, `openssl rand -base64 24`, and never ship the placeholder values to production.
+This starts only the `rustfs-server` container. Whether you start only `rustfs-server` or the full stack, the S3 API is served at `http://localhost:9000`, and the RustFS Console is at `http://localhost:9001`. Open the Console in a browser and sign in with the access key and secret key you configured above. Generate a strong secret (for example, with `openssl rand -base64 24`), and never use the placeholder values in production.
 
 For Docker Compose, define unique `RUSTFS_ACCESS_KEY` and `RUSTFS_SECRET_KEY` values in the `rustfs` service environment or in the environment file used for variable substitution, then recreate the service with `docker compose up -d rustfs`.
 
@@ -166,7 +166,7 @@ docker run -d \
   rustfs/rustfs:latest
 ```
 
-Add the entries to `/etc/hosts` on **every** node:
+Add these entries to `/etc/hosts` on **every** node:
 
 ```ini title="/etc/hosts"
 192.168.1.1 node1
@@ -177,7 +177,7 @@ Add the entries to `/etc/hosts` on **every** node:
 
 ## TLS configuration
 
-If [using TLS](../../integration/tls-configured.md), mount the certificate directory and point RustFS at it:
+To [enable TLS](../../integration/tls-configured.md), mount the certificate directory and set the TLS path environment variable:
 
 ```bash
 -v /path/to/certs:/certs \

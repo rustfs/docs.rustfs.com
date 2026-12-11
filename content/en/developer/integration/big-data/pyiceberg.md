@@ -159,7 +159,7 @@ The result should contain `("analytics", "events")`.
 
 :::note[Catalog entries only]
 
-The following commands remove this tutorial’s table entry and its now-empty namespace. The bucket and underlying objects remain. Plan any data cleanup before proceeding: after `drop_table`, table maintenance can no longer find the table. See [maintenance and data protection](/administration/data/s3-tables).
+The following commands remove this tutorial's table entry and its now-empty namespace. The bucket and underlying objects remain. Plan any data cleanup before proceeding: after `drop_table`, table maintenance can no longer find the table. See [maintenance and data protection](/administration/data/s3-tables).
 
 :::
 
@@ -174,5 +174,5 @@ PY
 
 ## Next steps
 
-- Follow the [PyIceberg API documentation](https://py.iceberg.apache.org/api/) for client operations, checking each operation against RustFS's supported scope.
+- See the [PyIceberg API documentation](https://py.iceberg.apache.org/api/) for available client operations, and verify each operation against RustFS's supported scope.
 - Use the [external Iceberg catalog integration](/developer/integration/big-data/iceberg) if you manage a separate catalog service.

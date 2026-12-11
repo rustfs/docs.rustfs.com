@@ -1,9 +1,9 @@
 ---
 title: "vLLM"
-description: "Serve LLM inference with vLLM loading model weights stored in RustFS."
+description: "Serve LLM inference with vLLM by loading model weights stored in RustFS."
 ---
 
-This guide connects [vLLM](https://github.com/vllm-project/vllm) — the high-throughput LLM inference engine — to **RustFS** as its model-weight store. You will upload a model into a RustFS bucket, expose the bucket to the vLLM host through an rclone mount, and serve the model with the OpenAI-compatible API. The workflow was verified with `vllm/vllm-openai-cpu` (vLLM 0.30.0) serving `facebook/opt-125m` from a RustFS bucket backed by `rustfs/rustfs-x86-musl:v2.3.1`, on a CPU-only host.
+This guide connects [vLLM](https://github.com/vllm-project/vllm) — the high-throughput LLM inference engine — to **RustFS** as its model-weight store. You will upload a model to a RustFS bucket, expose the bucket to the vLLM host through an rclone mount, and serve the model over the OpenAI-compatible API. The workflow was verified with `vllm/vllm-openai-cpu` (vLLM 0.30.0) serving `facebook/opt-125m` from a RustFS bucket backed by `rustfs/rustfs-x86-musl:v2.3.1`, on a CPU-only host.
 
 You need Docker and an rclone binary on the host that runs vLLM. This deployment is intended for local integration testing, not production.
 
@@ -17,17 +17,17 @@ flowchart LR
 	Client["OpenAI SDK / curl"] -->|"completions"| vLLM
 ```
 
-The bucket is the single copy of the model. Hosts that serve the model mount the bucket read-only, so every node pulls weights from RustFS and no local model store exists to drift.
+The bucket holds the single source of truth for model weights. Serving hosts mount the bucket read-only so every node loads weights directly from RustFS without maintaining local copies that can drift.
 
 :::note[Why an rclone mount]
 
-vLLM 0.30 loads `s3://` model paths through the RunAI model streamer, whose ranged reads currently fail against custom S3 endpoints such as RustFS (the loader errors with `File access error` on any non-zero offset). Mounting the bucket as a filesystem is the verified way to keep the weights in RustFS while vLLM reads them as local files.
+vLLM 0.30 loads `s3://` model paths through the RunAI model streamer, whose byte-range reads currently fail against custom S3 endpoints such as RustFS (the loader fails with `File access error` on any non-zero offset). Mounting the bucket as a filesystem is the verified way to keep weights in RustFS while vLLM reads them as local files.
 
 :::
 
 ## 1. Upload the model to RustFS
 
-Create the bucket and copy model weights into it, replacing all connection placeholders:
+Configure rclone with your RustFS connection details, then create the bucket and copy the model weights into it:
 
 ```ini title="rclone.conf"
 [rustfs]
@@ -44,11 +44,11 @@ rc mb rustfs/vllm-models
 rclone copy ./opt-125m rustfs:vllm-models/opt-125m --transfers 4
 ```
 
-Any Hugging Face layout works — `config.json`, the tokenizer files, and the weight files (`model.safetensors` or `pytorch_model.bin`). Keep one model per prefix so several models can share the bucket.
+Any standard Hugging Face model layout works (`config.json`, tokenizer files, and `model.safetensors` or `pytorch_model.bin`). Store one model per prefix so multiple models can share the bucket.
 
 ## 2. Mount the bucket on the vLLM host
 
-On the machine that runs vLLM, mount the bucket read-only for clients with `--allow-other`:
+On the host running vLLM, mount the bucket with `--allow-other` so the container can access it read-only:
 
 ```bash
 mkdir -p /mnt/vllm-models
@@ -63,7 +63,7 @@ config.json  merges.txt  model.safetensors  tokenizer.json  vocab.json
 
 ## 3. Run vLLM
 
-Start the CPU image against the mounted weights:
+Start the CPU container using the mounted model weights:
 
 ```bash
 docker run -d --name vllm -p 8000:8000 --shm-size=2g \
@@ -73,7 +73,7 @@ docker run -d --name vllm -p 8000:8000 --shm-size=2g \
   --dtype float32 --max-model-len 256 --gpu-memory-utilization 0.15
 ```
 
-vLLM reads the weights through the mount — the container stays stateless and the model lives in RustFS. Wait for the server to come up:
+vLLM reads the weights through the mount — the container remains stateless and the model lives in RustFS. Wait for the server to start:
 
 ```bash
 curl -s http://localhost:8000/v1/models | head -c 200
@@ -101,7 +101,7 @@ curl -s http://localhost:8000/v1/completions \
  "finish_reason":"length",...}]}
 ```
 
-The request is standard OpenAI schema, so the Python client works unchanged:
+The endpoint follows the standard OpenAI API schema, so the Python client works without modification:
 
 ```python
 from openai import OpenAI
@@ -133,11 +133,11 @@ rclone purge rustfs:vllm-models
 
 ### `Cannot find any model weights with /models/...`
 
-The mount had a stale directory cache or the weight files never made it to the bucket. Re-run `rclone copy` and confirm the files through the mount with `ls` before starting vLLM. A short `--dir-cache-time` (for example `10s`) helps while you iterate.
+The mount may have a stale directory cache, or the weight files were not uploaded to the bucket. Rerun `rclone copy` and verify the files through the mount with `ls` before starting vLLM. Setting a short `--dir-cache-time` (for example, `10s`) helps while iterating.
 
 ### `Unsupported CPU attention configuration: head_dim=...`
 
-vLLM's CPU kernels support a fixed set of head dimensions. Tiny test models such as `hf-internal-testing/tiny-random-*` use exotic shapes that fail at request time — use a real small model such as `facebook/opt-125m`.
+vLLM's CPU kernels support a fixed set of head dimensions. Tiny test models such as `hf-internal-testing/tiny-random-*` use unsupported dimensions that fail at inference time — use a standard small model such as `facebook/opt-125m`.
 
 ### `Insufficient space in /dev/shm`
 
@@ -149,6 +149,6 @@ The default KV-cache reservation is 90% of system RAM. Lower it with `--gpu-memo
 
 ## Next steps
 
-- Review [S3 compatibility notes](/administration/protocols/s3) before adopting additional serving setups.
+- Review the [S3 compatibility notes](/administration/protocols/s3) before adopting additional serving setups.
 - Create dedicated production credentials with [Access Key Management](/security-compliance/iam/access-token).
-- Follow the [vLLM documentation](https://docs.vllm.ai/serving/openai_compatible_server.html) for chat templates, tensor parallelism, and quantized weights on top of the same bucket-backed model store.
+- See the [vLLM documentation](https://docs.vllm.ai/serving/openai_compatible_server.html) for chat templates, tensor parallelism, and quantized weights on the same bucket-backed model store.

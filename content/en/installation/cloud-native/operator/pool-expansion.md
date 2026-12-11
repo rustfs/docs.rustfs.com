@@ -3,7 +3,7 @@ title: "Expand a Tenant storage pool"
 description: Add storage capacity to a RustFS Tenant by appending a storage pool.
 ---
 
-All pools in a Tenant form one RustFS cluster. Add capacity by appending a new pool to `spec.pools`; do not change the shape of an existing pool.
+All pools in a Tenant form a single RustFS cluster. Add capacity by appending a new pool to `spec.pools`; do not change the shape of an existing pool.
 
 :::warning[Existing pools are immutable]
 

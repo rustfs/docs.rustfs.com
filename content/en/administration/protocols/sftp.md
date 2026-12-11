@@ -64,7 +64,7 @@ To enable all optional RustFS features, including SFTP, use `--features full` in
 | `RUSTFS_SFTP_IDLE_TIMEOUT` | SSH inactivity timeout in seconds. Must be greater than zero. | `600` |
 | `RUSTFS_SFTP_PART_SIZE` | Multipart upload part size in bytes. | `16777216` (16 MiB) |
 
-The default port `2222` avoids the privileged SSH port `22`. The address can use IPv4 or IPv6 syntax, for example `127.0.0.1:2222` or `[::]:2222`.
+The default port `2222` avoids the privileged SSH port `22`. The address can use IPv4 or IPv6 syntax, for example, `127.0.0.1:2222` or `[::]:2222`.
 
 ### Prepare a host key
 
@@ -80,7 +80,7 @@ chmod 600 /path/to/sftp-keys/ssh_host_ed25519_key*
 
 The host key must not use a passphrase. RustFS also accepts decodable ECDSA and RSA private host keys.
 
-On Unix, every regular file in the host-key directory must be accessible only by its owner. The `ssh-keygen` command also creates a `.pub` file; either keep it with owner-only permissions as shown or remove it because RustFS does not read it. RustFS refuses to start if the directory is missing, contains no usable private key, or contains a regular file with group or other permission bits set.
+On Unix, every regular file in the host-key directory must be accessible only by its owner. The `ssh-keygen` command also creates a `.pub` file; either keep it with owner-only permissions as shown or remove it, because RustFS does not read it. RustFS refuses to start if the directory is missing, contains no usable private key, or contains a regular file with group or other permission bits set.
 
 :::warning[Protect the host key]
 
@@ -138,7 +138,7 @@ sftp> ls /my-bucket
 sftp> get /my-bucket/hello.txt hello.txt
 ```
 
-Uploads must be sequential from the beginning of the file. Resume, append, in-place edits, and segmented multi-connection uploads of one object are not supported.
+Uploads must be sequential from the beginning of the file. Resume, append, in-place edits, and segmented multi-connection uploads of a single object are not supported.
 
 ### Rename an object
 

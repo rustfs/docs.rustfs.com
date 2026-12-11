@@ -1,9 +1,9 @@
 ---
 title: "Fluent Bit"
-description: "Ship logs and events from Fluent Bit into a RustFS bucket through the S3 output plugin."
+description: "Ship logs and events from Fluent Bit to a RustFS bucket through the S3 output plugin."
 ---
 
-This guide connects [Fluent Bit](https://github.com/fluent/fluent-bit) — the CNCF log processor and forwarder — to **RustFS** as a log destination. You will run Fluent Bit with its `s3` output, buffer records on disk, upload them into a RustFS bucket, and read a delivered log file back. The workflow was verified with `fluent/fluent-bit:3.2.10` writing to a RustFS bucket over path-style addressing.
+This guide connects [Fluent Bit](https://github.com/fluent/fluent-bit) — the CNCF log processor and forwarder — to **RustFS** as a log destination. You will run Fluent Bit with its `s3` output, buffer records on disk, upload them to a RustFS bucket, and read a delivered log file back. The workflow was verified with `fluent/fluent-bit:3.2.10` writing to a RustFS bucket using path-style addressing.
 
 You need Docker. This deployment is intended for local integration testing, not production.
 
@@ -17,11 +17,11 @@ flowchart LR
 	Reader["aws cli / Console"] -->|"JSON lines"| RustFS
 ```
 
-The S3 output buffers tagged records in `store_dir` and uploads a file once it reaches `total_file_size`, or when `upload_timeout` expires — whichever happens first. Each uploaded object is a file of JSON lines.
+The S3 output buffers tagged records in `store_dir` and uploads a file once it reaches `total_file_size`, or when `upload_timeout` expires — whichever happens first. Each uploaded object contains newline-delimited JSON (JSON Lines) records.
 
 ## 1. Create the bucket
 
-The S3 output never creates buckets, and uploads fail with `NoSuchBucket` when the bucket is missing. Create it first, replacing all connection placeholders:
+The S3 output plugin does not create buckets, so uploads fail with `NoSuchBucket` if the bucket is missing. Create the bucket first, replacing the endpoint placeholder:
 
 ```bash
 aws s3 mb s3://my-bucket \
@@ -56,11 +56,11 @@ Create the Fluent Bit configuration:
     json_date_format iso8601
 ```
 
-`use_put_object On` uploads each buffered file with a single `PutObject` call. `upload_timeout` forces an upload after 30 seconds even when the buffer has not reached `total_file_size` — low-volume inputs need it or their records stay on local disk.
+`use_put_object On` uploads each buffered file with a single `PutObject` call. `upload_timeout` forces an upload after 30 seconds even when the buffer has not reached `total_file_size` — low-volume inputs need it; otherwise, their records stay on local disk.
 
-:::note[Custom endpoints use path-style by default]
+:::note[Custom endpoints use path-style addressing by default]
 
-Fluent Bit 3.2 has no `s3_force_path_style` option — the plugin rejects it as an unknown property. When `endpoint` points at a custom S3 service, requests address the bucket path-style, which matches RustFS defaults. No extra flag is required.
+Fluent Bit 3.2 has no `s3_force_path_style` option — the plugin rejects it as an unknown property. When `endpoint` points to a custom S3 service, requests use path-style addressing automatically, which matches RustFS defaults. No extra flag is required.
 
 :::
 
@@ -145,7 +145,7 @@ The buffer has not reached `total_file_size` and no `upload_timeout` is set. Add
 
 ### `InvalidAccessKeyId` in the Fluent Bit log
 
-The credential environment variables are missing from the container, or the values are wrong. The S3 output reads `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`.
+The credential environment variables are missing from the container, or their values are incorrect. The S3 output reads `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`.
 
 ## Next steps
 

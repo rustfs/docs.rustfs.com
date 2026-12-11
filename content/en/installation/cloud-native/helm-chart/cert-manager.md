@@ -52,7 +52,7 @@ helm upgrade rustfs ./helm/rustfs \
   -f values.yaml
 ```
 
-The Ingress references the `rustfs-tls` Secret for a release named `rustfs`. cert-manager ingress-shim reads the issuer annotation and creates a Certificate that writes to this Secret.
+The Ingress references the `rustfs-tls` Secret for a release named `rustfs`. The cert-manager ingress-shim reads the issuer annotation and creates a Certificate that writes to this Secret.
 
 ## 3. Verify the certificate
 

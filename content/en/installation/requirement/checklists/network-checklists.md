@@ -3,16 +3,15 @@ title: "Network Checklist"
 description: "Check network layout, ports, and failover before a production RustFS deployment."
 ---
 
+Verify your network topology, switching infrastructure, firewall rules, and throughput baselines before deploying RustFS in production.
+
 ## Network architecture
 
 ### Planning
 
-- **Topology**
- Verify the architecture (star/ring/mesh) meets high availability requirements.
-- **Redundancy**
- Ensure at least two independent physical links between nodes.
-- **Bandwidth**
- Estimate traffic as: read/write bandwidth × node count × replica count, plus 20% headroom.
+- **Topology:** Verify that the architecture (star, ring, or mesh) meets your high-availability requirements.
+- **Redundancy:** Ensure at least two independent physical links between nodes.
+- **Bandwidth:** Estimate traffic as read/write bandwidth × node count × replica count, plus 20% headroom.
 
 ### IP allocation
 
@@ -29,15 +28,15 @@ description: "Check network layout, ports, and failover before a production Rust
 | Item | Requirement |
 |--------|---------|
 | Backplane bandwidth | ≥ 1.2 × aggregate line rate of all ports |
-| Port Type | 10G/25G/100G SFP+/QSFP+ fiber ports |
-| Flow Table Capacity | ≥ Node count × 5 |
-| Spanning Tree | Enable RSTP or MSTP for fast convergence |
+| Port type | 10G/25G/100G SFP+/QSFP+ fiber ports |
+| Flow table capacity | ≥ Node count × 5 |
+| Spanning tree | Enable RSTP or MSTP for fast convergence |
 
 ### Cabling
 
-- [ ] Fiber attenuation test (single mode ≤0.35dB/km).
+- [ ] Run a fiber attenuation test (single-mode ≤ 0.35 dB/km).
 - [ ] Verify port mapping (Node A eth0 ↔ Node B eth0).
-- [ ] Cable labeling (including source/destination IP + port number).
+- [ ] Label every cable with the source and destination IP addresses and port numbers.
 
 ---
 
@@ -57,7 +56,7 @@ net.ipv4.tcp_slow_start_after_idle = 0
 
 - [ ] Enable jumbo frames (MTU=9000, requires full path support).
 - [ ] Verify the bond mode. We recommend LACP (mode 4).
-- [ ] Disable IPv6 (if not needed).
+- [ ] Disable IPv6 if unused.
 
 ---
 
@@ -86,7 +85,7 @@ net.ipv4.tcp_slow_start_after_idle = 0
 
 1. Inter-node latency: `ping -c 20 <target IP>` (run `iperf3 -s` on the target first for throughput tests)
 2. Cross-rack bandwidth: `iperf3 -c <target IP> -P 8 -t 30`
-3. Failover: Randomly disconnect core links to observe recovery time.
+3. Failover: Disconnect core links under load to measure recovery time.
 
 ### Criteria
 
@@ -94,7 +93,7 @@ net.ipv4.tcp_slow_start_after_idle = 0
 |------|------|
 | Node latency | ≤ 1 ms (same data center) / ≤ 5 ms (cross-AZ) |
 | Bandwidth utilization | Peak ≤ 70% of design capacity |
-| Failover | < 500ms BPDU convergence |
+| Failover | < 500 ms BPDU convergence |
 
 ---
 
@@ -111,4 +110,4 @@ We recommend running a 72-hour stress test at 110% of the expected peak traffic 
 
 :::
 
-This checklist covers the key network requirements for deploying distributed object storage in an enterprise environment. For technical support, contact RustFS.
+Complete these checks before deploying a distributed RustFS cluster in production.

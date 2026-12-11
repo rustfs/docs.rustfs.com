@@ -16,7 +16,7 @@ flowchart LR
 	Init["init-bucket job"] -->|"create my-bucket"| RustFS
 ```
 
-DuckDB reads and writes objects through its [`httpfs` extension](https://duckdb.org/docs/stable/extensions/httpfs/overview), which implements the S3 API. An S3 secret carries the RustFS endpoint, credentials, path-style addressing, and the plain-HTTP setting; Parquet files then load from and write to `s3://my-bucket/...` paths like local files.
+DuckDB reads and writes objects through its [`httpfs` extension](https://duckdb.org/docs/stable/extensions/httpfs/overview), which implements the S3 API. An S3 secret stores the RustFS endpoint, credentials, path-style addressing, and plain-HTTP settings, allowing DuckDB to read and write Parquet files at `s3://my-bucket/...` just like local files.
 
 ## 1. Create the project files
 
@@ -103,7 +103,7 @@ The [`rc` image](https://github.com/rustfs/cli) provides the official RustFS com
 
 ## 2. Start the deployment
 
-Resolve the Compose file before starting containers:
+Validate the Compose file before starting containers:
 
 ```bash
 docker compose config
@@ -116,7 +116,7 @@ docker compose up -d
 docker compose ps -a
 ```
 
-The `create-bucket` service should show an exit code of `0`. Open the RustFS Console at `http://localhost:9001/rustfs/console/` to inspect the bucket at any time.
+The `create-bucket` service should exit with code `0`. Open the RustFS Console at `http://localhost:9001/rustfs/console/` to inspect the bucket at any time.
 
 ## 3. Configure the S3 secret in DuckDB
 
@@ -142,7 +142,7 @@ CREATE SECRET rustfs (
 );
 ```
 
-The endpoint is given as `host:port` without a scheme. `USE_SSL FALSE` selects plain HTTP inside the Compose network, and `URL_STYLE 'path'` selects path-style addressing, which is what RustFS expects. Secrets live for the current session — re-create the secret each time you start a new session.
+Specify the endpoint as `host:port` without a URL scheme. `USE_SSL FALSE` selects plain HTTP inside the Compose network, and `URL_STYLE 'path'` enables path-style addressing for RustFS. Secrets apply only to the current session — recreate the secret each time you start a new session.
 
 ## 4. Write query results to RustFS
 
@@ -186,7 +186,7 @@ Any Parquet object under the bucket can be queried this way, including files wri
 
 ## 6. Verify objects in RustFS
 
-List the prefix through the bucket-initializer image:
+List the prefix using the bucket-initializer container:
 
 ```bash
 docker compose run --rm --entrypoint /bin/sh create-bucket -c \
@@ -219,11 +219,11 @@ docker compose down --volumes
 
 ### DuckDB cannot reach RustFS
 
-Inside the Compose network the endpoint is `rustfs:9000`. From a DuckDB process running on the host, use `localhost:9000` instead and publish port `9000` as shown in the Compose file.
+Inside the Compose network, the endpoint is `rustfs:9000`. From a DuckDB process running on the host, use `localhost:9000` instead and publish port `9000` as shown in the Compose file.
 
 ### SSL or connection errors with a plain-HTTP endpoint
 
-`ENDPOINT` takes no scheme. If RustFS runs without TLS, `USE_SSL FALSE` must be set in the secret; otherwise `httpfs` attempts HTTPS and fails with a connection or certificate error.
+`ENDPOINT` must not include a URL scheme. If RustFS runs without TLS, `USE_SSL FALSE` must be set in the secret; otherwise `httpfs` attempts HTTPS and fails with a connection or certificate error.
 
 ### AccessDenied responses
 
@@ -233,12 +233,12 @@ Check that the credentials in the secret match the RustFS credentials, and that 
 docker compose logs create-bucket
 ```
 
-### Virtual-host style requests
+### Virtual-hosted-style requests
 
-`URL_STYLE 'path'` is required for the container-network endpoint. Virtual-host style requests need a RustFS domain configuration (`RUSTFS_SERVER_DOMAINS`) and matching DNS records, and are not needed for this setup.
+`URL_STYLE 'path'` is required for the container-network endpoint. Virtual-hosted-style requests require a RustFS domain configuration (`RUSTFS_SERVER_DOMAINS`) and matching DNS records, and are not needed for this setup.
 
 ## Next steps
 
-- Review [S3 compatibility notes](/administration/protocols/s3) before adopting additional S3 operations.
+- Review the [S3 compatibility notes](/administration/protocols/s3) before adopting additional S3 operations.
 - Create dedicated production credentials with [Access Key Management](/security-compliance/iam/access-token).
-- Follow the [DuckDB httpfs documentation](https://duckdb.org/docs/stable/extensions/httpfs/overview) for advanced options such as region overrides and connection limits.
+- See the [DuckDB httpfs documentation](https://duckdb.org/docs/stable/extensions/httpfs/overview) for advanced options such as region overrides and connection limits.

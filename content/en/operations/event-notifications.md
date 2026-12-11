@@ -3,7 +3,7 @@ title: "Event Notifications"
 description: "Configure RustFS bucket event notifications and deliver filtered object events to external targets."
 ---
 
-RustFS Event Notifications deliver S3 bucket activity to external systems. This guide configures a webhook target, associates it with a bucket, and verifies delivery with AWS CLI.
+RustFS Event Notifications deliver S3 bucket activity to external systems. This guide walks you through configuring a webhook target, attaching it to a bucket, and verifying delivery with the AWS CLI.
 
 ## Overview
 
@@ -43,7 +43,7 @@ export RUSTFS_OUTBOUND_ALLOW_ORIGINS="https://events.example.com"
 
 Restart RustFS after changing environment-managed targets. The target name is the lowercase form of the environment-variable suffix, so `_PRIMARY` creates `primary`. Use the target ARN `arn:rustfs:sqs:us-east-1:primary:webhook` in the bucket configuration.
 
-RustFS sends a `HEAD` health check to the endpoint origin's root path, such as `https://events.example.com/`, and sends JSON `POST` requests to the complete configured endpoint. The origin must respond to `HEAD`, while delivery requests must return a successful HTTP status. Allow the RustFS service account to write to the queue directory.
+RustFS sends a `HEAD` health check to the endpoint origin's root path, such as `https://events.example.com/`, and sends JSON `POST` requests to the complete configured endpoint. The origin must respond to `HEAD`, and delivery requests must return a successful HTTP status. Ensure the RustFS service account has write permissions on the queue directory.
 
 ### Webhook settings
 
@@ -99,7 +99,7 @@ Create the notification configuration:
 }
 ```
 
-Apply it to `my-bucket` with [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html):
+Apply it to `my-bucket` with the [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html):
 
 ```bash
 aws --endpoint-url http://localhost:9000 \
@@ -149,7 +149,7 @@ rc bucket event remove \
 	arn:rustfs:sqs:us-east-1:primary:webhook
 ```
 
-The current `rc bucket event add` command does not expose prefix or suffix filter options. Use AWS CLI when the rule must filter object keys.
+The current `rc bucket event add` command does not expose prefix or suffix filter options. Use the AWS CLI when a rule requires object-key filtering.
 
 ### Trigger and inspect events
 
@@ -167,7 +167,7 @@ aws --endpoint-url http://localhost:9000 \
 	s3 rm s3://my-bucket/uploads/hello.dat
 ```
 
-The webhook receives an S3-compatible JSON envelope. Important fields include the event name, bucket, object key, size, ETag, and request identifiers:
+The webhook receives an S3-compatible JSON envelope. Key fields include the event name, bucket, object key, size, ETag, and request identifiers:
 
 ```json
 {
@@ -184,11 +184,11 @@ The webhook receives an S3-compatible JSON envelope. Important fields include th
 }
 ```
 
-Decode the object key as URL-encoded data before using it. Consumers should also be idempotent: queued delivery provides store-and-forward recovery, but a receiver can observe the same event more than once.
+URL-decode the object key before using it. Consumers should also be idempotent: queued delivery provides store-and-forward recovery, but a receiver can observe the same event more than once.
 
 ### Replace or remove rules
 
-`PutBucketNotificationConfiguration` replaces the complete notification configuration for the bucket. Include every rule that you want to retain when updating it.
+`PutBucketNotificationConfiguration` replaces the complete notification configuration for the bucket. Include every rule you want to keep when updating the configuration.
 
 Remove all rules by applying an empty configuration:
 

@@ -27,7 +27,7 @@ sudo systemctl stop rustfs
 
 ## 2. Replace and prepare the drive
 
-Install a replacement that is at least as large as the failed drive. Use XFS, the same file system as the other RustFS drives. [Disk preparation](/installation/requirement/disk-preparation) explains how to identify the device and choose a unique label.
+Install a replacement drive at least as large as the failed one, and format it with XFS to match the other RustFS drives. [Disk preparation](/installation/requirement/disk-preparation) explains how to identify the device and choose a unique label.
 
 ```bash
 sudo mkfs.xfs -f -i size=512 -n ftype=1 -L RUSTFS0 /dev/sdb
@@ -35,7 +35,7 @@ sudo mkfs.xfs -f -i size=512 -n ftype=1 -L RUSTFS0 /dev/sdb
 
 ## 3. Mount the replacement at the original path
 
-The mount point must stay the path listed in `RUSTFS_VOLUMES` (in `/etc/default/rustfs`). Mount by file-system UUID so a reboot cannot attach the wrong drive if device names change.
+Keep the exact mount point listed in `RUSTFS_VOLUMES` (in `/etc/default/rustfs`). Mount by file-system UUID so a reboot cannot attach the wrong drive if device names change.
 
 ```ini title="/etc/fstab"
 UUID=<filesystem-uuid> /data/rustfs0 xfs defaults,noatime,nodiratime 0 0
@@ -79,14 +79,14 @@ journalctl -u rustfs -f
 tail -f /var/log/rustfs/rustfs.log
 ```
 
-When RustFS sees a freshly formatted drive at a known mount point, it queues healing for the missing data. You can also check drive status on the Console, or follow the heal queue with `rc` as described in [Node healing](/operations/high-availability/node-healing).
+When RustFS sees a freshly formatted drive at a known mount point, it queues healing for the missing data. You can also check drive status in the Console, or follow the heal queue with `rc` as described in [Node healing](/operations/high-availability/node-healing).
 
 Healing reads healthy shards and writes reconstructed data, so disk and network utilization can rise while it runs. When the cycle finishes, the logs report success or list objects that failed to heal.
 
 ## 5. Follow-up checks
 
 - If several drives from the same manufacturing batch fail, inspect the remaining drives from that batch more often.
-- Rehearse this procedure so the team can follow it during an incident.
+- Rehearse this procedure so your team can follow it confidently during an incident.
 - When several drives fail together, schedule a maintenance window so replacement and healing do not compete with peak traffic.
 
 ## Next steps

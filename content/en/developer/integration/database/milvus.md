@@ -196,7 +196,7 @@ The Compose file publishes the RustFS API and Console, Milvus gRPC and health po
 
 ## 2. Validate and start the deployment
 
-Resolve the Compose file before starting containers:
+Validate the Compose file before starting containers:
 
 ```bash
 docker compose config
@@ -280,14 +280,14 @@ The result should rank the row with ID `1` first. Open Attu and confirm that the
 
 ## 4. Verify Milvus objects in RustFS
 
-Use the bucket-initializer image to list objects below the configured `milvus` root path:
+Use the bucket-initializer container to list objects under the configured `milvus` root path:
 
 ```bash
 docker compose run --rm --entrypoint /bin/sh create-bucket -c \
   '/usr/bin/rc alias set rustfs http://rustfs:9000 "$RUSTFS_ACCESS_KEY" "$RUSTFS_SECRET_KEY" --region us-east-1 --bucket-lookup path >/dev/null && /usr/bin/rc find rustfs/my-bucket/milvus'
 ```
 
-The output should contain objects created by Milvus below the `milvus/` prefix. You can also open `my-bucket` in the RustFS Console.
+The output should contain objects created by Milvus under the `milvus/` prefix. You can also open `my-bucket` in the RustFS Console.
 
 Milvus may buffer or compact data before every expected object appears. The successful insert, flush, query, and RustFS object listing together validate the integration path.
 
@@ -349,6 +349,6 @@ docker compose logs attu standalone
 
 ## Next steps
 
-- Review [S3 compatibility notes](/administration/protocols/s3) before enabling additional Milvus storage features.
+- Review the [S3 compatibility notes](/administration/protocols/s3) before enabling additional Milvus storage features.
 - Create dedicated production credentials with [Access Key Management](/security-compliance/iam/access-token).
-- Follow the [Milvus documentation](https://milvus.io/docs) when adapting this local pattern to a managed or distributed deployment.
+- See the [Milvus documentation](https://milvus.io/docs) when adapting this local pattern to a managed or distributed deployment.

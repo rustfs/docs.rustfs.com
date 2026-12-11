@@ -3,7 +3,7 @@ title: "Dapr"
 description: "Read and write RustFS objects from any Dapr application through the AWS S3 binding."
 ---
 
-This guide connects [Dapr](https://github.com/dapr/dapr) — the CNCF portable runtime for building distributed applications — to **RustFS** through its AWS S3 binding. You will declare a binding component backed by a RustFS bucket, run a sidecar, and use the binding's HTTP API to create, read back, and confirm an object. The workflow was verified with `daprio/dapr:1.19.0` against a RustFS bucket with path-style addressing.
+This guide connects [Dapr](https://github.com/dapr/dapr) — the CNCF portable runtime for building distributed applications — to **RustFS** through its AWS S3 binding. You will declare a binding component backed by a RustFS bucket, run a sidecar, and use the binding's HTTP API to write, read back, and verify an object. The workflow was verified with `daprio/dapr:1.19.0` against a RustFS bucket with path-style addressing.
 
 You need Docker. This deployment is intended for local integration testing, not production.
 
@@ -15,11 +15,11 @@ flowchart LR
 	Daprd -->|"bindings.aws.s3"| RustFS["RustFS :9000"]
 ```
 
-Applications never hold S3 credentials or endpoints. The sidecar exposes the bucket as a named binding, and every operation is a POST to the binding endpoint with an `operation` and optional `metadata`.
+Applications never need to manage S3 credentials or endpoints directly. The sidecar exposes the bucket as a named binding, and every operation is an HTTP POST request to the binding endpoint containing an `operation` and optional `metadata`.
 
 ## 1. Define the binding component
 
-Create the component file. The `endpoint` includes the scheme, and `forcePathStyle` matches RustFS path-style addressing:
+Create the component file. Include the URL scheme in `endpoint`, and set `forcePathStyle` to enable path-style addressing for RustFS:
 
 ```yaml title="rustfs-s3.yaml"
 apiVersion: dapr.io/v1alpha1
@@ -57,7 +57,7 @@ docker run -d --name dapr \
   --resources-path /components
 ```
 
-Confirm the binding initialized — the log ends with:
+Confirm that the binding initialized successfully:
 
 ```bash
 docker logs dapr 2>&1 | grep "successful init"
@@ -69,7 +69,7 @@ successful init for output binding (rustfs-s3 (bindings.aws.s3/v1))
 
 ## 3. Create an object through the binding
 
-Invoke the binding from any HTTP client that can reach the sidecar. The `key` metadata sets the object name:
+Invoke the binding from any HTTP client that can reach the sidecar. The `key` metadata sets the object key:
 
 ```bash
 curl -s -X POST http://localhost:3500/v1.0/bindings/rustfs-s3 \
@@ -95,7 +95,7 @@ curl -s -X POST http://localhost:3500/v1.0/bindings/rustfs-s3 \
 hello from dapr
 ```
 
-Confirm the same object from an independent client:
+Verify the same object independently with the AWS CLI:
 
 ```bash
 aws s3 cp s3://my-bucket/dapr/hello.txt - \
@@ -125,20 +125,20 @@ aws s3 rm s3://my-bucket/dapr/hello.txt \
 
 ## Troubleshooting
 
-### Binding fails to init with an S3 error
+### Binding fails to initialize with an S3 error
 
-Check the four addressing values together: `endpoint` must include the scheme, `region` is required even for non-AWS endpoints, and `forcePathStyle` must be `"true"`. Omitting `forcePathStyle` sends virtual-hosted requests that RustFS rejects.
+Check the addressing settings together: `endpoint` must include the URL scheme, `region` is required even for non-AWS endpoints, and `forcePathStyle` must be `"true"`. Omitting `forcePathStyle` sends virtual-hosted-style requests that RustFS rejects.
 
-### `no such binding` when invoking
+### `no such binding` when invoking the binding
 
-The sidecar did not load the component — confirm the file ends in `.yaml`, sits in the directory passed to `--resources-path`, and the init line from step 2 appears in the logs.
+The sidecar did not load the component — confirm that the file ends in `.yaml`, resides in the directory passed to `--resources-path`, and that the initialization line from step 2 appears in the logs.
 
 ### `get` returns empty content
 
-The `metadata.key` does not match the key used at create time. Keys are case-sensitive and include the prefix.
+The `metadata.key` does not match the key used when creating the object. Keys are case-sensitive and include the prefix.
 
 ## Next steps
 
-- Review [S3 compatibility notes](/administration/protocols/s3) before adopting the binding's `list`, `delete`, or `presign` operations.
+- Review the [S3 compatibility notes](/administration/protocols/s3) before adopting the binding's `list`, `delete`, or `presign` operations.
 - Create dedicated production credentials with [Access Key Management](/security-compliance/iam/access-token), and reference them through a Dapr secret store instead of plain component values.
-- Follow the [Dapr S3 binding documentation](https://docs.dapr.io/reference/components-reference/supported-bindings/s3/) for the full operation set and retry behavior.
+- See the [Dapr S3 binding documentation](https://docs.dapr.io/reference/components-reference/supported-bindings/s3/) for the full operation set and retry behavior.

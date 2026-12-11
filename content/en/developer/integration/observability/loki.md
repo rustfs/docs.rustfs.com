@@ -3,7 +3,7 @@ title: "Loki"
 description: "Run Grafana Loki with RustFS as its S3 object storage backend, deployed with Docker Compose."
 ---
 
-This guide runs [Grafana Loki](https://github.com/grafana/loki) — the log aggregation system from Grafana Labs — with **RustFS** as its object storage backend. You will start a single-binary Loki with Docker Compose, push log streams through the HTTP API, query them back, and verify that the log chunks are stored as objects in RustFS. The workflow was verified with `grafana/loki:latest` (v3.7.8) and `rustfs/rustfs-x86-musl:v2.3.1`.
+This guide runs [Grafana Loki](https://github.com/grafana/loki) — the log aggregation system from Grafana Labs — with **RustFS** as its object storage backend. You will start a single-binary Loki instance with Docker Compose, push log streams through the HTTP API, query them back, and verify that the log chunks are stored as objects in RustFS. The workflow was verified with `grafana/loki:latest` (v3.7.8) and `rustfs/rustfs-x86-musl:v2.3.1`.
 
 You need Docker with the Compose plugin. This deployment is intended for local integration testing, not production.
 
@@ -16,7 +16,7 @@ flowchart LR
 	Init["init-bucket job"] -->|"create my-bucket"| RustFS
 ```
 
-Loki ingests log streams into an in-memory chunk and a write-ahead log, flushes compressed chunks to object storage once a stream goes idle, and ships TSDB index files to the same bucket. Queries resolve chunks through the index and read them from object storage.
+Loki ingests log streams into in-memory chunks backed by a write-ahead log, flushes compressed chunks to object storage once a stream goes idle, and ships TSDB index files to the same bucket. Queries resolve chunks through the index and read them from object storage.
 
 ## 1. Create the project files
 
@@ -78,7 +78,7 @@ ruler:
   alertmanager_url: http://localhost:9093
 ```
 
-`s3forcepathstyle: true` and `insecure: true` select path-style addressing over plain HTTP, which is what RustFS expects for the container-network endpoint. `chunk_idle_period` and `max_chunk_age` are lowered so a verification run does not have to wait the default 30 minutes for chunks to flush.
+`s3forcepathstyle: true` and `insecure: true` enable path-style addressing over plain HTTP, which is what RustFS expects for the container-network endpoint. `chunk_idle_period` and `max_chunk_age` are reduced so a verification run does not have to wait the default 30 minutes for chunks to flush.
 
 Create the Compose file:
 
@@ -149,7 +149,7 @@ volumes:
 
 ## 2. Start the deployment
 
-Resolve the Compose file before starting containers:
+Validate the Compose file before starting the containers:
 
 ```bash
 docker compose config
@@ -234,7 +234,7 @@ The response contains the pushed lines:
 
 ## 5. Verify chunks in RustFS
 
-With `chunk_idle_period: 30s`, the ingester flushes the stream to object storage roughly one minute after the last line. List the tenant prefix through the bucket-initializer image:
+With `chunk_idle_period: 30s`, the ingester flushes the stream to object storage roughly one minute after the last line. List the tenant prefix using the bucket-initializer service:
 
 ```bash
 docker compose run --rm --entrypoint /bin/sh create-bucket -c \
@@ -270,11 +270,11 @@ docker compose down --volumes
 
 ### Loki throttles writes and reports "disk usage exceeded threshold"
 
-Loki monitors the disk that holds its write-ahead log and throttles the ingester when usage passes 90 percent. Make sure the volume behind `path_prefix` has enough free space, or run the container with a tmpfs for the WAL when the machine is otherwise healthy.
+Loki monitors the disk that holds its write-ahead log and throttles the ingester when usage exceeds 90%. Make sure the volume behind `path_prefix` has enough free space, or run the container with a tmpfs for the WAL when the machine is otherwise healthy.
 
 ### The ring fails with connection errors to port 8500
 
-The default ring key-value store is Consul. For a single binary set `common.ring.kvstore.store: inmemory`, as shown in the configuration above.
+The default ring key-value store is Consul. For a single-binary deployment, set `common.ring.kvstore.store: inmemory`, as shown in the configuration above.
 
 ### Push requests fail with "Ingester is shutting down"
 
@@ -282,7 +282,7 @@ The ingester never reached a running state — usually a leftover container from
 
 ### AccessDenied or 403 responses
 
-Confirm the credentials in `loki.yml` match the RustFS credentials and that the `create-bucket` service completed successfully:
+Confirm that the credentials in `loki.yml` match your RustFS credentials and that the `create-bucket` service completed successfully:
 
 ```bash
 docker compose logs create-bucket

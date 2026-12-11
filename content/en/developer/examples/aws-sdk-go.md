@@ -3,7 +3,7 @@ title: "AWS SDK for Go"
 description: "Connect the AWS SDK for Go v2 to RustFS and perform basic object operations."
 ---
 
-The [AWS SDK for Go v2](https://aws.github.io/aws-sdk-go-v2/docs/) connects to RustFS through a custom base endpoint. This is the minimal connection recipe; see the [Go SDK guide](../sdk/go.md) for a full program.
+The [AWS SDK for Go v2](https://aws.github.io/aws-sdk-go-v2/docs/) connects to RustFS through a custom base endpoint. This page provides a minimal connection example; see the [Go SDK guide](../sdk/go.md) for a complete walkthrough.
 
 ## Install
 
@@ -15,7 +15,7 @@ go get github.com/aws/aws-sdk-go-v2/service/s3
 
 ## Configure
 
-Replace `http://localhost:9000` with your server address and use your own [access keys](../../security-compliance/iam/access-token.md). RustFS requires path-style addressing (`UsePathStyle: true`):
+Replace `http://localhost:9000` with your server address and use your own [access keys](../../security-compliance/iam/access-token.md). RustFS uses path-style addressing by default (`UsePathStyle: true`):
 
 ```go {9,11}
 import (

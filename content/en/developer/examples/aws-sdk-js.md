@@ -3,7 +3,7 @@ title: "AWS SDK for JavaScript"
 description: "Connect the AWS SDK for JavaScript v3 to RustFS and perform basic object operations from Node.js."
 ---
 
-The [AWS SDK for JavaScript v3](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/) connects to RustFS through a custom endpoint. This is the minimal connection recipe; see the [JavaScript SDK guide](../sdk/javascript.md) for a full program.
+The [AWS SDK for JavaScript v3](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/) connects to RustFS through a custom endpoint. This page provides a minimal connection example; see the [JavaScript SDK guide](../sdk/javascript.md) for a complete walkthrough.
 
 ## Install
 
@@ -13,7 +13,7 @@ npm install @aws-sdk/client-s3
 
 ## Configure
 
-Replace `http://localhost:9000` with your server address and use your own [access keys](../../security-compliance/iam/access-token.md). RustFS requires path-style addressing (`forcePathStyle: true`):
+Replace `http://localhost:9000` with your server address and use your own [access keys](../../security-compliance/iam/access-token.md). RustFS uses path-style addressing by default (`forcePathStyle: true`):
 
 ```javascript title="index.mjs" {8}
 import { S3Client, CreateBucketCommand, PutObjectCommand, ListObjectsV2Command } from "@aws-sdk/client-s3";

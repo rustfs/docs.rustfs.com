@@ -31,7 +31,7 @@ Longhorn does not create the bucket, so this step must complete before the first
 
 ## 2. Configure the backup target
 
-Store the RustFS credentials in a secret in the `longhorn-system` namespace. `AWS_ENDPOINTS` must be an endpoint every node can reach — use the node IP or an internal load balancer address, not a port forward from your workstation:
+Store the RustFS credentials in a Kubernetes Secret in the `longhorn-system` namespace. `AWS_ENDPOINTS` must be reachable from every cluster node — use the node IP or an internal load balancer address rather than a workstation port forward:
 
 ```bash
 kubectl -n longhorn-system create secret generic rustfs-s3-secret \
@@ -52,7 +52,7 @@ spec:
 
 The `@us-east-1` segment is the region annotation in the S3 URL format; it does not need to match a real deployment region.
 
-Wait for the target to become available — it confirms that Longhorn reached the bucket through the secret:
+Wait for the backup target to become available, which confirms that Longhorn can access the bucket using the secret:
 
 ```bash
 kubectl -n longhorn-system get backupTarget default
@@ -65,7 +65,7 @@ default   s3://longhorn-backups@us-east-1/   rustfs-s3-secret   true        2026
 
 ## 3. Write data and create a backup
 
-Create a test volume with data in it. The following manifest creates a 1 GiB PVC and a pod that writes a marker file:
+Create a test volume and write sample data to it. The following manifest creates a 1 GiB PVC and a pod that writes a marker file:
 
 ```yaml title="demo.yaml"
 apiVersion: v1
@@ -97,7 +97,7 @@ spec:
       mountPath: /data
 ```
 
-Apply it and wait for the pod to run:
+Apply the manifest and wait for the pod to start:
 
 ```bash
 kubectl apply -f demo.yaml
@@ -175,7 +175,7 @@ spec:
 EOF
 ```
 
-The restore runs when the volume is first attached. Create a PVC bound to the restored volume through a static PV, then mount it:
+Longhorn performs the restore when the volume is first attached. Create a static PersistentVolume (PV) and PersistentVolumeClaim (PVC) bound to the restored volume, then mount it:
 
 ```bash
 kubectl apply -f - <<EOF
@@ -235,7 +235,7 @@ sleep 40
 kubectl logs restore-verify
 ```
 
-The output prints the marker file from step 3, proving that the data round-tripped through RustFS:
+The output prints the marker file from step 3, confirming that the data was backed up to and restored from RustFS:
 
 ```text
 longhorn rustfs demo
@@ -276,11 +276,11 @@ spec:
 
 ### `failed to create backup ... missing input parameter`
 
-The backup ran before the default backup target was configured. Complete step 2, confirm `AVAILABLE` is `true`, and create the backup again.
+The backup ran before the default backup target was configured. Complete step 2, confirm that `AVAILABLE` is `true`, and create the backup again.
 
 ### The backup target never becomes available
 
-The secret must exist before the target syncs, and `AWS_ENDPOINTS` must be reachable from the nodes themselves. Check the `longhorn-manager` logs for S3 errors:
+The secret must exist before the target syncs, and `AWS_ENDPOINTS` must be reachable from the cluster nodes. Check the `longhorn-manager` logs for S3 errors:
 
 ```bash
 kubectl -n longhorn-system logs -l app=longhorn-manager | grep -i s3 | tail
@@ -288,6 +288,6 @@ kubectl -n longhorn-system logs -l app=longhorn-manager | grep -i s3 | tail
 
 ## Next steps
 
-- Review [S3 compatibility notes](/administration/protocols/s3) before adopting additional backup targets.
+- Review the [S3 compatibility notes](/administration/protocols/s3) before adopting additional backup targets.
 - Create dedicated production credentials with [Access Key Management](/security-compliance/iam/access-token).
-- Follow the [Longhorn backup documentation](https://longhorn.io/docs/1.9.0/backups-and-restore/) to configure recurring backup jobs and scheduled snapshots.
+- See the [Longhorn backup documentation](https://longhorn.io/docs/1.9.0/backups-and-restore/) to configure recurring backup jobs and scheduled snapshots.

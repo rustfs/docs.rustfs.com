@@ -1,9 +1,9 @@
 ---
-title: "Terraform integration"
+title: "Terraform"
 description: "Store Terraform state in RustFS object storage with the S3 backend, including state locking."
 ---
 
-This guide connects [Terraform](https://github.com/hashicorp/terraform) — the infrastructure as code tool from HashiCorp — to **RustFS** through the S3 backend: the state file, and the lock file that prevents concurrent runs, are stored as objects in RustFS. You will initialize the backend, apply a small configuration, and verify the state object in RustFS. The workflow was verified with `terraform 1.12.2` and `rustfs/rustfs-x86-musl:v2.3.1`.
+This guide connects [Terraform](https://github.com/hashicorp/terraform) — the infrastructure-as-code tool from HashiCorp — to **RustFS** through the S3 backend, storing both the state file and the lock file that prevents concurrent runs as objects in RustFS. You will initialize the backend, apply a small configuration, and verify the state object in RustFS. The workflow was verified with `terraform 1.12.2` and `rustfs/rustfs-x86-musl:v2.3.1`.
 
 You need a RustFS deployment reachable from your workstation (see the guides under [Installation](/installation)) and Terraform 1.10 or later, which supports S3-native locking via `use_lockfile`.
 
@@ -14,7 +14,7 @@ flowchart LR
 	Client["terraform init / apply"] -->|"state + lock objects"| RustFS["RustFS :9000"]
 ```
 
-The S3 backend stores the state file under the `key` prefix in the bucket. With `use_lockfile = true`, Terraform writes a `<key>.tflock` object while a run holds the lock, replacing the former DynamoDB-based locking for this setup.
+The S3 backend stores the state file under the `key` prefix in the bucket. With `use_lockfile = true`, Terraform writes a `<key>.tflock` object while a run holds the lock, replacing legacy DynamoDB-based locking for this setup.
 
 ## 1. Create the project files
 
@@ -54,7 +54,7 @@ resource "local_file" "demo" {
 }
 ```
 
-`force_path_style` and `insecure` select path-style addressing over plain HTTP, which is what RustFS expects for the local endpoint. `use_lockfile` enables S3-native state locking so concurrent runs cannot corrupt the state.
+`force_path_style` and `insecure` enable path-style addressing over plain HTTP, which is what RustFS expects for the local endpoint. `use_lockfile` enables S3-native state locking so concurrent runs cannot corrupt the state.
 
 ## 2. Initialize the backend
 
@@ -111,11 +111,11 @@ terraform plan -input=false
 No changes. Your infrastructure matches the configuration.
 ```
 
-The plan is clean because the state was read back from RustFS, not from any local file.
+The plan reports no changes because Terraform loaded the state from RustFS rather than a local file.
 
 ## 6. Destroy and reset
 
-Tear the resource down; the state update is written to RustFS the same way:
+Destroy the resource; Terraform writes the updated state back to RustFS automatically:
 
 ```bash
 terraform destroy -auto-approve -input=false
@@ -127,11 +127,11 @@ Delete the state objects in the RustFS Console (or with `rc rm`) to start from s
 
 ### "dial tcp: lookup rustfs ... server misbehaving" or connection failures
 
-The `endpoint` must be reachable from the machine where Terraform runs. Inside a Compose network use `http://rustfs:9000`; from the host use `http://localhost:9000`.
+The `endpoint` must be reachable from the machine where Terraform runs. Inside a Compose network, use `http://rustfs:9000`; from the host, use `http://localhost:9000`.
 
 ### "Bucket cannot have ACLs set" or signature errors
 
-`skip_credentials_validation`, `skip_region_validation`, `skip_metadata_api_check`, `skip_requesting_account_id`, `force_path_style`, and `insecure` are all required for a non-AWS endpoint; missing any of them makes the backend talk to AWS defaults instead of RustFS.
+`skip_credentials_validation`, `skip_region_validation`, `skip_metadata_api_check`, `skip_requesting_account_id`, `force_path_style`, and `insecure` are all required for a non-AWS endpoint; missing any of them causes the backend to fall back to AWS defaults instead of RustFS.
 
 ### The state does not appear in the bucket
 

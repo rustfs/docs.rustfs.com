@@ -3,7 +3,7 @@ title: "LanceDB"
 description: "Store and query LanceDB vector tables directly on RustFS."
 ---
 
-This guide connects [LanceDB](https://github.com/lancedb/lancedb) — the open-source vector database built on the Lance columnar format — to **RustFS** as its storage backend. You will create a vector table directly at an `s3://` location, add rows, run a vector search, and confirm the Lance table files in the bucket. The workflow was verified with the `lancedb` Python package against `rustfs/rustfs-x86-musl:v2.3.1`.
+This guide connects [LanceDB](https://github.com/lancedb/lancedb) — the open-source vector database built on the Lance columnar format — to **RustFS** as its storage backend. You will create a vector table directly at an `s3://` location, add rows, run a vector search, and verify the Lance table files in the bucket. The workflow was verified with the `lancedb` Python package against `rustfs/rustfs-x86-musl:v2.3.1`.
 
 You need Python 3.9 or newer. This deployment is intended for local integration testing, not production.
 
@@ -15,7 +15,7 @@ flowchart LR
 	LanceDB -->|"Lance fragments + manifests"| RustFS["RustFS :9000"]
 ```
 
-LanceDB is embedded: there is no server to run. The Python (or Rust, or JavaScript) client talks to the bucket directly, storing each table as a `*.lance` directory with data fragments, version manifests, and transaction logs.
+LanceDB is embedded: there is no server to run. The Python, Rust, or JavaScript client connects to the bucket directly, storing each table under a `*.lance` prefix containing data fragments, version manifests, and transaction logs.
 
 ## 1. Install the client
 
@@ -25,7 +25,7 @@ pip install lancedb
 
 ## 2. Create a table on RustFS
 
-Connect straight to the bucket and create a table, replacing all connection placeholders. The `storage_options` keys follow Lance's object-store conventions; custom endpoints use path-style addressing:
+Connect directly to the bucket and create a table, replacing the placeholders with your RustFS connection details. The `storage_options` keys follow Lance's object-store conventions, and custom endpoints use path-style addressing automatically:
 
 ```python title="lance_s3.py"
 import lancedb
@@ -54,7 +54,7 @@ created: 5 rows
 after add: 6 rows
 ```
 
-The table URI uses the `s3://bucket/prefix` form; every write and read goes to RustFS over its S3 API.
+The table URI uses the `s3://bucket/prefix` format; every write and read goes to RustFS over its S3 API.
 
 ## 3. Run a vector search
 
@@ -84,7 +84,7 @@ List the table prefix:
 rc ls rustfs/<your-bucket>/ -r
 ```
 
-Each table is a `.lance` directory holding data fragments, version manifests, and transaction records:
+Each table is stored under a `.lance` prefix containing data fragments, version manifests, and transaction records:
 
 ```text
 tables/events.lance/_transactions/0-b93cf795-fc3d-4bc9-88c8-e37baeefdd46.txn
@@ -108,11 +108,11 @@ rc rm rustfs/<your-bucket>/tables/ --recursive --force
 
 ### Connection or signature errors on first use
 
-Confirm `endpoint` includes the scheme, `allow_http` is `"true"` for plain-HTTP endpoints, and the bucket exists. The `region` value is required by the S3 signer even though RustFS ignores it.
+Confirm that `endpoint` includes the URL scheme, `allow_http` is `"true"` for plain-HTTP endpoints, and the bucket exists. The `region` value is required by the S3 signer even though RustFS ignores it.
 
 ### `Table not found` after creating it
 
-LanceDB lists the bucket prefix to discover tables. A stale client cache or a wrong `tables/` prefix in the URI makes new tables invisible; reconnect with the same URI used at creation time.
+LanceDB lists the bucket prefix to discover tables. A stale client cache or an incorrect `tables/` prefix in the URI can prevent new tables from appearing; reconnect with the exact URI used at creation time.
 
 ### Slow bulk loads over the network
 
@@ -120,6 +120,6 @@ Lance writes one fragment per commit. For large imports, batch rows into fewer `
 
 ## Next steps
 
-- Review [S3 compatibility notes](/administration/protocols/s3) before adopting additional LanceDB storage options.
+- Review the [S3 compatibility notes](/administration/protocols/s3) before adopting additional LanceDB storage options.
 - Create dedicated production credentials with [Access Key Management](/security-compliance/iam/access-token).
-- Follow the [LanceDB documentation](https://lancedb.github.io/lancedb/) for ANN indexes, hybrid search, and multi-tenant bucket layouts on top of the same backend.
+- See the [LanceDB documentation](https://lancedb.github.io/lancedb/) for ANN indexes, hybrid search, and multi-tenant bucket layouts on the same backend.

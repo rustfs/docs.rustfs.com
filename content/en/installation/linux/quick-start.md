@@ -20,7 +20,7 @@ Run the official installation script:
 curl -O https://rustfs.com/install_rustfs.sh && bash install_rustfs.sh
 ```
 
-The script installs the binary to `/usr/local/bin/rustfs`, registers a `rustfs` systemd service, and starts it. By default it stores data in `/data/rustfs0` and listens on port `9000` (S3 API) and `9001` (Console); the data path and ports can be adjusted during installation. On success it prints a summary like:
+The script installs the binary to `/usr/local/bin/rustfs`, registers a `rustfs` systemd service, and starts it. By default, it stores data in `/data/rustfs0` and listens on ports `9000` (S3 API) and `9001` (Console); you can customize the data path and ports during installation. On success, it prints a summary similar to:
 
 ```text
 RustFS has been installed and started successfully!
@@ -32,7 +32,7 @@ Service port: 9000,  Console port: 9001,  Data directory: /data/rustfs0
 
 ## 2. Set your credentials
 
-The generated config file ships placeholder credentials. Set your own access key and secret key, then restart the service:
+The generated configuration file contains placeholder credentials. Set your own access key and secret key, then restart the service:
 
 ```ini title="/etc/default/rustfs" {1,2}
 RUSTFS_ACCESS_KEY=<your-access-key>
@@ -58,11 +58,11 @@ Open `http://<server-ip>:9001` in your browser and sign in with the access key a
 
 ![RustFS Console login](./images/console.jpg)
 
-## 4. Create a bucket and upload a file
+## 4. Create a bucket and upload an object
 
-1. On the Console home page, select **Create Bucket**, name it (for example `my-bucket`), and confirm.
+1. On the Console home page, select **Create Bucket**, name it (for example, `my-bucket`), and confirm.
 2. Open the bucket and use the upload action to add any local file.
-3. Click the uploaded object to view its details — you have a working object store.
+3. Select the uploaded object to view its details. Your RustFS instance is ready to use.
 
 Prefer the command line? Configure [`rc`](/operations/rc), then perform the same operations:
 
@@ -87,6 +87,6 @@ The quick install runs RustFS in **Single Node Single Disk (SNSD)** mode — zer
 - **Plan a production deployment** — choose a topology, then follow its guide:
   - [Single Node Single Disk (SNSD)](./single-node-single-disk.md) — dev and small workloads
   - [Single Node Multiple Disk (SNMD)](./single-node-multiple-disk.md) — disk-level fault tolerance on one machine
-  - [Multiple Node Multiple Disk (MNMD)](./multiple-node-multiple-disk.md) — production-grade availability and scale, with the [pre-installation checklists](../requirement/checklists/index.md)
+  - [Multiple Node Multiple Disk (MNMD)](./multiple-node-multiple-disk.md) — production-grade availability and scale, after completing the [Pre-Installation Checklists](../requirement/checklists/index.md)
 - **Prefer containers?** — [Install with a container](../container/index.md)
 - **Connect your application** — [SDKs and examples](../../developer/sdk/index.md)

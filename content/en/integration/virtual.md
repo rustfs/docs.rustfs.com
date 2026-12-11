@@ -42,7 +42,7 @@ http://my-bucket.rustfs.example.com/
 2. Set `RUSTFS_SERVER_DOMAINS=rustfs.example.com` in the server configuration (Linux: `/etc/default/rustfs`; Docker or Kubernetes: the same environment variable). Do not include a port when clients use the S3 API listener's own port.
 3. Restart RustFS (`sudo systemctl restart rustfs` on a systemd install).
 
-Virtual-hosted routing applies to the S3 API listener (port `9000` by default). RustFS matches `Host` headers that use that listener's port. Include a port in `RUSTFS_SERVER_DOMAINS` only when clients reach RustFS through a different port, for example a proxy on port `8000`.
+Virtual-hosted routing applies to the S3 API listener (port `9000` by default). RustFS matches `Host` headers that use that listener's port. Include a port in `RUSTFS_SERVER_DOMAINS` only when clients reach RustFS through a different port, for example, a proxy on port `8000`.
 
 ```ini title="/etc/default/rustfs"
 RUSTFS_SERVER_DOMAINS=rustfs.example.com:8000

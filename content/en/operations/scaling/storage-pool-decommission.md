@@ -3,6 +3,8 @@ title: "Pool Decommission"
 description: "Drain and retire a RustFS storage pool through the Console or rc, then verify that its data was relocated."
 ---
 
+Drain and retire an active RustFS storage pool by moving its objects to the remaining pools before removing it from your cluster topology.
+
 ## Overview
 
 ### Requirements
@@ -12,21 +14,21 @@ description: "Drain and retire a RustFS storage pool through the Console or rc, 
 
 **Pool decommission** moves objects from a selected pool to the remaining active pools so the target pool can be removed from the deployment. Use it when retiring hardware, replacing a pool, or consolidating capacity.
 
-Decommission is different from [Rebalancing](./data-rebalancing.md): rebalance keeps every pool active, while decommission drains and retires the selected pool. The two operations cannot run at the same time.
+Pool decommissioning differs from [Rebalancing](./data-rebalancing.md): rebalance keeps every pool active, while decommission drains and retires the selected pool. The two operations cannot run at the same time.
 
 Before starting:
 
 - Keep at least one active pool after the operation.
-- Verify that the remaining pools have enough free capacity. RustFS requires their free space to cover the used bytes being drained plus a 30% overhead.
+- Verify that the remaining pools have enough free capacity. RustFS requires their free space to cover the used bytes being drained plus 30% headroom.
 - Confirm that every node and disk is healthy and no rebalance is running.
 - Back up critical data and schedule the operation during a lower-traffic period.
 - Record the exact pool ID and volume expression before selecting the target.
 
-Canceling a decommission does not roll back completed moves. Objects already relocated remain in the destination pools.
+Canceling a decommission does not roll back completed moves. Objects that have already been moved remain in the destination pools.
 
 ## Operation
 
-### Start decommissioning on the Console
+### Start decommissioning in the Console
 
 1. Sign in to the RustFS Console with an account that has decommission administration permission.
 2. Open **Pool Decommission**.
@@ -62,7 +64,7 @@ Start decommissioning pool `0` by its zero-based ID:
 rc admin decommission start rustfs 0 --by-id
 ```
 
-You can instead pass the exact pool volume expression without `--by-id`:
+Alternatively, pass the exact pool volume expression without `--by-id`:
 
 ```bash
 rc admin decommission start rustfs 'http://rustfs-node1:9000/data/rustfs{1...4}/mnmd'
@@ -91,7 +93,7 @@ After the target reports `complete`, remove its expression from `RUSTFS_VOLUMES`
 
 ## Verification
 
-### Verify decommissioning on the Console
+### Verify decommissioning in the Console
 
 Confirm that the target pool reports `Completed`, with zero failed objects and zero failed bytes. After removing the pool from the startup topology and restarting RustFS, verify that:
 

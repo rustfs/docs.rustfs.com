@@ -3,7 +3,7 @@ title: "Audit Targets"
 description: "Configure RustFS audit targets and deliver request-level audit records to external systems."
 ---
 
-RustFS Audit Targets send request-level activity records to external systems for security monitoring, compliance, and incident investigation. This guide configures a webhook target and verifies audit delivery with an S3 request.
+RustFS Audit Targets send request-level activity records to external systems for security monitoring, compliance, and incident investigation. This guide walks you through configuring a webhook target and verifying audit delivery with an S3 request.
 
 ## Overview
 
@@ -35,7 +35,7 @@ export RUSTFS_OUTBOUND_ALLOW_ORIGINS="https://audit.example.com"
 
 Restart RustFS after changing environment-managed targets. The target name is the lowercase form of the environment-variable suffix, so `_PRIMARY` creates `primary`.
 
-RustFS sends a `HEAD` health check to the endpoint origin's root path, such as `https://audit.example.com/`, and sends JSON `POST` requests to the complete configured endpoint. The origin must respond to `HEAD`, while delivery requests must return a successful HTTP status. Allow the RustFS service account to write to the queue directory.
+RustFS sends a `HEAD` health check to the endpoint origin's root path, such as `https://audit.example.com/`, and sends JSON `POST` requests to the complete configured endpoint. The origin must respond to `HEAD`, and delivery requests must return a successful HTTP status. Ensure the RustFS service account has write permissions on the queue directory.
 
 ### Webhook settings
 
@@ -134,9 +134,9 @@ Treat the payload schema as additive. Parse the fields you need and tolerate unk
 
 When `RUSTFS_AUDIT_WEBHOOK_QUEUE_DIR_PRIMARY` is configured, RustFS stores pending records on disk and replays them after transient delivery failures. Size the queue directory and `RUSTFS_AUDIT_WEBHOOK_QUEUE_LIMIT_PRIMARY` for the expected outage window, then monitor both disk usage and target health.
 
-Webhook delivery is at least once. A timeout can occur after the receiver processes a request but before RustFS observes the response, so use `requestID` and other stable fields to deduplicate records where required.
+Webhook delivery is at-least-once. A timeout can occur after the receiver processes a request but before RustFS observes the response, so use `requestID` and other stable fields to deduplicate records where required.
 
-The receiver should acknowledge a record only after it has durably accepted it. Returning a non-success status keeps failures visible to the delivery path; silently accepting and discarding a record cannot be recovered by RustFS.
+The receiver should acknowledge a record only after durably storing it. Returning a non-success status keeps failures visible to the delivery path; if the receiver acknowledges and silently discards a record, RustFS cannot recover or replay it.
 
 ## Next steps
 

@@ -1,11 +1,11 @@
 ---
 title: "Service Accounts and STS"
-description: "RustFS service accounts (derived access keys) and temporary credentials via the STS AssumeRole API."
+description: "Issue RustFS service accounts and short-lived temporary credentials using the STS AssumeRole APIs."
 ---
 
 RustFS provides two mechanisms for issuing credentials that are derived from an existing identity: **service accounts** (long-lived access keys owned by a parent user) and **STS temporary credentials** (short-lived keys with a session token).
 
-## Service Accounts
+## Service accounts
 
 A service account is an access key/secret key pair that belongs to a parent IAM user (or to the root account). It authenticates like a normal key but is authorized as its parent:
 
@@ -15,7 +15,7 @@ A service account is an access key/secret key pair that belongs to a parent IAM 
 
 Service accounts cannot call `AssumeRole`, and a service account access key cannot be turned into a regular IAM user.
 
-On the Console, service accounts are managed on the **Access Keys** page. See [Access keys](./access-token.md). The admin API exposes:
+In the Console, manage service accounts on the **Access Keys** page. See [Access keys](./access-token.md). The admin API exposes:
 
 | Operation | Method and path | Notes |
 | --- | --- | --- |
@@ -42,13 +42,13 @@ Creation body (all fields optional unless noted):
 }
 ```
 
-:::note
+:::note[Optional fields]
 
 Omit `accessKey`/`secretKey` to have RustFS generate a random pair. Omit `policy` to create an inherited-policy service account. `targetUser` requires admin privileges; regular users create service accounts for themselves.
 
 :::
 
-## STS Temporary Credentials
+## STS temporary credentials
 
 RustFS implements an AWS-compatible STS endpoint at the server root (`POST /` with form-encoded parameters). Two actions are supported:
 
@@ -65,7 +65,7 @@ Form parameters:
 | --- | --- | --- |
 | `Action` | Yes | `AssumeRole`. |
 | `Version` | Yes | Must be `2011-06-15`. |
-| `DurationSeconds` | No | Credential lifetime in seconds. Default 3600 (1 hour); values are clamped to the range 900 (15 minutes) to 43200 (12 hours). |
+| `DurationSeconds` | No | Credential lifetime in seconds. Defaults to 3600 (1 hour); values are clamped to the range 900 (15 minutes) to 43200 (12 hours). |
 | `Policy` | No | An inline session policy (JSON) that further restricts the temporary credentials. |
 | `RoleArn`, `RoleSessionName`, `ExternalId` | No | Accepted for AWS compatibility. |
 
@@ -86,7 +86,7 @@ The temporary credential inherits the caller's policies; the `parent` of the cre
 
 ### AssumeRoleWithWebIdentity
 
-Used by the OIDC flow; no SigV4 signature is needed because the identity provider's JWT is the authentication:
+Used by the OIDC flow; no SigV4 signature is needed because the identity provider's JWT authenticates the request:
 
 | Parameter | Required | Description |
 | --- | --- | --- |
@@ -96,9 +96,9 @@ Used by the OIDC flow; no SigV4 signature is needed because the identity provide
 | `DurationSeconds` | No | Same default and 900–43200 clamping as `AssumeRole`. |
 | `Policy` | No | Optional inline session policy. |
 
-RustFS verifies the token against the configured provider (signature, issuer, audience, expiry), maps its `groups`/`roles` claims to RustFS policy names, and rejects the request if no policies or groups can be mapped. The response is an XML `AssumeRoleWithWebIdentityResponse` with the same credential fields plus `SubjectFromWebIdentityToken`.
+RustFS verifies the token against the configured provider (signature, issuer, audience, expiration), maps its `groups`/`roles` claims to RustFS policy names, and rejects the request if no policies or groups can be mapped. The response is an XML `AssumeRoleWithWebIdentityResponse` with the same credential fields plus `SubjectFromWebIdentityToken`.
 
-:::warning
+:::warning[Minimize credential lifetime]
 
 Keep `DurationSeconds` as short as your workload allows; a leaked temporary credential remains valid until its expiration.
 

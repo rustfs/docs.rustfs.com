@@ -15,7 +15,7 @@ flowchart LR
 	Mount -->|"S3 API"| RustFS["RustFS :9000"]
 ```
 
-Every file created under the mount point becomes an object in the bucket, keyed by its relative path — a plain 1:1 mapping with no caching layer.
+Every file created under the mount point becomes an object in the bucket, keyed by its relative path — a direct 1:1 mapping with no caching layer.
 
 ## 1. Install
 
@@ -49,7 +49,7 @@ s3fs s3fs-demo /mnt/s3fs-demo \
   -o allow_other -o umask=000
 ```
 
-`use_path_request_style` selects path-style addressing, which is what RustFS serves. `allow_other` lets non-root users read the mount.
+`use_path_request_style` enables path-style addressing, which RustFS uses by default. `allow_other` lets non-root users access the mount.
 
 ## 4. Write and read files
 
@@ -111,7 +111,7 @@ s3fs mounts are private to the mounting user by default. Add `-o allow_other -o 
 
 ### Mount succeeds but listing is empty on another client
 
-s3fs has no metadata cache shared across mounts, but clients and list operations are eventually consistent. Remount or re-list after a few seconds.
+s3fs does not share a metadata cache across mounts, and list operations can lag briefly across clients. Remount or list the directory again after a few seconds.
 
 ## Next steps
 

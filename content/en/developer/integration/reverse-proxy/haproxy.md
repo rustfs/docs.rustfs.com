@@ -195,7 +195,7 @@ curl --fail https://console.example.com/rustfs/console/health
 
 Configure S3 clients with `https://s3.example.com` as the endpoint and enable path-style addressing. Open `https://console.example.com/rustfs/console/` to sign in to the Console.
 
-When you replace a renewed `certs/rustfs.pem`, validate the configuration and recreate the HAProxy container to load it:
+When you update `certs/rustfs.pem` with a renewed certificate, validate the configuration and recreate the HAProxy container to load it:
 
 ```bash
 docker compose run --rm --no-deps haproxy haproxy -c -f /usr/local/etc/haproxy/haproxy.cfg

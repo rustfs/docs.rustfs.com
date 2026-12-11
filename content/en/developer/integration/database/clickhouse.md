@@ -3,7 +3,7 @@ title: "ClickHouse"
 description: "Run ClickHouse with an S3 disk backed by RustFS for MergeTree table data."
 ---
 
-This guide connects [ClickHouse](https://github.com/ClickHouse/ClickHouse) — the real-time OLAP database — to **RustFS** through ClickHouse's S3 disk storage policy. You will start a ClickHouse server with Docker, create a MergeTree table that stores its parts on RustFS, insert rows, and verify that the table data lives in the bucket. The workflow was verified with `clickhouse/clickhouse-server:25.8` and `rustfs/rustfs-x86-musl:v2.3.1`.
+This guide connects [ClickHouse](https://github.com/ClickHouse/ClickHouse) — the real-time OLAP database — to **RustFS** through ClickHouse's S3 disk storage policy. You will start a ClickHouse server with Docker, create a MergeTree table that stores its parts on RustFS, insert rows, and verify that the table data is stored in the bucket. The workflow was verified with `clickhouse/clickhouse-server:25.8` and `rustfs/rustfs-x86-musl:v2.3.1`.
 
 You need Docker. This deployment is intended for local integration testing, not production.
 
@@ -15,7 +15,7 @@ flowchart LR
 	CH -->|"MergeTree parts"| RustFS["RustFS :9000"]
 ```
 
-The `rustfs` disk is a ClickHouse S3 disk pointed at the `clickhouse-data` bucket. Tables created with the matching storage policy write their parts — data, index, and checksum files — to the bucket instead of the local filesystem.
+The `rustfs` disk is a ClickHouse S3 disk pointing to the `clickhouse-data` bucket. Tables created with the matching storage policy write their parts — data, index, and checksum files — to the bucket instead of the local filesystem.
 
 ## 1. Create the project files
 
@@ -52,7 +52,7 @@ Create the storage configuration, replacing both credential placeholders:
 </clickhouse>
 ```
 
-The endpoint must end with `/` and includes the bucket name as the first path segment. Inside the Compose network the hostname is `rustfs`; from the host use `http://localhost:9000/clickhouse-data/`.
+The endpoint must include the bucket name as the first path segment and end with a trailing `/`. Inside the Compose network, the hostname is `rustfs`; from the host machine, use `http://localhost:9000/clickhouse-data/`.
 
 Start ClickHouse with the configuration mounted:
 
@@ -66,7 +66,7 @@ docker run -d --name clickhouse --network oo-rustfs_default \
 
 ## 2. Create a table on the S3 disk
 
-Wait for the HTTP interface, then create a database and a MergeTree table with the storage policy:
+Wait for the HTTP interface to respond, then create a database and a MergeTree table with the storage policy:
 
 ```bash
 curl "http://localhost:8123/?password=<your-clickhouse-password>" \
@@ -83,7 +83,7 @@ curl "http://localhost:8123/?password=<your-clickhouse-password>" \
     VALUES (1, 'clickhouse-on-rustfs'), (2, 'second')"
 ```
 
-Read the rows back and confirm ClickHouse reports the part on the `rustfs` disk:
+Read the rows back and confirm that ClickHouse reports the table part on the `rustfs` disk:
 
 ```bash
 curl "http://localhost:8123/?password=<your-clickhouse-password>" \
@@ -107,7 +107,7 @@ List the bucket:
 rc ls rustfs/clickhouse-data/ -r
 ```
 
-ClickHouse writes each part as content-addressed blobs. The output contains several small objects, and the count grows as more parts are written:
+ClickHouse writes each part as a set of content-addressed blobs. The output contains several small objects, and the count grows as more parts are written:
 
 ```text
 dtg/hpsyncexixvdnsgorvseobogcgowg
@@ -133,7 +133,7 @@ Stop the server while keeping the data:
 docker rm -f clickhouse
 ```
 
-The parts stay in the `clickhouse-data` bucket and the table can be queried again after the next start. To delete the data, remove the bucket:
+The parts remain in the `clickhouse-data` bucket, and the table can be queried again when ClickHouse restarts. To delete the data, remove the bucket:
 
 ```bash
 rc rb rustfs/clickhouse-data --force
@@ -155,6 +155,6 @@ docker logs clickhouse | grep -i s3 | tail
 
 ## Next steps
 
-- Review [S3 compatibility notes](/administration/protocols/s3) before adopting additional ClickHouse operations.
+- Review the [S3 compatibility notes](/administration/protocols/s3) before adopting additional ClickHouse operations.
 - Create dedicated production credentials with [Access Key Management](/security-compliance/iam/access-token).
-- Follow the [ClickHouse S3 disk documentation](https://clickhouse.com/docs/engines/table-engines/mergetree-family/mergetree#table_engine-mergetree-s3) to add a cache disk or a tiered hot/cold policy.
+- See the [ClickHouse S3 disk documentation](https://clickhouse.com/docs/engines/table-engines/mergetree-family/mergetree#table_engine-mergetree-s3) to add a cache disk or a tiered hot/cold policy.

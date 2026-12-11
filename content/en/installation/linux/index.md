@@ -3,7 +3,7 @@ title: "Installing RustFS on Linux"
 description: "Choose a Linux deployment mode — SNSD, SNMD, or MNMD — and install RustFS on one or more servers."
 ---
 
-This section covers installing RustFS on Linux servers. For a one-command trial installation, use the [Quick Start](./quick-start.md). For a manual installation, pick one of the three deployment modes below — all three share the same [prerequisites and service setup](./prerequisites-and-service.md), and differ only in topology and volume configuration.
+This section covers installing RustFS on Linux servers. For a one-command trial installation, use the [Quick Start](./quick-start.md). For a manual installation, pick one of the three deployment modes below — all three share the same [prerequisites and service setup](./prerequisites-and-service.md) and differ only in topology and volume configuration.
 
 :::warning[Change the default credentials immediately]
 

@@ -3,7 +3,7 @@ title: "s3cmd"
 description: "Connect s3cmd to RustFS and perform basic object operations from the command line."
 ---
 
-[s3cmd](https://s3tools.org/s3cmd) is a command-line client for S3-compatible storage. Point it at your RustFS endpoint with a small config file.
+[s3cmd](https://s3tools.org/s3cmd) is a command-line client for S3-compatible storage. Point it at your RustFS endpoint with a minimal configuration file.
 
 ## Install
 
@@ -18,7 +18,7 @@ pip install s3cmd
 
 ## Configure
 
-Create `~/.s3cfg`. Replace `localhost:9000` with your server address and use your own [access keys](../../security-compliance/iam/access-token.md). RustFS uses path-style addressing, so set the bucket host to the same endpoint:
+Create `~/.s3cfg`. Replace `localhost:9000` with your server address and use your own [access keys](../../security-compliance/iam/access-token.md). RustFS uses path-style addressing by default, so set the bucket host to the same endpoint:
 
 ```ini title="~/.s3cfg"
 [default]
@@ -30,7 +30,7 @@ use_https = False
 signature_v2 = False
 ```
 
-:::note
+:::note[Enabling HTTPS]
 
 Set `use_https = True` and point at port `9000` if you have [configured TLS](../../integration/tls-configured.md).
 

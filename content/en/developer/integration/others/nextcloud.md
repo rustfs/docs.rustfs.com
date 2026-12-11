@@ -3,7 +3,7 @@ title: "Nextcloud"
 description: "Use RustFS as S3 external storage for Nextcloud files."
 ---
 
-This guide connects [Nextcloud](https://github.com/nextcloud/server) — the self-hosted content collaboration platform — to **RustFS** through its External Storage app with the S3 backend. You will enable `files_external`, mount a RustFS bucket into every user's files view, and upload a file through WebDAV that lands directly in the bucket. The workflow was verified with `nextcloud:32.0.15` (SQLite, single container) against `rustfs/rustfs-x86-musl:v2.3.1`.
+This guide connects [Nextcloud](https://github.com/nextcloud/server) — the self-hosted content collaboration platform — to **RustFS** through its External Storage app with the S3 backend. You will enable `files_external`, mount a RustFS bucket in a user's Files view, and upload a file over WebDAV that lands directly in the bucket. The workflow was verified with `nextcloud:32.0.15` (SQLite, single container) against `rustfs/rustfs-x86-musl:v2.3.1`.
 
 You need Docker, or an existing Nextcloud instance with `occ` access. This deployment is intended for local integration testing, not production.
 
@@ -15,11 +15,11 @@ flowchart LR
 	Nextcloud -->|"files_external (S3)"| RustFS["RustFS :9000"]
 ```
 
-Nextcloud proxies file operations on the mount point to the S3 backend. Objects are stored under their mount-relative paths, so the bucket mirrors the names users see.
+Nextcloud proxies file operations on the mount point to the S3 backend. Objects are stored under their mount-relative paths, so object keys in the bucket mirror the file paths users see.
 
 ## 1. Install Nextcloud
 
-Run Nextcloud with an admin account, replacing all connection placeholders. SQLite keeps the test self-contained; use MariaDB or PostgreSQL in production:
+Run Nextcloud with an admin account, replacing the credential placeholders. SQLite keeps the test self-contained; use MariaDB or PostgreSQL in production:
 
 ```bash
 docker run -d --name nextcloud --network oo-rustfs_default -p 8080:80 \
@@ -49,7 +49,7 @@ files_external 1.24.1 enabled
 
 ## 3. Mount the RustFS bucket
 
-Create an external storage of backend type `amazons3` with the `amazons3::accesskey` authentication backend. Replace all connection placeholders:
+Create an external storage mount using the `amazons3` storage backend and the `amazons3::accesskey` authentication backend. Replace all connection placeholders:
 
 ```bash
 docker exec -u www-data nextcloud php occ files_external:create \
@@ -68,7 +68,7 @@ docker exec -u www-data nextcloud php occ files_external:create \
 Storage created with id 1
 ```
 
-The mount point `/rustfs` appears in the files view of the given user. `use_path_style=true` is required for a non-AWS endpoint. Check the connection before using it:
+The `/rustfs` mount point appears in the specified user's Files view. `use_path_style=true` is required for non-AWS endpoints. Verify the connection before using it:
 
 ```bash
 docker exec -u www-data nextcloud php occ files_external:verify 1
@@ -81,7 +81,7 @@ docker exec -u www-data nextcloud php occ files_external:verify 1
 
 ## 4. Upload a file and verify
 
-Upload through the WebDAV endpoint, which writes through the external storage:
+Upload a file through the WebDAV endpoint, which writes directly to the external storage mount:
 
 ```bash
 echo "nextcloud writes to rustfs" > /tmp/nc-demo.txt
@@ -106,7 +106,7 @@ rc ls rustfs/<your-bucket>/ -r
 [2026-09-29 13:42:48]       27 B nc-demo.txt
 ```
 
-The object key equals the path inside the mount, so files uploaded through Nextcloud can also be read directly with any S3 client.
+The object key matches the path inside the mount, so any S3 client can also read files uploaded through Nextcloud directly.
 
 ![Nextcloud file stored in the RustFS Console](./images/rustfs-nextcloud-file.png)
 
@@ -128,13 +128,13 @@ rc rm rustfs/<your-bucket>/ --recursive --force
 
 ### `There are no commands defined in the "files_external" namespace`
 
-The app is not enabled yet. Run `occ app:enable files_external` first; the `occ files_external:*` commands only register afterwards.
+The app is not enabled yet. Run `occ app:enable files_external` first; the `occ files_external:*` commands are registered only after the app is enabled.
 
 ### `Not enough arguments (missing: "authentication_backend")`
 
 `files_external:create` takes the storage backend and the authentication backend as two separate arguments: `amazons3 amazons3::accesskey`. The backend identifiers are listed by `occ files_external:backends`.
 
-### Mount shows but is empty, or uploads fail
+### Mount appears empty or uploads fail
 
 Confirm `hostname` is reachable from the Nextcloud container (use the container network name, not `localhost`), `use_path_style` is `true`, and the bucket exists. `occ files_external:verify <id>` reports the exact connection error.
 

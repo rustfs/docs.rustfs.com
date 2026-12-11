@@ -5,7 +5,7 @@ description: "Cache RustFS buckets with Alluxio for faster reads."
 
 This guide connects [Alluxio](https://github.com/Alluxio/alluxio) — the distributed data orchestration layer — to **RustFS** as an under filesystem (UFS). You will run a standalone Alluxio cluster in Docker, mount a RustFS bucket, read an object through the cache, and write a file back to the bucket through Alluxio. The workflow was verified with Alluxio 2.9.4 against `rustfs/rustfs-x86-musl:v2.3.1`.
 
-You need Docker with `--shm-size 2g` capacity (the worker uses a tmpfs ramdisk).
+You need Docker with at least 2 GB of shared memory available for `--shm-size 2g` (the worker uses a tmpfs ramdisk).
 
 ## Architecture
 
@@ -57,7 +57,7 @@ docker exec alluxio alluxio fs mount \
 Mounted s3://alluxio-demo/ at /rustfs
 ```
 
-`disable.dns.buckets` forces path-style addressing, which the IP-style endpoint requires.
+`disable.dns.buckets` forces path-style addressing, which custom and IP-based endpoints require.
 
 ## 3. Read through the cache
 
@@ -124,7 +124,7 @@ The mount options used short key names (`s3a.*`, `aws.*`). Alluxio's UFS client 
 
 ### `S3 client v2 does not support global bucket access`
 
-Path-style addressing is off. Add `--option alluxio.underfs.s3.disable.dns.buckets=true` — the IP-style RustFS endpoint requires it.
+Path-style addressing is disabled. Add `--option alluxio.underfs.s3.disable.dns.buckets=true`, which custom and IP-based RustFS endpoints require.
 
 ## Next steps
 

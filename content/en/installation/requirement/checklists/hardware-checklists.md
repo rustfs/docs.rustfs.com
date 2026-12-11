@@ -3,13 +3,15 @@ title: "Production Hardware Guide"
 description: "Size nodes, drives, memory, and the network for a production RustFS deployment."
 ---
 
+Use this guide to size servers, drives, memory, and networking before deploying a production RustFS cluster.
+
 ## Planning considerations
 
 Before deploying RustFS in production, assess your workload and capacity requirements over a two- to three-week period. Focus on the following factors:
 
 1. **Data volume**
 
-   - **Initial data volume**: Estimate the usable data volume at go-live (in TiB), including the ratio of hot to cold data.
+   - **Initial data volume**: Estimate the usable data volume at launch (in TiB), including the ratio of hot to cold data.
    - **Growth forecast**: Estimate data growth for the next 24 months from your capacity plan. We recommend modeling growth quarterly.
    - **Object count**: Estimate the total number of objects from the average object size (ideally 128 KB to 1 MB). Deployments with more than 100 million objects need additional tuning.
 
@@ -31,11 +33,11 @@ Baseline configurations based on load-test results:
 | Component | Entry level | Standard production | High performance |
 |--------------|---------------------------|--------------------------|--------------------------|
 | Node Count | 4 nodes | 8 nodes | 16+ nodes |
-| Storage Media | 4× NVMe SSD | 8×NVMe SSD | 12×NVMe SSD |
+| Storage Media | 4× NVMe SSD | 8× NVMe SSD | 12× NVMe SSD |
 | Network Architecture | Dual 25GbE (link aggregation) | Dual 100GbE | 200GbE |
-| CPU | 2×Intel Silver 4310 (16 cores) | 2×AMD EPYC 7313 (32 cores) | 2×Intel Platinum 8461Y (48 cores) |
+| CPU | 2× Intel Silver 4310 (16 cores) | 2× AMD EPYC 7313 (32 cores) | 2× Intel Platinum 8461Y (48 cores) |
 | Memory | 64 GB DDR4-3200 ECC | 256 GB DDR5-4800 ECC | 512 GB DDR5-5600 ECC |
-| Storage Controller | HBA 9500-8i | HBA 9600-16i | Dual controller redundant architecture |
+| Storage Controller | HBA 9500-8i | HBA 9600-16i | Redundant dual-controller architecture |
 
 **Deployment guidelines:**
 
@@ -49,8 +51,8 @@ Baseline configurations based on load-test results:
 
 - **Bandwidth sizing**: Provision 0.5 Gbps of bandwidth per TB of usable data (for example, 100 TB of data needs 50 Gbps of dedicated bandwidth).
 - **Latency**:
-  - Inter-node P99 latency ≤ 2ms
-  - Cross-rack latency ≤ 5ms
+  - Inter-node P99 latency ≤ 2 ms
+  - Cross-rack latency ≤ 5 ms
 
 ### Storage subsystem
 
@@ -79,11 +81,10 @@ Baseline configurations based on load-test results:
 | 25GbE | 3.125 GB/s | SATA SSD (550 MB/s) | 6 disks |
 | 100GbE | 12.5 GB/s | NVMe Gen4 (7 GB/s) | 2 (at full read/write speed) |
 
-**Example**: A video platform runs a 16-node cluster. Each node has:
+**Example**: A video platform runs a 16-node cluster delivering 38 GB/s of aggregate throughput. Each node is equipped with:
 
-- 8×7.68 TB NVMe SSD
+- 8× 7.68 TB NVMe SSDs
 - Dual 100GbE NVIDIA ConnectX-5 NICs
-- Achieves aggregate throughput of 38 GB/s
 
 ## Memory sizing
 
@@ -113,15 +114,15 @@ def calc_memory(data_tb, access_pattern):
 
 ### Choosing storage media
 
-| Metric | HDD | SATA SSD | NVMe (required) |
+| Metric | HDD | SATA SSD | NVMe SSD |
 |-------------|------------------|---------------------|----------------------|
-| Latency Requirements | >50ms | 1 to 10ms | < 1ms |
-| Throughput Requirements | < 500 MB/s | 500 MB-3 GB/s | > 3 GB/s |
+| Latency requirements | > 50 ms | 1–10 ms | < 1 ms |
+| Throughput requirements | < 500 MB/s | 500 MB/s – 3 GB/s | > 3 GB/s |
 | Typical use cases | Archival storage | Hot-data cache | Real-time analytics |
 
 ### File system
 
-Format each data drive as its own XFS file system and mount it by UUID. Use the procedure in [Disk preparation](/installation/requirement/disk-preparation). Do not place RustFS data on NFS or on a hardware RAID volume.
+Format each data drive as its own XFS file system and mount it by UUID. Use the procedure in [Disk Preparation](/installation/requirement/disk-preparation). Do not place RustFS data on NFS or on a hardware RAID volume.
 
 ```bash
 sudo mkfs.xfs -f -i size=512 -n ftype=1 -L RUSTFS0 /dev/sdb
@@ -145,9 +146,9 @@ sudo mkfs.xfs -f -i size=512 -n ftype=1 -L RUSTFS0 /dev/sdb
    - Maintain a hardware compatibility matrix.
    - Standardize on the same firmware versions across nodes.
 
-:::tip[Before go-live]
+:::tip[Before production launch]
 
-We recommend running a 72-hour stress test before production go-live that covers the following cases:
+We recommend running a 72-hour stress test before launching in production, covering the following scenarios:
 
 1. Node failover testing
 2. Network partition tests
@@ -157,4 +158,4 @@ We recommend running a 72-hour stress test before production go-live that covers
 
 ---
 
-This guide is based on the latest RustFS development version. For production deployments, fine-tune these settings using your hardware vendor's documentation. For quarterly hardware health assessments, contact RustFS.
+Treat these specifications as baseline recommendations and tune your configuration according to your hardware vendor's guidelines and workload benchmarks.

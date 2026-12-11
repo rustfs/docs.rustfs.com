@@ -15,7 +15,7 @@ flowchart LR
 	OpenDAL -->|"s3 service"| RustFS["RustFS :9000"]
 ```
 
-An OpenDAL `Operator` bound to the `s3` service exposes one uniform API — `write`, `read`, `stat`, `list`, `delete` — over the bucket, so the same code runs against S3, RustFS, or any other supported service by changing the connection settings.
+An OpenDAL `Operator` bound to the `s3` service exposes a uniform API (`write`, `read`, `stat`, `list`, and `delete`) over the bucket, so the same application code runs against Amazon S3, RustFS, or any other supported service simply by changing the connection settings.
 
 ## 1. Set up the project
 
@@ -47,7 +47,7 @@ op.delete("opendal-demo/hello.txt")
 print("deleted:", not op.exists("opendal-demo/hello.txt"))
 ```
 
-The credential option names are `access_key_id` and `secret_access_key` — the shorter `access_key` names do not exist and fail with a signing error. Path-style addressing is the default for non-AWS endpoints.
+The credential option names are `access_key_id` and `secret_access_key` — shorter names such as `access_key` are ignored and cause signing errors. Path-style addressing is the default for non-AWS endpoints.
 
 ## 2. Run the demo
 
@@ -64,7 +64,7 @@ listed: opendal-demo/hello.txt
 deleted: True
 ```
 
-The round trip exercises the full object lifecycle: write uploads the bytes, `read` fetches them back, `stat` returns the object size, `list` enumerates the prefix, and `delete` removes the object.
+The round trip exercises the full object lifecycle: uploading the bytes, fetching them back with `read`, checking the object size with `stat`, enumerating the prefix with `list`, and removing the object with `delete`.
 
 ## 3. Verify objects in RustFS
 
@@ -81,7 +81,7 @@ data/rows.csv
 
 ![OpenDAL objects stored in the RustFS Console](./images/rustfs-opendal-objects.png)
 
-The objects visible in the RustFS Console are exactly the paths the OpenDAL API wrote.
+The objects visible in the RustFS Console match the exact keys written through the OpenDAL API.
 
 ## 4. Stop or reset
 
@@ -95,11 +95,11 @@ rc rm rustfs/my-bucket/opendal-demo/ --recursive --force
 
 ### `failed to load signing credential`
 
-The operator received no usable credentials. Use the exact option names `access_key_id` and `secret_access_key`; other spellings are silently ignored and signing then fails.
+The operator received no usable credentials. Use the exact option names `access_key_id` and `secret_access_key`; other option names are silently ignored, causing request signing to fail.
 
 ### Connection or DNS errors on write
 
-Confirm the endpoint includes the scheme and port and is reachable from the application. Inside a Compose network the hostname is `rustfs`; from the host use `http://localhost:9000`.
+Confirm that the endpoint includes the scheme and port and is reachable from the application. Inside a Compose network, the hostname is `rustfs`; from the host, use `http://localhost:9000`.
 
 ## Next steps
 

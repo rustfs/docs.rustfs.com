@@ -20,7 +20,7 @@ If you lose an SSE-C key, RustFS cannot recover it and the object becomes unread
 
 ## Prepare a customer key
 
-Generate 32 random bytes through a hexadecimal intermediate, then derive the Base64 key and its Base64-encoded MD5 checksum:
+Generate 32 random bytes in hexadecimal form, then derive the Base64-encoded key and its Base64-encoded MD5 digest:
 
 ```bash
 SSE_C_KEY_HEX=$(openssl rand -hex 32)
@@ -65,7 +65,7 @@ The same workflow was validated with `rc 0.1.29` against RustFS by uploading an 
 
 :::warning[Protect command arguments]
 
-The generic `-H` method places expanded header values in the `rc` process arguments, which may be visible to other processes on the host. For production automation, prefer an S3 SDK that accepts SSE-C key material through protected memory or a credential provider instead of command-line arguments.
+The generic `-H` method places expanded header values in the `rc` process arguments, which may be visible to other processes on the host. For production automation, we recommend using an S3 SDK that passes SSE-C key material in protected memory or through a credential provider rather than via command-line arguments.
 
 :::
 

@@ -7,7 +7,7 @@ The **RustFS Console** is the web administration interface for RustFS. Use this 
 
 ## Enable the Console
 
-The Console is enabled by default and listens on port `9001`, separately from the S3 API on port `9000`. You can set the behavior explicitly with the following environment variables:
+The Console is enabled by default and listens on port `9001`, separately from the S3 API on port `9000`. You can configure this explicitly with the following environment variables:
 
 ```ini title="/etc/default/rustfs"
 RUSTFS_ADDRESS=":9000"
@@ -17,7 +17,7 @@ RUSTFS_OBS_LOGGER_LEVEL=error
 RUSTFS_OBS_LOG_DIRECTORY="/var/log/rustfs/"
 ```
 
-Restart RustFS after changing these values. Set `RUSTFS_CONSOLE_ENABLE=false` when the Console must not run.
+Restart RustFS after changing these values. Set `RUSTFS_CONSOLE_ENABLE=false` to disable the Console.
 
 The equivalent command-line options are `--console-enable` and `--console-address`. See the [CLI reference](/reference/cli) and [environment variable reference](/reference/environment-variables) for the complete server configuration.
 
@@ -43,13 +43,13 @@ The login methods shown depend on the deployment configuration:
 - **STS Login** uses temporary Security Token Service (STS) credentials. Use it only when your identity workflow has issued a valid session token.
 - **OIDC Login** appears when an OpenID Connect (OIDC) provider is configured. Select the provider and complete authentication with the identity provider.
 
-After login, the Console opens the first page your account can access. Menus and actions vary by account policy and enabled platform capabilities; a missing menu does not necessarily indicate a Console error.
+After signing in, the Console opens the first page your account has permission to access. Menus and actions vary by account policy and enabled platform capabilities; a missing menu does not necessarily indicate a Console error.
 
 If login fails, verify the selected login method, credentials, target server address, and account status before retrying.
 
 :::warning[Do not expose default credentials]
 
-RustFS falls back to `rustfsadmin` / `rustfsadmin` when custom credentials are not configured. Use these defaults only for a throwaway local test. Configure a unique access key and a strong secret key before making the Console reachable by other users.
+RustFS falls back to `rustfsadmin` / `rustfsadmin` when custom credentials are not configured. Use these defaults only for a throwaway local test. Configure a unique access key and a strong secret key before exposing the Console to other users.
 
 :::
 
@@ -58,7 +58,7 @@ RustFS falls back to `rustfsadmin` / `rustfsadmin` when custom credentials are n
 - Use [TLS](/integration/tls-configured) before exposing the Console outside a trusted network.
 - Restrict network access to the Console listener and configure [Console CORS](/administration/cors) only when cross-origin access is required.
 - The Console session inherits the permissions of the signed-in identity. Use a least-privilege account for routine work.
-- Signing out or an expired session returns you to the login page. Do not store administrator credentials in shared browsers.
+- Signing out or letting a session expire returns you to the login page. Do not store administrator credentials in shared browsers.
 
 ## Management workflows
 

@@ -3,7 +3,7 @@ title: "CLI Client (rc)"
 description: "Install the RustFS command-line client and use it to connect to and inspect a RustFS cluster."
 ---
 
-`rc` is the RustFS command-line client for S3 object operations and RustFS administration. This guide installs `rc`, configures a cluster alias, and introduces the main inspection commands. The download examples use `v0.1.30`; check the [RustFS CLI releases](https://github.com/rustfs/cli/releases) for a newer version before installing.
+`rc` is the RustFS command-line client for S3 object operations and RustFS administration. This guide shows you how to install `rc`, configure a cluster alias, and run common inspection commands. The download examples use `v0.1.30`; check the [RustFS CLI releases](https://github.com/rustfs/cli/releases) for a newer version before installing.
 
 ## Installation
 
@@ -36,11 +36,11 @@ sudo install -m 0755 rc /usr/local/bin/rc
 	</Tab>
 </Tabs>
 
-If your environment specifically requires a glibc-linked binary, select the `linux-amd64-gnu` or `linux-arm64-gnu` archive from the release page.
+If your environment requires a glibc-linked binary, download the `linux-amd64-gnu` or `linux-arm64-gnu` archive from the release page.
 
 ### macOS
 
-Choose the tab that matches the value returned by `uname -m`.
+Choose the tab that matches your architecture (`uname -m`).
 
 <Tabs items={["Intel", "Apple silicon"]} updateAnchor={false}>
 	<Tab value="Intel" id="rc-macos-amd64">
@@ -67,7 +67,7 @@ sudo install -m 0755 rc /usr/local/bin/rc
 	</Tab>
 </Tabs>
 
-You can alternatively install the package through Homebrew:
+Alternatively, install the CLI with Homebrew:
 
 ```bash
 brew install rustfs/tap/rc
@@ -95,7 +95,7 @@ rc --help
 
 ### Configure an alias
 
-An alias stores the RustFS endpoint and credentials so you do not need to repeat them for every command. Replace the credentials before running:
+An alias stores the RustFS endpoint and credentials so you do not need to repeat them for every command. Replace the placeholder credentials before running the command:
 
 ```bash
 rc alias set local http://localhost:9000 <your-access-key> <your-secret-key>
@@ -106,7 +106,7 @@ rc alias list
 
 ### Check service health
 
-Check whether the service is live and whether its required dependencies are ready:
+Verify that the service is live and its dependencies are ready:
 
 ```bash
 rc ping local
@@ -131,7 +131,7 @@ Administrative commands require credentials with the corresponding RustFS Admin 
 
 ### Inspect buckets and objects
 
-Prefer the noun-first command groups for new scripts:
+We recommend using the noun-first command groups in new scripts:
 
 ```bash
 rc bucket list local/

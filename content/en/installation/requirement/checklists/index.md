@@ -1,19 +1,17 @@
 ---
-title: "Pre-installation checklists"
+title: "Pre-Installation Checklists"
 description: "Review hardware, network, software, and security before a production RustFS installation."
 ---
 
-These checklists cover the necessary preparations for a production environment.
+Work through these checklists before deploying RustFS in production to verify your hardware, network, software, and security configuration.
 
-:::note
+:::note[Scope]
 
-These are general guidelines. Adjust them based on your specific architecture and requirements.
+These are general guidelines. Adjust them based on your specific architecture and workload requirements.
 
 :::
 
-For professional support, contact us at hello@rustfs.com.
-
-For community support, open an issue on GitHub.
+For commercial support, email hello@rustfs.com. For community support, open an issue on GitHub.
 
 ## Checklist
 

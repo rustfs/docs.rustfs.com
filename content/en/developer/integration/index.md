@@ -1,6 +1,6 @@
 ---
 title: "Integration"
-description: "Integrate RustFS with reverse proxies, backup tools, databases, big data and storage systems, AI and cloud native platforms, observability platforms, container registries, and DevOps tooling."
+description: "Integrate RustFS with reverse proxies, backup tools, databases, big data and storage systems, AI and cloud-native platforms, observability platforms, container registries, and DevOps tooling."
 ---
 
 Use this section to connect **RustFS** to infrastructure and application platforms through its S3-compatible API.
@@ -19,4 +19,4 @@ Use this section to connect **RustFS** to infrastructure and application platfor
 - [Registry](./registry/index.md) covers Docker Registry and Harbor.
 - [DevOps](./devops/index.md) covers Elasticsearch, Gitea, Jenkins, OpenSearch, and Terraform.
 
-Each guide identifies the RustFS endpoint and addressing requirements to use when configuring the integrating system.
+Each guide documents the RustFS endpoint and addressing settings required for that integration.

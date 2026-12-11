@@ -3,7 +3,7 @@ title: "SFTPGo"
 description: "Serve RustFS buckets over SFTP with SFTPGo."
 ---
 
-This guide connects [SFTPGo](https://github.com/drakkan/sftpgo) — the full-featured SFTP/WebDAV/FTP server — to **RustFS** as a per-user S3 backend. You will create an SFTP user whose home directory is a RustFS bucket prefix, upload files over SFTP, and verify the objects in the bucket. The workflow was verified with SFTPGo 2.7.6 against `rustfs/rustfs-x86-musl:v2.3.1`.
+This guide connects [SFTPGo](https://github.com/drakkan/sftpgo) — the multi-protocol SFTP/WebDAV/FTP server — to **RustFS** as a per-user S3 backend. You will create an SFTP user whose home directory is a RustFS bucket prefix, upload files over SFTP, and verify the objects in the bucket. The workflow was verified with SFTPGo 2.7.6 against `rustfs/rustfs-x86-musl:v2.3.1`.
 
 You need Docker and an SFTP client (`sftp` ships with OpenSSH).
 
@@ -26,11 +26,11 @@ docker run -d --name sftpgo --hostname sftpgo --network oo-rustfs_default \
   drakkan/sftpgo:latest
 ```
 
-`SFTPGO_COMMON__TEMP_PATH` matters: for S3 backends SFTPGo streams uploads through a local pipe file, and the default temp path may not exist or be writable.
+`SFTPGO_COMMON__TEMP_PATH` is required because SFTPGo streams S3 uploads through a local temporary file, and the default temporary directory may not exist or be writable.
 
 ## 2. Create the admin user
 
-The image does not create the admin automatically. Open `http://localhost:8080/web/admin/setup` once and submit the form, or drive it with curl:
+The image does not create an admin user automatically. Open `http://localhost:8080/web/admin/setup` once and submit the form, or submit it with curl:
 
 ```bash
 FORM=$(curl -s -c /tmp/sg-cookie.txt http://localhost:8080/web/admin/setup)
@@ -118,7 +118,7 @@ rc cat rustfs/sftpgo-demo/home/demo/sftp-test.txt
 uploaded via sftpgo to rustfs
 ```
 
-The object key is the user's virtual path under `key_prefix` — a plain mapping.
+Each object key maps directly to the user's virtual path under `key_prefix`.
 
 ![SFTPGo files stored in the RustFS Console](./images/rustfs-sftpgo-home.png)
 
@@ -133,7 +133,7 @@ rc rm rustfs/sftpgo-demo/ --recursive --force
 
 ### `create resource error` / `InvalidAccessKeyId` on upload
 
-Check three things in order: `force_path_style` must be `true` (SFTPGo's AWS SDK defaults to virtual-host addressing, which breaks IP endpoints), `access_secret` must use the KMS-object form, and `home_dir` must point at a writable directory (SFTPGo pipes S3 uploads through it).
+Check three things in order: `force_path_style` must be `true` (SFTPGo's AWS SDK defaults to virtual-hosted-style addressing, which breaks custom and IP-based endpoints), `access_secret` must use the KMS-object form, and `home_dir` must point to a writable directory (SFTPGo pipes S3 uploads through it).
 
 ### `unknown command init` / admin login rejected
 
@@ -141,10 +141,10 @@ The admin account only exists after the web setup form is submitted once. Repeat
 
 ### API returns `405 Method Not allowed` for the token
 
-The token endpoint only accepts `GET` with basic auth: `GET /api/v2/token`.
+The token endpoint only accepts `GET` with HTTP Basic authentication: `GET /api/v2/token`.
 
 ## Next steps
 
 - Review [S3 compatibility notes](/administration/protocols/s3) before adopting additional SFTPGo backends.
 - Create dedicated production credentials with [Access Key Management](/security-compliance/iam/access-token).
-- Follow the [SFTPGo documentation](https://github.com/drakkan/sftpgo/blob/main/README.md) to add WebDAV/FTP listeners, per-user quotas, and two-factor auth on top of the same bucket.
+- Follow the [SFTPGo documentation](https://github.com/drakkan/sftpgo/blob/main/README.md) to add WebDAV/FTP listeners, per-user quotas, and two-factor authentication on top of the same bucket.

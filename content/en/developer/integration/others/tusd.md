@@ -1,6 +1,6 @@
 ---
 title: "tusd"
-description: "Receive resumable uploads into RustFS with the tusd server's S3 backend."
+description: "Handle resumable uploads to RustFS using the tusd server's S3 backend."
 ---
 
 This guide connects [tusd](https://github.com/tus/tusd) — the official reference implementation of the tus resumable-upload protocol — to **RustFS** as its S3 storage backend. You will run tusd against a RustFS bucket, create an upload with the tus protocol, send the file in two chunks with an interruption in between, resume from the reported offset, and verify the assembled object in the bucket. The workflow was verified with `tusproject/tusd:v2.10.1` against `rustfs/rustfs-x86-musl:v2.3.1`.
@@ -61,7 +61,7 @@ The upload URL contains the file ID and a message-authentication tag. Strip the 
 
 ## 3. Upload in chunks with an interruption
 
-Send the first 2.5 MB, then stop — this is the point where a mobile client would lose its connection:
+Send the first 2.5 MB and then stop to simulate a client losing its connection:
 
 ```bash
 head -c 2500000 demo.bin > part1.bin
@@ -76,7 +76,7 @@ curl -s -o /dev/null -w "%{http_code}\n" -X PATCH "http://localhost:8080${LOC}" 
 204
 ```
 
-Ask the server how much it actually has — this is the resumable-upload core:
+Query the server for the current upload offset to determine where to resume:
 
 ```bash
 curl -s -X HEAD "http://localhost:8080${LOC}" \
@@ -124,7 +124,7 @@ List the bucket:
 rc ls rustfs/tus-uploads/ -r
 ```
 
-The bucket holds the assembled object plus one `.info` metadata file per upload — both live and finished:
+The bucket holds the assembled object plus one `.info` metadata object per upload, whether in progress or completed:
 
 ```text
 b7338250daa9a1a79c1343502b57b28f       6 MiB
@@ -153,7 +153,7 @@ rc rm rustfs/tus-uploads/ --recursive --force
 
 ### `CreateMultipartUpload ... A region must be set when sending requests to S3`
 
-tusd builds its S3 client from the AWS environment, and the region is mandatory for endpoint resolution. Export `AWS_REGION=us-east-1` next to the credentials, as in step 1.
+tusd builds its S3 client from AWS environment variables, and the region is mandatory for endpoint resolution. Export `AWS_REGION=us-east-1` alongside the credentials, as in step 1.
 
 ### `PATCH` returns `404` or connects to the wrong host
 

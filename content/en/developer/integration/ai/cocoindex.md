@@ -1,11 +1,11 @@
 ---
 title: "CocoIndex"
-description: "Index documents stored in a RustFS bucket into embeddings with CocoIndex."
+description: "Index documents stored in a RustFS bucket into vector embeddings with CocoIndex."
 ---
 
-This guide connects [CocoIndex](https://github.com/cocoindex-io/cocoindex) — the incremental indexing engine for AI pipelines — to **RustFS** as the document source. You will build a flow that lists markdown files from a bucket prefix, splits and embeds them, stores the embeddings in Postgres, and queries the index. The workflow was verified with CocoIndex `1.0.26` reading from a RustFS bucket through a custom S3 endpoint.
+This guide connects [CocoIndex](https://github.com/cocoindex-io/cocoindex) — the incremental indexing engine for AI pipelines — to **RustFS** as its document source. You will build a flow that lists Markdown files from a bucket prefix, splits and embeds them, stores the embeddings in PostgreSQL, and queries the index. The workflow was verified with CocoIndex `1.0.26` reading from a RustFS bucket through a custom S3 endpoint.
 
-You need Python 3.11+ and a Postgres with the `pgvector` extension for the flow's target and state.
+You need Python 3.11 or later and a PostgreSQL instance with the `pgvector` extension to store flow state and embeddings.
 
 ## Architecture
 
@@ -16,7 +16,7 @@ flowchart LR
 	Query["semantic query"] --> PG
 ```
 
-CocoIndex reads source objects through an aiobotocore client you create yourself, so any S3-compatible endpoint works — including RustFS with path-style addressing. Incremental updates only reprocess files whose content changed, keyed by stable S3 paths.
+CocoIndex reads source objects through an aiobotocore client that you configure, so any S3-compatible endpoint works — including RustFS with path-style addressing. Incremental updates reprocess only objects whose contents have changed, tracked by their S3 keys.
 
 ## 1. Prepare the environment
 
@@ -28,7 +28,7 @@ python3 -m venv .venv
 ./.venv/bin/pip install "cocoindex[amazon_s3]" asyncpg pgvector numpy python-dotenv sentence-transformers
 ```
 
-Upload source documents into a bucket prefix, replacing all connection placeholders:
+Upload your source documents to a bucket prefix, replacing the endpoint placeholder with your RustFS host:
 
 ```bash
 aws s3 cp ./docs s3://my-bucket/cocoindex-docs/ --recursive \
@@ -42,7 +42,7 @@ upload: docs/rustfs-overview.md to s3://my-bucket/cocoindex-docs/rustfs-overview
 
 ## 2. Write the flow
 
-Create the environment file and the flow. The S3 client is created with `AWS_ENDPOINT_URL` set, which aiobotocore honors for S3-compatible endpoints:
+Create the environment file and the indexing flow. With `AWS_ENDPOINT_URL` set, aiobotocore routes S3 requests to your RustFS endpoint:
 
 ```ini title=".env"
 S3_BUCKET=my-bucket
@@ -191,7 +191,7 @@ set -a && . ./.env && set +a
 ✅ process_file: 2 total | 2 added
 ```
 
-Both markdown files were read from the RustFS bucket, split, and embedded into Postgres. Query the index with the entrypoint in `main.py`. It loads `.env`, embeds the question with the same model, and prints the nearest chunks:
+Both Markdown files were read from the RustFS bucket, split, and embedded into PostgreSQL. Query the index using the entry point in `main.py`, which loads `.env`, embeds the query with the same model, and prints the nearest chunks:
 
 ```bash
 ./.venv/bin/python main.py "what does RustFS expose"
@@ -203,7 +203,7 @@ Both markdown files were read from the RustFS bucket, split, and embedded into P
 ---
 ```
 
-The query hits chunks whose source of truth is the bucket — edit a file in RustFS and re-run `cocoindex update main` to incrementally re-index only the change.
+The query searches chunks sourced directly from the RustFS bucket. If you update an object in RustFS and rerun `cocoindex update main`, CocoIndex incrementally reindexes only the modified document.
 
 ![CocoIndex source documents in the RustFS Console](./images/rustfs-cocoindex-source.png)
 
@@ -220,11 +220,11 @@ aws s3 rm s3://my-bucket/cocoindex-docs --recursive \
 
 ### `Environment settings must provide Settings.db_path`
 
-CocoIndex keeps its own state in Postgres. Set `COCOINDEX_DB` (and `POSTGRES_URL` for the target) to a database with the `pgvector` extension enabled.
+CocoIndex stores its internal state in PostgreSQL. Set `COCOINDEX_DB` (and `POSTGRES_URL` for the target) to a database with the `pgvector` extension enabled.
 
 ### `InvalidAccessKeyId` or connection timeouts from the flow
 
-The environment variables were not exported before running the flow (`set -a && . ./.env && set +a`). The `AWS_ENDPOINT_URL` must include the scheme; credentials go through the standard `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` pair.
+The environment variables were not exported before running the flow (`set -a && . ./.env && set +a`). Ensure `AWS_ENDPOINT_URL` includes the URL scheme and that credentials are set through the standard `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` pair.
 
 ### The flow sees no files
 
@@ -232,6 +232,6 @@ Check the prefix and matcher — `list_objects` walks `S3_PREFIX` and filters by
 
 ## Next steps
 
-- Review [S3 compatibility notes](/administration/protocols/s3) before wiring additional sources on the same bucket.
+- Review the [S3 compatibility notes](/administration/protocols/s3) before connecting additional sources to the same bucket.
 - Create dedicated production credentials with [Access Key Management](/security-compliance/iam/access-token).
-- Follow the [CocoIndex Amazon S3 connector documentation](https://cocoindex.io/docs/connectors/amazon_s3) for path matchers, size limits, and live updates.
+- See the [CocoIndex Amazon S3 connector documentation](https://cocoindex.io/docs/connectors/amazon_s3) for path matchers, size limits, and live updates.

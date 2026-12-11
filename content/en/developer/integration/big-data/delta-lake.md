@@ -3,7 +3,7 @@ title: "Delta Lake"
 description: "Write and read Delta tables on RustFS with delta-rs."
 ---
 
-This guide connects [Delta Lake](https://github.com/delta-io/delta) — the open-source lakehouse table format — to **RustFS** through delta-rs, the Rust-native Delta implementation. You will write a Delta table to a RustFS bucket from Python, read it back with ACID transaction history, and confirm the `_delta_log` and Parquet files in the bucket. The workflow was verified with the `deltalake` Python package (delta-rs) and pandas against `rustfs/rustfs-x86-musl:v2.3.1`.
+This guide connects [Delta Lake](https://github.com/delta-io/delta) — the open-source lakehouse table format — to **RustFS** through delta-rs, the Rust-native Delta implementation. You will write a Delta table to a RustFS bucket from Python, read it back with ACID transaction history, and verify the `_delta_log` and Parquet files in the bucket. The workflow was verified with the `deltalake` Python package (delta-rs) and pandas against `rustfs/rustfs-x86-musl:v2.3.1`.
 
 You need Python 3.9 or newer. This deployment is intended for local integration testing, not production.
 
@@ -16,7 +16,7 @@ flowchart LR
 	Query["DeltaTable"] -->|"read / time travel"| RustFS
 ```
 
-delta-rs stores each table as Parquet files plus a transaction log (`_delta_log/`). All I/O goes through the `object_store` crate, configured with the same AWS environment variables as other S3 clients.
+delta-rs stores each table as Parquet files along with a transaction log (`_delta_log/`). All I/O goes through the `object_store` crate, configured with the same AWS environment variables as other S3 clients.
 
 ## 1. Install the client
 
@@ -24,11 +24,11 @@ delta-rs stores each table as Parquet files plus a transaction log (`_delta_log/
 pip install deltalake pandas pyarrow
 ```
 
-`pyarrow` is required to convert pandas frames into Delta-compatible record batches.
+`pyarrow` is required to convert pandas DataFrames into Delta-compatible record batches.
 
 ## 2. Write a Delta table
 
-Create the bucket and write a table, replacing all connection placeholders. `AWS_S3_ALLOW_UNSAFE_RENAME` is needed because RustFS does not provide copy-if-not-exists, which delta-rs otherwise uses for commit conflicts:
+Create the bucket, replace the placeholders with your connection details, and write a Delta table. `AWS_S3_ALLOW_UNSAFE_RENAME` is required because RustFS does not implement copy-if-not-exists, which delta-rs otherwise relies on to detect concurrent commit conflicts:
 
 ```python title="delta_s3.py"
 import pandas as pd
@@ -53,7 +53,7 @@ print("written:", df.shape[0], "rows")
 written: 3 rows
 ```
 
-The `table` URI uses the standard `s3://bucket/prefix` form; the endpoint and credentials come from `storage_options`.
+The `table` URI uses the standard `s3://bucket/prefix` format; the endpoint and credentials come from `storage_options`.
 
 ## 3. Read the table back
 
@@ -75,7 +75,7 @@ read back: 3 rows
 version: 0
 ```
 
-Because the version is tracked in the transaction log, the same table supports time travel with `DeltaTable(..., version=N)` and appends that bump the version.
+Because the version is tracked in the transaction log, the same table supports time travel with `DeltaTable(..., version=N)` and subsequent appends that increment the version.
 
 ## 4. Verify objects in RustFS
 
@@ -92,13 +92,13 @@ events/_delta_log/00000000000000000000.json
 events/part-00000-3859855e-45e4-4ae5-94ff-2d8eab5e7ebb-c000.snappy.parquet
 ```
 
-Every new write adds a `NNNNNNNNNNNNNNNNNNNN.json` log entry and Parquet parts; readers replay the log to get a consistent snapshot.
+Every new write adds a `NNNNNNNNNNNNNNNNNNNN.json` log entry and corresponding Parquet data files; readers replay the log to reconstruct a consistent snapshot.
 
 ![Delta table files stored in the RustFS Console](./images/rustfs-delta-table.png)
 
 ## 5. Stop or reset
 
-delta-rs holds no state of its own. To delete the table:
+delta-rs is a client library and holds no server state. To delete the table:
 
 ```bash
 rc rm rustfs/<your-bucket>/events/ --recursive --force
@@ -108,18 +108,18 @@ rc rm rustfs/<your-bucket>/events/ --recursive --force
 
 ### `Import pyarrow failed` when writing a pandas DataFrame
 
-`write_deltalake` converts frames through Arrow. Install `pyarrow` alongside `deltalake` and `pandas`.
+`write_deltalake` converts DataFrames via Apache Arrow. Install `pyarrow` alongside `deltalake` and `pandas`.
 
 ### `Generic DeltaTable error: commit conflict` or rename errors on commit
 
-delta-rs commits by copying and renaming temporary objects, which requires atomic rename on the backend. For S3-compatible stores without copy-if-not-exists, set `AWS_S3_ALLOW_UNSAFE_RENAME: "true"` in `storage_options` — acceptable for a single writer, not for concurrent writers.
+delta-rs commits by copying and renaming temporary objects, which requires atomic rename on the backend. For S3-compatible stores without copy-if-not-exists, set `AWS_S3_ALLOW_UNSAFE_RENAME: "true"` in `storage_options`. This setting is safe for single-writer workloads only; do not use it with concurrent writers.
 
 ### `Unknown lengthy error: AWS connectivity or endpoint errors`
 
-Confirm `AWS_ENDPOINT_URL` includes the scheme and that `AWS_ALLOW_HTTP` is `"true"` for plain-HTTP endpoints; without it the S3 client only speaks HTTPS.
+Confirm that `AWS_ENDPOINT_URL` includes the URL scheme and that `AWS_ALLOW_HTTP` is `"true"` for plain-HTTP endpoints; otherwise, the S3 client requires HTTPS.
 
 ## Next steps
 
-- Review [S3 compatibility notes](/administration/protocols/s3) before adopting additional Delta clients.
+- Review the [S3 compatibility notes](/administration/protocols/s3) before adopting additional Delta clients.
 - Create dedicated production credentials with [Access Key Management](/security-compliance/iam/access-token).
-- Follow the [delta-rs usage documentation](https://delta-io.github.io/delta-rs/usage/writing/writing-to-s3/) for concurrent-writer setups with DynamoDB-backed commit coordination.
+- See the [delta-rs usage documentation](https://delta-io.github.io/delta-rs/usage/writing/writing-to-s3/) for concurrent-writer setups with DynamoDB-backed commit coordination.

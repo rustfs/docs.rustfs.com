@@ -35,7 +35,7 @@ RUSTFS_SECRET_KEY=<your-secret-key>
 
 Use dedicated credentials for the `gitea-data` bucket. Do not commit `.env` to source control.
 
-Create the Gitea configuration and replace both credential placeholders with the same values you set in `.env` — the global `minio` storage type applies to LFS, attachments, avatars, repository archives, packages, and Actions artifacts:
+Create the Gitea configuration and replace both credential placeholders with the same values you set in `.env`. The global `minio` storage type applies to LFS, attachments, avatars, repository archives, packages, and Actions artifacts:
 
 ```ini title="app.ini"
 APP_NAME = RustFS Gitea
@@ -70,7 +70,7 @@ INSTALL_LOCK = true
 SECRET_KEY = change-me-to-a-random-string
 ```
 
-`LFS_START_SERVER` enables the Git LFS HTTP API. `MINIO_ENDPOINT` uses the Compose-internal hostname `rustfs`; the endpoint is reached with path-style requests by default.
+`LFS_START_SERVER` enables the Git LFS HTTP API. `MINIO_ENDPOINT` uses the Compose-internal hostname `rustfs`; Gitea sends path-style requests to this endpoint by default.
 
 Create the Compose file:
 
@@ -123,11 +123,11 @@ volumes:
   gitea-data:
 ```
 
-The volume-backed `/data` directory keeps the SQLite database and the Git repositories across container restarts, while LFS objects and attachments live in RustFS.
+The volume-backed `/data` directory persists the SQLite database and Git repositories across container restarts, while LFS objects and attachments are stored in RustFS.
 
 ## 2. Validate and start the deployment
 
-Resolve the Compose file before starting containers:
+Validate the Compose file before starting the containers:
 
 ```bash
 docker compose config
@@ -140,7 +140,7 @@ docker compose up -d
 docker compose ps
 ```
 
-Watch the Gitea log until every storage backend reports the Minio type:
+Check the Gitea logs to confirm that every storage backend initializes with the Minio type:
 
 ```bash
 docker compose logs gitea | grep "Initialising"
@@ -148,7 +148,7 @@ docker compose logs gitea | grep "Initialising"
 
 The output should list `Attachment`, `Avatar`, `LFS`, and the remaining storage sections, each followed by a `Creating Minio storage at rustfs:9000:gitea-data` line.
 
-Open `http://localhost:3000` and create the administrator account, then open the RustFS Console at `http://localhost:9001` — the `gitea-data` bucket appears after the first storage operation.
+Open `http://localhost:3000` and create the administrator account. Then open the RustFS Console at `http://localhost:9001`; the `gitea-data` bucket appears after the first storage operation.
 
 ## 3. Push a Git LFS object
 
@@ -219,7 +219,7 @@ The configuration file must exist at `/data/gitea/conf/app.ini` inside the conta
 
 ### Push fails with an LFS or 403 error
 
-Confirm the credentials in `app.ini` match the RustFS credentials and that the `rustfs` hostname resolves inside the Compose network:
+Confirm that the credentials in `app.ini` match your RustFS credentials and that the `rustfs` hostname resolves inside the Compose network:
 
 ```bash
 docker compose logs gitea | grep -i minio
@@ -227,7 +227,7 @@ docker compose logs gitea | grep -i minio
 
 ### Objects land in local storage instead of RustFS
 
-The `GITEA__storage__STORAGE_TYPE: minio` environment variable and the `[storage]` section of `app.ini` must agree. After changing either, restart Gitea and check the `Initialising` log lines again.
+The `GITEA__storage__STORAGE_TYPE: minio` environment variable and the `[storage]` section of `app.ini` must match. After changing either, restart Gitea and check the `Initialising` log lines again.
 
 ## Next steps
 

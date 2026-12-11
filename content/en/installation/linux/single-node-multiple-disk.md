@@ -81,9 +81,9 @@ netstat -ntpl
 tail -f /var/log/rustfs/rustfs*.log
 ```
 
-5. Open the Console: in a browser, go to `http://<server-ip>:9001`. You should see:
+5. Open `http://<server-ip>:9001` in a browser to verify the Console login page:
 
-![Console](./images/console.jpg)
+![RustFS Console sign-in page](./images/console.jpg)
 
 ## Next steps
 

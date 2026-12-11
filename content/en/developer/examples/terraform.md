@@ -1,5 +1,5 @@
 ---
-title: "Terraform examples"
+title: "Terraform"
 description: "Manage RustFS buckets and objects with Terraform using the AWS provider pointed at a custom endpoint."
 ---
 
@@ -53,4 +53,4 @@ Apply complete! Resources: 2 added, 0 changed, 0 destroyed.
 
 ## Next steps
 
-See the [SDK overview](../sdk/index.md) to connect an application, or the [AWS CLI example](aws-cli.md) for ad-hoc commands.
+See the [SDK overview](../sdk/index.md) to connect an application, or the [AWS CLI example](aws-cli.md) for ad hoc commands.

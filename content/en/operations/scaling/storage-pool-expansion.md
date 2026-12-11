@@ -1,7 +1,9 @@
 ---
-title: "Expand a RustFS storage pool"
+title: "Pool Expansion"
 description: "Add a storage pool to a RustFS cluster and verify the expanded topology through the Console or rc."
 ---
+
+Expand a RustFS cluster's storage capacity by appending a new server pool to the cluster topology and verifying the updated layout in the Console or with the RustFS CLI.
 
 ## Overview
 
@@ -41,7 +43,7 @@ The Console displays storage pools but does not add a pool to the server startup
 2. Install the same RustFS version and service configuration on the new pool node or nodes.
 3. Append the new pool expression to `RUSTFS_VOLUMES` on every existing and new node. Keep the existing expressions unchanged and in the same order.
 4. Restart RustFS across all nodes so every process starts with the same expanded topology.
-5. Wait for all nodes to become ready, then refresh the pool list on the Console.
+5. Wait for all nodes to become ready, then refresh the pool list in the Console.
 
 ![RustFS Console showing the original and newly added storage pools](./images/pool-expansion-console.png)
 
@@ -63,7 +65,7 @@ rc admin pool list rustfs
 
 Prepare the new nodes, append the new pool expression to the complete `RUSTFS_VOLUMES` value on every node, and restart RustFS across the cluster. `rc` does not mutate the server startup topology.
 
-After the cluster returns, list the pools again:
+After the cluster comes back online, list the pools again:
 
 ```bash
 rc admin pool list rustfs
@@ -83,7 +85,7 @@ rc admin pool status rustfs 1 --by-id
 
 ## Verification
 
-### Verify the expansion on the Console
+### Verify the expansion in the Console
 
 Confirm that:
 

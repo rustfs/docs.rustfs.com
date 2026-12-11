@@ -1,9 +1,9 @@
 ---
 title: "Vitess"
-description: "Back up Vitess to RustFS through the S3 backup storage implementation."
+description: "Back up Vitess tablets to RustFS using the S3 backup storage backend."
 ---
 
-This guide connects [Vitess](https://github.com/vitessio/vitess) — the database clustering system for horizontal scaling of MySQL — to **RustFS** through Vitess's S3 backup storage implementation. You will bring up a minimal Vitess topology on a single host, run `Backup` on a tablet, and confirm the backup chunks and `MANIFEST` in the bucket, then read the backup list back from RustFS. The workflow was verified with `vitess/lite` (Vitess v25.0.0-SNAPSHOT, built 2026-09-22), MySQL 8.4, and `rustfs/rustfs-x86-musl:v2.3.1`; stable Vitess 20+ releases use the same flags.
+This guide connects [Vitess](https://github.com/vitessio/vitess) — the database clustering system for horizontal scaling of MySQL — to **RustFS** through Vitess's S3 backup storage implementation. You will bring up a minimal Vitess topology on a single host, run `Backup` on a tablet, verify the backup chunks and `MANIFEST` in the bucket, and list the backups from RustFS. The workflow was verified with `vitess/lite` (Vitess v25.0.0-SNAPSHOT, built 2026-09-22), MySQL 8.4, and `rustfs/rustfs-x86-musl:v2.3.1`; stable Vitess 20+ releases use the same flags.
 
 You need Docker. This deployment is intended for local integration testing, not production.
 
@@ -16,11 +16,11 @@ flowchart LR
 	Tablet -->|"S3 API"| RustFS["RustFS :9000"]
 ```
 
-`vtctld` triggers the backup, but the `vttablet` owning the tablet performs it: it snapshots MySQL, compresses the data into numbered chunks, and uploads them together with a `MANIFEST` through the S3-compatible endpoint.
+`vtctld` triggers the backup, while the `vttablet` process owning the tablet executes it: it snapshots MySQL, compresses the data into numbered chunks, and uploads them along with a `MANIFEST` file through the S3-compatible endpoint.
 
 ## 1. Run etcd and the Vitess image
 
-Vitess stores its topology in etcd, and the `vitess/lite` image ships all Vitess binaries plus MySQL:
+Vitess stores its topology in etcd, and the `vitess/lite` image bundles all Vitess binaries and MySQL:
 
 ```bash
 docker run -d --name etcd --hostname etcd --network oo-rustfs_default \
@@ -53,7 +53,7 @@ The instance is ready when the socket file exists:
 
 ## 3. Start vtctld and vttablet
 
-Start `vtctld` with the S3 backup flags, register the cell, and start the tablet. Replace all connection placeholders:
+Start `vtctld` with the S3 backup flags, register the cell, and start the tablet. Replace the endpoint placeholder with your RustFS host:
 
 ```bash
 docker exec vtess sh -c "nohup /vt/bin/vtctld \
@@ -95,7 +95,7 @@ docker exec vtess sh -c "nohup /vt/bin/vttablet \
   --log_dir /tmp/vtlogs > /tmp/vtlogs/vttablet.out 2>&1 &"
 ```
 
-Both processes carry the S3 flags because `vttablet` performs the backup while `vtctld` lists and removes backups. `--s3-backup-force-path-style` is mandatory for non-AWS endpoints. Check that the tablet registered:
+Both processes require the S3 flags because `vttablet` performs the backup while `vtctld` lists and removes backups. `--s3-backup-force-path-style` is mandatory for non-AWS endpoints. Verify that the tablet registered successfully:
 
 ```bash
 docker exec vtess /vt/bin/vtctldclient --server localhost:15998 GetTablets
@@ -116,7 +116,7 @@ docker exec vtess /vt/bin/vtctldclient --server localhost:15998 \
   Backup zone1-0000000100
 ```
 
-The stream ends with the engine writing the manifest:
+The backup output concludes when the engine writes the manifest:
 
 ```text
 commerce/0 (zone1-0000000100): ... value:"Completed backing up MANIFEST (attempt 1/2)"
@@ -130,7 +130,7 @@ List the backup prefix:
 rc ls rustfs/vitess-backups/ -r | head -4
 ```
 
-The tablet uploaded compressed data chunks plus the metadata files:
+The tablet uploaded compressed data chunks alongside the metadata files:
 
 ```text
 commerce/commerce/0/2026-09-23.011225.zone1-0000000100/0
@@ -168,11 +168,11 @@ rc rm rustfs/vitess-backups/ --recursive --force
 
 ### `cannot perform backup without my.cnf`
 
-Passing connection parameters such as `--db-socket` or `--db-host` makes `vttablet` skip loading `my.cnf`, and backups refuse to run. Start `vttablet` with `--mycnf-file` pointing at the instance config and let it discover the socket from there — this is why the MySQL instance lives in the `vt_0000000100` directory from step 2.
+Passing connection parameters such as `--db-socket` or `--db-host` causes `vttablet` to skip loading `my.cnf`, which prevents backups from running. Start `vttablet` with `--mycnf-file` pointing to the instance configuration so it discovers the socket automatically — which is why step 2 initializes MySQL in the `vt_0000000100` directory.
 
 ### `unknown service vtctlservice.Vtctld`
 
-`vtctld` exposes the API used by `vtctldclient` only when the service map includes it: `--service-map grpc-vtctl,grpc-vtctld`. Also make sure `vtctldclient --server` points at the gRPC port (`15998` here), not the web UI port.
+`vtctld` exposes the API used by `vtctldclient` only when the service map includes it: `--service-map grpc-vtctl,grpc-vtctld`. Also make sure `vtctldclient --server` points to the gRPC port (`15998` in this guide), not the web UI port.
 
 ### `node doesn't exist: /vitess/global/cells/zone1/CellInfo`
 
@@ -180,10 +180,10 @@ The cell must exist before tablets register. Run `vtctldclient AddCellInfo` as s
 
 ### Flag parse errors such as `unknown shorthand flag`
 
-Vitess 20+ normalizes underscores to dashes, so write flags in dash style (`--tablet-path`). A single-dash long flag like `-tablet_dir` is parsed as shorthand options and fails.
+Vitess 20+ normalizes underscores to dashes, so use double-dash kebab-case flags (`--tablet-path`). A single-dash long flag like `-tablet_dir` is parsed as shorthand options and fails.
 
 ## Next steps
 
-- Review [S3 compatibility notes](/administration/protocols/s3) before adopting additional Vitess storage options.
+- Review the [S3 compatibility notes](/administration/protocols/s3) before adopting additional Vitess storage options.
 - Create dedicated production credentials with [Access Key Management](/security-compliance/iam/access-token).
-- Follow the [Vitess backup and restore documentation](https://vitess.io/docs/user-guides/configuration-basic/#backups) to schedule backups and restore tablets from the bucket.
+- See the [Vitess backup and restore documentation](https://vitess.io/docs/user-guides/configuration-basic/#backups) to schedule backups and restore tablets from the bucket.

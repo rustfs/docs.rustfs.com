@@ -23,7 +23,7 @@ Swift requests use `/v1/AUTH_<project-id>/...` on the RustFS S3 API endpoint:
 
 The project ID in the URL must match the project ID in the validated Keystone token. RustFS accepts the token in either `X-Auth-Token` or `X-Storage-Token`.
 
-The confirmed core operations are:
+Supported core operations:
 
 | Scope | Operations |
 | --- | --- |
@@ -99,7 +99,7 @@ curl --fail-with-body \
 	"${SWIFT_URL}/my-bucket/hello.txt"
 ```
 
-A request to an `AUTH_<project-id>` account that does not match the token project returns `403 Forbidden`.
+A request to an `AUTH_<project-id>` account that does not match the token's project returns `403 Forbidden`.
 
 ## Next steps
 

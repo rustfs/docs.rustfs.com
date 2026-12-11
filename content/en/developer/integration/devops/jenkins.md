@@ -35,7 +35,7 @@ RUN jenkins-plugin-cli --plugins artifact-manager-s3 aws-credentials
 USER jenkins
 ```
 
-The `artifact-manager-s3` plugin brings in the AWS credentials support it needs; listing `aws-credentials` explicitly keeps the credential type available.
+The `artifact-manager-s3` plugin installs AWS credentials support as a dependency; listing `aws-credentials` explicitly ensures the credential type is available.
 
 Build and start Jenkins on the same Docker network as RustFS:
 
@@ -45,7 +45,7 @@ docker run -d --name jenkins --network oo-rustfs_default \
   -p 8080:8080 -v jenkins-home:/var/jenkins_home jenkins-rustfs
 ```
 
-Complete the setup wizard, then create an AWS credential: **Manage Jenkins → Credentials → global → Add Credentials**, kind **AWS Credential**, ID `rustfs-creds`, with your RustFS access key and secret key.
+Complete the setup wizard, then create an AWS credential under **Manage Jenkins → Credentials → global → Add Credentials** with kind **AWS Credential**, ID `rustfs-creds`, and your RustFS access key and secret key.
 
 ## 2. Configure the artifact manager
 
@@ -65,7 +65,7 @@ Open **Manage Jenkins → System** and locate the **Artifact Management for Buil
 - **Use Insecure HTTP**: enabled
 - **Disable Session Token**: enabled
 
-Path-style addressing and plain HTTP are required for a non-AWS endpoint without TLS. Disabling the session token stops the plugin from calling AWS STS, which a plain access key pair cannot answer. Click **Validate S3 Bucket configuration** to confirm the settings, then save.
+Path-style addressing and plain HTTP are required for a non-AWS endpoint without TLS. Disabling the session token prevents the plugin from calling AWS STS, which static access keys do not support. Click **Validate S3 Bucket configuration** to confirm the settings, then save.
 
 ## 3. Run a job that archives an artifact
 
@@ -89,7 +89,7 @@ pipeline {
 }
 ```
 
-Run the build and wait for it to finish. The artifact upload goes to RustFS transparently — the job configuration does not mention S3 at all.
+Run the build and wait for it to finish. Jenkins uploads the artifact to RustFS transparently without any S3-specific settings in the job configuration.
 
 ## 4. Verify objects in RustFS
 
@@ -117,7 +117,7 @@ Stop Jenkins while keeping the data:
 docker rm -f jenkins
 ```
 
-The artifacts stay in the `jenkins-artifacts` bucket. To delete them, remove the bucket:
+The artifacts remain in the `jenkins-artifacts` bucket. To delete them, remove the bucket:
 
 ```bash
 rc rb rustfs/jenkins-artifacts --force
@@ -127,15 +127,15 @@ rc rb rustfs/jenkins-artifacts --force
 
 ### `StsException: The security token included in the request is invalid`
 
-The plugin is calling AWS STS to obtain session credentials. Enable **Disable Session Token** in the S3 configuration — a static access key pair cannot answer an STS call.
+The plugin is calling AWS STS to obtain session credentials. Enable **Disable Session Token** in the S3 configuration — static access keys do not support STS calls.
 
 ### `UnknownHostException: jenkins-artifacts.rustfs`
 
-The plugin is using virtual-hosted addressing. Enable **Use Path Style URL** — RustFS resolves buckets from the URL path, not the hostname.
+The plugin is using virtual-hosted-style addressing. Enable **Use Path Style URL** — RustFS resolves buckets from the URL path, not the hostname.
 
 ### `No valid session credentials` or empty credential errors
 
-Confirm the AWS Configuration page has the credential selected and saved **before** the S3 bucket settings are used, and that the credential ID matches the one you created.
+Confirm that you selected and saved the credential on the **AWS Configuration** page **before** configuring the S3 bucket settings, and that the credential ID matches the one you created.
 
 ## Next steps
 

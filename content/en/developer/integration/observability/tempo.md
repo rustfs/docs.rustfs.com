@@ -3,7 +3,7 @@ title: "Tempo"
 description: "Run Grafana Tempo with RustFS as its S3 trace storage backend, deployed with Docker Compose."
 ---
 
-This guide runs [Grafana Tempo](https://github.com/grafana/tempo) — the distributed tracing backend from Grafana Labs — with **RustFS** as its trace storage. You will start a single-binary Tempo with Docker Compose, push a trace through the Zipkin-compatible receiver, query it through the search API, and verify that the trace block is stored as a Parquet object in RustFS. The workflow was verified with `grafana/tempo:2.9.5` and `rustfs/rustfs-x86-musl:v2.3.1`.
+This guide runs [Grafana Tempo](https://github.com/grafana/tempo) — the distributed tracing backend from Grafana Labs — with **RustFS** as its trace storage. You will start a single-binary Tempo instance with Docker Compose, push a trace through the Zipkin-compatible receiver, query it through the search API, and verify that the trace block is stored as a Parquet object in RustFS. The workflow was verified with `grafana/tempo:2.9.5` and `rustfs/rustfs-x86-musl:v2.3.1`.
 
 You need Docker with the Compose plugin. This deployment is intended for local integration testing, not production.
 
@@ -36,7 +36,7 @@ RUSTFS_SECRET_KEY=<your-secret-key>
 
 Use dedicated credentials for the bucket. Do not commit `.env` to source control.
 
-Create the Tempo configuration — a single-binary setup with the S3 backend pointed at RustFS and a short block duration so a verification run does not have to wait the default 30 minutes:
+Create the Tempo configuration and replace both credential placeholders with the values from your environment file. This single-binary setup points the S3 backend at RustFS and uses a short block duration so verification does not wait the default 30 minutes:
 
 ```yaml title="tempo.yml"
 server:
@@ -69,7 +69,7 @@ storage:
     blocklist_poll: 30s
 ```
 
-`forcepathstyle: true` and `insecure: true` select path-style addressing over plain HTTP, which is what RustFS expects for the container-network endpoint. `max_block_duration: 1m` and `blocklist_poll: 30s` accelerate the flush and discovery cycle for testing.
+`forcepathstyle: true` and `insecure: true` enable path-style addressing over plain HTTP, which is what RustFS expects for the container-network endpoint. `max_block_duration: 1m` and `blocklist_poll: 30s` accelerate the flush and discovery cycle for testing.
 
 Create the Compose file:
 
@@ -141,7 +141,7 @@ volumes:
 
 ## 2. Start the deployment
 
-Resolve the Compose file before starting containers:
+Validate the Compose file before starting the containers:
 
 ```bash
 docker compose config
@@ -154,7 +154,7 @@ docker compose up -d
 docker compose ps -a
 ```
 
-Tempo is up when the status endpoint answers:
+Tempo is ready when the status endpoint responds:
 
 ```bash
 curl -s http://localhost:3200/status | head -c 120
@@ -205,7 +205,7 @@ push: 202
 
 ## 4. Search and read the trace
 
-After roughly one minute the ingester flushes the completed block to RustFS and the compactor discovers it. Search by tag:
+After roughly one minute, the ingester flushes the completed block to RustFS and the compactor discovers it. Search by tag:
 
 ```bash
 curl -s "http://localhost:3200/api/search?tags=job=rustfs-integration"
@@ -215,7 +215,7 @@ curl -s "http://localhost:3200/api/search?tags=job=rustfs-integration"
 {"traces":[{"traceID":"5354809288c0d1a3de0e09ce74d06987","rootServiceName":"rustfs-tempo-demo","rootTraceName":"rustfs-tempo-span-0",...}]}
 ```
 
-Fetch the trace by its ID with the trace ID printed by the push script:
+Fetch the trace using the trace ID printed by the push script:
 
 ```bash
 curl -s "http://localhost:3200/api/traces/<your-trace-id>" -o /dev/null -w "%{http_code}\n"
@@ -227,7 +227,7 @@ curl -s "http://localhost:3200/api/traces/<your-trace-id>" -o /dev/null -w "%{ht
 
 ## 5. Verify the trace block in RustFS
 
-List the tenant prefix through the bucket-initializer image:
+List the tenant prefix using the bucket-initializer service:
 
 ```bash
 docker compose run --rm --entrypoint /bin/sh create-bucket -c \
@@ -276,7 +276,7 @@ docker compose logs tempo
 
 ### AccessDenied or 403 responses
 
-Confirm the credentials in `tempo.yml` match the RustFS credentials and that the `create-bucket` service completed successfully:
+Confirm that the credentials in `tempo.yml` match your RustFS credentials and that the `create-bucket` service completed successfully:
 
 ```bash
 docker compose logs create-bucket
@@ -284,7 +284,7 @@ docker compose logs create-bucket
 
 ### Connection or certificate errors
 
-`endpoint` takes no scheme; `insecure: true` selects plain HTTP and `forcepathstyle: true` selects path-style addressing for the container-network endpoint. Inside the Compose network use `rustfs:9000`; from the host use `localhost:9000`.
+`endpoint` takes no scheme; `insecure: true` selects plain HTTP and `forcepathstyle: true` enables path-style addressing for the container-network endpoint. Inside the Compose network, use `rustfs:9000`; from the host, use `localhost:9000`.
 
 ## Next steps
 

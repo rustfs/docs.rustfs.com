@@ -1,9 +1,9 @@
 ---
-title: "Others"
-description: "Additional RustFS integrations, currently the community-driven capo SDK for Python."
+title: "Other"
+description: "Connect additional tools, SDKs, and applications to RustFS through S3-compatible object storage interfaces."
 ---
 
-Integration guides that do not fit the other categories.
+Use **RustFS** with additional SDKs, file-transfer tools, and applications that support an S3-compatible storage backend.
 
 ## Guides
 

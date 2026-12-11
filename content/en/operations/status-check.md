@@ -58,7 +58,7 @@ The `details` object reports `storage` / `iam` / `lock` (and `kms` when configur
 
 ## Cluster status
 
-### Check cluster status on the Console
+### Check cluster status in the Console
 
 1. Sign in to the RustFS Console.
 2. Open **Status**.
@@ -83,12 +83,12 @@ rc admin info cluster rustfs --json
 
 ## Storage capacity
 
-### Check storage capacity on the Console
+### Check storage capacity in the Console
 
 1. Sign in to the RustFS Console and open **Status**.
 2. Review the cluster's used and total storage capacity.
 3. Review the capacity and available space for each disk.
-4. Compare usage over time and plan expansion before available capacity becomes insufficient for normal writes and maintenance.
+4. Track usage trends and plan expansion before free capacity runs too low for normal writes and maintenance.
 
 ### Check storage capacity with rc
 

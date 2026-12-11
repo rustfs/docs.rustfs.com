@@ -1,9 +1,9 @@
 ---
 title: "celld"
-description: "Run denoland celld — self-hosted Durable Objects — with fleet state on RustFS."
+description: "Run Denoland celld (self-hosted Durable Objects) with fleet state stored in RustFS."
 ---
 
-This guide connects [celld](https://github.com/denoland/celld) — the self-hosted, distributed Durable Objects runtime from Denoland — to **RustFS** as its fleet bucket. You will run `celld diagnose` against a RustFS bucket (including the conditional-write probe), deploy a Counter worker, mutate Durable Object state over HTTP, restart celld, and confirm the state survives. The workflow was verified with celld v0.6.2 against `rustfs/rustfs-x86-musl:v2.3.1`.
+This guide connects [celld](https://github.com/denoland/celld) — the self-hosted, distributed Durable Objects runtime from Denoland — to **RustFS** as its fleet bucket. You will run `celld diagnose` against a RustFS bucket (including the conditional-write probe), deploy a Counter worker, mutate Durable Object state over HTTP, restart celld, and confirm that the state persists. The workflow was verified with celld v0.6.2 against `rustfs/rustfs-x86-musl:v2.3.1`.
 
 You need the `celld` binary, `esbuild` (for bundling), and Node.js to drive the deployed worker.
 
@@ -15,7 +15,7 @@ flowchart LR
 	celld -->|"LTX replicas + ownership + deploy"| RustFS["RustFS :9000"]
 ```
 
-celld keeps only a local WAL. Every committed SQLite write is captured in LTX format and uploaded to the fleet bucket; a conditional bucket write (put-if-not-exists) assigns node ownership. The bucket is the source of truth — nodes can crash or restart without losing Durable Object state.
+celld keeps only a local WAL. Every committed SQLite write is captured in LTX format and uploaded to the fleet bucket, and a conditional write (put-if-not-exists) assigns node ownership. Because the bucket is the source of truth, nodes can crash or restart without losing Durable Object state.
 
 ## 1. Install celld
 
@@ -31,7 +31,7 @@ celld --version
 celld 0.6.2
 ```
 
-Install esbuild as well — `celld deploy` bundles workers with it:
+Install esbuild, which `celld deploy` uses to bundle workers:
 
 ```bash
 npm install -g esbuild
@@ -39,7 +39,7 @@ npm install -g esbuild
 
 ## 2. Diagnose the bucket
 
-`celld diagnose` probes the bucket including the conditional write that celld requires for ownership fencing:
+Run `celld diagnose` to verify bucket connectivity and the conditional-write support that celld requires for ownership fencing:
 
 ```bash
 export S3_ENDPOINT=http://<your-rustfs-endpoint>:9000
@@ -58,11 +58,11 @@ ok bucket conditional write: create, reject-create, update, reject-stale
 ok fleet: 0 node lease(s) enumerated
 ```
 
-`ok bucket conditional write` is the important line — RustFS supports put-if-not-exists natively, so no fallback storage is needed.
+The `ok bucket conditional write` line confirms that RustFS natively supports put-if-not-exists, so no fallback storage is needed.
 
 ## 3. Start a node
 
-A non-loopback `--listen` requires an explicit `--internal-listen`:
+Binding `--listen` to a non-loopback address requires an explicit `--internal-listen` flag:
 
 ```bash
 nohup celld --bucket s3://celld-demo \
@@ -95,7 +95,7 @@ Current Version ID: bf5806589892a6cc
 
 ## 5. Mutate Durable Object state
 
-Each request routes to the `Counter` Durable Object, which reads `n` from storage, increments, and writes it back:
+Each request routes to the `Counter` Durable Object, which reads `n` from storage, increments it, and writes it back:
 
 ```bash
 curl -s "http://127.0.0.1:18080/?name=rustfs"
@@ -111,7 +111,7 @@ curl -s "http://127.0.0.1:18080/?name=rustfs"
 
 ## 6. Restart celld and verify persistence
 
-Kill the node, start it again, and hit the same URL — the counter continues from where it stopped, because the state was in RustFS the whole time:
+Stop the node, start it again, and send another request to the same URL — the counter continues from its previous value because its state was persisted in RustFS:
 
 ```bash
 pkill -f "celld --bucket"
@@ -126,7 +126,7 @@ curl -s "http://127.0.0.1:18080/?name=rustfs"
 {"n":4,"url":"http://127.0.0.1:18080/?name=rustfs"}
 ```
 
-List the bucket — the fleet state is all there:
+List the bucket to inspect the stored fleet state:
 
 ```bash
 rc ls rustfs/celld-demo/ -r | head -5
@@ -152,7 +152,7 @@ rc rm rustfs/celld-demo/ --recursive --force
 
 ### `bind --listen 127.0.0.1:8080 ... Address already in use`
 
-Port 8080 is commonly taken (a local GitLab registry or dev server). Move the Worker listener: `--listen 0.0.0.0:18080`.
+Port 8080 is commonly used by other local services (such as a local registry or dev server). Bind the worker listener to another port with `--listen 0.0.0.0:18080`.
 
 ### `a non-loopback --listen requires an explicit --internal-listen`
 
@@ -160,14 +160,14 @@ Binding a public interface requires a separate peer listener: add `--internal-li
 
 ### `esbuild not found`
 
-`celld deploy` bundles the worker with esbuild. Install it globally (`npm install -g esbuild`) or point `CELLD_ESBUILD` at the binary.
+`celld deploy` bundles the worker with esbuild. Install it globally (`npm install -g esbuild`) or point `CELLD_ESBUILD` to the binary.
 
 ### `celld deploy` on the example prints `unknown command init for argo` at runtime
 
-That means the executor container/pod is running an `argo` CLI binary instead of argoexec — a sign the wrong image was tagged as the executor in your cluster setup, unrelated to celld itself. On a plain host (no cluster) this does not occur.
+This indicates that an executor container or pod in your cluster is running the `argo` CLI binary instead of argoexec because the wrong image was tagged — an environment issue unrelated to celld itself. This does not occur on a standalone host.
 
 ## Next steps
 
-- Compare with the [Cloudflare Durable Objects documentation](https://developers.cloudflare.com/durable-objects/) — celld runs the same programming model on your own bucket.
+- See the [Cloudflare Durable Objects documentation](https://developers.cloudflare.com/durable-objects/) — celld implements the same programming model backed by your own bucket.
 - Create dedicated production credentials with [Access Key Management](/security-compliance/iam/access-token).
-- Follow the [celld README](https://github.com/denoland/celld) for multi-node fleets: point a second node at the same bucket and let conditional writes elect the owner.
+- See the [celld README](https://github.com/denoland/celld) for multi-node fleets: point a second node to the same bucket and let conditional writes elect the owner.

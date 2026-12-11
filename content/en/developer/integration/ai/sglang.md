@@ -1,9 +1,9 @@
 ---
 title: "SGLang"
-description: "Serve LLM inference with SGLang streaming model weights directly from a RustFS bucket."
+description: "Serve LLM inference with SGLang by streaming model weights directly from a RustFS bucket."
 ---
 
-This guide connects [SGLang](https://github.com/sgl-project/sglang) — the serving framework for large language models and multimodal models — to **RustFS** as its model-weight store. You will upload a model into a RustFS bucket, point SGLang at the `s3://` URI, and serve OpenAI-compatible requests with the weights streamed straight from the bucket. The workflow was verified with `lmsysorg/sglang:v0.5.22-xeon` (SGLang 0.5.22, CPU engine) serving `Qwen/Qwen2.5-0.5B-Instruct` from a RustFS bucket on a CPU-only host.
+This guide connects [SGLang](https://github.com/sgl-project/sglang) — the serving framework for large language models and multimodal models — to **RustFS** as its model-weight store. You will upload a model to a RustFS bucket, point SGLang to the `s3://` URI, and serve OpenAI-compatible inference requests while streaming weights directly from the bucket. The workflow was verified with `lmsysorg/sglang:v0.5.22-xeon` (SGLang 0.5.22, CPU engine) serving `Qwen/Qwen2.5-0.5B-Instruct` from a RustFS bucket on a CPU-only host.
 
 You need Docker and a small Hugging Face model. This deployment is intended for local integration testing, not production.
 
@@ -16,7 +16,7 @@ flowchart LR
 	Client["OpenAI SDK / curl"] -->|"completions"| SGLang
 ```
 
-When `--model-path` is an object-storage URI, SGLang switches to its `runai_streamer` load format automatically: the metadata files (`config.json`, tokenizer) download once into the local cache, then weight tensors stream lazily while the engine loads. The bucket stays the single copy of the model, so serving hosts need no local model store.
+When `--model-path` is an object-storage URI, SGLang automatically switches to its `runai_streamer` load format: metadata files (`config.json` and tokenizer files) download once to the local cache, and weight tensors stream lazily while the engine loads. The bucket remains the single source of truth, so serving hosts need no local model store.
 
 :::note[The CPU image ships without the S3 streamer]
 
@@ -26,7 +26,7 @@ The `xeon` CPU image does not include `runai-model-streamer-s3`, and starting th
 
 ## 1. Upload the model to RustFS
 
-Fetch the model files from Hugging Face and copy them into the bucket, replacing all connection placeholders:
+Download the model files from Hugging Face and upload them to the bucket, replacing the endpoint placeholder with your RustFS host:
 
 ```bash
 docker run --rm -v "$PWD/models:/models" --entrypoint python3 \
@@ -47,11 +47,11 @@ export AWS_SECRET_ACCESS_KEY=<your-secret-key>
 export AWS_DEFAULT_REGION=us-east-1
 ```
 
-Keep one model per prefix so several models can share the bucket. The streamer reads weight files in `.safetensors` format only.
+Store one model per prefix so multiple models can share the bucket. The streamer only supports weight files in `.safetensors` format.
 
-## 2. Start SGLang against the bucket
+## 2. Start SGLang with the bucket URI
 
-Run the CPU image, install the S3 streamer package, and launch the server against the bucket URI:
+Run the CPU image, install the S3 streamer package, and launch the server pointing to the bucket URI:
 
 ```bash
 docker run -d --name sglang -p 30000:30000 \
@@ -70,7 +70,7 @@ docker run -d --name sglang -p 30000:30000 \
      --mem-fraction-static 0.45'
 ```
 
-`AWS_ENDPOINT_URL` points the streamer at RustFS; requests use path-style addressing against the custom endpoint. `--mem-fraction-static` sizes the KV cache share of host memory on the CPU backend — raise it on hosts with more free RAM. Wait for the startup line:
+`AWS_ENDPOINT_URL` points the streamer to RustFS using path-style addressing. `--mem-fraction-static` sets the fraction of host memory reserved for the KV cache on the CPU backend — increase it on hosts with more free RAM. Wait for the startup log line confirming the server is ready:
 
 ```bash
 docker logs -f sglang
@@ -82,7 +82,7 @@ The server is fired up and ready to roll!
 
 ## 3. Run inference
 
-Confirm the model is served, then send an OpenAI-compatible completion request:
+Verify that the model is loaded, then send an OpenAI-compatible completion request:
 
 ```bash
 curl -s http://localhost:30000/v1/models
@@ -123,7 +123,7 @@ aws s3 rm s3://my-bucket/sglang-models --recursive \
 
 ### `ImportError: S3 files module not found`
 
-The S3 backend of the runai streamer is missing. Run `uv pip install runai-model-streamer-s3` inside the container before starting the server, as shown in step 2.
+The Run:ai model streamer S3 backend is missing. Run `uv pip install runai-model-streamer-s3` inside the container before starting the server, as shown in step 2.
 
 ### `pip: command not found` or `No module named pip`
 
@@ -131,14 +131,14 @@ The image's `/opt/.venv` is created by `uv` without `pip`. Use `uv pip install` 
 
 ### `Loaded weights leave no GPU memory for the KV cache`
 
-`--mem-fraction-static` is too small for the loaded weights on this host. The error message reports the minimum viable value — restart the server with a larger fraction (for example `0.45` on a 16 GB host for a 0.5 B model).
+`--mem-fraction-static` is too small for the loaded weights on this host. The error message reports the minimum viable value — restart the server with a larger fraction (for example, `0.45` on a 16 GB host for a 0.5B model).
 
 ### Requests fail with signature or access errors
 
-Confirm all four variables are set for the server container: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`, and `AWS_ENDPOINT_URL` including the scheme.
+Confirm that all four environment variables are set on the server container: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`, and `AWS_ENDPOINT_URL` (including the URL scheme).
 
 ## Next steps
 
-- Review [S3 compatibility notes](/administration/protocols/s3) before adopting additional serving operations.
+- Review the [S3 compatibility notes](/administration/protocols/s3) before adopting additional serving operations.
 - Create dedicated production credentials with [Access Key Management](/security-compliance/iam/access-token).
-- Follow the [SGLang documentation](https://docs.sglang.io/) for tensor parallelism, quantization, and larger models on the same bucket-backed model store.
+- See the [SGLang documentation](https://docs.sglang.io/) for tensor parallelism, quantization, and larger models on the same bucket-backed model store.

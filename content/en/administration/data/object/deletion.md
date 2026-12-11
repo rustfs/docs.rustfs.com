@@ -1,9 +1,9 @@
 ---
 title: "Delete an object"
-description: "Delete an object on the Console, with rc, or with the S3 API."
+description: "Delete an object in the Console, with rc, or with the S3 API."
 ---
 
-This guide covers object deletion.
+This guide explains how to delete an object in the Console, with the RustFS CLI, or using the S3 API.
 
 ## Requirements
 
@@ -14,14 +14,14 @@ This guide covers object deletion.
 
 1. Sign in to the RustFS Console.
 2. Select the bucket that contains the object you want to delete.
-3. On the bucket page, select the file to be deleted.
-4. Select **Delete Selected Items** in the upper-right corner, and then select **Confirm**.
+3. On the bucket page, select the object you want to delete.
+4. Select **Delete Selected Items** in the upper-right corner, then select **Confirm**.
 
-![object deletion from ui](images/delete_file_from_ui.png)
+![Delete Selected Items confirmation in the RustFS Console](images/delete_file_from_ui.png)
 
 ## Using `rc`
 
-Delete a file:
+Delete an object:
 
 ```bash
 rc object remove rustfs/my-bucket/hello.txt
@@ -37,13 +37,13 @@ Verify the deletion in the RustFS Console.
 
 ## Using the API
 
-Delete a file via API:
+Delete an object using the S3 API:
 
 ```http
 DELETE /{bucketName}/{objectName} HTTP/1.1
 ```
 
-S3 requests must be signed with AWS Signature V4, so use an S3 client rather than hand-crafting headers. With the [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) configured for your access keys:
+S3 requests must be signed with AWS Signature Version 4, so use an S3 client rather than hand-crafting headers. With the [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) configured for your access keys:
 
 ```bash
 aws s3api delete-object \

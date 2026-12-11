@@ -13,7 +13,7 @@ RustFS ships no first-party Java SDK — it is S3-compatible, so you use the off
 
 :::tip[Local test]
 
-If you did not set credentials at install time, the server defaults to `rustfsadmin` / `rustfsadmin` — fine for a throwaway local trial, never for anything reachable by others.
+If you did not set credentials at install time, the server defaults to `rustfsadmin` / `rustfsadmin`. Use default credentials for local testing only; never use them on any network-accessible deployment.
 
 :::
 
@@ -46,7 +46,7 @@ Add AWS SDK dependencies in `pom.xml`:
 </dependencies>
 ```
 
-We recommend AWS SDK for Java v2, which is more complete and supports asynchronous and reactive programming.
+We recommend the AWS SDK for Java v2, which offers broader S3 API coverage and supports asynchronous and non-blocking I/O.
 
 ---
 
@@ -54,7 +54,7 @@ We recommend AWS SDK for Java v2, which is more complete and supports asynchrono
 
 ### Complete example
 
-The following class compiles and runs as-is. Replace `localhost` with your server's IP address if RustFS runs on another machine, and fill in your own access keys:
+The following class compiles and runs as written. Replace `localhost` with your server's IP address if RustFS runs on another machine, and fill in your own access keys:
 
 ```java title="RustfsS3Example.java"
 package com.example;
@@ -137,8 +137,8 @@ Deleted hello.txt
 
 | Issue | Cause | Solution |
 | -------------------------------------- | ------------------------------------ | ----------------------------------------- |
-| `S3Exception: 301 Moved Permanently` | Path-style not enabled or region error | Set `.forcePathStyle(true)` and use region `us-east-1` |
-| `ConnectException: Connection refused` | RustFS not started or incorrect port | Check RustFS status and port |
+| `S3Exception: 301 Moved Permanently` | Path-style addressing is not enabled, or wrong region | Set `.forcePathStyle(true)` and use region `us-east-1` |
+| `ConnectException: Connection refused` | RustFS is not running, or the port is incorrect | Check RustFS status and port |
 | `403 Forbidden` | Incorrect access key or secret key | Check your credentials |
 | Upload hangs with no response | The SDK uses HTTPS by default, but RustFS is serving HTTP (or TLS is not configured) | Set `endpointOverride` to an `http://` URL |
 
@@ -160,7 +160,7 @@ java -cp target/rustfs-java-s3-demo-1.0-SNAPSHOT.jar com.example.RustfsS3Example
 
 ### Recommended settings
 
-* If RustFS serves plain HTTP, you do not need TLS certificate validation. Point the client at an `http://` endpoint.
+* If RustFS serves plain HTTP, point the client at an `http://` endpoint; TLS certificate validation does not apply.
 * Enable CORS when a browser calls RustFS directly. See [CORS](/administration/cors).
 
 ## Advanced examples
@@ -221,7 +221,7 @@ Open the URL in a browser to access the object.
 
 #### Upload (PUT)
 
-You can also generate upload URLs:
+You can also generate presigned upload URLs:
 
 ```java
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
@@ -247,9 +247,9 @@ System.out.println("Upload URL: " + presignedPut.url());
 
 ### Upload an object in parts
 
-Multipart upload is the recommended way to upload large files. If the network is interrupted, you can retry failed parts instead of restarting the whole upload.
+We recommend multipart uploads for large objects. If the network is interrupted, you can retry failed parts instead of restarting the whole upload.
 
-The examples below reuse the `s3` client from section 2 and need these additional imports:
+The examples below reuse the `s3` client from the example above and need these additional imports:
 
 ```java
 import software.amazon.awssdk.services.s3.model.*;
@@ -330,4 +330,4 @@ s3.abortMultipartUpload(abortRequest);
 
 ---
 
-For other operations (object tagging, bucket policies, and more), see the [AWS SDK for Java v2 documentation](https://docs.aws.amazon.com/sdk-for-java/latest/developer-guide/) — most S3 operations work the same way against RustFS; see [S3 compatibility](/reference/s3-compatibility) for exceptions.
+For other operations (object tagging, bucket policies, and more), see the [AWS SDK for Java v2 documentation](https://docs.aws.amazon.com/sdk-for-java/latest/developer-guide/). Most S3 operations work the same way with RustFS; see the [S3 Compatibility Matrix](/reference/s3-compatibility) for exceptions.

@@ -16,7 +16,7 @@ flowchart LR
 	Fluentd -->|"gzip objects"| RustFS["RustFS :9000"]
 ```
 
-The tail source reads new lines from `app.log` and hands them to the S3 output, which buffers events on a time key and uploads a gzip object per flush window.
+The tail source reads new lines from `app.log` and hands them to the S3 output, which buffers events on a time key and uploads a gzip-compressed object per flush window.
 
 ## 1. Create the project files
 
@@ -67,7 +67,7 @@ Create the Fluentd configuration, replacing both credential placeholders:
 </match>
 ```
 
-`force_path_style true` is required — without it the plugin constructs `fluentd-data.rustfs` as a hostname and every request fails with a DNS error. Inside the Compose network the hostname is `rustfs`; from the host use `http://localhost:9000/`.
+`force_path_style true` is required — without it, the plugin constructs `fluentd-data.rustfs` as a hostname and every request fails with a DNS error. Inside the Compose network, the hostname is `rustfs`; from the host, use `http://localhost:9000/`.
 
 Build the image and start Fluentd on the same Docker network as RustFS:
 
@@ -88,7 +88,7 @@ echo "rustfs fluentd demo line 1" >> logs/app.log
 echo "rustfs fluentd demo line 2" >> logs/app.log
 ```
 
-With a 30-second time key and immediate flush mode, each window uploads one gzip object shortly after it closes. Wait about a minute.
+With a 30-second time key and immediate flush mode, Fluentd uploads one gzip-compressed object shortly after each window closes. Wait about a minute before checking the bucket.
 
 ## 3. Verify objects in RustFS
 
@@ -98,7 +98,7 @@ List the bucket:
 rc ls rustfs/fluentd-data/ -r
 ```
 
-Each flush window produces one gzipped object:
+Each flush window produces one gzip-compressed object:
 
 ```text
 fluentd-logs20260921154400_0.gz
@@ -121,7 +121,7 @@ Stop Fluentd while keeping the data:
 docker rm -f fluentd
 ```
 
-The objects stay in the `fluentd-data` bucket. To delete them, remove the bucket:
+The objects remain in the `fluentd-data` bucket. To delete them, remove the bucket:
 
 ```bash
 rc rb rustfs/fluentd-data --force
@@ -135,11 +135,11 @@ The plugin is not installed. Confirm the Dockerfile installs `fluent-plugin-s3` 
 
 ### `Failed to open TCP connection to fluentd-data.rustfs`
 
-Virtual-hosted addressing is in use. Add `force_path_style true` to the `s3` output so the bucket stays in the URL path.
+Virtual-hosted-style addressing is in use. Add `force_path_style true` to the `s3` output so the bucket name stays in the URL path.
 
 ### The worker crashes in a restart loop
 
-The output fails hard when the bucket does not exist. Create `fluentd-data` before starting Fluentd and check the startup log:
+The S3 output plugin exits with an error when the bucket does not exist. Create `fluentd-data` before starting Fluentd and check the startup log:
 
 ```bash
 docker logs fluentd | grep -iE "error|bucket" | tail

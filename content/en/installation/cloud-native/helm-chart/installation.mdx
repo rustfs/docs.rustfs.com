@@ -3,7 +3,7 @@ title: "Install RustFS with Helm"
 description: Install standalone or distributed RustFS on Kubernetes with the official Helm chart.
 ---
 
-This guide gets the official RustFS chart from source or the Helm repository, installs it, and verifies access to the S3 API and Console.
+This guide walks you through obtaining the official RustFS Helm chart from source or the Helm repository, installing it, and verifying access to the S3 API and Console.
 
 ## Requirements
 
@@ -55,7 +55,7 @@ export RUSTFS_CHART=rustfs/rustfs
 
 ## 2. Install standalone mode
 
-Create a values file for a one-Pod development deployment:
+Create a values file for a single-Pod development deployment:
 
 ```yaml title="standalone-values.yaml"
 mode:
@@ -155,7 +155,7 @@ Use `http://localhost:9000` as the S3 endpoint and open `http://localhost:9001` 
 
 | Value | Purpose | Chart default |
 |-------|---------|---------------|
-| `mode.standalone.enabled` | Enable one-Pod standalone mode | `false` |
+| `mode.standalone.enabled` | Enable single-Pod standalone mode | `false` |
 | `mode.distributed.enabled` | Enable distributed mode | `true` |
 | `replicaCount` | Distributed Pod count | `4` |
 | `drivesPerNode` | Data PVCs per Pod | Inferred from `replicaCount` |

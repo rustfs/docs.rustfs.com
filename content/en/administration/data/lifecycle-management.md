@@ -23,7 +23,7 @@ rc bucket lifecycle rule add local/my-bucket \
 	--expiry-days 30
 ```
 
-The command creates an enabled rule and returns its generated rule ID. Record that ID when you need to edit or remove this specific rule.
+The command creates an enabled rule and returns its generated rule ID. Save that ID so you can edit or remove the rule later.
 
 ## Add a transition rule
 
@@ -126,7 +126,7 @@ Request a temporary local copy of a transitioned object and retain it for seven 
 rc bucket lifecycle restore local/my-bucket/hello.txt --days 7
 ```
 
-While the copy-back is running, `HEAD` reports `x-amz-restore: ongoing-request="true"`. After completion, it reports `ongoing-request="false"` with an expiry date. A second restore submitted while one is running returns `RestoreAlreadyInProgress`.
+While the restore is in progress, `HEAD` reports `x-amz-restore: ongoing-request="true"`. After completion, it reports `ongoing-request="false"` with an expiration date. A second restore submitted while one is running returns `RestoreAlreadyInProgress`.
 
 When the restore period expires, RustFS removes the local restored copy and its restore metadata. The transitioned object remains available from the remote tier.
 

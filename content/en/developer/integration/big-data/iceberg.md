@@ -158,7 +158,7 @@ The Apache Iceberg quickstart images are published without stable version tags i
 
 ## 2. Validate and start the deployment
 
-Resolve the Compose file before starting containers:
+Validate the Compose file before starting containers:
 
 ```bash
 docker compose config
@@ -171,7 +171,7 @@ docker compose up -d
 docker compose ps -a
 ```
 
-The `create-bucket` service should show an exit code of `0`. Check its logs if it does not complete:
+The `create-bucket` service should exit with code `0`. Check its logs if it does not complete:
 
 ```bash
 docker compose logs create-bucket
@@ -227,14 +227,14 @@ The query should return four rows:
 
 ## 4. Verify objects in RustFS
 
-List the warehouse from the bucket-initializer image:
+List the warehouse using the bucket-initializer container:
 
 ```bash
 docker compose run --rm --entrypoint /bin/sh create-bucket -c \
   '/usr/bin/rc alias set rustfs http://rustfs:9000 "$RUSTFS_ACCESS_KEY" "$RUSTFS_SECRET_KEY" >/dev/null && /usr/bin/rc find rustfs/my-bucket/warehouse'
 ```
 
-The output should include Iceberg metadata and data objects below the `warehouse/nyc/taxis` prefix. You can also inspect the `my-bucket` bucket in the RustFS Console.
+The output should include Iceberg metadata and data objects under the `warehouse/nyc/taxis` prefix. You can also inspect the `my-bucket` bucket in the RustFS Console.
 
 ## 5. Stop or reset the stack
 
@@ -256,7 +256,7 @@ docker compose down --volumes
 
 Use `http://rustfs:9000` inside Compose. `http://localhost:9000` refers to the Spark container itself when used in `spark-defaults.conf`.
 
-Confirm that `spark.sql.catalog.demo.s3.path-style-access` is `true`. Virtual-hosted requests require additional RustFS domain and DNS configuration.
+Confirm that `spark.sql.catalog.demo.s3.path-style-access` is `true`. Virtual-hosted-style requests require additional RustFS domain and DNS configuration.
 
 ### The catalog returns an S3 error
 
@@ -270,6 +270,6 @@ The REST catalog property uses doubled underscores in `CATALOG_IO__IMPL` and `CA
 
 ## Next steps
 
-- Review [S3 compatibility notes](/administration/protocols/s3) before adopting additional Iceberg operations.
+- Review the [S3 compatibility notes](/administration/protocols/s3) before adopting additional Iceberg operations.
 - Create dedicated production credentials with [Access Key Management](/security-compliance/iam/access-token).
-- Follow the [Apache Iceberg Spark documentation](https://iceberg.apache.org/docs/latest/spark-getting-started/) to configure your existing Spark environment.
+- See the [Apache Iceberg Spark documentation](https://iceberg.apache.org/docs/latest/spark-getting-started/) to configure your existing Spark environment.

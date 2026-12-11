@@ -3,7 +3,7 @@ title: "Object Lock"
 description: "Protect versioned objects from deletion with retention periods and legal holds."
 ---
 
-RustFS Object Lock applies write-once, read-many protection to individual object versions. Use retention periods for time-bound protection and Legal Hold for protection without a predefined expiration date.
+RustFS Object Lock applies write-once, read-many (WORM) protection to individual object versions. Use retention periods for time-bound protection and Legal Hold for protection without a predefined expiration date.
 
 ## Overview
 
@@ -23,7 +23,7 @@ COMPLIANCE retention cannot be bypassed or shortened before its retain-until dat
 
 :::
 
-## Configure on the Console
+## Configure in the Console
 
 1. Sign in to the RustFS Console and open **Buckets**.
 2. Select **Create Bucket** and enter the bucket name.
@@ -34,7 +34,7 @@ COMPLIANCE retention cannot be bypassed or shortened before its retain-until dat
 
 ![Create Bucket dialog with versioning, Object Lock, and default retention enabled](./images/object-lock-create-bucket.png)
 
-The Console initially displays `180` days when default retention is enabled. Replace it with the period required by your retention policy; it is a UI initial value, not a general recommendation.
+The Console initially displays `180` days when default retention is enabled. Replace it with the period required by your retention policy; it is only a default form value, not a general recommendation.
 
 To inspect a protected object, open the bucket, select the object name, and use the **Versions** and **Info** tabs. The Info tab exposes **Legal Hold** and **RetentionPolicy** fields.
 
@@ -50,7 +50,7 @@ rc alias set rustfs http://localhost:9000 \
 
 :::note[Bucket creation limitation in rc 0.1.29]
 
-`rc bucket create --with-lock` and `--with-versioning` appear in the `rc 0.1.29` help output but return `not implemented` when executed. Create the Object Lock bucket on the Console. The upload headers shown below are supported and were validated against RustFS.
+`rc bucket create --with-lock` and `--with-versioning` appear in the `rc 0.1.29` help output but return `not implemented` when executed. Create the Object Lock bucket in the Console. The upload headers shown below are supported and were validated against RustFS.
 
 :::
 
@@ -84,7 +84,7 @@ rc object stat rustfs/my-bucket/hello.txt \
 1. Upload a test object with GOVERNANCE retention or Legal Hold.
 2. Record its version ID with `rc bucket version list`.
 3. Attempt to delete that exact version through an S3 client without bypass. RustFS must return `AccessDenied` while protection is active.
-4. Confirm the version remains visible on the Console and through `rc object stat --version-id`.
+4. Confirm that the version remains visible in the Console and through `rc object stat --version-id`.
 
 For GOVERNANCE retention, test bypass only with a dedicated administrative identity that has `s3:BypassGovernanceRetention`. COMPLIANCE retention and Legal Hold remain protected from governance bypass.
 
@@ -92,7 +92,7 @@ For GOVERNANCE retention, test bypass only with a dedicated administrative ident
 
 - Default bucket retention is calculated when a new object version or multipart upload is initiated.
 - Copying an object creates a new destination version; destination retention policy applies independently.
-- Suspending versioning is not appropriate for an Object Lock bucket.
+- Do not suspend versioning on an Object Lock bucket.
 - Lifecycle expiration cannot remove a version while retention or Legal Hold blocks deletion.
 - Replication targets for locked objects must support compatible Object Lock behavior.
 

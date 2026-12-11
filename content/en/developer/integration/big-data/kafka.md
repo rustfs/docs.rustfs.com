@@ -5,7 +5,7 @@ description: "Offload Kafka topic data to RustFS with the Kafka Connect S3 sink 
 
 This guide connects [Apache Kafka](https://github.com/apache/kafka) — the distributed event streaming platform — to **RustFS** through the Kafka Connect S3 sink connector. You will run a KRaft broker and a Connect worker, deploy the S3 sink for a topic, and produce records that land as objects in a RustFS bucket. The workflow was verified with `apache/kafka:4.0.0` and `confluentinc/kafka-connect-s3` v10.5.25 against `rustfs/rustfs-x86-musl:v2.3.1`.
 
-Kafka's KIP-405 tiered storage needs a `RemoteLogStorageManager` plugin, and the S3 implementations in the ecosystem are vendor-proprietary. The Connect S3 sink is the open, self-hosted way to move topic data to S3-compatible storage and is the approach documented here.
+Kafka's KIP-405 tiered storage requires a `RemoteLogStorageManager` plugin, and most S3 implementations in the ecosystem are vendor-proprietary. The Kafka Connect S3 sink provides an open, self-hosted way to offload topic data to S3-compatible object storage, and is the approach documented here.
 
 You need Docker. This deployment is intended for local integration testing, not production.
 
@@ -46,11 +46,11 @@ docker exec kafka /opt/kafka/bin/kafka-topics.sh \
 rc mb rustfs/kafka-demo
 ```
 
-The image defaults to advertising `localhost:9092`, which only works from inside the broker container. The `KAFKA_ADVERTISED_LISTENERS` override is what makes Connect (and any remote client) able to reach the broker.
+The image defaults to advertising `localhost:9092`, which works only inside the broker container. Overriding `KAFKA_ADVERTISED_LISTENERS` enables Kafka Connect and other remote clients to reach the broker.
 
 ## 2. Install the connector
 
-Download the Confluent Hub archive, which bundles the connector and its dependencies, and unpack it where the worker can see it:
+Download the Confluent Hub archive, which bundles the connector and its dependencies, and extract it to the directory mounted by the Connect worker:
 
 ```bash
 curl -Lo kafka-connect-s3.zip "https://hub-downloads.confluent.io/api/plugins/confluentinc/kafka-connect-s3/versions/10.5.25/confluentinc-kafka-connect-s3-10.5.25.zip"
@@ -70,7 +70,7 @@ offset.flush.interval.ms=5000
 plugin.path=/opt/kafka-conn-plugins
 ```
 
-Create the sink connector configuration, replacing all connection placeholders:
+Create the sink connector configuration and replace the endpoint placeholder with your RustFS host:
 
 ```ini title="rustfs-sink.properties"
 name=rustfs-sink
@@ -120,7 +120,7 @@ docker exec kafka sh -c "printf 'msg-one\nmsg-two\nmsg-three\n' | \
   /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server localhost:9092 --topic rustfs-topic"
 ```
 
-After a few seconds the batch becomes an object in the bucket:
+After a few seconds, the flushed batch appears as an object in the bucket:
 
 ```bash
 rc ls rustfs/kafka-demo/ -r
@@ -135,7 +135,7 @@ msg-two
 msg-three
 ```
 
-The object name encodes topic, partition, and starting offset. Each subsequent batch of three records lands in the next object (`+0000000003.bin` and so on).
+The object name encodes the topic, partition, and starting offset. Each subsequent batch of three records is written to a new object (`+0000000003.bin`, and so on).
 
 ![Kafka sink objects stored in the RustFS Console](./images/rustfs-kafka-sink.png)
 
@@ -157,11 +157,11 @@ rc rm rustfs/kafka-demo/ --recursive --force
 
 ### `AdminClient ... Rebootstrapping with Cluster (id: null)` loops forever
 
-The broker advertises `localhost:9092`, so a remote client receives metadata pointing at itself. Set `KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://kafka:9092` (and matching listener variables) as in step 1.
+The broker advertises `localhost:9092`, so a remote client receives metadata pointing to itself. Set `KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://kafka:9092` (and matching listener variables) as shown in step 1.
 
 ### `Invalid schema type for ByteArrayConverter: STRING`
 
-The `ByteArrayFormat` writer only accepts raw bytes. Either switch the worker's `value.converter` to the ByteArray converter or choose a format class that matches the converter you use.
+The `ByteArrayFormat` writer only accepts raw bytes. Either switch the worker's `value.converter` to the ByteArray converter or choose a format class that matches your configured converter.
 
 ### `Class org.apache.kafka.connect.storage.ByteArrayConverter could not be found`
 
@@ -169,10 +169,10 @@ Kafka 4.0 moved the class to `org.apache.kafka.connect.converters.ByteArrayConve
 
 ### The connector downloads but the plugin is not found
 
-The plain connector JAR from Maven lacks its dependencies. Use the Confluent Hub archive from step 2, which bundles the complete `lib/` directory, and make sure `plugin.path` points at the directory that contains the connector folder.
+The plain connector JAR from Maven lacks its dependencies. Use the Confluent Hub archive from step 2, which bundles the complete `lib/` directory, and make sure `plugin.path` points to the directory containing the connector folder.
 
 ## Next steps
 
-- Review [S3 compatibility notes](/administration/protocols/s3) before adopting additional connectors.
+- Review the [S3 compatibility notes](/administration/protocols/s3) before adopting additional connectors.
 - Create dedicated production credentials with [Access Key Management](/security-compliance/iam/access-token).
-- Follow the [Kafka Connect S3 sink documentation](https://docs.confluent.io/kafka-connect-s3/current/index.html) for Parquet and Avro formats, partitioning by time, and IAM-based credential chains.
+- See the [Kafka Connect S3 sink documentation](https://docs.confluent.io/kafka-connect-s3/current/index.html) for Parquet and Avro formats, partitioning by time, and IAM-based credential chains.

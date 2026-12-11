@@ -1,6 +1,6 @@
 ---
 title: "Database"
-description: "Connect databases to RustFS through S3-compatible object storage interfaces."
+description: "Connect databases to RustFS through its S3-compatible object storage API."
 ---
 
 Use **RustFS** as the object storage layer for databases that support an S3-compatible endpoint.
