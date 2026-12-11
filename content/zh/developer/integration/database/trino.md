@@ -51,7 +51,7 @@ s3.aws-access-key=<your-access-key>
 s3.aws-secret-key=<your-secret-key>
 ```
 
-`hive.metastore.catalog.dir` 把文件元存储指进桶内，元数据和数据都保存在 RustFS 中。`fs.native-s3.enabled` 启用原生 S3 文件系统；容器网络端点需要 `s3.path-style-access`。
+`hive.metastore.catalog.dir` 将文件元存储指向存储桶内部，从而使元数据与数据文件均存放在 RustFS 中。`fs.native-s3.enabled` 启用原生 S3 文件系统；对接容器网络端点需开启 `s3.path-style-access`。
 
 创建 Compose 文件：
 
