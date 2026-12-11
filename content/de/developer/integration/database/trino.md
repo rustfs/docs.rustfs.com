@@ -51,7 +51,7 @@ s3.aws-access-key=<your-access-key>
 s3.aws-secret-key=<your-secret-key>
 ```
 
-`hive.metastore.catalog.dir` richtet den File-Metastore auf den Bucket aus, sodass sowohl Metadaten als auch Daten in RustFS liegen. `fs.s3.enabled` aktiviert das native S3-Dateisystem; `s3.path-style-access` ist für den Container-Netzwerk-Endpunkt erforderlich.
+`hive.metastore.catalog.dir` richtet den File-Metastore in den Bucket, sodass Metadaten und Daten beide in RustFS liegen. `fs.s3.enabled` aktiviert das native S3-Dateisystem; `s3.path-style-access` ist für den Container-Netzwerk-Endpunkt erforderlich.
 
 Erstellen Sie die Compose-Datei:
 

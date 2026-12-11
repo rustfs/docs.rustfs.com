@@ -180,7 +180,7 @@ Nachdem alle Knoten synchronisiert sind, prüfen Sie, ob die Uhren im Cluster ü
 date -u '+%Y-%m-%d %H:%M:%S'
 ```
 
-Für einen genaueren Vergleich installieren Sie `sshpass` und führen Folgendes aus:
+Für einen genaueren Vergleich zwischen den Knoten per SSH (mit eingerichteter schlüsselbasierter Authentifizierung) führen Sie Folgendes aus:
 
 ```bash
 for host in node1 node2 node3 node4; do
