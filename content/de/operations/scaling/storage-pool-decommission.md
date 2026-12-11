@@ -17,7 +17,7 @@ Die Außerbetriebnahme unterscheidet sich vom [Rebalancing](./data-rebalancing.m
 Vor dem Start:
 
 - Es muss nach dem Vorgang mindestens ein aktiver Speicherpool bleiben.
-- Prüfen Sie, dass die verbleibenden Speicherpools genug freie Kapazität haben. RustFS verlangt, dass ihr freier Speicher die abfließenden genutzten Bytes plus 30 % Aufschlag deckt.
+- Prüfen Sie, dass die verbleibenden Speicherpools genug freie Kapazität haben. RustFS verlangt, dass ihr freier Speicher die zu verlagernde Datenmenge zuzüglich 30 % Puffer deckt.
 - Bestätigen Sie, dass jeder Knoten und jedes Laufwerk betriebsbereit ist und kein Rebalancing läuft.
 - Sichern Sie kritische Daten und planen Sie den Vorgang in eine Zeit mit geringerer Last.
 - Notieren Sie die genaue Pool-ID und den Volume-Ausdruck, bevor Sie das Ziel auswählen.
@@ -39,9 +39,9 @@ Wenn Sie eine Außerbetriebnahme abbrechen, werden abgeschlossene Verschiebungen
 
    ![RustFS Console mit dem Bestätigungsdialog der Speicherpool-Außerbetriebnahme](./images/pool-decommission-confirmation-console.png)
 
-6. Nutzen Sie **Sync** (Synchronisieren), um den Poolzustand und die Verschiebezähler zu aktualisieren, bis der Vorgang abgeschlossen ist.
+6. Nutzen Sie **Sync** (Synchronisieren), um den Poolzustand und die Migrationszähler zu aktualisieren, bis der Vorgang abgeschlossen ist.
 
-   ![RustFS Console mit dem Fortschritt der Außerbetriebnahme und den Verschiebezählern](./images/pool-decommission-running-console.png)
+   ![RustFS Console mit dem Fortschritt der Außerbetriebnahme und den Migrationszählern](./images/pool-decommission-running-console.png)
 
 Entfernen Sie nach dem Abschluss den Ausdruck des geleerten Speicherpools auf jedem verbleibenden Knoten aus `RUSTFS_VOLUMES` und starten Sie RustFS mit derselben geordneten Topologie neu. Nehmen Sie den Speicherpool bei Helm außer Betrieb, bevor Sie seinen Eintrag aus `pools.list` entfernen. Entfernen Sie einen aktiven Pool-Eintrag niemals und ändern Sie seine Reihenfolge nicht.
 

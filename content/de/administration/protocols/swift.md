@@ -33,7 +33,7 @@ Die bestätigten Kernoperationen sind:
 
 ## Mit Swift-Unterstützung bauen
 
-Swift gehört nicht zum standardmäßigen RustFS-Featuresatz. Bauen Sie das Feature ausdrücklich aus dem Repository `rustfs/rustfs`:
+Swift gehört nicht zum standardmäßigen RustFS-Featuresatz. Bauen Sie das Feature explizit aus dem Repository `rustfs/rustfs`:
 
 ```bash
 cargo build --release --features swift
@@ -62,7 +62,7 @@ export RUSTFS_KEYSTONE_VERIFY_SSL=true
 | `RUSTFS_KEYSTONE_CACHE_TTL` | Legt die Lebensdauer des Token-Caches in Sekunden fest. | `300` |
 | `RUSTFS_KEYSTONE_TIMEOUT` | Legt das Zeitlimit für Keystone-Anfragen in Sekunden fest. | `30` |
 
-Wir empfehlen, die TLS-Prüfung aktiviert zu lassen. Wenn Keystone ein übergebenes Token ablehnt, gibt RustFS `401 Unauthorized` zurück und verwendet für diese Anfrage keine lokalen Anmeldedaten als Rückfall.
+Wir empfehlen, die TLS-Prüfung aktiviert zu lassen. Wenn Keystone ein übergebenes Token ablehnt, gibt RustFS `401 Unauthorized` zurück und greift für diese Anfrage nicht auf lokale Zugangsdaten zurück.
 
 ## API prüfen
 
@@ -104,5 +104,5 @@ Eine Anfrage an ein `AUTH_<project-id>`-Konto, das nicht zum Token-Projekt passt
 ## Nächste Schritte
 
 - [S3-Kompatibilitätsmatrix prüfen](/de/reference/s3-compatibility)
-- [RustFS-Anmeldedaten verwalten](/de/operations/credentials)
+- [RustFS-Zugangsdaten verwalten](/de/operations/credentials)
 - [TLS für RustFS konfigurieren](/de/integration/tls-configured)

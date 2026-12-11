@@ -5,14 +5,14 @@ description: "Stellen Sie RustFS hinter Nginx mit getrennten HTTPS-Endpunkten f�
 
 Verwenden Sie **Nginx**, um TLS zu terminieren und getrennte Hostnamen zur RustFS-S3-API und zur Console (Weboberfläche) zu leiten. In dieser Bereitstellung betreiben Sie Nginx und eine RustFS-Instanz mit einem Knoten unter Docker Compose. Sie benötigen Docker Engine, Docker Compose, zwei DNS-Einträge und ein TLS-Zertifikat, das beide Hostnamen abdeckt.
 
-Diese Anleitung verwendet diese Beispiel-Hostnamen:
+Diese Anleitung verwendet die folgenden Beispiel-Hostnamen:
 
 - `s3.example.com` für die S3-API
 - `console.example.com` für die Console
 
 Ersetzen Sie sie durch Hostnamen, die auf den Docker-Host zeigen.
 
-:::warning[S3 vom Wurzelpfad bereitstellen]
+:::warning[S3 unter dem Wurzelpfad bereitstellen]
 
 Veröffentlichen Sie die S3-API nicht unter einem Pfad wie `/s3/`. AWS Signature Version 4 enthält den Anfragepfad und den Host, daher kann das Umschreiben eines der beiden Werte signierte Anfragen ungültig machen.
 
@@ -215,7 +215,7 @@ docker compose up -d nginx
 docker compose ps
 ```
 
-Wenn ein Dienst nicht gesund wird, prüfen Sie seine Logs:
+Wenn ein Dienst die Integritätsprüfung nicht besteht, prüfen Sie seine Logs:
 
 ```bash
 docker compose logs nginx
@@ -233,7 +233,7 @@ curl --fail https://console.example.com/rustfs/console/health
 
 Konfigurieren Sie S3-Clients mit `https://s3.example.com` als Endpunkt und aktivieren Sie pfadbasierte Adressierung (Path-Style). Öffnen Sie `https://console.example.com/rustfs/console/`, um sich an der Console anzumelden.
 
-Wenn Sie ein erneuertes Zertifikat oder einen Schlüssel in `certs/` ersetzen, prüfen Sie Nginx und laden Sie es neu, ohne aktive Verbindungen zu unterbrechen:
+Wenn Sie ein erneuertes Zertifikat oder einen Schlüssel in `certs/` ersetzen, prüfen Sie die Nginx-Konfiguration und laden Sie Nginx neu, ohne aktive Verbindungen zu unterbrechen:
 
 ```bash
 docker compose exec nginx nginx -t
@@ -264,7 +264,7 @@ upstream rustfs_console {
 }
 ```
 
-Der Console-Upstream verwendet Client-Affinität, weil eine laufende OpenID-Connect-Anmeldung ihren `state` auf einem RustFS-Knoten speichert. Halten Sie Port `9000` zwischen den RustFS-Knoten offen, weil der interne Knoten-RPC denselben Listener verwendet. Halten Sie `proxy_connect_timeout` auch hier kurz: Mit einem langen Verbindungs-Timeout bleibt jede Anfrage, die auf einen ausgefallenen Knoten trifft, Minuten lang stehen, während Nginx auf den TCP-Handshake wartet, und Clients laufen ab, bevor Nginx den nächsten Knoten versucht.
+Der Console-Upstream verwendet Client-Affinität, weil eine laufende OpenID-Connect-Anmeldung ihren `state` auf einem RustFS-Knoten speichert. Halten Sie Port `9000` zwischen den RustFS-Knoten offen, weil der interne Knoten-RPC denselben Listener verwendet. Halten Sie `proxy_connect_timeout` auch hier kurz: Mit einem langen Verbindungs-Timeout bleibt jede Anfrage, die auf einen ausgefallenen Knoten trifft, minutenlang stehen, während Nginx auf den TCP-Handshake wartet, und bei Clients tritt ein Timeout auf, bevor Nginx den nächsten Knoten versucht.
 
 ## Nächste Schritte
 

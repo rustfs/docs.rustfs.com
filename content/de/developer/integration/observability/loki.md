@@ -5,7 +5,7 @@ description: "Betreiben Sie Grafana Loki mit RustFS als S3-Objektspeicher-Backen
 
 In dieser Anleitung betreiben Sie [Grafana Loki](https://github.com/grafana/loki) — das Log-Aggregationssystem von Grafana Labs — mit **RustFS** als Objektspeicher-Backend. Sie starten Loki im Single-Binary-Modus mit Docker Compose, senden (pushen) Log-Streams über die HTTP-API, fragen sie ab und prüfen, dass die Log-Chunks als Objekte in RustFS gespeichert werden. Der Ablauf wurde mit `grafana/loki:latest` (v3.7.8) und `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
 
-Sie benötigen Docker mit dem Compose-Plugin. Dieses Setup ist für lokale Integrationstests gedacht, nicht für den Produktivbetrieb.
+Sie benötigen Docker mit dem Compose-Plugin. Diese Bereitstellung ist für lokale Integrationstests gedacht, nicht für den Produktivbetrieb.
 
 ## Architektur
 
@@ -78,7 +78,7 @@ ruler:
   alertmanager_url: http://localhost:9093
 ```
 
-`s3forcepathstyle: true` und `insecure: true` wählen pfadbasierte Adressierung (Path-Style) über unverschlüsseltes HTTP (Plain HTTP) — so erwartet es der Container-Netzwerk-Endpunkt von RustFS. `chunk_idle_period` und `max_chunk_age` sind verkürzt, damit ein Prüflauf nicht die üblichen 30 Minuten auf den Chunk-Flush warten muss.
+Mit `s3forcepathstyle: true` und `insecure: true` aktivieren Sie pfadbasierte Adressierung (Path-Style) über unverschlüsseltes HTTP — so erwartet es der Container-Netzwerk-Endpunkt von RustFS. `chunk_idle_period` und `max_chunk_age` sind verkürzt, damit ein Prüflauf nicht die üblichen 30 Minuten auf den Chunk-Flush warten muss.
 
 Erstellen Sie die Compose-Datei:
 
@@ -162,7 +162,7 @@ docker compose up -d
 docker compose ps -a
 ```
 
-Loki ist bereit, wenn der Readiness-Endpunkt Erfolg meldet:
+Loki ist bereit, wenn der Bereitschafts-Endpunkt (Readiness) Erfolg meldet:
 
 ```bash
 curl -s http://localhost:3100/ready
@@ -254,13 +254,13 @@ Sie können das Präfix auch in der RustFS Console anzeigen:
 
 ## 6. Stack stoppen oder zurücksetzen
 
-Stoppen Sie die Container und behalten Sie das RustFS-Datenvolumen:
+Stoppen Sie die Container und behalten Sie das RustFS-Datenvolume:
 
 ```bash
 docker compose down
 ```
 
-Um die gespeicherten Logs zu löschen und mit einem leeren RustFS-Volumen zu beginnen, fügen Sie ausdrücklich `--volumes` hinzu:
+Um die gespeicherten Logs zu löschen und mit einem leeren RustFS-Volume zu beginnen, fügen Sie ausdrücklich `--volumes` hinzu:
 
 ```bash
 docker compose down --volumes
@@ -270,19 +270,19 @@ docker compose down --volumes
 
 ### Loki drosselt Schreibvorgänge und meldet "disk usage exceeded threshold"
 
-Loki überwacht die Festplatte, die sein Write-Ahead-Log hält, und drosselt den Ingester, wenn die Nutzung 90 Prozent überschreitet. Stellen Sie sicher, dass das Volume hinter `path_prefix` genug freien Speicher hat, oder betreiben Sie den Container mit einem tmpfs für das WAL, wenn die Maschine selbst gesund ist.
+Loki überwacht die Festplatte, auf der sein Write-Ahead-Log liegt, und drosselt den Ingester, wenn die Nutzung 90 Prozent überschreitet. Stellen Sie sicher, dass das Volume hinter `path_prefix` genug freien Speicher hat, oder betreiben Sie den Container mit einem tmpfs für das WAL, wenn der Host selbst fehlerfrei läuft.
 
 ### Der Ring meldet Verbindungsfehler zu Port 8500
 
-Der Standard-Key-Value-Store für den Ring ist Consul. Für einen Single-Binary setzen Sie `common.ring.kvstore.store: inmemory`, wie in der obigen Konfiguration gezeigt.
+Der Standard-Key-Value-Store für den Ring ist Consul. Im Single-Binary-Modus setzen Sie `common.ring.kvstore.store: inmemory`, wie in der obigen Konfiguration gezeigt.
 
 ### Push-Anfragen schlagen mit "Ingester is shutting down" fehl
 
-Der Ingester hat keinen laufenden Zustand erreicht — meist ein übrig gebliebener Container aus einem früheren fehlgeschlagenen Start. Entfernen Sie den Container mit `docker compose down` und starten Sie ihn erneut, oder prüfen Sie die Logs auf den zugrunde liegenden Speicherfehler.
+Der Ingester hat den Betriebszustand nicht erreicht — meist ein übrig gebliebener Container aus einem früheren fehlgeschlagenen Start. Entfernen Sie den Container mit `docker compose down` und starten Sie ihn erneut, oder prüfen Sie die Logs auf den zugrunde liegenden Speicherfehler.
 
 ### AccessDenied- oder 403-Antworten
 
-Stellen Sie sicher, dass die Zugangsdaten in `loki.yml` mit den RustFS-Zugangsdaten übereinstimmen und dass der Dienst `create-bucket` erfolgreich abgeschlossen wurde:
+Stellen Sie sicher, dass die Zugangsdaten in `loki.yml` mit den RustFS-Zugangsdaten übereinstimmen und dass der Dienst `create-bucket` erfolgreich durchgelaufen ist:
 
 ```bash
 docker compose logs create-bucket
@@ -291,5 +291,5 @@ docker compose logs create-bucket
 ## Nächste Schritte
 
 - Lesen Sie die [S3-Kompatibilitätshinweise](/de/administration/protocols/s3), bevor Sie weitere S3-Operationen verwenden.
-- Erstellen Sie dedizierte Produktions-Zugangsdaten über die [Zugriffsschlüssel-Verwaltung](/de/security-compliance/iam/access-token).
+- Erstellen Sie dedizierte Zugangsdaten für den Produktivbetrieb über die [Zugriffsschlüssel-Verwaltung](/de/security-compliance/iam/access-token).
 - Folgen Sie der [Grafana-Loki-Dokumentation](https://grafana.com/docs/loki/latest/), um Promtail, Alloy oder den OpenTelemetry Collector als Log-Producer anzubinden.

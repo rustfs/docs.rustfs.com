@@ -1,11 +1,11 @@
 ---
 title: "Fluent Bit"
-description: "Logs und Events aus Fluent Bit über das S3-Output-Plugin in einen RustFS-Bucket liefern."
+description: "Übertragen Sie Logs und Ereignisse aus Fluent Bit über das S3-Output-Plugin in einen RustFS-Bucket."
 ---
 
-In dieser Anleitung verbinden Sie [Fluent Bit](https://github.com/fluent/fluent-bit) — den CNCF-Logprozessor und -Forwarder — mit **RustFS** als Logziel. Sie betreiben Fluent Bit mit dem `s3`-Output, puffern Datensätze auf der Festplatte, laden sie in einen RustFS-Bucket hoch und lesen eine ausgelieferte Logdatei zurück. Der Ablauf wurde mit `fluent/fluent-bit:3.2.10` schreibend in einen RustFS-Bucket über Path-Style-Adressierung verifiziert.
+In dieser Anleitung verbinden Sie [Fluent Bit](https://github.com/fluent/fluent-bit) — den CNCF-Logprozessor und -Forwarder — mit **RustFS** als Logziel. Sie betreiben Fluent Bit mit dem `s3`-Output, puffern Datensätze auf der Festplatte, laden sie in einen RustFS-Bucket hoch und lesen eine gespeicherte Logdatei wieder aus. Der Ablauf wurde mit `fluent/fluent-bit:3.2.10` beim Schreiben in einen RustFS-Bucket mit pfadbasierter Adressierung (Path-Style) verifiziert.
 
-Sie benötigen Docker. Dieses Setup ist für lokale Integrationstests gedacht, nicht für den Produktivbetrieb.
+Sie benötigen Docker. Diese Bereitstellung ist für lokale Integrationstests gedacht, nicht für den Produktivbetrieb.
 
 ## Architektur
 
@@ -17,7 +17,7 @@ flowchart LR
 	Reader["aws cli / Console"] -->|"JSON lines"| RustFS
 ```
 
-Der S3-Output puffert getaggte Datensätze im `store_dir` und lädt eine Datei hoch, sobald sie `total_file_size` erreicht oder `upload_timeout` abläuft — was zuerst eintritt. Jedes hochgeladene Objekt ist eine Datei aus JSON-Zeilen.
+Der S3-Output puffert getaggte Datensätze im Verzeichnis `store_dir` und lädt eine Datei hoch, sobald sie `total_file_size` erreicht oder `upload_timeout` abläuft — je nachdem, was zuerst eintritt. Jedes hochgeladene Objekt ist eine Datei aus JSON-Zeilen.
 
 ## 1. Bucket anlegen
 
@@ -56,11 +56,11 @@ Erstellen Sie die Fluent-Bit-Konfiguration:
     json_date_format iso8601
 ```
 
-`use_put_object On` lädt jede gepufferte Datei mit einem einzigen `PutObject`-Aufruf hoch. `upload_timeout` erzwingt nach 30 Sekunden einen Upload, auch wenn der Puffer `total_file_size` noch nicht erreicht hat — Dateneingänge mit geringem Volumen brauchen diese Option, sonst bleiben ihre Datensätze auf der lokalen Platte.
+`use_put_object On` lädt jede gepufferte Datei mit einem einzigen `PutObject`-Aufruf hoch. `upload_timeout` erzwingt nach 30 Sekunden einen Upload, auch wenn der Puffer `total_file_size` noch nicht erreicht hat — Eingänge mit geringem Datenaufkommen benötigen diese Option, sonst bleiben ihre Datensätze auf der lokalen Festplatte.
 
-:::note[Eigene Endpunkte verwenden standardmäßig Path-Style]
+:::note[Eigene Endpunkte verwenden standardmäßig pfadbasierte Adressierung]
 
-Fluent Bit 3.2 kennt keine Option `s3_force_path_style` — das Plugin weist sie als unbekannte Eigenschaft zurück. Wenn `endpoint` auf einen eigenen S3-Dienst zeigt, erfolgen die Anfragen im Path-Style, was den RustFS-Standardeinstellungen entspricht. Ein zusätzlicher Schalter ist nicht nötig.
+Fluent Bit 3.2 kennt keine Option `s3_force_path_style` — das Plugin weist sie als unbekannte Eigenschaft zurück. Wenn `endpoint` auf einen eigenen S3-Dienst zeigt, erfolgen die Anfragen mit pfadbasierter Adressierung, was den RustFS-Standardeinstellungen entspricht. Ein zusätzlicher Schalter ist nicht nötig.
 
 :::
 
@@ -76,7 +76,7 @@ docker run -d --name fluent-bit \
   fluent/fluent-bit:3.2.10
 ```
 
-Warten Sie auf den ersten Upload und prüfen Sie, dass der Worker sauber startete:
+Warten Sie auf den ersten Upload und prüfen Sie, dass der Worker sauber gestartet ist:
 
 ```bash
 docker logs fluent-bit 2>&1 | grep "worker #0 started"
@@ -88,7 +88,7 @@ docker logs fluent-bit 2>&1 | grep "worker #0 started"
 
 ## 4. Hochgeladene Objekte prüfen
 
-Listen Sie den Bucket — das Standard-Schlüssellayout ist `fluent-bit-logs/<tag>/YYYY/MM/DD/HH/MM/`:
+Listen Sie den Bucket — das Standard-Schlüsselschema lautet `fluent-bit-logs/<tag>/YYYY/MM/DD/HH/MM/`:
 
 ```bash
 aws s3 ls s3://my-bucket/ --recursive \
@@ -100,7 +100,7 @@ aws s3 ls s3://my-bucket/ --recursive \
 2026-10-25 01:16:05   333735 fluent-bit-logs/rustfs.test/2026/10/25/01/15/34-objectKfCq13io
 ```
 
-Lesen Sie ein Objekt zurück — jede Zeile ist ein JSON-Datensatz:
+Rufen Sie ein Objekt wieder ab — jede Zeile ist ein JSON-Datensatz:
 
 ```bash
 aws s3 cp s3://my-bucket/fluent-bit-logs/rustfs.test/2026/10/25/01/13/59-objectbmjH9744 - \
@@ -112,17 +112,17 @@ aws s3 cp s3://my-bucket/fluent-bit-logs/rustfs.test/2026/10/25/01/13/59-objectb
 {"date":"2026-10-25T01:13:59.206396Z","message":"dummy"}
 ```
 
-![Fluent-Bit-Logs in der RustFS-Konsole](./images/rustfs-fluentbit-logs.png)
+![Fluent-Bit-Logs in der RustFS Console](./images/rustfs-fluentbit-logs.png)
 
-## 5. Anhalten oder Zurücksetzen
+## 5. Anhalten oder zurücksetzen
 
-Demo abreißen und die Bucket-Objekte behalten:
+So beenden Sie die Demo, während die Objekte im Bucket erhalten bleiben:
 
 ```bash
 docker rm -f fluent-bit
 ```
 
-Hochgeladene Logs löschen:
+So löschen Sie die hochgeladenen Logs:
 
 ```bash
 aws s3 rm s3://my-bucket/fluent-bit-logs --recursive \
@@ -137,11 +137,11 @@ Der Ausgabe-Bucket existiert nicht. Legen Sie ihn wie in Schritt 1 an — das Pl
 
 ### `[config] s3: unknown configuration property 's3_force_path_style'`
 
-Diese Option gibt es in Fluent Bit 3.2 nicht. Entfernen Sie sie; eigene Endpunkte nutzen bereits Path-Style-Adressierung.
+Diese Option gibt es in Fluent Bit 3.2 nicht. Entfernen Sie sie; eigene Endpunkte verwenden bereits pfadbasierte Adressierung.
 
 ### Objekte erscheinen nie und das Log bleibt still
 
-Der Puffer hat `total_file_size` nicht erreicht, und es ist kein `upload_timeout` gesetzt. Ergänzen Sie `upload_timeout 30s`, damit schwache Eingänge periodisch hochladen.
+Der Puffer hat `total_file_size` nicht erreicht, und es ist kein `upload_timeout` gesetzt. Ergänzen Sie `upload_timeout 30s`, damit auch Eingänge mit geringem Datenaufkommen regelmäßig hochgeladen werden.
 
 ### `InvalidAccessKeyId` im Fluent-Bit-Log
 
@@ -149,6 +149,6 @@ Die Umgebungsvariablen für Zugangsdaten fehlen im Container oder sind falsch. D
 
 ## Nächste Schritte
 
-- Lesen Sie vor Multipart-Uploads oder Komprimierung die [S3-Kompatibilitätshinweise](/administration/protocols/s3).
-- Erstellen Sie dedizierte Produktionszugangsdaten mit [Zugangsdatenverwaltung](/security-compliance/iam/access-token).
-- Folgen Sie der [Fluent-Bit-S3-Output-Dokumentation](https://docs.fluentbit.io/manual/pipeline/outputs/s3) für `s3_key_format`, Komprimierung und `tail`-Input-Tuning auf demselben Bucket.
+- Lesen Sie vor der Nutzung mehrteiliger Uploads oder Komprimierung die [S3-Kompatibilitätshinweise](/administration/protocols/s3).
+- Erstellen Sie dedizierte Zugangsdaten für den Produktivbetrieb über die [Zugriffsschlüssel-Verwaltung](/security-compliance/iam/access-token).
+- Folgen Sie der [Fluent-Bit-S3-Output-Dokumentation](https://docs.fluentbit.io/manual/pipeline/outputs/s3) für `s3_key_format`, Komprimierung und `tail`-Input-Tuning mit demselben Bucket.

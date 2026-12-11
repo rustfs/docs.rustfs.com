@@ -37,7 +37,7 @@ docker run --rm --network oo-rustfs_default kopia/kopia:0.18.1 repository create
   --override-username demo --override-hostname workstation
 ```
 
-Kopia prüft den Anbieter, indem es über die S3-API liest und schreibt, bevor es Erfolg meldet.
+Kopia prüft den Speicheranbieter, indem es über die S3-API liest und schreibt, bevor es Erfolg meldet.
 
 ## 2. Verbinden, Snapshot erstellen und wiederherstellen
 
@@ -109,11 +109,11 @@ rc rb rustfs/kopia-backups --force
 
 ### `Endpoint url cannot have fully qualified paths`
 
-Der Endpunkt muss ein reiner Wert `host:port` ohne Schema oder Pfad sein. Kopia baut die Objekt-URLs selbst.
+Der Endpunkt muss ein reiner Wert `host:port` ohne Schema oder Pfad sein. Kopia setzt die Objekt-URLs selbst zusammen.
 
 ### `server gave HTTP response to HTTPS client`
 
-Ohne `--disable-tls` spricht Kopia HTTPS. RustFS ohne TLS benötigt das Flag `--disable-tls` sowohl bei `repository create s3` als auch bei `repository connect s3`.
+Ohne `--disable-tls` verwendet Kopia HTTPS. RustFS ohne TLS benötigt das Flag `--disable-tls` sowohl bei `repository create s3` als auch bei `repository connect s3`.
 
 ### `can't connect to storage` mit einem DNS-Fehler
 

@@ -1,9 +1,9 @@
 ---
 title: "Apache Camel"
-description: "Daten mit Apache-Camel-Integration-Routen in einen RustFS-Bucket hinein und heraus bewegen."
+description: "Übertragen Sie Daten mit Apache-Camel-Integrationsrouten in einen RustFS-Bucket und lesen Sie sie wieder aus."
 ---
 
-In dieser Anleitung verbinden Sie [Apache Camel](https://github.com/apache/camel) — das vielseitige Integrationsframework — über seine S3-Komponente mit **RustFS**. Sie schreiben eine Integration mit zwei Routen in YAML: eine Produzentenroute, die per Timer eine Nachricht in den Bucket schreibt, und eine Konsumentenroute, die diese Objekte zurückliest und protokolliert. Der Ablauf wurde mit Camel JBang auf `eclipse-temurin:21-jdk` unter Verwendung der Komponente `aws2-s3` mit übersteuertem Endpunkt und Path-Style-Adressierung verifiziert.
+In dieser Anleitung verbinden Sie [Apache Camel](https://github.com/apache/camel) — das vielseitige Integrationsframework — über seine S3-Komponente mit **RustFS**. Sie schreiben eine Integration mit zwei Routen in YAML: eine Produzentenroute, die per Timer eine Nachricht in den Bucket schreibt, und eine Konsumentenroute, die diese Objekte zurückliest und protokolliert. Der Ablauf wurde mit Camel JBang auf `eclipse-temurin:21-jdk` unter Verwendung der Komponente `aws2-s3` mit benutzerdefiniertem Endpunkt und pfadbasierter Adressierung (Path-Style) verifiziert.
 
 Sie benötigen Docker. Dieses Setup ist für lokale Integrationstests gedacht, nicht für den Produktivbetrieb.
 
@@ -17,11 +17,11 @@ flowchart LR
 	Consumer --> Log["log:from-rustfs"]
 ```
 
-Camel JBang führt die Routendatei direkt aus und löst die S3-Komponenten-Abhängigkeiten automatisch auf — kein Projektgerüst, kein Build, kein Deploy.
+Camel JBang führt die Routendatei direkt aus und löst die S3-Komponenten-Abhängigkeiten automatisch auf — kein Projektgerüst, kein Build, kein Deployment.
 
 ## 1. Integrationsroute schreiben
 
-Erstellen Sie die Routendatei. Die Zugangsdaten kommen aus der AWS-Standard-Credential-Chain (Umgebungsvariablen), daher tragen die URIs nur Adressierung:
+Erstellen Sie die Routendatei. Die Zugangsdaten kommen aus der AWS-Standard-Credential-Chain (Umgebungsvariablen), daher enthalten die URIs ausschließlich die Adressierungsparameter:
 
 ```yaml title="route.yaml"
 - from:
@@ -43,17 +43,17 @@ Erstellen Sie die Routendatei. Die Zugangsdaten kommen aus der AWS-Standard-Cred
           uri: "log:from-rustfs"
 ```
 
-Der Produzent setzt den Objektschlüssel über den Header `CamelAwsS3Key` — hier ein Zeitstempel pro Nachricht, sodass jeder Tick ein neues Objekt schreibt. Der Konsument pollt das Präfix `camel/` mit `deleteAfterRead=false`; Objekte bleiben nach dem Konsum im Bucket.
+Der Produzent setzt den Objektschlüssel über den Header `CamelAwsS3Key` — hier ein Zeitstempel pro Nachricht, sodass jeder Tick ein neues Objekt schreibt. Der Konsument pollt das Präfix `camel/` mit `deleteAfterRead=false`; Objekte bleiben nach dem Lesen im Bucket.
 
 :::note[Komponentenname und Endpunkt-Optionen]
 
-Die Komponente, die Camel JBang in diesem Workflow auflöst, ist `aws2-s3`. `overrideEndpoint=true` aktiviert den eigenen Endpunkt, `uriEndpointOverride` trägt seine URL, `forcePathStyle=true` wählt die Path-Style-Adressierung, die RustFS erwartet, und `useDefaultCredentialsProvider=true` lässt die Komponente die Zugangsdaten aus den Standard-Umgebungsvariablen lesen.
+Die Komponente, die Camel JBang in diesem Workflow auflöst, ist `aws2-s3`. `overrideEndpoint=true` aktiviert den benutzerdefinierten Endpunkt, `uriEndpointOverride` enthält dessen URL, `forcePathStyle=true` wählt die pfadbasierte Adressierung, die RustFS erwartet, und `useDefaultCredentialsProvider=true` lässt die Komponente die Zugangsdaten aus den Standard-Umgebungsvariablen lesen.
 
 :::
 
 ## 2. Route mit Camel JBang ausführen
 
-Führen Sie die Integration in einem Container mit exportierten Zugangsdaten aus. JBang fragt beim ersten Einsatz nach Vertrauen — fügen Sie daher vor dem Start die Trust-Regeln hinzu:
+Führen Sie die Integration in einem Container mit exportierten Zugangsdaten aus. JBang verlangt beim ersten Ausführen eine Vertrauensbestätigung — fügen Sie daher vor dem Start die entsprechenden Trust-Regeln hinzu:
 
 ```bash
 docker run --rm --network bridge \
@@ -78,7 +78,7 @@ Der erste Lauf lädt die Camel-Runtime und die Abhängigkeiten herunter und star
 
 ## 3. Objekte prüfen
 
-Bestätigen Sie, dass die Objekte des Produzenten in RustFS liegen. Ersetzen Sie alle Verbindungsplatzhalter:
+Prüfen Sie, ob die Objekte des Produzenten in RustFS gespeichert wurden. Ersetzen Sie alle Verbindungsplatzhalter:
 
 ```bash
 aws s3 ls s3://my-bucket/camel/ \
@@ -91,11 +91,11 @@ aws s3 ls s3://my-bucket/camel/ \
 2026-10-25 02:02:23         39 hello-020223.txt
 ```
 
-![Apache-Camel-Routenobjekte in der RustFS-Konsole](./images/rustfs-camel-route.png)
+![Apache-Camel-Routenobjekte in der RustFS Console](./images/rustfs-camel-route.png)
 
-## 4. Anhalten oder Zurücksetzen
+## 4. Anhalten oder zurücksetzen
 
-Stoppen Sie den Container, um die Routen zu beenden. Demo-Objekte löschen:
+Stoppen Sie den Container, um die Routen zu beenden. So löschen Sie die Demo-Objekte:
 
 ```bash
 aws s3 rm s3://my-bucket/camel --recursive \
@@ -114,14 +114,14 @@ JBang weigert sich, nicht vertrauenswürdigen Code auszuführen. Führen Sie wie
 
 ### `useDefaultCredentialsProvider is set to false`
 
-Die Komponente fand keine Credential-Konfiguration in der URI. Fügen Sie entweder `useDefaultCredentialsProvider=true` hinzu und exportieren Sie `AWS_ACCESS_KEY_ID` und `AWS_SECRET_ACCESS_KEY`, oder konfigurieren Sie die Endpunkt-Optionen `accessKey` und `secretKey` direkt.
+Die Komponente fand keine Zugangsdatenkonfiguration in der URI. Fügen Sie entweder `useDefaultCredentialsProvider=true` hinzu und exportieren Sie `AWS_ACCESS_KEY_ID` und `AWS_SECRET_ACCESS_KEY`, oder konfigurieren Sie die Endpunkt-Optionen `accessKey` und `secretKey` direkt.
 
 ### Konsument liest nichts
 
-Der Konsument pollt nur das durch `prefix=camel/` gegebene Präfix. Bestätigen Sie, dass der Produzent lief (`timer`-Logzeilen erscheinen) und sein `CamelAwsS3Key`-Header mit `camel/` beginnt.
+Der Konsument pollt nur das durch `prefix=camel/` gegebene Präfix. Prüfen Sie, ob der Produzent gelaufen ist (`timer`-Logzeilen erscheinen) und sein `CamelAwsS3Key`-Header mit `camel/` beginnt.
 
 ## Nächste Schritte
 
-- Lesen Sie vor Multipart- oder Streaming-Operationen die [S3-Kompatibilitätshinweise](/administration/protocols/s3).
-- Erstellen Sie dedizierte Produktionszugangsdaten mit [Zugangsdatenverwaltung](/security-compliance/iam/access-token).
-- Folgen Sie der [Camel-S3-Komponenten-Dokumentation](https://camel.apache.org/components/latest/aws2-s3-component.html) für Download-Bereiche, Bucket-Operationen und Konsumenten-Tuning auf denselben Routen.
+- Lesen Sie vor mehrteiligen Uploads oder Streaming-Operationen die [S3-Kompatibilitätshinweise](/administration/protocols/s3).
+- Erstellen Sie dedizierte Produktions-Zugangsdaten über die [Zugriffsschlüssel-Verwaltung](/security-compliance/iam/access-token).
+- Folgen Sie der [Camel-S3-Komponenten-Dokumentation](https://camel.apache.org/components/latest/aws2-s3-component.html) für Download-Bereiche, Bucket-Operationen und Consumer-Optimierung auf denselben Routen.

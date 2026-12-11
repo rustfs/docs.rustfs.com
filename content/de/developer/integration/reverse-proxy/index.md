@@ -5,7 +5,7 @@ description: "Wählen und konfigurieren Sie einen Reverse-Proxy für die RustFS-
 
 Verwenden Sie einen Reverse-Proxy, um die **RustFS**-S3-API und die Console (Weboberfläche) über verwaltete Hostnamen und TLS-Endpunkte bereitzustellen.
 
-Wir empfehlen getrennte Hostnamen für die S3-API auf Port `9000` und die Console auf Port `9001`. Stellen Sie die S3-API vom Wurzelpfad ihres Hostnamens bereit, weil S3-Clients den Anfragepfad signieren.
+Wir empfehlen getrennte Hostnamen für die S3-API auf Port `9000` und die Console auf Port `9001`. Stellen Sie die S3-API unter dem Wurzelpfad ihres Hostnamens bereit, weil S3-Clients den Anfragepfad signieren.
 
 ## Unterstützte Anleitungen
 

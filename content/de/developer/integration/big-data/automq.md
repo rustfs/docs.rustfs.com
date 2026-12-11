@@ -3,7 +3,7 @@ title: "AutoMQ"
 description: "Betreiben Sie AutoMQ mit RustFS als S3-gestütztem Log-Speicher."
 ---
 
-In dieser Anleitung verbinden Sie [AutoMQ](https://github.com/AutoMQ/automq) — die cloud-native Kafka-Distribution, die ihren Log-Speicher im Objektspeicher hält — mit **RustFS**. Sie starten einen AutoMQ-Broker mit einem Knoten im KRaft-Modus, dessen S3-Log-Buckets auf RustFS zeigen, und produzieren und konsumieren anschließend Nachrichten. Der Ablauf wurde mit AutoMQ 1.3.0 (Kafka-API 3.9.0) gegen `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
+In dieser Anleitung verbinden Sie [AutoMQ](https://github.com/AutoMQ/automq) — die cloud-native Kafka-Distribution, die ihren Log-Speicher im Objektspeicher ablegt — mit **RustFS**. Sie starten einen AutoMQ-Broker mit einem Knoten im KRaft-Modus, dessen S3-Log-Buckets auf RustFS verweisen, und produzieren und konsumieren anschließend Nachrichten. Der Ablauf wurde mit AutoMQ 1.3.0 (Kafka-API 3.9.0) mit `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
 
 Sie benötigen Docker. Diese Bereitstellung ist für lokale Integrationstests gedacht, nicht für den Produktivbetrieb.
 
@@ -21,7 +21,7 @@ AutoMQ trennt den Speicher von den Brokern: das Write-Ahead-Log wird lokal gepuf
 
 ## 1. Den Broker starten
 
-Starten Sie AutoMQ so, dass die S3-Buckets auf RustFS zeigen. Vier Angaben sind zwingend: durch Leerzeichen getrennte Skriptargumente (die Form `--key=value` lässt das Startskript endlos laufen), `JAVA_TOOL_OPTIONS` mit `-XX:-UseContainerSupport` (das mitgelieferte JDK 17 stürzt sonst bei der Erkennung von cgroup v2 ab), die kombinierte Rolle `server` und Zugangsdaten über die Umgebungsvariablen `KAFKA_S3_ACCESS_KEY` und `KAFKA_S3_SECRET_KEY` (die Skriptargumente `--s3.access.key` werden ignoriert):
+Starten Sie AutoMQ so, dass die S3-Buckets auf RustFS verweisen. Vier Angaben sind zwingend: durch Leerzeichen getrennte Skriptargumente (die Form `--key=value` lässt das Startskript endlos laufen), `JAVA_TOOL_OPTIONS` mit `-XX:-UseContainerSupport` (das mitgelieferte JDK 17 stürzt sonst bei der Erkennung von cgroup v2 ab), die kombinierte Rolle `server` und Zugangsdaten über die Umgebungsvariablen `KAFKA_S3_ACCESS_KEY` und `KAFKA_S3_SECRET_KEY` (die Skriptargumente `--s3.access.key` werden ignoriert):
 
 ```bash
 docker run -d --name automq --hostname automq --network oo-rustfs_default -p 9092:9092 \
@@ -39,7 +39,7 @@ docker run -d --name automq --hostname automq --network oo-rustfs_default -p 909
   --s3.endpoint http://rustfs:9000
 ```
 
-Der Broker bindet seinen Listener an die Container-IP. Sprechen Sie ihn für die Kafka-Konsolenwerkzeuge über diese IP an. Der Hostname `automq` funktioniert ebenfalls von innerhalb des Containers.
+Der Broker bindet seinen Listener an die Container-IP. Sprechen Sie ihn für die Kafka-Konsolenwerkzeuge über diese IP an. Der Hostname `automq` funktioniert ebenfalls innerhalb des Containers.
 
 ## 2. Ein Topic anlegen und produzieren
 
@@ -84,7 +84,7 @@ automq/metrics/rZdE0DjZSrqy96PXrMUZVw/0/2026100701/4733e680-...
 
 Die Objekte der Log-Streams enthalten die Topic-Daten. Der Broker behält lokal nur das WAL, daher verschiebt das Hoch- oder Herunterskalieren von Brokern keine Daten.
 
-![AutoMQ-Log-Streams in der RustFS-Console](./images/rustfs-automq-logs.png)
+![AutoMQ-Log-Streams in der RustFS Console](./images/rustfs-automq-logs.png)
 
 ## 5. Stoppen oder zurücksetzen
 
@@ -113,7 +113,7 @@ Der Listener bindet sich an die Container-IP (`hostname -I`). Sprechen Sie den B
 
 ### `List objects failed, cost: 120000+ ms`
 
-AutoMQ verwendet standardmäßig Adressierung im Virtual-Hosted-Stil und gerät gegenüber IP-Endpunkten in eine Wiederholungsschleife. Erzwingen Sie Buckets mit pfadbasierter Adressierung (Path-Style), indem Sie die Bucket-URLs über `KAFKA_CFG_S3_DATA_BUCKETS` und `KAFKA_CFG_S3_OPS_BUCKETS` auf `0@s3://<bucket>?region=us-east-1&endpoint=http://rustfs:9000&pathStyle=true&authType=static` setzen, und übergeben Sie die Zugangsdaten über `KAFKA_S3_ACCESS_KEY` und `KAFKA_S3_SECRET_KEY`.
+AutoMQ verwendet standardmäßig Adressierung im Virtual-Hosted-Stil und gerät bei IP-Endpunkten in eine Wiederholungsschleife. Erzwingen Sie Buckets mit pfadbasierter Adressierung (Path-Style), indem Sie die Bucket-URLs über `KAFKA_CFG_S3_DATA_BUCKETS` und `KAFKA_CFG_S3_OPS_BUCKETS` auf `0@s3://<bucket>?region=us-east-1&endpoint=http://rustfs:9000&pathStyle=true&authType=static` setzen, und übergeben Sie die Zugangsdaten über `KAFKA_S3_ACCESS_KEY` und `KAFKA_S3_SECRET_KEY`.
 
 ## Nächste Schritte
 

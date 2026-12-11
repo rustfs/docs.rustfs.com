@@ -61,7 +61,7 @@ Um alle optionalen RustFS-Features einschließlich SFTP zu aktivieren, verwenden
 | `RUSTFS_SFTP_ADDRESS` | Bind-Adresse für SFTP-Verbindungen. | `0.0.0.0:2222` |
 | `RUSTFS_SFTP_HOST_KEY_DIR` | Verzeichnis mit mindestens einem unverschlüsselten privaten SSH-Host-Schlüssel. Erforderlich, wenn SFTP aktiviert ist. | Nicht gesetzt |
 | `RUSTFS_SFTP_READ_ONLY` | Lehnt Operationen ab, die Buckets oder Objekte ändern. | `false` |
-| `RUSTFS_SFTP_IDLE_TIMEOUT` | SSH-Inaktivitätszeitlimit in Sekunden. Muss größer als null sein. | `600` |
+| `RUSTFS_SFTP_IDLE_TIMEOUT` | SSH-Inaktivitäts-Timeout in Sekunden. Muss größer als null sein. | `600` |
 | `RUSTFS_SFTP_PART_SIZE` | Teilgröße des mehrteiligen Uploads in Bytes. | `16777216` (16 MiB) |
 
 Der Standardport `2222` vermeidet den privilegierten SSH-Port `22`. Die Adresse kann IPv4- oder IPv6-Syntax verwenden, zum Beispiel `127.0.0.1:2222` oder `[::]:2222`.
@@ -84,7 +84,7 @@ Unter Unix darf jede reguläre Datei im Verzeichnis der Host-Schlüssel nur für
 
 :::warning[Host-Schlüssel schützen]
 
-Behalten Sie denselben Host-Schlüssel über Neustarts hinweg, damit Clients die Serveridentität prüfen können. Beschränken Sie den Zugriff auf das Konto, unter dem RustFS läuft, und sichern Sie den Schlüssel geschützt. Ein geänderter Host-Schlüssel führt dazu, dass Clients eine mögliche Man-in-the-Middle-Warnung anzeigen.
+Behalten Sie denselben Host-Schlüssel über Neustarts hinweg, damit Clients die Serveridentität prüfen können. Beschränken Sie den Zugriff auf das Konto, unter dem RustFS läuft, und bewahren Sie eine geschützte Sicherungskopie des Schlüssels auf. Ein geänderter Host-Schlüssel führt dazu, dass Clients eine mögliche Man-in-the-Middle-Warnung anzeigen.
 
 :::
 
@@ -138,7 +138,7 @@ sftp> ls /my-bucket
 sftp> get /my-bucket/hello.txt hello.txt
 ```
 
-Uploads müssen sequenziell vom Anfang der Datei erfolgen. Fortsetzen, Anfügen, Änderungen an Ort und Stelle und segmentierte Uploads eines Objekts über mehrere Verbindungen werden nicht unterstützt.
+Uploads müssen sequenziell vom Anfang der Datei erfolgen. Fortsetzen, Anfügen, In-Place-Änderungen und segmentierte Uploads eines Objekts über mehrere Verbindungen werden nicht unterstützt.
 
 ### Objekt umbenennen
 
@@ -172,7 +172,7 @@ Verwenden Sie diese Einstellungen in grafischen Clients wie FileZilla, Cyberduck
 | Passwort | Geheimer Zugriffsschlüssel von RustFS |
 | Authentifizierung | Passwort |
 
-Konfigurieren Sie den Client für Uploads der vollständigen Datei über eine einzelne Verbindung. Symbolische Links sowie Änderungen an POSIX-Eigentümerschaft, Berechtigungen oder Zeitstempeln werden nicht unterstützt, weil das Gateway SFTP-Operationen auf Objektspeicher abbildet.
+Konfigurieren Sie den Client für vollständige Datei-Uploads über eine einzelne Verbindung. Symbolische Links sowie Änderungen an POSIX-Eigentümerschaft, Berechtigungen oder Zeitstempeln werden nicht unterstützt, weil das Gateway SFTP-Operationen auf Objektspeicher abbildet.
 
 ## Nächste Schritte
 

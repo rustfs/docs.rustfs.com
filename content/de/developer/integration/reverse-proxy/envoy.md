@@ -5,14 +5,14 @@ description: "Stellen Sie RustFS hinter Envoy mit TLS-terminierten Routen für d
 
 Verwenden Sie **Envoy**, um TLS zu terminieren und getrennte Hostnamen zur RustFS-S3-API und zur Console (Weboberfläche) zu leiten. In dieser Bereitstellung betreiben Sie Envoy und eine RustFS-Instanz mit einem Knoten in einem Docker-Netzwerk. Sie benötigen Docker Engine, zwei DNS-Einträge und ein TLS-Zertifikat, das beide Hostnamen abdeckt (die Anleitung verwendet zum Testen ein selbst signiertes Zertifikat).
 
-Diese Anleitung verwendet diese Beispiel-Hostnamen:
+Diese Anleitung verwendet die folgenden Beispiel-Hostnamen:
 
 - `s3.example.com` für die S3-API
 - `console.example.com` für die Console
 
 Ersetzen Sie sie durch Hostnamen, die auf den Docker-Host zeigen.
 
-:::warning[S3 vom Wurzelpfad bereitstellen]
+:::warning[S3 unter dem Wurzelpfad bereitstellen]
 
 Veröffentlichen Sie die S3-API nicht unter einem Pfad wie `/s3/`. AWS Signature Version 4 enthält den Anfragepfad und den Host, daher kann das Umschreiben eines der beiden Werte signierte Anfragen ungültig machen. Envoy leitet den eingehenden Header `Host` unverändert weiter, wodurch Signaturen gültig bleiben.
 
@@ -114,7 +114,7 @@ docker run -d --name envoy --network oo-rustfs_default -p 8443:8443 \
 
 ## 4. Beide Endpunkte prüfen
 
-Richten Sie die Beispiel-Hostnamen mit `curl --resolve` auf den Proxy (in der Produktion übernimmt das DNS):
+Richten Sie die Beispiel-Hostnamen mit `curl --resolve` auf den Proxy aus (im Produktivbetrieb übernimmt dies DNS):
 
 ```bash
 curl -sk --resolve s3.example.com:8443:127.0.0.1 \
@@ -133,7 +133,7 @@ console: 200
 
 ## 5. Signierte S3-Anfragen über Envoy senden
 
-Richten Sie einen beliebigen S3-Client auf den Proxy aus, als wäre er RustFS. Konfigurieren Sie den Client mit `https://s3.example.com:8443` als Endpunkt und mit pfadbasierter Adressierung (Path-Style). Wenn dem Proxy-Zertifikat vertraut wird, laufen signierte Anfragen mit AWS Signature Version 4 unverändert durch. Fügen Sie für einen schnellen Test über unverschlüsseltes HTTP einen HTTP-Listener auf Port 8080 mit demselben Virtual-Host-Routing wie der HTTPS-Listener hinzu und verwenden Sie dann den Endpunkt `http://s3.example.com:8080`:
+Richten Sie einen beliebigen S3-Client auf den Proxy aus, als wäre er RustFS. Konfigurieren Sie den Client mit `https://s3.example.com:8443` als Endpunkt und mit pfadbasierter Adressierung (Path-Style). Wenn der Client dem Proxy-Zertifikat vertraut, laufen signierte Anfragen mit AWS Signature Version 4 unverändert durch. Fügen Sie für einen schnellen Test über unverschlüsseltes HTTP einen HTTP-Listener auf Port 8080 mit demselben Virtual-Host-Routing wie der HTTPS-Listener hinzu und verwenden Sie dann den Endpunkt `http://s3.example.com:8080`:
 
 ```bash
 rc alias set rustfs-envoy http://s3.example.com:8080 <your-access-key> <your-secret-key>
@@ -175,7 +175,7 @@ Der Console-Cluster folgt demselben Muster auf Port `9001`.
 
 ### `Failed to load incomplete private key from path`
 
-Der Envoy-Container läuft als Benutzer ohne Root-Rechte und kann einen root-eigenen Schlüssel mit `600` nicht lesen. Setzen Sie die Schlüsseldateien mit `chmod 644` (oder ändern Sie den Eigentümer auf den Container-Benutzer, UID `1001` im offiziellen Image).
+Der Envoy-Container läuft als Benutzer ohne Root-Rechte und kann einen Schlüssel mit den Rechten `600`, der dem Benutzer root gehört, nicht lesen. Ändern Sie die Berechtigungen der Schlüsseldateien mit `chmod 644` (oder ändern Sie den Eigentümer auf den Container-Benutzer, UID `1001` im offiziellen Image).
 
 ### Routen antworten mit `404` bei den richtigen Hostnamen
 

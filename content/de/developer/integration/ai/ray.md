@@ -45,7 +45,7 @@ print("sample:", back[0])
 ray.shutdown()
 ```
 
-`endpoint_override` erwartet die vollständige Endpunkt-URL einschließlich des Schemas. Das `S3FileSystem` von pyarrow verwendet für eigene Endpunkte Anfragen mit pfadbasierter Adressierung (Path-Style), daher ist kein zusätzliches Flag nötig. Dasselbe Dateisystem-Objekt funktioniert für `write_csv`, `read_json` und die übrigen Methoden von Ray Data.
+`endpoint_override` erwartet die vollständige Endpunkt-URL einschließlich des Schemas. Das `S3FileSystem` von pyarrow verwendet für benutzerdefinierte Endpunkte Anfragen mit pfadbasierter Adressierung (Path-Style), daher ist kein zusätzliches Flag nötig. Dasselbe Dateisystem-Objekt funktioniert für `write_csv`, `read_json` und die übrigen Methoden von Ray Data.
 
 ## 2. Job ausführen
 

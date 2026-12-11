@@ -12,7 +12,7 @@ description: "Diese Checkliste fasst die Netzwerkanforderungen für Unternehmens
 - **Redundanz**
   Stellen Sie mindestens zwei unabhängige physische Verbindungen zwischen den Knoten sicher.
 - **Bandbreite**
-  Schätzen Sie den Datenverkehr als Lese- und Schreibbandbreite × Knotenanzahl × Replikatanzahl und rechnen Sie 20 % Spielraum hinzu.
+  Schätzen Sie den Datenverkehr als Lese- und Schreibbandbreite × Knotenanzahl × Replikatanzahl und planen Sie 20 % Reserve ein.
 
 ### IP-Zuweisung
 
@@ -86,7 +86,7 @@ net.ipv4.tcp_slow_start_after_idle = 0
 
 1. Latenz zwischen Knoten: `ping -c 20 <target IP>` (führen Sie für Durchsatztests zuerst `iperf3 -s` auf dem Ziel aus)
 2. Bandbreite zwischen Racks: `iperf3 -c <target IP> -P 8 -t 30`
-3. Ausfallübernahme: Trennen Sie Kernverbindungen nach dem Zufallsprinzip und beobachten Sie die Wiederherstellungszeit.
+3. Ausfallübernahme: Trennen Sie Core-Verbindungen nach dem Zufallsprinzip und beobachten Sie die Wiederherstellungszeit.
 
 ### Kriterien
 

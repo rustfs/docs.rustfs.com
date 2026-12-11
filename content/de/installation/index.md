@@ -28,17 +28,17 @@ Legen Sie nach der Installation eindeutige Werte für `RUSTFS_ACCESS_KEY` und `R
 | RustFS auf einem lokalen Rechner ausprobieren | Installationsskript mit einem Befehl oder ein Container | [Linux-Schnellstart](./linux/quick-start.md) · [Container](./container/index.md) |
 | Produktion auf einem Server | SNSD (ein Datenträger) oder SNMD (mehrere Datenträger) | [RustFS unter Linux installieren](./linux/index.md) |
 | Produktionscluster auf mehreren Servern | MNMD, nachdem Sie die Produktions-Checklisten abgeschlossen haben | [Mehrere Knoten mit mehreren Datenträgern](./linux/multiple-node-multiple-disk.md) · [Checklisten](./requirement/checklists/index.md) |
-| Kubernetes / Cloud-native | Bereitstellung mit dem Helm-Chart oder dem Operator | [Cloud-native](./cloud-native/index.md) |
+| Kubernetes / Cloud-nativ | Bereitstellung mit dem Helm-Chart oder dem Operator | [Cloud-nativ](./cloud-native/index.md) |
 | Windows- oder macOS-Host | Installation des nativen Programms | [Windows](./windows/index.md) · [macOS](./macos/index.md) |
 
 ## Vergleich der Bereitstellungsmodi [#deployment-mode-comparison]
 
 | Modus | Knoten | Datenträger | Fehlertoleranz | Typische Verwendung |
 | - | - | - | - | - |
-| [SNSD](./linux/single-node-single-disk.md) | 1 | 1 | Keine — nur über Sicherungen | Entwicklung, Tests und kleine, nicht kritische Arbeitslasten |
+| [SNSD](./linux/single-node-single-disk.md) | 1 | 1 | Keine – nur über Sicherungen | Entwicklung, Tests und kleine, nicht kritische Arbeitslasten |
 | [SNMD](./linux/single-node-multiple-disk.md) | 1 | Mehrere | Bis zu M Paritätsdatenträger innerhalb des Knotens | Mittlere, nicht kritische Arbeitslasten auf einem Server |
 | [MNMD](./linux/multiple-node-multiple-disk.md) | 4+ | Mehrere je Knoten | Datenträger- und Knotenebene durch Erasure Coding über mehrere Server | Produktionsarbeitslasten |
 
 ## Checkliste
 
-Arbeiten Sie vor jeder Produktionsbereitstellung die [Checklisten vor der Installation](./requirement/checklists/index.md) durch — Hardware, Netzwerk, Software und Sicherheit —, damit Ihre Umgebung die Produktionsanforderungen erfüllt.
+Arbeiten Sie vor jeder Produktionsbereitstellung die [Checklisten vor der Installation](./requirement/checklists/index.md) durch – Hardware, Netzwerk, Software und Sicherheit –, damit Ihre Umgebung die Produktionsanforderungen erfüllt.

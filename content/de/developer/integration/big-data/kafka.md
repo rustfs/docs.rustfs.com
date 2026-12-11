@@ -3,7 +3,7 @@ title: "Kafka"
 description: "Lagern Sie Kafka-Topic-Daten mit dem Kafka-Connect-S3-Sink-Connector nach RustFS aus."
 ---
 
-In dieser Anleitung verbinden Sie [Apache Kafka](https://github.com/apache/kafka) — die verteilte Event-Streaming-Plattform — über den Kafka-Connect-S3-Sink-Connector mit **RustFS**. Sie betreiben einen KRaft-Broker und einen Connect-Worker, stellen den S3-Sink für ein Topic bereit und produzieren Datensätze, die als Objekte in einem RustFS-Bucket landen. Der Ablauf wurde mit `apache/kafka:4.0.0` und `confluentinc/kafka-connect-s3` v10.5.25 gegen `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
+In dieser Anleitung verbinden Sie [Apache Kafka](https://github.com/apache/kafka) — die verteilte Event-Streaming-Plattform — über den Kafka-Connect-S3-Sink-Connector mit **RustFS**. Sie betreiben einen KRaft-Broker und einen Connect-Worker, stellen den S3-Sink für ein Topic bereit und produzieren Datensätze, die als Objekte in einem RustFS-Bucket landen. Der Ablauf wurde mit `apache/kafka:4.0.0` und `confluentinc/kafka-connect-s3` v10.5.25 mit `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
 
 Die gestufte Speicherung nach Kafka KIP-405 benötigt ein Plugin `RemoteLogStorageManager`, und die S3-Implementierungen im Ökosystem sind herstellerspezifisch. Der Connect-S3-Sink ist der offene, selbst gehostete Weg, Topic-Daten in S3-kompatiblen Speicher zu verschieben, und ist der hier dokumentierte Ansatz.
 
@@ -22,7 +22,7 @@ Der Sink-Task konsumiert ein Topic in einer eigenen Consumer-Gruppe und schreibt
 
 ## 1. Den Broker starten
 
-Starten Sie einen KRaft-Broker, dessen angekündigter Listener von anderen Containern aus erreichbar ist:
+Starten Sie einen KRaft-Broker, dessen bekanntgegebener Listener von anderen Containern aus erreichbar ist:
 
 ```bash
 docker run -d --name kafka --hostname kafka --network oo-rustfs_default \
@@ -46,11 +46,11 @@ docker exec kafka /opt/kafka/bin/kafka-topics.sh \
 rc mb rustfs/kafka-demo
 ```
 
-Das Image kündigt standardmäßig `localhost:9092` an, was nur aus dem Broker-Container heraus funktioniert. Die Überschreibung `KAFKA_ADVERTISED_LISTENERS` macht den Broker für Connect und jeden entfernten Client erreichbar.
+Das Image gibt standardmäßig `localhost:9092` bekannt, was nur aus dem Broker-Container heraus funktioniert. Die Überschreibung `KAFKA_ADVERTISED_LISTENERS` macht den Broker für Connect und jeden entfernten Client erreichbar.
 
 ## 2. Den Connector installieren
 
-Laden Sie das Confluent-Hub-Archiv herunter, das den Connector und seine Abhängigkeiten bündelt, und entpacken Sie es dort, wo der Worker es sieht:
+Laden Sie das Confluent-Hub-Archiv herunter, das den Connector und seine Abhängigkeiten bündelt, und entpacken Sie es in ein Verzeichnis, auf das der Worker zugreifen kann:
 
 ```bash
 curl -Lo kafka-connect-s3.zip "https://hub-downloads.confluent.io/api/plugins/confluentinc/kafka-connect-s3/versions/10.5.25/confluentinc-kafka-connect-s3-10.5.25.zip"
@@ -105,7 +105,7 @@ docker run -d --name kafka-connect --hostname kafka-connect \
   /opt/kafka/bin/connect-standalone.sh /etc/kafka/worker.properties /etc/kafka/sink.properties
 ```
 
-Der Worker ist bereit, wenn der Sink-Task die Partition beansprucht:
+Der Worker ist bereit, wenn der Sink-Task die Partition übernimmt:
 
 ```text
 INFO [rustfs-sink|task-0] Assigned topic partitions: [rustfs-topic-0]
@@ -137,17 +137,17 @@ msg-three
 
 Der Objektname kodiert Topic, Partition und Start-Offset. Jeder folgende Stapel von drei Datensätzen landet im nächsten Objekt (`+0000000003.bin` und so weiter).
 
-![In der RustFS-Console gespeicherte Objekte des Kafka-Sinks](./images/rustfs-kafka-sink.png)
+![In der RustFS Console gespeicherte Objekte des Kafka-Sinks](./images/rustfs-kafka-sink.png)
 
 ## 6. Stoppen oder zurücksetzen
 
-Um die Demo abzubauen und die Bucket-Objekte zu behalten:
+So stoppen und entfernen Sie die Demo und behalten die Objekte im Bucket:
 
 ```bash
 docker rm -f kafka-connect kafka
 ```
 
-Um die gespeicherten Daten zu löschen:
+So löschen Sie die gespeicherten Daten:
 
 ```bash
 rc rm rustfs/kafka-demo/ --recursive --force
@@ -157,7 +157,7 @@ rc rm rustfs/kafka-demo/ --recursive --force
 
 ### `AdminClient ... Rebootstrapping with Cluster (id: null)` läuft endlos
 
-Der Broker kündigt `localhost:9092` an, daher erhält ein entfernter Client Metadaten, die auf ihn selbst zeigen. Setzen Sie `KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://kafka:9092` und die passenden Listener-Variablen wie in Schritt 1.
+Der Broker gibt `localhost:9092` bekannt, daher erhält ein entfernter Client Metadaten, die auf ihn selbst verweisen. Setzen Sie `KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://kafka:9092` und die passenden Listener-Variablen wie in Schritt 1.
 
 ### `Invalid schema type for ByteArrayConverter: STRING`
 
@@ -169,7 +169,7 @@ Kafka 4.0 hat die Klasse nach `org.apache.kafka.connect.converters.ByteArrayConv
 
 ### Der Connector wird heruntergeladen, das Plugin wird aber nicht gefunden
 
-Das reine Connector-JAR von Maven enthält seine Abhängigkeiten nicht. Verwenden Sie das Confluent-Hub-Archiv aus Schritt 2, das das vollständige Verzeichnis `lib/` bündelt, und stellen Sie sicher, dass `plugin.path` auf das Verzeichnis zeigt, das den Connector-Ordner enthält.
+Das reine Connector-JAR von Maven enthält seine Abhängigkeiten nicht. Verwenden Sie das Confluent-Hub-Archiv aus Schritt 2, das das vollständige Verzeichnis `lib/` bündelt, und stellen Sie sicher, dass `plugin.path` auf das Verzeichnis verweist, das den Connector-Ordner enthält.
 
 ## Nächste Schritte
 

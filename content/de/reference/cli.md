@@ -67,7 +67,7 @@ Jedes Server-Flag hat eine äquivalente Umgebungsvariable. Wenn beide gesetzt si
 
 :::note
 
-Wenn weder `--access-key` und `--secret-key` noch die Dateivarianten angegeben sind, fällt der Server auf die eingebauten Standard-Anmeldedaten (`rustfsadmin`/`rustfsadmin`) zurück und protokolliert eine Warnung. Setzen Sie echte Anmeldedaten, sobald die Bereitstellung kein reiner Wegwerf-Test ist.
+Wenn weder `--access-key` und `--secret-key` noch die Dateivarianten angegeben sind, fällt der Server auf die integrierten Standard-Anmeldedaten (`rustfsadmin`/`rustfsadmin`) zurück und protokolliert eine Warnung. Setzen Sie eigene Anmeldedaten, sobald die Bereitstellung über einen reinen Wegwerf-Test hinausgeht.
 
 :::
 
@@ -75,9 +75,9 @@ Wenn weder `--access-key` und `--secret-key` noch die Dateivarianten angegeben s
 
 Volumes werden als Positionsargumente übergeben (oder über `RUSTFS_VOLUMES`) und durch Leerzeichen getrennt.
 
-### Ellipsen-Erweiterung
+### Bereichsexpansion (Ellipsen-Syntax)
 
-Ein Volume-Token kann einen oder mehrere Bereiche `{N...M}` enthalten, die numerisch erweitert werden:
+Ein Volume-Token kann einen oder mehrere Bereiche `{N...M}` enthalten, die numerisch expandiert werden:
 
 ```bash title="Ellipses expansion"
 # Expands to /data/rustfs0 /data/rustfs1 /data/rustfs2 /data/rustfs3
@@ -90,12 +90,12 @@ rustfs server http://node{1...4}:9000/data/rustfs{0...3}
 Vom Parser geprüfte Regeln:
 
 - Das Bereichsformat ist `{N...M}`, wobei `N` und `M` positive Ganzzahlen in Dezimal- oder Hexadezimalform sind und `M` größer als `N` sein muss.
-- Ein einzelnes Token kann mehrere Bereiche tragen (zum Beispiel Host-Bereich plus Laufwerksbereich); alle Kombinationen werden erweitert.
-- Die maximale erweiterte Größe eines Bereichs beträgt 10.000 Einträge.
+- Ein einzelnes Token kann mehrere Bereiche enthalten (zum Beispiel Host-Bereich plus Laufwerksbereich); alle Kombinationen werden expandiert.
+- Die maximale expandierte Größe eines Bereichs beträgt 10.000 Einträge.
 
 ### Mehrere Pools
 
-Getrennte Server-Pools geben Sie als durch Leerzeichen getrennte Gruppen von Endpunkten an. Jedes Argument (eines je Leerzeichen) bildet eine eigene Erweiterungsgruppe:
+Getrennte Speicherpools geben Sie als durch Leerzeichen getrennte Gruppen von Endpunkten an. Jedes Argument (eines je Leerzeichen) bildet eine eigene Expansionsgruppe:
 
 ```bash title="Two pools"
 rustfs server http://node{1...4}:9000/data/rustfs{0...3} http://node{5...8}:9000/data/rustfs{0...3}

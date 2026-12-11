@@ -3,11 +3,11 @@ title: mTLS
 description: Konfigurieren Sie gegenseitiges TLS zwischen RustFS-Pods, die das Helm-Chart bereitstellt.
 ---
 
-Das Chart kann gegenseitiges Transport Layer Security (mTLS) für die Kommunikation zwischen RustFS-Pods aktivieren. Wenn die Funktion aktiv ist, verlangt RustFS Client-Zertifikate, verwendet HTTPS für erzeugte Peer-URLs und hängt Server-, Client- und CA-Material in jeden Pod ein.
+Das Chart kann gegenseitiges Transport Layer Security (mTLS) für die Kommunikation zwischen RustFS-Pods aktivieren. Wenn die Funktion aktiv ist, verlangt RustFS Client-Zertifikate, verwendet HTTPS für erzeugte Peer-URLs und hängt Server-, Client- und CA-Zertifikate in jeden Pod ein.
 
 ## Anforderungen
 
-mTLS verwendet die cert-manager-Ressourcen `Issuer` und `Certificate`. Installieren Sie cert-manager, bevor Sie mTLS aktivieren, und prüfen Sie, dass die CRDs verfügbar sind:
+mTLS verwendet die cert-manager-Ressourcen `Issuer` und `Certificate`. Installieren Sie cert-manager, bevor Sie mTLS aktivieren, und stellen Sie sicher, dass die CRDs verfügbar sind:
 
 ```bash
 kubectl get crd certificates.cert-manager.io issuers.cert-manager.io

@@ -7,7 +7,7 @@ Der **RustFS MCP Server** ist ein [Model Context Protocol (MCP)](https://www.ant
 
 ## Was ist MCP?
 
-Das Model Context Protocol ist ein offener Standard, mit dem KI-Anwendungen sichere, kontrollierte Verbindungen zu externen Systemen aufbauen. Dieser Server verbindet KI-Werkzeuge mit S3-kompatiblen Speicherdiensten. Er bietet strukturierten Zugriff auf Objektoperationen und wahrt dabei Sicherheit und Observability.
+Das Model Context Protocol ist ein offener Standard, mit dem KI-Anwendungen sichere, kontrollierte Verbindungen zu externen Systemen aufbauen. Dieser Server verbindet KI-Tools mit S3-kompatiblen Speicherdiensten. Er bietet strukturierten Zugriff auf Objektoperationen und wahrt dabei Sicherheit und Observability.
 
 ## Funktionen
 
@@ -22,7 +22,7 @@ Das Model Context Protocol ist ein offener Standard, mit dem KI-Anwendungen sich
 
 :::warning[Anweisungen zum Bauen können veraltet sein]
 
-Das Crate `rustfs-mcp` gehört nicht mehr zum aktuellen `main`-Branch von `rustfs/rustfs`. Die folgenden Build-Befehle können daher bei einem frisch geklonten Repository fehlschlagen. Prüfen Sie vor dem Bauen aus dem Quellcode in der [RustFS-Organisation auf GitHub](https://github.com/rustfs), wo der MCP-Server derzeit liegt.
+Das Crate `rustfs-mcp` gehört nicht mehr zum aktuellen main-Branch von `rustfs/rustfs`. Die folgenden Build-Befehle können daher bei einem frisch geklonten Repository fehlschlagen. Prüfen Sie vor dem Bauen aus dem Quellcode in der [RustFS-Organisation auf GitHub](https://github.com/rustfs), wo der MCP-Server derzeit liegt.
 
 :::
 
@@ -174,13 +174,13 @@ Viele KI-IDEs, darunter Cursor, Windsurf und Trae, unterstützen MCP. Fügen Sie
 }
 ```
 
-> `AWS_ACCESS_KEY_ID` und `AWS_SECRET_ACCESS_KEY` sind RustFS-Zugriffsschlüssel. Zum Anlegen siehe [Zugriffsschlüssel-Verwaltung](../security-compliance/iam/access-token.md).
+> `AWS_ACCESS_KEY_ID` und `AWS_SECRET_ACCESS_KEY` sind RustFS-Zugriffsschlüssel. Informationen zum Anlegen finden Sie unter [Zugriffsschlüssel-Verwaltung](../security-compliance/iam/access-token.md).
 
 Wenn der Server erfolgreich hinzugefügt wurde, listet die MCP-Konfigurationsseite seine [verfügbaren Tools](#verfügbare-tools) auf.
 
 ![RustFS-MCP-Server in der MCP-Konfiguration von Trae hinzugefügt](images/add-rustfs-mcp-succ.png)
 
-Um in Trae ein MCP-Tool aufzurufen, geben Sie im Chat eine Eingabeaufforderung ein. Zum Beispiel:
+Um in Trae ein MCP-Tool aufzurufen, geben Sie im Chat einen Prompt ein. Zum Beispiel:
 
 ```text
 List the buckets in this RustFS instance.
@@ -192,7 +192,7 @@ Trae gibt die folgende Antwort zurück:
 
 Trae verwendet den Modus **Builder with MCP** und ruft das Tool `list_buckets` auf, um alle Buckets in der konfigurierten RustFS-Instanz aufzulisten. Andere Tools funktionieren auf dieselbe Weise.
 
-Um diesen Server nicht lokal, sondern fernzubetreiben, föderiert [agentgateway](integration/ai/agentgateway.md) den RustFS-MCP-Server als stdio-Target und stellt ihn über HTTP mit Authentifizierung und Telemetrie bereit.
+Um diesen Server nicht lokal, sondern remote zu betreiben, föderiert [agentgateway](integration/ai/agentgateway.md) den RustFS-MCP-Server als stdio-Target und stellt ihn über HTTP mit Authentifizierung und Telemetrie bereit.
 
 ## Verfügbare Tools
 
@@ -235,9 +235,9 @@ Ruft Objekte aus S3 in zwei Betriebsmodi ab: Inhalt direkt lesen oder in eine Da
 - `bucket_name` (string): Quell-S3-Bucket
 - `object_key` (string): S3-Objektschlüssel
 - `version_id` (string, optional): Versions-ID für versionierte Objekte
-- `mode` (string, optional): Betriebsmodus. `read` (Standard) gibt den Inhalt direkt zurück, `download` speichert in eine lokale Datei
-- `local_path` (string, optional): lokaler Dateipfad (erforderlich, wenn `mode` den Wert `download` hat)
-- `max_content_size` (number, optional): maximale Inhaltsgröße im Lesemodus in Byte (Standard: 1 MB)
+- `mode` (string, optional): Betriebsmodus – „read“ (Standard) gibt den Inhalt direkt zurück, „download“ speichert in eine lokale Datei
+- `local_path` (string, optional): lokaler Dateipfad (erforderlich, wenn mode den Wert „download“ hat)
+- `max_content_size` (number, optional): maximale Inhaltsgröße im Lesemodus in Bytes (Standard: 1 MB)
 
 ### `create_bucket`
 

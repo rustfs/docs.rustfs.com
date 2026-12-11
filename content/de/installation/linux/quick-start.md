@@ -1,6 +1,6 @@
 ---
 title: "Schnellstart"
-description: "Installieren Sie RustFS mit dem Installationsskript, melden Sie sich an der Console an und speichern Sie Ihr erstes Objekt — in etwa zehn Minuten."
+description: "Installieren Sie RustFS mit dem Installationsskript, melden Sie sich an der Console an und speichern Sie Ihr erstes Objekt – in etwa zehn Minuten."
 ---
 
 Diese Anleitung führt Sie von einem leeren Linux-Server zu einer laufenden RustFS-Instanz. Sie installieren RustFS, melden sich an der Console (Weboberfläche) an, legen einen Bucket an und laden Ihr erstes Objekt hoch. Die Produktionsplanung (Aufbau mit mehreren Knoten, Dimensionierung der Hardware) bleibt bewusst dem [nächsten Schritt](#next-steps) vorbehalten.
@@ -82,11 +82,11 @@ rc object list rustfs/my-bucket
 
 ## Nächste Schritte [#next-steps]
 
-Mit der Schnellinstallation betreiben Sie RustFS im Modus **Einzelner Knoten mit einem Datenträger (SNSD)** — ohne Redundanz, geeignet für Evaluierung und Entwicklung. So geht es weiter:
+Mit der Schnellinstallation betreiben Sie RustFS im Modus **Einzelner Knoten mit einem Datenträger (SNSD)** – ohne Redundanz, geeignet für Evaluierung und Entwicklung. So geht es weiter:
 
-- **Produktionsbereitstellung planen** — wählen Sie eine Topologie und folgen Sie der zugehörigen Anleitung:
-  - [Einzelner Knoten mit einem Datenträger (SNSD)](./single-node-single-disk.md) — Entwicklung und kleine Arbeitslasten
-  - [Einzelner Knoten mit mehreren Datenträgern (SNMD)](./single-node-multiple-disk.md) — Fehlertoleranz auf Datenträgerebene auf einem Rechner
-  - [Mehrere Knoten mit mehreren Datenträgern (MNMD)](./multiple-node-multiple-disk.md) — Verfügbarkeit und Skalierung auf Produktionsniveau, mit den [Checklisten vor der Installation](../requirement/checklists/index.md)
-- **Sie bevorzugen Container?** — [Mit einem Container installieren](../container/index.md)
-- **Anwendung anbinden** — [SDKs und Beispiele](../../developer/sdk/index.md)
+- **Produktionsbereitstellung planen** – wählen Sie eine Topologie und folgen Sie der zugehörigen Anleitung:
+  - [Einzelner Knoten mit einem Datenträger (SNSD)](./single-node-single-disk.md) – Entwicklung und kleine Arbeitslasten
+  - [Einzelner Knoten mit mehreren Datenträgern (SNMD)](./single-node-multiple-disk.md) – Fehlertoleranz auf Datenträgerebene auf einem Rechner
+  - [Mehrere Knoten mit mehreren Datenträgern (MNMD)](./multiple-node-multiple-disk.md) – Verfügbarkeit und Skalierung auf Produktionsniveau, mit den [Checklisten vor der Installation](../requirement/checklists/index.md)
+- **Sie bevorzugen Container?** – [Mit einem Container installieren](../container/index.md)
+- **Anwendung anbinden** – [SDKs und Beispiele](../../developer/sdk/index.md)

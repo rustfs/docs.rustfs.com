@@ -3,7 +3,7 @@ title: "Flux"
 description: "Liefern Sie Kubernetes-Manifeste über die Bucket-Source-API aus RustFS an Flux CD."
 ---
 
-In dieser Anleitung verbinden Sie [Flux CD](https://github.com/fluxcd/flux2) — das GitOps-Toolkit für Kubernetes — über die Bucket-API des Source-Controllers mit **RustFS**. Sie befüllen einen RustFS-Bucket mit Kubernetes-Manifesten, registrieren den Bucket als Flux-Quelle `Bucket` mit dem Provider `generic` und lassen eine Kustomization alles anwenden, was er enthält. Der Ablauf wurde mit `flux v2.9.5` (source-controller) auf `k3s v1.36.4+k3s1` gegen `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
+In dieser Anleitung verbinden Sie [Flux CD](https://github.com/fluxcd/flux2) — das GitOps-Toolkit für Kubernetes — über die Bucket-API des Source-Controllers mit **RustFS**. Sie befüllen einen RustFS-Bucket mit Kubernetes-Manifesten, registrieren den Bucket als Flux-Quelle `Bucket` mit dem Provider `generic` und lassen eine Kustomization alles anwenden, was er enthält. Der Ablauf wurde mit `flux v2.9.5` (source-controller) auf `k3s v1.36.4+k3s1` mit `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
 
 Sie benötigen einen Kubernetes-Cluster mit installiertem Flux (`flux install`) und den Client `rc`. Diese Bereitstellung ist für lokale Integrationstests gedacht, nicht für den Produktivbetrieb.
 
@@ -111,7 +111,7 @@ flux create kustomization rustfs-demo \
 ✔ applied revision sha256:481816d1
 ```
 
-Bestätigen Sie, dass das Manifest im Cluster angekommen ist:
+Prüfen Sie, ob das Manifest im Cluster angewendet wurde:
 
 ```bash
 kubectl -n default get configmap rustfs-flux-demo -o jsonpath="{.data}"
@@ -123,14 +123,14 @@ kubectl -n default get configmap rustfs-flux-demo -o jsonpath="{.data}"
 
 ## 5. Stoppen oder zurücksetzen
 
-Setzen Sie die Flux-Ressourcen aus oder löschen Sie sie, ohne den Bucket anzufassen:
+Setzen Sie die Flux-Ressourcen aus oder löschen Sie sie, ohne den Bucket zu verändern:
 
 ```bash
 flux suspend source bucket rustfs-demo --namespace=flux-system
 flux delete kustomization rustfs-demo --namespace=flux-system
 ```
 
-Um den Bucket-Inhalt zu löschen:
+So löschen Sie den Bucket-Inhalt:
 
 ```bash
 rc rm rustfs/flux-src/ --recursive --force
@@ -142,7 +142,7 @@ rc rm rustfs/flux-src/ --recursive --force
 
 Die Secret-Schlüssel sind kleingeschrieben. Legen Sie das Secret mit `accesskey` und `secretkey` als literalen Schlüsselnamen neu an.
 
-### Die Reconciliation wird nie bereit
+### Die Reconciliation wird nicht bereit
 
 Prüfen Sie, dass der Endpunkt aus dem Cluster heraus erreichbar ist. Pods können `localhost` nicht verwenden, richten Sie die Quelle daher auf die Host-IP oder das Docker-Bridge-Gateway (häufig `172.17.0.1`), das den RustFS-Port veröffentlicht. `--insecure` ist für unverschlüsseltes HTTP erforderlich.
 

@@ -3,7 +3,7 @@ title: "Mehrteiliger Upload"
 description: "Laden Sie große Objekte in Teilen hoch, überwachen Sie Upload-Aufgaben in der Console und prüfen Sie abgeschlossene Objekte mit rc."
 ---
 
-Ein mehrteiliger Upload teilt ein Objekt in unabhängig hochgeladene Teile und setzt sie auf dem Server zusammen. Verwenden Sie ihn für große Objekte, wiederholbare Übertragungen und Browser-Uploads, die Fortschritt und Abbruch benötigen.
+Ein mehrteiliger Upload teilt ein Objekt in unabhängig hochgeladene Teile und setzt sie auf dem Server zusammen. Verwenden Sie ihn für große Objekte, wiederholbare Übertragungen und Browser-Uploads, die Fortschrittsanzeige und Abbruchmöglichkeiten erfordern.
 
 ## Überblick
 
@@ -33,7 +33,7 @@ Nachdem der Upload gestartet ist, gruppiert **Task Management** (Aufgabenverwalt
 
 Aktualisieren Sie den Bucket nach dem Abschluss und prüfen Sie Objektgröße und Änderungszeit.
 
-## `rc` verwenden
+## rc verwenden
 
 Laden Sie ein Objekt mit `rc` hoch und prüfen Sie es:
 
@@ -44,7 +44,7 @@ rc object stat rustfs/my-bucket/hello.txt --json
 
 :::note[Grenzen des mehrteiligen Uploads in rc 0.1.29]
 
-`rc 0.1.29` stellt keine Befehle zum Erstellen, Hochladen von Teilen, Abschließen, Auflisten von Teilen oder Abbrechen eines mehrteiligen Uploads bereit. Ein geprüfter `rc object copy` von 20 MiB verwendete eine einzelne `PutObject`-Anfrage und keinen mehrteiligen Upload. Verwenden Sie die Console oder ein S3-SDK, wenn ausdrückliches mehrteiliges Verhalten erforderlich ist. Prüfen Sie das abgeschlossene Objekt mit `rc object stat`.
+`rc 0.1.29` stellt keine Befehle zum Erstellen, Hochladen von Teilen, Abschließen, Auflisten von Teilen oder Abbrechen eines mehrteiligen Uploads bereit. Ein geprüfter `rc object copy` von 20 MiB verwendete eine einzelne `PutObject`-Anfrage und keinen mehrteiligen Upload. Verwenden Sie die Console oder ein S3-SDK, wenn explizit ein mehrteiliger Upload erforderlich ist. Prüfen Sie das abgeschlossene Objekt mit `rc object stat`.
 
 :::
 
@@ -81,7 +81,7 @@ rc object show rustfs/my-bucket/hello.txt > /tmp/hello-downloaded.txt
 cmp /path/to/hello.txt /tmp/hello-downloaded.txt
 ```
 
-Prüfen Sie, dass `size_bytes` mit der lokalen Datei übereinstimmt und dass `cmp` erfolgreich beendet wird. Bestätigen Sie bei einem versionierten Bucket zusätzlich, dass `rc bucket version list` eine Versions-ID zurückgibt.
+Stellen Sie sicher, dass `size_bytes` mit der lokalen Datei übereinstimmt und `cmp` erfolgreich beendet wird. Bestätigen Sie bei einem versionierten Bucket zusätzlich, dass `rc bucket version list` eine Versions-ID zurückgibt.
 
 ## Fehlerbehebung
 

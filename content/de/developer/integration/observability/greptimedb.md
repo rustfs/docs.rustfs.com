@@ -3,9 +3,9 @@ title: "GreptimeDB"
 description: "Betreiben Sie GreptimeDB mit RustFS als S3-kompatiblem Objektspeicher-Backend."
 ---
 
-In dieser Anleitung verbinden Sie [GreptimeDB](https://github.com/GreptimeTeam/greptimedb) — die quelloffene, cloud-native Zeitreihendatenbank — mit **RustFS** als Objektspeicher-Backend. Sie starten eine Standalone-Instanz, deren Abschnitt `[storage]` auf einen RustFS-Bucket zeigt, schreiben Zeitreihenzeilen über die SQL-API und prüfen die Parquet-Dateien und Manifeste im Bucket. Der Ablauf wurde mit `greptime/greptimedb` (main, Commit `179ff8e5`) gegen `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
+In dieser Anleitung verbinden Sie [GreptimeDB](https://github.com/GreptimeTeam/greptimedb) — die cloudnative Open-Source-Zeitreihendatenbank — mit **RustFS** als Objektspeicher-Backend. Sie starten eine Standalone-Instanz, deren Abschnitt `[storage]` auf einen RustFS-Bucket zeigt, schreiben Zeitreihendaten über die SQL-API und prüfen die Parquet-Dateien und Manifeste im Bucket. Der Ablauf wurde mit `greptime/greptimedb` (main, Commit `179ff8e5`) gegen `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
 
-Sie benötigen Docker oder eine lokale GreptimeDB-Binärdatei. Dieses Setup ist für lokale Integrationstests gedacht, nicht für den Produktivbetrieb.
+Sie benötigen Docker oder eine lokale GreptimeDB-Binärdatei. Diese Bereitstellung ist für lokale Integrationstests gedacht, nicht für den Produktivbetrieb.
 
 ## Architektur
 
@@ -15,7 +15,7 @@ flowchart LR
 	DB -->|"SST + manifests"| RustFS["RustFS :9000"]
 ```
 
-GreptimeDB hält das Write-Ahead-Log und die jüngsten Daten lokal und persistiert anschließend SSTables (Parquet) und Tabellen-Manifeste im Objektspeicher. Wenn das Speicher-Backend auf RustFS zeigt, ist der Bucket der dauerhafte Speicherort aller Tabellendaten.
+GreptimeDB hält das Write-Ahead-Log und aktuelle Daten lokal und persistiert anschließend SSTables (Parquet) und Tabellen-Manifeste im Objektspeicher. Wenn das Speicher-Backend auf RustFS zeigt, ist der Bucket der dauerhafte Speicherort aller Tabellendaten.
 
 ## 1. Speicher-Backend konfigurieren
 
@@ -51,7 +51,7 @@ Port `4000` stellt den HTTP-SQL-Endpunkt bereit, Port `4002` das MySQL-Protokoll
 
 ## 3. Zeitreihen schreiben und abfragen
 
-Legen Sie eine Tabelle an, fügen Sie Zeilen ein und lesen Sie sie zurück. Der HTTP-SQL-Endpunkt erwartet formularcodierte Anfragen:
+Legen Sie eine Tabelle an, fügen Sie Zeilen ein und fragen Sie sie wieder ab. Der HTTP-SQL-Endpunkt erwartet formularcodierte Anfragen:
 
 ```bash
 curl -s -X POST "http://localhost:4000/v1/sql" \
@@ -80,7 +80,7 @@ curl -s -X POST "http://localhost:4000/v1/sql" \
 
 ## 4. Objekte in RustFS prüfen
 
-Listen Sie den Bucket auf. Nach dem Leeren der Memtable enthält der Bucket Parquet-SSTables und JSON-Manifeste:
+Listen Sie den Bucket auf. Nach dem Ausschreiben (Flush) der Memtable enthält der Bucket Parquet-SSTables und JSON-Manifeste:
 
 ```bash
 rc ls rustfs/<your-bucket>/ -r
@@ -93,13 +93,13 @@ greptimedb/data/greptime/greptime_private/1025/1025_0000000000/b11e8b25-5763-4f0
 greptimedb/data/greptime/greptime_private/1025/1025_0000000000/manifest/00000000000000000001.json
 ```
 
-Jede Datenbank erhält ein Verzeichnis unter `data/`, und die Dateien `manifest/*.json` je Region beschreiben die SSTables, die GreptimeDB bei Abfragen wieder liest.
+Jede Datenbank erhält ein Verzeichnis unter `data/`, und die Dateien `manifest/*.json` pro Region beschreiben die SSTables, die GreptimeDB bei Abfragen einliest.
 
 ![In der RustFS Console gespeicherte GreptimeDB-Daten](./images/rustfs-greptimedb-data.png)
 
 ## 5. Anhalten oder zurücksetzen
 
-So bauen Sie die Demo ab und behalten die Objekte im Bucket:
+So beenden Sie die Demo, während die Objekte im Bucket erhalten bleiben:
 
 ```bash
 docker rm -f greptimedb
@@ -128,5 +128,5 @@ Stellen Sie sicher, dass `endpoint` das Schema enthält, der Bucket existiert un
 ## Nächste Schritte
 
 - Lesen Sie die [S3-Kompatibilitätshinweise](/de/administration/protocols/s3), bevor Sie weitere GreptimeDB-Speicheroptionen verwenden.
-- Erstellen Sie dedizierte Produktions-Zugangsdaten über die [Zugriffsschlüssel-Verwaltung](/de/security-compliance/iam/access-token).
+- Erstellen Sie dedizierte Zugangsdaten für den Produktivbetrieb über die [Zugriffsschlüssel-Verwaltung](/de/security-compliance/iam/access-token).
 - Folgen Sie der [GreptimeDB-Konfigurationsreferenz](https://docs.greptime.com/operational-guide/configure/configure-datanode/), um Flush-Intervalle und Cache-Schichten für Produktivlasten abzustimmen.

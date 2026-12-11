@@ -84,7 +84,7 @@ catalog = RustFSRestCatalog(
 )
 ```
 
-`s3.force-virtual-addressing=false` wählt für diesen benutzerdefinierten Endpunkt die pfadbasierte Adressierung in der PyArrow-Dateiimplementierung von PyIceberg.
+`s3.force-virtual-addressing=false` wählt für diesen benutzerdefinierten Endpunkt die pfadbasierte Adressierung (Path-Style) in der PyArrow-Dateiimplementierung von PyIceberg.
 
 :::note[Client-Version]
 
@@ -134,7 +134,7 @@ Führen Sie es aus:
 python example.py
 ```
 
-Die Ausgabe enthält die beiden vollständigen Zeilen und den S3-URI des aktuellen Metadatenobjekts:
+Die Ausgabe enthält die beiden vollständigen Zeilen und die S3-URI des aktuellen Metadatenobjekts:
 
 ```text
 rows: [{"id": 1, "payload": "alpha"}, {"id": 2, "payload": "beta"}]

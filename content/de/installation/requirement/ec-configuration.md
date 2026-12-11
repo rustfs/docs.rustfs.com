@@ -3,7 +3,7 @@ title: "EC-Konfiguration"
 description: "Diese Seite beschreibt, wie Sie die Größe des Erasure-Sets und die Parität von RustFS planen und konfigurieren, bevor Sie Speicherpools bereitstellen."
 ---
 
-RustFS verwendet Reed-Solomon-Erasure-Coding (EC), um jedes Objekt auf die Datenträger eines Erasure-Sets zu verteilen. Schätzen Sie auf dieser Seite die nutzbare Kapazität, verstehen Sie die automatischen Standardwerte und entscheiden Sie, ob Ihre Bereitstellung eine ausdrückliche Paritätseinstellung benötigt.
+RustFS verwendet Reed-Solomon-Erasure-Coding (EC), um jedes Objekt auf die Datenträger eines Erasure-Sets zu verteilen. Schätzen Sie auf dieser Seite die nutzbare Kapazität, verstehen Sie die automatischen Standardwerte und entscheiden Sie, ob Ihre Bereitstellung eine explizite Paritätseinstellung benötigt.
 
 ## Den Aufbau verstehen
 
@@ -28,11 +28,11 @@ Wir empfehlen, `RUSTFS_STORAGE_CLASS_STANDARD` nicht zu setzen, sofern Sie keine
 
 | Datenträger pro Erasure-Set (`N`) | Automatische STANDARD-Parität | Datenshards | Ungefähre Effizienz |
 | --- | --- | --- | --- |
-| 1 | `EC:0` | 1 | 100% |
-| 2–3 | `EC:1` | `N - 1` | 50%–67% |
-| 4–5 | `EC:2` | `N - 2` | 50%–60% |
-| 6–7 | `EC:3` | `N - 3` | 50%–57% |
-| 8–16 | `EC:4` | `N - 4` | 50%–75% |
+| 1 | `EC:0` | 1 | 100 % |
+| 2–3 | `EC:1` | `N - 1` | 50 %–67 % |
+| 4–5 | `EC:2` | `N - 2` | 50 %–60 % |
+| 6–7 | `EC:3` | `N - 3` | 50 %–57 % |
+| 8–16 | `EC:4` | `N - 4` | 50 %–75 % |
 
 Erasure-Sets mit mehreren Datenträgern umfassen 2 bis 16 Datenträger. Eine Bereitstellung mit einem einzelnen Datenträger ist eine eigene Anordnung ohne Parität.
 
@@ -56,7 +56,7 @@ $$
 160\ \text{TiB} \times \frac{16-4}{16} = 120\ \text{TiB}
 $$
 
-Reservieren Sie zusätzliche Kapazität für XFS, Objektmetadaten, Versionierung, unvollständige Uploads, Datenwiederherstellung (Healing) und den normalen betrieblichen Spielraum. Behandeln Sie das Ergebnis als Planungsschätzung, nicht als garantiert verfügbaren Speicherplatz.
+Reservieren Sie zusätzliche Kapazität für XFS, Objektmetadaten, Versionierung, unvollständige Uploads, Datenwiederherstellung (Healing) und eine normale betriebliche Reserve. Behandeln Sie das Ergebnis als Planungsschätzung, nicht als garantiert verfügbaren Speicherplatz.
 
 ## Parität konfigurieren
 
@@ -68,7 +68,7 @@ Lassen Sie `RUSTFS_STORAGE_CLASS_STANDARD` weg oder leer, um die empfohlene auto
 RUSTFS_STORAGE_CLASS_STANDARD=
 ```
 
-Um die Parität ausdrücklich festzulegen, verwenden Sie das Format `EC:<parity>`:
+Um die Parität explizit festzulegen, verwenden Sie das Format `EC:<parity>`:
 
 ```ini title="/etc/default/rustfs"
 RUSTFS_STORAGE_CLASS_STANDARD=EC:4
@@ -77,13 +77,13 @@ RUSTFS_STORAGE_CLASS_RRS=EC:1
 
 `RUSTFS_STORAGE_CLASS_STANDARD` steuert Schreibvorgänge mit der Speicherklasse `STANDARD`. `RUSTFS_STORAGE_CLASS_RRS` steuert Schreibvorgänge mit `REDUCED_REDUNDANCY` und verwendet auf Sets mit mehreren Datenträgern standardmäßig einen Paritätsshard. RustFS akzeptiert diese beiden Speicherklassen für lokale Schreibvorgänge.
 
-Ausdrückliche Einstellungen müssen alle folgenden Regeln erfüllen:
+Explizite Einstellungen müssen alle folgenden Regeln erfüllen:
 
 - Die Parität darf in jedem Ziel-Set höchstens die Hälfte der Datenträger betragen: `M <= N / 2`
-- Die STANDARD-Parität muss größer oder gleich der Parität von `REDUCED_REDUNDANCY` sein, wenn beide ungleich null sind
+- Die STANDARD-Parität muss größer oder gleich der Parität von REDUCED_REDUNDANCY sein, wenn beide ungleich null sind
 - Die konfigurierte Parität muss für jeden Pool gültig sein, einschließlich des schmalsten Pools
 
-RustFS prüft ausdrückliche Speicherklassen beim Start gegen jeden Pool. Ein ungültiger Wert lässt den Start fehlschlagen, statt die Parität stillschweigend zu senken. Entfernen Sie den ausdrücklichen STANDARD-Wert, um zur automatischen Parität je Pool zurückzukehren, oder wählen Sie einen Wert, den jeder Pool erfüllen kann.
+RustFS prüft explizite Speicherklassen beim Start gegen jeden Pool. Ein ungültiger Wert lässt den Start fehlschlagen, statt die Parität stillschweigend zu senken. Entfernen Sie den expliziten STANDARD-Wert, um zur automatischen Parität je Pool zurückzukehren, oder wählen Sie einen Wert, den jeder Pool erfüllen kann.
 
 ## Breite des Erasure-Sets steuern
 
@@ -102,8 +102,8 @@ Der Wert muss die Pool-Topologie symmetrisch teilen und für jedes Muster zur Er
 Bevor Sie RustFS starten oder neu starten:
 
 1. Ermitteln Sie für jeden Pool die Anzahl der Datenträger pro Erasure-Set.
-2. Bestätigen Sie, dass die ausdrückliche Parität nicht die Hälfte der schmalsten Set-Breite überschreitet.
-3. Schätzen Sie die nutzbare Kapazität und reservieren Sie betrieblichen Spielraum.
+2. Bestätigen Sie, dass die explizite Parität nicht die Hälfte der schmalsten Set-Breite überschreitet.
+3. Schätzen Sie die nutzbare Kapazität und planen Sie eine betriebliche Reserve ein.
 4. Behalten Sie auf jedem Knoten dieselbe Umgebungskonfiguration des Dienstes bei.
 
 Verwenden Sie nach dem Start die Seite **Status** der Console (Weboberfläche) oder `rc admin info cluster`, um den Aufbau des Backends, die Erasure-Coding-Parität, die Verfügbarkeit der Datenträger und die Pool-Zugehörigkeit zu bestätigen. Den vollständigen Ablauf beschreibt [Statusprüfung](/de/operations/status-check).

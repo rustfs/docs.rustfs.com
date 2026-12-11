@@ -3,16 +3,16 @@ title: "Traefik"
 description: "Stellen Sie RustFS hinter Traefik mit automatischem TLS für getrennte Hostnamen der S3-API und der Console bereit."
 ---
 
-Verwenden Sie **Traefik** und seinen Docker-Provider, um RustFS zu entdecken, TLS-Zertifikate von Let's Encrypt zu beziehen und getrennte Hostnamen zur S3-API und zur Console (Weboberfläche) zu leiten. Sie benötigen Docker Engine, Docker Compose, einen öffentlichen Server und zwei DNS-Einträge, die auf diesen Server zeigen.
+Verwenden Sie **Traefik** und seinen Docker-Provider, um RustFS automatisch zu erkennen, TLS-Zertifikate von Let's Encrypt zu beziehen und getrennte Hostnamen zur S3-API und zur Console (Weboberfläche) zu leiten. Sie benötigen Docker Engine, Docker Compose, einen öffentlichen Server und zwei DNS-Einträge, die auf diesen Server zeigen.
 
-Diese Anleitung verwendet diese Beispiel-Hostnamen:
+Diese Anleitung verwendet die folgenden Beispiel-Hostnamen:
 
 - `s3.example.com` für die S3-API
 - `console.example.com` für die Console
 
 Ersetzen Sie sie durch Ihre öffentlichen Hostnamen. Die ACME-Challenge HTTP-01 verlangt eingehenden Zugriff auf die Ports `80` und `443`.
 
-:::warning[S3 vom Wurzelpfad bereitstellen]
+:::warning[S3 unter dem Wurzelpfad bereitstellen]
 
 Veröffentlichen Sie die S3-API nicht unter einem Pfad wie `/s3/`. AWS Signature Version 4 enthält den Anfragepfad und den Host, daher kann das Umschreiben eines der beiden Werte signierte Anfragen ungültig machen.
 
@@ -41,7 +41,7 @@ RUSTFS_ACCESS_KEY=<your-access-key>
 RUSTFS_SECRET_KEY=<your-secret-key>
 ```
 
-Verwenden Sie eine E-Mail-Adresse, die Hinweise zum Ablauf von Zertifikaten empfängt. Nehmen Sie `.env` und `acme.json` nicht in die Versionsverwaltung auf.
+Verwenden Sie eine E-Mail-Adresse, unter der Sie Hinweise zum Ablauf von Zertifikaten empfangen. Nehmen Sie `.env` und `acme.json` nicht in die Versionsverwaltung auf.
 
 ## 3. Die Compose-Datei anlegen
 
@@ -130,13 +130,13 @@ Die beiden Router verwenden unterschiedliche Host-Regeln und Backend-Ports. Rust
 
 :::note[Zugriff auf den Docker-Socket]
 
-Traefik liest Container-Labels über den schreibgeschützten Mount des Docker-Sockets. Wer Docker-Workloads ändern kann, kann Routen beeinflussen, die der Docker-Provider entdeckt. Schränken Sie den Docker-Zugriff auf dem Proxy-Host ein.
+Traefik liest Container-Labels über den schreibgeschützten Mount des Docker-Sockets. Wer Docker-Workloads ändern kann, kann Routen beeinflussen, die der Docker-Provider erkennt. Schränken Sie den Docker-Zugriff auf dem Proxy-Host ein.
 
 :::
 
 ## 4. Die Bereitstellung prüfen und starten
 
-Rendern Sie die Compose-Konfiguration und prüfen Sie, dass alle Variablen aufgelöst werden:
+Prüfen Sie die Compose-Konfiguration und stellen Sie sicher, dass alle Variablen aufgelöst werden:
 
 ```bash
 docker compose config
@@ -155,7 +155,7 @@ Folgen Sie den Traefik-Logs, während die ACME-Challenge abgeschlossen und beide
 docker compose logs --follow traefik
 ```
 
-Wenn die Zertifikatsausstellung scheitert, prüfen Sie, dass beide DNS-Einträge auf diesen Host zeigen und dass die Ports `80` und `443` aus dem Internet erreichbar sind. Let's Encrypt wendet Ratenbegrenzungen an, beheben Sie daher DNS- und Firewall-Probleme, bevor Sie die Bereitstellung wiederholt neu erstellen.
+Wenn die Zertifikatsausstellung fehlschlägt, prüfen Sie, dass beide DNS-Einträge auf diesen Host zeigen und dass die Ports `80` und `443` aus dem Internet erreichbar sind. Let's Encrypt wendet Ratenbegrenzungen (Rate Limits) an; beheben Sie daher DNS- und Firewall-Probleme, bevor Sie die Bereitstellung wiederholt neu erstellen.
 
 ## 5. Beide Endpunkte prüfen
 

@@ -3,7 +3,7 @@ title: "Airflow"
 description: "Verschieben Sie Daten zwischen Airflow-DAGs und RustFS mit dem Amazon-S3-Provider."
 ---
 
-In dieser Anleitung verbinden Sie [Apache Airflow](https://github.com/apache/airflow) — die Plattform zur Workflow-Orchestrierung — über die Hooks, Operatoren und Sensoren des Amazon-S3-Providers mit **RustFS**. Sie registrieren eine Verbindung mit eigenem Endpunkt, führen einen DAG aus, der ein Objekt in einen RustFS-Bucket schreibt, mit `S3KeySensor` auf einen Objektschlüssel wartet und das Objekt mit `S3Hook` wieder liest. Der Ablauf wurde mit `apache/airflow:3.3.2` (Standalone, SequentialExecutor) und dem Provider `apache-airflow-providers-amazon` gegen `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
+In dieser Anleitung verbinden Sie [Apache Airflow](https://github.com/apache/airflow) — die Plattform zur Workflow-Orchestrierung — über die Hooks, Operatoren und Sensoren des Amazon-S3-Providers mit **RustFS**. Sie registrieren eine Verbindung mit benutzerdefiniertem Endpunkt, führen einen DAG aus, der ein Objekt in einen RustFS-Bucket schreibt, mit `S3KeySensor` auf einen Objektschlüssel wartet und das Objekt mit `S3Hook` wieder liest. Der Ablauf wurde mit `apache/airflow:3.3.2` (Standalone, SequentialExecutor) und dem Provider `apache-airflow-providers-amazon` mit `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
 
 Sie benötigen Docker oder eine vorhandene Airflow-Installation. Diese Bereitstellung ist für lokale Integrationstests gedacht, nicht für den Produktivbetrieb.
 
@@ -95,11 +95,11 @@ def rustfs_demo():
 rustfs_demo()
 ```
 
-Beachten Sie die Importpfade: `S3CreateObjectOperator` liegt im Modul `operators`, `S3KeySensor` im Modul `sensors`. Der Import beider Klassen aus derselben Stelle schlägt fehl.
+Beachten Sie die Importpfade: `S3CreateObjectOperator` liegt im Modul `operators`, `S3KeySensor` im Modul `sensors`. Der Import beider Klassen aus demselben Modul schlägt fehl.
 
 ## 4. Fortsetzen und auslösen
 
-Neue DAGs starten pausiert, und ein Auslöser, der im pausierten Zustand feuert, bleibt dauerhaft in der Warteschlange. Heben Sie die Pause zuerst auf und lösen Sie den DAG dann aus:
+Neue DAGs starten pausiert, und ein Trigger, der im pausierten Zustand ausgelöst wird, bleibt dauerhaft in der Warteschlange. Heben Sie die Pause zuerst auf und lösen Sie den DAG dann aus:
 
 ```bash
 docker exec airflow airflow dags unpause rustfs_demo
@@ -133,17 +133,17 @@ rc cat rustfs/airflow-demo/dags/airflow-put.txt
 written by airflow to rustfs
 ```
 
-![In der RustFS-Console gespeichertes Airflow-Objekt](./images/rustfs-airflow-object.png)
+![In der RustFS Console gespeichertes Airflow-Objekt](./images/rustfs-airflow-object.png)
 
 ## 6. Stoppen oder zurücksetzen
 
-Um die Demo abzubauen und die Bucket-Objekte zu behalten:
+So stoppen und entfernen Sie die Demo und behalten die Objekte im Bucket:
 
 ```bash
 docker rm -f airflow
 ```
 
-Um die gespeicherten Daten zu löschen:
+So löschen Sie die gespeicherten Daten:
 
 ```bash
 rc rm rustfs/airflow-demo/ --recursive --force

@@ -6,59 +6,61 @@ description: "Konfigurieren Sie die pfadbasierte Adressierung (Path-Style) und d
 RustFS unterstützt beide Adressierungsarten für S3-URLs:
 
 1. Adressierung im Virtual-Hosted-Stil
-2. Pfadbasierte Adressierung
+2. Pfadbasierte Adressierung (Path-Style)
 
-Die beiden Arten unterscheiden sich darin, wo der Bucket-Name in der URL steht.
+Der Unterschied liegt darin, wo der Bucket-Name in der URL steht.
 
 ## Pfadbasierte Adressierung
 
 Die pfadbasierte Adressierung ist der Standard. In einer pfadbasierten URL folgt der Bucket-Name auf den Endpunkt.
 
-Beispiel (Bucket: `test`, Host: `rustfs.yourdomain.com`):
+Beispiel (Bucket: `my-bucket`, Host: `rustfs.example.com`):
 
 ```text
 http://rustfs.example.com/my-bucket
 ```
 
-**Hinweis**: Für die pfadbasierte Adressierung ist keine Konfiguration erforderlich.
+:::note[Keine zusätzliche Konfiguration erforderlich]
+
+Die pfadbasierte Adressierung funktioniert ohne `RUSTFS_SERVER_DOMAINS`.
+
+:::
 
 ## Adressierung im Virtual-Hosted-Stil
 
-Bei der Adressierung im Virtual-Hosted-Stil ist der Bucket-Name Teil der Domain.
+Bei der Adressierung im Virtual-Hosted-Stil ist der Bucket-Name Teil des Hostnamens.
 
-Beispiel (Bucket: `test`, Host: `rustfs.yourdomain.com`):
+Beispiel (Bucket: `my-bucket`, Host: `rustfs.example.com`):
 
 ```text
 http://my-bucket.rustfs.example.com/
 ```
 
-### Konfiguration
+### Domain konfigurieren
 
-1. **DNS**: Legen Sie einen Wildcard-DNS-Eintrag an (zum Beispiel `*.rustfs.yourdomain.com` → IP-Adresse Ihres Servers).
-2. **Konfiguration**: Ändern Sie die Konfigurationsdatei (Linux: `/etc/default/rustfs`, Docker/Kubernetes: Umgebungsvariablen).
-3. **Domain setzen**: Setzen Sie `RUSTFS_SERVER_DOMAINS = "rustfs.yourdomain.com"`.
-4. **Neustart**: Starten Sie den Dienst neu (`systemctl restart rustfs`).
+1. Legen Sie einen Wildcard-DNS-Eintrag an (zum Beispiel `*.rustfs.example.com` → IP-Adresse Ihres Servers).
+2. Setzen Sie `RUSTFS_SERVER_DOMAINS=rustfs.example.com` in der Serverkonfiguration (Linux: `/etc/default/rustfs`; Docker oder Kubernetes: dieselbe Umgebungsvariable). Geben Sie keinen Port an, wenn Clients den eigenen Port des S3-API-Listeners verwenden.
+3. Starten Sie RustFS neu (`sudo systemctl restart rustfs` bei einer systemd-Installation).
 
-### Port in der Domain (optional)
-
-Das Routing im Virtual-Hosted-Stil gilt für den Listener der S3-API (standardmäßig Port 9000). RustFS erkennt `Host`-Header automatisch, die den eigenen Port dieses Listeners enthalten. Nur wenn Clients RustFS über einen **anderen** Port erreichen (zum Beispiel über einen Proxy), müssen Sie diesen Port in `RUSTFS_SERVER_DOMAINS` angeben.
-
-Beispiel (`rustfs.yourdomain.com:8000`):
+Das Routing im Virtual-Hosted-Stil gilt für den Listener der S3-API (standardmäßig Port `9000`). RustFS erkennt `Host`-Header, die den Port dieses Listeners verwenden. Geben Sie in `RUSTFS_SERVER_DOMAINS` nur dann einen Port an, wenn Clients RustFS über einen anderen Port erreichen, zum Beispiel über einen Proxy auf Port `8000`.
 
 ```ini title="/etc/default/rustfs"
 RUSTFS_SERVER_DOMAINS=rustfs.example.com:8000
 ```
 
-Damit werden Anfragen wie diese korrekt weitergeleitet:
+Anfragen wie die folgende werden dann mit der Adressierung im Virtual-Hosted-Stil weitergeleitet:
 
 ```text
 http://my-bucket.rustfs.example.com:8000/
 ```
 
-Die Weiterleitung verwendet die Adressierung im Virtual-Hosted-Stil.
+:::warning[Host-Header abgleichen]
 
-:::warning[Host-Header angleichen]
-
-Der Wert von `RUSTFS_SERVER_DOMAINS` muss exakt dem `Host`-Header entsprechen (einschließlich des Ports, falls vorhanden), den Clients senden.
+Der Wert von `RUSTFS_SERVER_DOMAINS` muss exakt dem `Host`-Header (einschließlich des Ports, falls vorhanden) entsprechen, den Clients senden.
 
 :::
+
+## Nächste Schritte
+
+- [Übersicht zur S3-API](/de/administration/protocols/s3)
+- [Umgebungsvariablen](/de/reference/environment-variables)

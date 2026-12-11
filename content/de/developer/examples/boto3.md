@@ -13,7 +13,7 @@ pip install boto3
 
 ## Konfiguration
 
-Richten Sie den Client auf Ihren RustFS-Endpunkt aus. Ersetzen Sie `http://localhost:9000` durch Ihre Serveradresse und verwenden Sie Ihre eigenen [Zugriffsschlüssel](../../security-compliance/iam/access-token.md). RustFS erfordert pfadbasierte Adressierung (Path-Style). Setzen Sie sie über die botocore-`Config`:
+Konfigurieren Sie den Client für Ihren RustFS-Endpunkt. Ersetzen Sie `http://localhost:9000` durch Ihre Serveradresse und verwenden Sie Ihre eigenen [Zugriffsschlüssel](../../security-compliance/iam/access-token.md). RustFS erfordert pfadbasierte Adressierung (Path-Style). Setzen Sie sie über die botocore-`Config`:
 
 ```python
 import boto3

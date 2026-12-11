@@ -1,9 +1,9 @@
 ---
 title: "SGLang"
-description: "LLM-Inferenz mit SGLang betreiben, das Modellgewichte direkt aus einem RustFS-Bucket streamt."
+description: "Betreiben Sie LLM-Inferenz mit SGLang und streamen Sie Modellgewichte direkt aus einem RustFS-Bucket."
 ---
 
-In dieser Anleitung verbinden Sie [SGLang](https://github.com/sgl-project/sglang) — das Serving-Framework für große Sprach- und multimodale Modelle — mit **RustFS** als Speicher für die Modellgewichte. Sie laden ein Modell in einen RustFS-Bucket hoch, richten SGLang auf die `s3://`-URI und bedienen OpenAI-kompatible Anfragen, während die Gewichte direkt aus dem Bucket gestreamt werden. Der Ablauf wurde mit `lmsysorg/sglang:v0.5.22-xeon` (SGLang 0.5.22, CPU-Engine) verifiziert, das `Qwen/Qwen2.5-0.5B-Instruct` aus einem RustFS-Bucket auf einem Nur-CPU-Host ausliefert.
+In dieser Anleitung verbinden Sie [SGLang](https://github.com/sgl-project/sglang) — das Serving-Framework für große Sprach- und multimodale Modelle — mit **RustFS** als Speicher für die Modellgewichte. Sie laden ein Modell in einen RustFS-Bucket hoch, richten SGLang auf die `s3://`-URI aus und bedienen OpenAI-kompatible Anfragen, während die Gewichte direkt aus dem Bucket gestreamt werden. Der Ablauf wurde mit `lmsysorg/sglang:v0.5.22-xeon` (SGLang 0.5.22, CPU-Engine) verifiziert, das `Qwen/Qwen2.5-0.5B-Instruct` aus einem RustFS-Bucket auf einem reinen CPU-Host ausliefert.
 
 Sie benötigen Docker und ein kleines Hugging-Face-Modell. Dieses Setup ist für lokale Integrationstests gedacht, nicht für den Produktivbetrieb.
 
@@ -16,7 +16,7 @@ flowchart LR
 	Client["OpenAI SDK / curl"] -->|"completions"| SGLang
 ```
 
-Wenn `--model-path` eine Objektspeicher-URI ist, wechselt SGLang automatisch zum Ladeformat `runai_streamer`: Die Metadatendateien (`config.json`, Tokenizer) werden einmal in den lokalen Cache geladen, danach streamen die Gewichtstensoren verzögert während das Engine lädt. Der Bucket bleibt die einzige Kopie des Modells, Serving-Hosts brauchen keinen lokalen Modellspeicher.
+Wenn `--model-path` eine Objektspeicher-URI ist, wechselt SGLang automatisch zum Ladeformat `runai_streamer`: Die Metadatendateien (`config.json`, Tokenizer) werden einmal in den lokalen Cache geladen, danach werden die Gewichtstensoren bei Bedarf gestreamt, während die Engine das Modell lädt. Der Bucket bleibt die einzige Kopie des Modells, sodass Serving-Hosts keinen lokalen Modellspeicher benötigen.
 
 :::note[Das CPU-Image enthält keinen S3-Streamer]
 
@@ -47,9 +47,9 @@ export AWS_SECRET_ACCESS_KEY=<your-secret-key>
 export AWS_DEFAULT_REGION=us-east-1
 ```
 
-Verwenden Sie ein Präfix pro Modell, sodass mehrere Modelle denselben Bucket teilen. Der Streamer liest Gewichtsdateien ausschließlich im Format `.safetensors`.
+Verwenden Sie ein Präfix pro Modell, damit mehrere Modelle denselben Bucket gemeinsam nutzen können. Der Streamer liest Gewichtsdateien ausschließlich im Format `.safetensors`.
 
-## 2. SGLang gegen den Bucket starten
+## 2. SGLang mit dem Bucket starten
 
 Starten Sie das CPU-Image, installieren Sie das S3-Streamer-Paket und starten Sie den Server mit der Bucket-URI:
 
@@ -70,7 +70,7 @@ docker run -d --name sglang -p 30000:30000 \
      --mem-fraction-static 0.45'
 ```
 
-`AWS_ENDPOINT_URL` richtet den Streamer auf RustFS; Anfragen an den eigenen Endpunkt verwenden Path-Style-Adressierung. `--mem-fraction-static` bestimmt den KV-Cache-Anteil am Hostspeicher auf dem CPU-Backend — erhöhen Sie den Wert auf Hosts mit mehr freiem RAM. Warten Sie auf die Startzeile:
+`AWS_ENDPOINT_URL` richtet den Streamer auf RustFS aus; Anfragen an benutzerdefinierte Endpunkte verwenden pfadbasierte Adressierung (Path-Style). `--mem-fraction-static` bestimmt den KV-Cache-Anteil am Hostspeicher auf dem CPU-Backend — erhöhen Sie den Wert auf Hosts mit mehr freiem RAM. Warten Sie auf die Startzeile:
 
 ```bash
 docker logs -f sglang
@@ -102,11 +102,11 @@ curl -s http://localhost:30000/v1/completions \
 {"object":"text_completion","model":"qwen2.5-0.5b-instruct","choices":[{"index":0,"text":" a file system for the Linux kernel that is designed to be used in embedded systems","finish_reason":"length"}],"usage":{"prompt_tokens":4,"total_tokens":20,"completion_tokens":16}}
 ```
 
-![SGLang-Modellgewichte in der RustFS-Konsole](./images/rustfs-sglang-models.png)
+![SGLang-Modellgewichte in der RustFS Console](./images/rustfs-sglang-models.png)
 
-## 4. Anhalten oder Zurücksetzen
+## 4. Anhalten oder zurücksetzen
 
-Demo abreißen und die Bucket-Objekte behalten:
+So stoppen und entfernen Sie die Demo und behalten die Objekte im Bucket:
 
 ```bash
 docker rm -f sglang
@@ -131,7 +131,7 @@ Das `/opt/.venv` des Images wurde von `uv` ohne `pip` erstellt. Verwenden Sie `u
 
 ### `Loaded weights leave no GPU memory for the KV cache`
 
-`--mem-fraction-static` ist für die geladenen Gewichte auf diesem Host zu klein. Die Fehlermeldung nennt den minimal machbaren Wert — starten Sie den Server mit einem größeren Anteil neu (zum Beispiel `0.45` auf einem 16-GB-Host für ein 0,5-B-Modell).
+`--mem-fraction-static` ist für die geladenen Gewichte auf diesem Host zu klein. Die Fehlermeldung nennt den minimal erforderlichen Wert — starten Sie den Server mit einem größeren Anteil neu (zum Beispiel `0.45` auf einem 16-GB-Host für ein 0,5B-Modell).
 
 ### Anfragen schlagen mit Signatur- oder Zugriffsfehlern fehl
 
@@ -140,5 +140,5 @@ Stellen Sie sicher, dass im Server-Container alle vier Variablen gesetzt sind: `
 ## Nächste Schritte
 
 - Lesen Sie vor weiteren Serving-Operationen die [S3-Kompatibilitätshinweise](/administration/protocols/s3).
-- Erstellen Sie dedizierte Produktionszugangsdaten mit [Zugangsdatenverwaltung](/security-compliance/iam/access-token).
-- Folgen Sie der [SGLang-Dokumentation](https://docs.sglang.io/) für Tensorparallelität, Quantisierung und größere Modelle auf demselben bucket-gestützten Modelllager.
+- Erstellen Sie dedizierte Produktions-Zugangsdaten über die [Zugriffsschlüssel-Verwaltung](/security-compliance/iam/access-token).
+- Folgen Sie der [SGLang-Dokumentation](https://docs.sglang.io/) für Tensor-Parallelität, Quantisierung und größere Modelle auf demselben Bucket-basierten Modellspeicher.

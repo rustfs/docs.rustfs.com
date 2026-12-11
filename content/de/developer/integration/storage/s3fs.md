@@ -49,7 +49,7 @@ s3fs s3fs-demo /mnt/s3fs-demo \
   -o allow_other -o umask=000
 ```
 
-`use_path_request_style` wählt pfadbasierte Adressierung (Path-Style), die RustFS bereitstellt. `allow_other` erlaubt Benutzern ohne Root-Rechte, den Mount zu lesen.
+`use_path_request_style` aktiviert pfadbasierte Adressierung (Path-Style), wie sie von RustFS verwendet wird. `allow_other` erlaubt Benutzern ohne Root-Rechte, den Mount zu lesen.
 
 ## 4. Dateien schreiben und lesen
 
@@ -65,7 +65,7 @@ hello from s3fs
 
 ## 5. Objekte und Persistenz prüfen
 
-Hängen Sie aus und wieder ein. Die Objekte bleiben im Bucket:
+Hängen Sie das Dateisystem aus und wieder ein. Die Objekte bleiben im Bucket:
 
 ```bash
 fusermount -u /mnt/s3fs-demo
@@ -90,7 +90,7 @@ rc ls rustfs/s3fs-demo/
 [2026-10-06 12:09:26]       16 B s3fs-test.txt
 ```
 
-![In der RustFS-Console gespeicherte s3fs-Dateien](./images/rustfs-s3fs-files.png)
+![In der RustFS Console gespeicherte s3fs-Dateien](./images/rustfs-s3fs-files.png)
 
 ## 6. Stoppen oder zurücksetzen
 
@@ -103,18 +103,18 @@ rc rm rustfs/s3fs-demo/ --recursive --force
 
 ### `fuse: device not found` innerhalb eines Containers
 
-Übergeben Sie `--device /dev/fuse --cap-add SYS_ADMIN` an `docker run`, oder `--privileged`, wenn der Mount-Helfer weiterhin scheitert.
+Übergeben Sie `--device /dev/fuse --cap-add SYS_ADMIN` an `docker run`, oder `--privileged`, wenn der Mount-Hilfsprozess weiterhin fehlschlägt.
 
 ### `Permission denied` beim Lesen des Mounts als anderer Benutzer
 
-s3fs-Mounts gehören standardmäßig nur dem Benutzer, der sie eingehängt hat. Fügen Sie beim Einhängen `-o allow_other -o umask=000` (oder eine engere umask) hinzu.
+s3fs-Mounts gehören standardmäßig nur dem Benutzer, der sie eingehängt hat. Fügen Sie beim Einhängen `-o allow_other -o umask=000` (oder eine restriktivere umask) hinzu.
 
 ### Der Mount gelingt, die Auflistung ist auf einem anderen Client aber leer
 
-s3fs hat keinen Metadaten-Cache, der über Mounts hinweg geteilt wird, Clients und List-Operationen sind aber letztendlich konsistent. Hängen Sie neu ein oder listen Sie nach einigen Sekunden erneut auf.
+s3fs teilt keinen Metadaten-Cache über mehrere Mounts hinweg; Clients und List-Operationen sind jedoch letztendlich konsistent (eventual consistency). Hängen Sie neu ein oder listen Sie nach einigen Sekunden erneut auf.
 
 ## Nächste Schritte
 
 - Lesen Sie die [S3-Kompatibilitätshinweise](/de/administration/protocols/s3), bevor Sie weitere FUSE-Optionen einsetzen.
-- Erstellen Sie dedizierte Produktions-Zugangsdaten über die [Zugriffsschlüssel-Verwaltung](/de/security-compliance/iam/access-token).
+- Erstellen Sie dedizierte Zugangsdaten für den Produktivbetrieb über die [Zugriffsschlüssel-Verwaltung](/de/security-compliance/iam/access-token).
 - Folgen Sie der [s3fs-fuse-Dokumentation](https://github.com/s3fs-fuse/s3fs-fuse/wiki/Fuse-Over-https) für Leistungsoptionen wie `-o multipart` und `-o parallel_count`.

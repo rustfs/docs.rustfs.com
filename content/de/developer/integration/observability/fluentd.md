@@ -5,7 +5,7 @@ description: "Senden Sie Fluentd-Log-Ereignisse mit dem S3-Output-Plugin an Rust
 
 In dieser Anleitung verbinden Sie [Fluentd](https://github.com/fluent/fluentd) — den Open-Source-Datensammler — über das Output-Plugin `out_s3` mit **RustFS**. Sie betreiben Fluentd mit einer Tail-Quelle, puffern Log-Ereignisse und prüfen, dass die geschriebenen Objekte in RustFS liegen. Der Ablauf wurde mit `fluent/fluentd:v1.17-1`, `fluent-plugin-s3` 1.8.6 und `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
 
-Sie benötigen Docker. Dieses Setup ist für lokale Integrationstests gedacht, nicht für den Produktivbetrieb.
+Sie benötigen Docker. Diese Bereitstellung ist für lokale Integrationstests gedacht, nicht für den Produktivbetrieb.
 
 ## Architektur
 
@@ -16,7 +16,7 @@ flowchart LR
 	Fluentd -->|"gzip objects"| RustFS["RustFS :9000"]
 ```
 
-Die Tail-Quelle liest neue Zeilen aus `app.log` und übergibt sie an die S3-Ausgabe. Diese puffert Ereignisse über einen Zeit-Schlüssel und lädt pro Flush-Fenster ein gzip-Objekt hoch.
+Die Tail-Quelle liest neue Zeilen aus `app.log` und übergibt sie an die S3-Ausgabe. Diese puffert Ereignisse anhand eines Zeitschlüssels und lädt pro Flush-Fenster ein gzip-Objekt hoch.
 
 ## 1. Projektdateien anlegen
 
@@ -88,7 +88,7 @@ echo "rustfs fluentd demo line 1" >> logs/app.log
 echo "rustfs fluentd demo line 2" >> logs/app.log
 ```
 
-Bei einem Zeit-Schlüssel von 30 Sekunden und sofortigem Flush lädt jedes Fenster kurz nach dem Schließen ein gzip-Objekt hoch. Warten Sie etwa eine Minute.
+Bei einem Zeitschlüssel von 30 Sekunden und sofortigem Flush lädt jedes Fenster kurz nach dem Schließen ein gzip-Objekt hoch. Warten Sie etwa eine Minute.
 
 ## 3. Objekte in RustFS prüfen
 
@@ -105,7 +105,7 @@ fluentd-logs20260921154400_0.gz
 fluentd-logs20260921154400_1.gz
 ```
 
-Lesen Sie ein Objekt zurück, um zu prüfen, dass die Ereignisse unversehrt sind:
+Rufen Sie ein Objekt ab, um zu prüfen, ob die Ereignisse vollständig erhalten sind:
 
 ```bash
 rc cat rustfs/fluentd-data/fluentd-logs20260921154400_0.gz | gunzip
@@ -131,7 +131,7 @@ rc rb rustfs/fluentd-data --force
 
 ### `Unknown output plugin 's3'`
 
-Das Plugin ist nicht installiert. Stellen Sie sicher, dass das Dockerfile `fluent-plugin-s3` als `root` installiert, bevor es zum Benutzer `fluent` zurückwechselt. Eine Installation beim Containerstart als Standardbenutzer scheitert mit Berechtigungsfehlern.
+Das Plugin ist nicht installiert. Stellen Sie sicher, dass das Dockerfile `fluent-plugin-s3` als `root` installiert, bevor es zum Benutzer `fluent` zurückwechselt. Eine Installation beim Containerstart als Standardbenutzer schlägt mit Berechtigungsfehlern fehl.
 
 ### `Failed to open TCP connection to fluentd-data.rustfs`
 
@@ -139,7 +139,7 @@ Es wird Adressierung im Virtual-Hosted-Stil verwendet. Fügen Sie `force_path_st
 
 ### Der Worker stürzt in einer Neustartschleife ab
 
-Die Ausgabe schlägt fehl, sobald der Bucket nicht existiert. Legen Sie `fluentd-data` an, bevor Sie Fluentd starten, und prüfen Sie das Startprotokoll:
+Die Ausgabe schlägt fehl, wenn der Bucket nicht existiert. Legen Sie `fluentd-data` an, bevor Sie Fluentd starten, und prüfen Sie das Startprotokoll:
 
 ```bash
 docker logs fluentd | grep -iE "error|bucket" | tail
@@ -148,5 +148,5 @@ docker logs fluentd | grep -iE "error|bucket" | tail
 ## Nächste Schritte
 
 - Lesen Sie die [S3-Kompatibilitätshinweise](/de/administration/protocols/s3), bevor Sie weitere Fluentd-Ausgaben verwenden.
-- Erstellen Sie dedizierte Produktions-Zugangsdaten über die [Zugriffsschlüssel-Verwaltung](/de/security-compliance/iam/access-token).
-- Folgen Sie der [Dokumentation zu fluent-plugin-s3](https://github.com/fluent/fluent-plugin-s3) für Objektschlüssel-Formate und Komprimierungsoptionen.
+- Erstellen Sie dedizierte Zugangsdaten für den Produktivbetrieb über die [Zugriffsschlüssel-Verwaltung](/de/security-compliance/iam/access-token).
+- Folgen Sie der [Dokumentation zu fluent-plugin-s3](https://github.com/fluent/fluent-plugin-s3) für Objektschlüsselformate und Komprimierungsoptionen.

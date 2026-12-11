@@ -54,7 +54,7 @@ Tragen Sie auf jedem Knoten die folgenden Einträge in `/etc/hosts` ein:
 
 ## Voraussetzungen und Diensteinrichtung
 
-Schließen Sie auf **jedem Knoten** die [gemeinsamen Voraussetzungen und die Diensteinrichtung](./prerequisites-and-service.md) ab — Betriebssystem, Firewall, Zeitsynchronisation, Formatierung der Datenträger, Dienstbenutzer, Herunterladen der Binärdatei und systemd-Unit — und fahren Sie anschließend unten fort. Alle Knoten müssen auf demselben Port lauschen und synchronisierte Uhren haben.
+Schließen Sie auf **jedem Knoten** die [gemeinsamen Voraussetzungen und die Diensteinrichtung](./prerequisites-and-service.md) ab – Betriebssystem, Firewall, Zeitsynchronisation, Formatierung der Datenträger, Dienstbenutzer, Herunterladen der Binärdatei und systemd-Unit – und fahren Sie anschließend unten fort. Alle Knoten müssen auf demselben Port lauschen und synchronisierte Uhren haben.
 
 ## Umgebungsvariablen konfigurieren
 
@@ -111,12 +111,12 @@ netstat -ntpl
 tail -f /var/log/rustfs/rustfs*.log
 ```
 
-5. Öffnen Sie die Console (Weboberfläche): Geben Sie im Browser die IP-Adresse eines beliebigen Knotens (oder die Adresse des Load Balancers) und den Console-Port (Standard 9001) ein. Sie sollten Folgendes sehen:
+5. Öffnen Sie die Console (Weboberfläche): Rufen Sie im Browser `http://<server-ip>:9001` (oder die Adresse des Load Balancers) auf. Sie sollten Folgendes sehen:
 
 ![Console](./images/console.jpg)
 
 ## Nächste Schritte
 
-- Setzen Sie einen Load Balancer vor den Cluster — siehe die [Nginx-Integrationsanleitung](/de/developer/integration/reverse-proxy/nginx).
-- Aktivieren Sie TLS für den Produktivverkehr — siehe [TLS-Konfiguration](../../integration/tls-configured.md).
+- Setzen Sie einen Load Balancer vor den Cluster – siehe die [Nginx-Integrationsanleitung](/de/developer/integration/reverse-proxy/nginx).
+- Aktivieren Sie TLS für den Produktivverkehr – siehe [TLS-Konfiguration](../../integration/tls-configured.md).
 - Lesen Sie die [Erweiterung des Speicherpools](../../operations/scaling/storage-pool-expansion.md), bevor Sie skalieren.

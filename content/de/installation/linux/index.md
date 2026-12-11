@@ -1,6 +1,6 @@
 ---
 title: "RustFS unter Linux installieren"
-description: "Wählen Sie einen Linux-Bereitstellungsmodus — SNSD, SNMD oder MNMD — und installieren Sie RustFS auf einem oder mehreren Servern."
+description: "Wählen Sie einen Linux-Bereitstellungsmodus – SNSD, SNMD oder MNMD – und installieren Sie RustFS auf einem oder mehreren Servern."
 ---
 
 Dieser Abschnitt beschreibt die Installation von RustFS auf Linux-Servern. Für eine Testinstallation mit einem Befehl verwenden Sie den [Schnellstart](./quick-start.md). Für eine manuelle Installation wählen Sie einen der drei Bereitstellungsmodi unten. Alle drei verwenden dieselben [Voraussetzungen und die Diensteinrichtung](./prerequisites-and-service.md) und unterscheiden sich nur in der Topologie und der Konfiguration der Volumes.
@@ -31,4 +31,4 @@ Vier oder mehr Server mit jeweils einem oder mehreren Datenträgern. Erasure Cod
 
 ## Vor dem Produktivbetrieb
 
-Arbeiten Sie die [Checklisten vor der Installation](../requirement/checklists/index.md) durch — Hardware, Netzwerk, Software und Sicherheit —, bevor Sie in der Produktion bereitstellen. Für Bereitstellungen außerhalb der Produktion können Sie sie überspringen.
+Arbeiten Sie die [Checklisten vor der Installation](../requirement/checklists/index.md) durch – Hardware, Netzwerk, Software und Sicherheit –, bevor Sie in der Produktion bereitstellen. Für Bereitstellungen außerhalb der Produktion können Sie sie überspringen.

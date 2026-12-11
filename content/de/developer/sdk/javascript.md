@@ -5,7 +5,7 @@ description: "Verwenden Sie das offizielle AWS SDK für JavaScript v3 mit RustFS
 
 ## Überblick
 
-RustFS enthält kein eigenes JavaScript-SDK. Der Dienst ist S3-kompatibel, daher verwenden Sie das offizielle AWS SDK für JavaScript (v3) und richten es auf Ihren RustFS-Server aus. In dieser Anleitung verbinden Sie sich mit RustFS und führen gängige Operationen im Objektspeicher aus.
+RustFS enthält kein eigenes JavaScript-SDK. Der Dienst ist S3-kompatibel, daher verwenden Sie das offizielle AWS SDK für JavaScript (v3) und konfigurieren es für Ihren RustFS-Server. In dieser Anleitung verbinden Sie sich mit RustFS und führen gängige Operationen im Objektspeicher aus.
 
 ## Voraussetzungen
 
@@ -15,7 +15,7 @@ RustFS enthält kein eigenes JavaScript-SDK. Der Dienst ist S3-kompatibel, daher
 
 :::tip[Lokaler Test]
 
-Wenn Sie bei der Installation keine Anmeldedaten gesetzt haben, verwendet der Server standardmäßig `rustfsadmin` / `rustfsadmin`. Das reicht für einen wegwerfbaren lokalen Test, niemals für eine Instanz, die andere erreichen können.
+Wenn Sie bei der Installation keine Anmeldedaten gesetzt haben, verwendet der Server standardmäßig `rustfsadmin` / `rustfsadmin`. Das reicht für einen temporären lokalen Test, niemals jedoch für eine von außen erreichbare Instanz.
 
 :::
 
@@ -281,7 +281,7 @@ Multipart upload completed
 | --- | --- | --- |
 | SignatureDoesNotMatch | Die Signatur stimmt nicht überein | Das SDK v3 signiert standardmäßig mit SigV4. Prüfen Sie Zugangsdaten, Region und Endpunkt |
 | EndpointConnectionError | Die Endpunktadresse ist falsch konfiguriert, oder der Dienst ist nicht gestartet | Prüfen Sie, ob die RustFS-Adresse erreichbar ist |
-| NoSuchKey | Das Objekt ist nicht vorhanden | Prüfen Sie, ob `Key` richtig geschrieben ist |
+| NoSuchKey | Das Objekt ist nicht vorhanden | Prüfen Sie den Objektschlüssel |
 | InvalidAccessKeyId / Secret | Zugangsdaten sind falsch konfiguriert | Prüfen Sie die Konfiguration von `accessKeyId` und `secretAccessKey` |
 | Upload schlägt fehl (Pfadproblem) | Pfadbasierte Adressierung (Path-Style) ist nicht aktiviert | Setzen Sie `forcePathStyle: true` |
 
@@ -312,4 +312,4 @@ Beispiel für einen Upload im Frontend (HTML und JavaScript):
 </script>
 ```
 
-Weitere Operationen (Objekt-Tagging, Bucket-Richtlinien und mehr) stehen in der [Dokumentation zum AWS SDK für JavaScript v3](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/). Die meisten S3-Operationen funktionieren gegenüber RustFS auf dieselbe Weise. Ausnahmen stehen unter [S3-Kompatibilität](/de/reference/s3-compatibility).
+Weitere Operationen (Objekt-Tagging, Bucket-Richtlinien und mehr) finden Sie in der [Dokumentation zum AWS SDK für JavaScript v3](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/). Die meisten S3-Operationen funktionieren mit RustFS auf dieselbe Weise; Ausnahmen finden Sie unter [S3-Kompatibilität](/de/reference/s3-compatibility).

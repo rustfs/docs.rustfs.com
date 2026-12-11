@@ -5,7 +5,7 @@ description: "Betreiben Sie Gitea mit RustFS als S3-Speicher-Backend für LFS-Ob
 
 In dieser Anleitung verbinden Sie [Gitea](https://github.com/go-gitea/gitea) — den selbst gehosteten Git-Dienst — über den Speichertyp `minio` von Gitea mit **RustFS**. Sie starten Gitea mit Docker Compose, legen ein Repository an, pushen ein Git-LFS-Objekt, hängen eine Datei an ein Issue an und prüfen, dass sowohl das LFS-Objekt als auch der Anhang in RustFS gespeichert werden. Der Ablauf wurde mit `gitea/gitea:1.24.4` und `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
 
-Sie benötigen Docker mit dem Compose-Plugin sowie die Clients `git` und `git-lfs` auf Ihrer Arbeitsstation. Dieses Setup ist für lokale Integrationstests gedacht, nicht für den Produktivbetrieb.
+Sie benötigen Docker mit dem Compose-Plugin sowie die Clients `git` und `git-lfs` auf Ihrer Arbeitsstation. Diese Bereitstellung ist für lokale Integrationstests gedacht, nicht für den Produktivbetrieb.
 
 ## Architektur
 
@@ -15,7 +15,7 @@ flowchart LR
 	Gitea -->|"LFS + attachments"| RustFS["RustFS :9000"]
 ```
 
-Gitea speichert das Git-Repository selbst auf der lokalen Festplatte. Der Speichertyp `minio` leitet große Dateien — LFS-Objekte, Issue-Anhänge, Avatare, Repository-Archive, Pakete und Actions-Artefakte — in den Bucket `gitea-data` in RustFS. Gitea legt den Bucket beim Start an, wenn er noch nicht existiert.
+Gitea speichert das Git-Repository selbst auf der lokalen Festplatte. Der Speichertyp `minio` leitet große Dateien — LFS-Objekte, Issue-Anhänge, Avatare, Repository-Archive, Pakete und Actions-Artefakte — in den Bucket `gitea-data` in RustFS weiter. Gitea legt den Bucket beim Start an, wenn er noch nicht existiert.
 
 ## 1. Projektdateien anlegen
 
@@ -123,7 +123,7 @@ volumes:
   gitea-data:
 ```
 
-Das von einem Volume gestützte Verzeichnis `/data` behält die SQLite-Datenbank und die Git-Repositories über Container-Neustarts hinweg. LFS-Objekte und Anhänge liegen in RustFS.
+Im über ein Volume eingebundenen Verzeichnis `/data` bleiben die SQLite-Datenbank und die Git-Repositories über Container-Neustarts hinweg erhalten. LFS-Objekte und Anhänge liegen in RustFS.
 
 ## 2. Bereitstellung prüfen und starten
 
@@ -152,7 +152,7 @@ Die Ausgabe sollte `Attachment`, `Avatar`, `LFS` und die übrigen Speicherabschn
 
 ## 3. Git-LFS-Objekt pushen
 
-Legen Sie in der Gitea-Weboberfläche ein Repository namens `rustfs-demo` an und pushen Sie anschließend eine von LFS verfolgte Datei von Ihrer Arbeitsstation:
+Legen Sie in der Gitea-Weboberfläche ein Repository namens `rustfs-demo` an und pushen Sie anschließend eine über Git LFS verwaltete Datei von Ihrer Arbeitsstation:
 
 ```bash
 mkdir lfs-demo && cd lfs-demo
@@ -169,7 +169,7 @@ git remote add origin http://localhost:3000/<your-username>/rustfs-demo.git
 git push origin main
 ```
 
-`git push` lädt das LFS-Objekt über die Gitea-LFS-API hoch, die es nach RustFS schreibt. Klonen Sie das Repository in ein zweites Verzeichnis und führen Sie `git lfs pull` aus. Die heruntergeladene Datei `dataset.bin` muss byteweise mit dem Original übereinstimmen:
+`git push` lädt das LFS-Objekt über die Gitea-LFS-API hoch, die es in RustFS speichert. Klonen Sie das Repository in ein zweites Verzeichnis und führen Sie `git lfs pull` aus. Die heruntergeladene Datei `dataset.bin` muss byteweise mit dem Original übereinstimmen:
 
 ```bash
 sha256sum dataset.bin
@@ -209,7 +209,7 @@ Stoppen Sie die Container und behalten Sie alle Daten:
 docker compose down
 ```
 
-Das RustFS-Volume behält den Bucket `gitea-data`, daher überstehen LFS-Objekte und Anhänge einen Neustart. Um alles zu löschen, einschließlich der Objekte in RustFS, fügen Sie `--volumes` hinzu.
+Im RustFS-Volume bleibt der Bucket `gitea-data` erhalten, sodass LFS-Objekte und Anhänge einen Neustart überstehen. Um alles zu löschen, einschließlich der Objekte in RustFS, fügen Sie `--volumes` hinzu.
 
 ## Fehlerbehebung
 
@@ -232,5 +232,5 @@ Die Umgebungsvariable `GITEA__storage__STORAGE_TYPE: minio` und der Abschnitt `[
 ## Nächste Schritte
 
 - Lesen Sie die [S3-Kompatibilitätshinweise](/de/administration/protocols/s3), bevor Sie weitere Gitea-Speicherziele verwenden.
-- Erstellen Sie dedizierte Produktions-Zugangsdaten über die [Zugriffsschlüssel-Verwaltung](/de/security-compliance/iam/access-token).
+- Erstellen Sie dedizierte Zugangsdaten für den Produktivbetrieb über die [Zugriffsschlüssel-Verwaltung](/de/security-compliance/iam/access-token).
 - Folgen Sie der [Gitea-Speicher-Dokumentation](https://docs.gitea.com/administration/storage-configurations), um Pakete, Actions-Artefakte oder einzelne Speicherabschnitte in eigene Buckets zu verlagern.

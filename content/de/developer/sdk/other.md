@@ -7,7 +7,7 @@ Wenn AWS für Ihre Sprache kein offizielles SDK bereitstellt, können Sie RustFS
 
 ## 1. HTTP-Anfragen direkt an die S3-API senden
 
-Das S3-Protokoll ist eine standardmäßige REST-API. Sie können die Client-Logik selbst in jeder Sprache implementieren, die HTTP-Anfragen senden kann (zum Beispiel C, Rust, Lua oder Erlang).
+Das S3-Protokoll ist eine standardisierte REST-API. Sie können die Client-Logik selbst in jeder Sprache implementieren, die HTTP-Anfragen senden kann (zum Beispiel C, Rust, Lua oder Erlang).
 
 ### Zentrale Schritte
 
@@ -33,7 +33,7 @@ Führen Sie zum Beispiel den folgenden Befehl aus Ihrer Anwendung über eine She
 aws s3 cp /path/to/hello.txt s3://my-bucket/hello.txt --endpoint-url http://localhost:9000
 ```
 
-Alternativ bauen Sie einen kleinen Relay-Dienst mit einem SDK für Node.js oder Python und rufen ihn aus Ihrer Anwendung auf, um Objekte hoch- oder herunterzuladen.
+Alternativ erstellen Sie einen kleinen Relay-Dienst mit einem SDK für Node.js oder Python und rufen ihn aus Ihrer Anwendung auf, um Objekte hoch- oder herunterzuladen.
 
 ### 2.2. Einen Proxy-Dienst betreiben (zum Beispiel Flask, FastAPI oder Express)
 
@@ -72,7 +72,7 @@ Zum Beispiel:
 
 | Situation | Empfohlener Ansatz |
 | --- | --- |
-| Sie brauchen volle Kontrolle oder zielen auf eine eingebettete Umgebung | Implementieren Sie die SigV4-Signierung selbst |
+| Sie benötigen volle Kontrolle oder entwickeln für eine Embedded-Umgebung | Implementieren Sie die SigV4-Signierung selbst |
 | Eingeschränkte SDK-Unterstützung, aber eine Shell ist verfügbar | Laden Sie mit der AWS CLI hoch |
-| Sie können einen Relay-Dienst bereitstellen | Bauen Sie ein kleines S3-Gateway mit Python oder Node.js |
+| Sie können einen Relay-Dienst bereitstellen | Erstellen Sie ein kleines S3-Gateway mit Python oder Node.js |
 | Upload aus dem Frontend | Verwenden Sie vorsignierte URLs |

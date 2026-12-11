@@ -30,7 +30,7 @@ flowchart TD
 
 ## Voraussetzungen und Diensteinrichtung
 
-Schließen Sie die [gemeinsamen Voraussetzungen und die Diensteinrichtung](./prerequisites-and-service.md) ab — Betriebssystem, Firewall, Zeitsynchronisation, Formatierung der Datenträger, Dienstbenutzer, Herunterladen der Binärdatei und systemd-Unit — und fahren Sie anschließend unten fort.
+Schließen Sie die [gemeinsamen Voraussetzungen und die Diensteinrichtung](./prerequisites-and-service.md) ab – Betriebssystem, Firewall, Zeitsynchronisation, Formatierung der Datenträger, Dienstbenutzer, Herunterladen der Binärdatei und systemd-Unit – und fahren Sie anschließend unten fort.
 
 ## Umgebungsvariablen konfigurieren
 
@@ -81,7 +81,7 @@ netstat -ntpl
 tail -f /var/log/rustfs/rustfs*.log
 ```
 
-5. Öffnen Sie die Console (Weboberfläche): Geben Sie im Browser die IP-Adresse des Servers und den Console-Port (Standard 9001) ein. Sie sollten Folgendes sehen:
+5. Öffnen Sie die Console (Weboberfläche): Rufen Sie im Browser `http://<server-ip>:9001` auf. Sie sollten Folgendes sehen:
 
 ![Console](./images/console.jpg)
 

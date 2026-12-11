@@ -3,7 +3,7 @@ title: "DolphinScheduler"
 description: "Speichern Sie DolphinScheduler-Ressourcen über S3 auf RustFS."
 ---
 
-In dieser Anleitung verbinden Sie [Apache DolphinScheduler](https://github.com/apache/dolphinscheduler) — den Workflow-Scheduler — mit **RustFS** als Speicher für das Resource Center. Sie betreiben den Standalone-Server, stellen den Ressourcenspeicher auf S3 um, laden eine Ressourcendatei über die API hoch und prüfen das Objekt im Bucket. Der Ablauf wurde mit DolphinScheduler 3.2.1 (Standalone-Server) gegen `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
+In dieser Anleitung verbinden Sie [Apache DolphinScheduler](https://github.com/apache/dolphinscheduler) — den Workflow-Scheduler — mit **RustFS** als Speicher für das Resource Center. Sie betreiben den Standalone-Server, stellen den Ressourcenspeicher auf S3 um, laden eine Ressourcendatei über die API hoch und prüfen das Objekt im Bucket. Der Ablauf wurde mit DolphinScheduler 3.2.1 (Standalone-Server) mit `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
 
 Sie benötigen Docker.
 
@@ -25,7 +25,7 @@ docker run -d --name dolphinscheduler --hostname dolphinscheduler \
   apache/dolphinscheduler-standalone-server:3.2.1
 ```
 
-Der einzelne Container bündelt Master, Worker, API, Alert und ein eingebettetes ZooKeeper. Die Oberfläche liegt unter `http://localhost:12345/dolphinscheduler/ui` (Standardanmeldung `admin` / `dolphinscheduler123`).
+Der einzelne Container bündelt Master, Worker, API, Alert und eine eingebettete ZooKeeper-Instanz. Die Oberfläche liegt unter `http://localhost:12345/dolphinscheduler/ui` (Standardanmeldung `admin` / `dolphinscheduler123`).
 
 ## 2. Das Resource Center auf RustFS umstellen
 
@@ -95,7 +95,7 @@ dolphinscheduler/default/resources/ds-file.txt
 dolphinscheduler/default/udfs/
 ```
 
-![In der RustFS-Console gespeicherte DolphinScheduler-Ressourcen](./images/rustfs-ds-resources.png)
+![In der RustFS Console gespeicherte DolphinScheduler-Ressourcen](./images/rustfs-ds-resources.png)
 
 ## 5. Stoppen oder zurücksetzen
 
@@ -108,7 +108,7 @@ rc rm rustfs/ds-demo/ --recursive --force
 
 ### Der Server startet mit einem Azure-Fehler zu `clientId/tenantId/clientSecret` nicht
 
-Die Speicherkonfiguration wurde als neue Datei geschrieben statt angehängt, dadurch ging `resource.storage.type=S3` verloren und die Standardwerte zeigten auf Azure. Hängen Sie die Einstellungen immer an die vorhandene `common.properties` an, wie in Schritt 2.
+Die Speicherkonfiguration wurde als neue Datei geschrieben statt angehängt, dadurch ging `resource.storage.type=S3` verloren und die Standardwerte verwiesen auf Azure. Hängen Sie die Einstellungen immer an die vorhandene `common.properties` an, wie in Schritt 2.
 
 ### `Required request parameter 'name'/'fullName' is not present`
 

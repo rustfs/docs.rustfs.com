@@ -13,7 +13,7 @@ Dies sind allgemeine Richtlinien. Passen Sie sie an Ihre konkrete Architektur un
 
 Für professionellen Support schreiben Sie an hello@rustfs.com.
 
-Für Support aus der Community öffnen Sie auf GitHub ein Issue.
+Für Support aus der Community erstellen Sie auf GitHub ein Issue.
 
 ## Checkliste
 

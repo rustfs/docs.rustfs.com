@@ -1,6 +1,6 @@
 ---
 title: "Objekt löschen"
-description: "Löschen Sie Objekte über die RustFS-Oberfläche, mit rc oder über die S3-API."
+description: "Löschen Sie Objekte über die RustFS-Console, mit rc oder über die S3-API."
 ---
 
 Diese Anleitung beschreibt das Löschen von Objekten.
@@ -10,14 +10,14 @@ Diese Anleitung beschreibt das Löschen von Objekten.
 - Installieren und konfigurieren Sie [`rc`](/de/operations/rc), bevor Sie den Kommandozeilenablauf verwenden.
 - Prüfen Sie Alias, Bucket und Objektschlüssel, bevor Sie ein Objekt löschen.
 
-## RustFS-Oberfläche verwenden
+## RustFS-Console verwenden
 
 1. Melden Sie sich an der RustFS-Console an.
 2. Wählen Sie den Bucket, der das zu löschende Objekt enthält.
 3. Wählen Sie auf der Bucket-Seite das zu löschende Objekt aus.
 4. Wählen Sie oben rechts **Delete Selected Items** (Ausgewählte Elemente löschen) und anschließend **Confirm** (Bestätigen).
 
-![Objektlöschung über die Oberfläche](images/delete_file_from_ui.png)
+![Objektlöschung über die Console](images/delete_file_from_ui.png)
 
 ## `rc` verwenden
 

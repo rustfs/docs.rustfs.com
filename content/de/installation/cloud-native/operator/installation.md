@@ -1,5 +1,5 @@
 ---
-title: "RustFS-Operator installieren"
+title: "RustFS Operator installieren"
 description: Bereiten Sie Kubernetes vor, installieren Sie den RustFS Operator und greifen Sie sicher auf seine Console zu.
 ---
 
@@ -86,7 +86,7 @@ Wenn Ihr Browser die Anmeldung über HTTP nicht beibehält, setzen Sie `CONSOLE_
 
 ## 4. TLS der Console konfigurieren
 
-Verwenden Sie einen HTTPS-Hostnamen sowohl für die Console-Oberfläche als auch für `/api/v1`. Legen Sie ein TLS-Secret an oder lassen Sie es von cert-manager anlegen und aktivieren Sie anschließend Ingress:
+Verwenden Sie einen HTTPS-Hostnamen sowohl für die Console-Weboberfläche als auch für `/api/v1`. Legen Sie ein TLS-Secret an oder lassen Sie es von cert-manager anlegen und aktivieren Sie anschließend Ingress:
 
 ```yaml title="values.yaml"
 console:

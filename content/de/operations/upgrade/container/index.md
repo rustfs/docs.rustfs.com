@@ -25,7 +25,7 @@ Entfernen Sie weder das benannte Volume noch das Hostverzeichnis, das unter `/da
 
 Der folgende Ablauf entspricht dem Containernamen und dem benannten Volume aus der [Docker-Installationsanleitung](/de/installation/container/docker). Wenn Ihre Bereitstellung andere Ports, Umgebungsvariablen, Einhängungen oder Startargumente verwendet, lassen Sie diese Einstellungen im Ersatzbefehl unverändert.
 
-Notieren Sie das aktuelle Image und ziehen Sie dann die Zielversion:
+Notieren Sie das aktuelle Image und laden Sie anschließend die Zielversion herunter:
 
 ```bash
 docker inspect --format '{{.Config.Image}}' rustfs
@@ -122,7 +122,7 @@ services:
 		image: rustfs/rustfs:<target-version>
 ```
 
-Prüfen Sie die Datei, ziehen Sie das Ziel-Image und erzeugen Sie nur den RustFS-Dienst neu. `--no-deps` lässt optionale Observability-Dienste weiterlaufen:
+Prüfen Sie die Datei, laden Sie das Ziel-Image herunter und erzeugen Sie nur den RustFS-Dienst neu. `--no-deps` lässt optionale Observability-Dienste weiterlaufen:
 
 ```bash
 docker compose config --quiet
@@ -130,7 +130,7 @@ docker compose pull rustfs
 docker compose up -d --no-deps rustfs
 ```
 
-Prüfen Sie den Dienst und den Bereitschafts-Endpunkt von RustFS:
+Prüfen Sie den Dienst und den Bereitschaftsendpunkt von RustFS:
 
 ```bash
 docker compose ps rustfs
@@ -142,7 +142,7 @@ Wenn Sie RustFS zusammen mit dem Profil `observability` gestartet haben, wird de
 
 ## Eine Bereitstellung mit mehreren Knoten aktualisieren
 
-Ersetzen Sie jeweils einen RustFS-Knoten. Warten Sie, bis der Bereitschafts-Endpunkt des aktualisierten Knotens erfolgreich antwortet, und bestätigen Sie den Clusterstatus, bevor Sie zum nächsten Knoten wechseln. Erzeugen Sie nicht alle Knoten gleichzeitig neu.
+Ersetzen Sie jeweils einen RustFS-Knoten. Warten Sie, bis der Bereitschaftsendpunkt des aktualisierten Knotens erfolgreich antwortet, und bestätigen Sie den Clusterstatus, bevor Sie zum nächsten Knoten wechseln. Erzeugen Sie nicht alle Knoten gleichzeitig neu.
 
 Verwenden Sie auf jedem Knoten denselben Ablauf für Docker, Podman oder Compose und behalten Sie die vorhandenen Einhängungen und die Konfiguration dieses Knotens bei.
 

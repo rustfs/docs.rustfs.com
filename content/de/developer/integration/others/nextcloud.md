@@ -3,7 +3,7 @@ title: "Nextcloud"
 description: "Nutzen Sie RustFS als externen S3-Speicher für Nextcloud-Dateien."
 ---
 
-In dieser Anleitung verbinden Sie [Nextcloud](https://github.com/nextcloud/server) — die selbst gehostete Plattform für Zusammenarbeit an Inhalten — über die App External Storage mit dem S3-Backend mit **RustFS**. Sie aktivieren `files_external`, hängen einen RustFS-Bucket in die Dateiansicht jedes Benutzers ein und laden eine Datei über WebDAV hoch, die direkt im Bucket landet. Der Ablauf wurde mit `nextcloud:32.0.15` (SQLite, einzelner Container) gegen `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
+In dieser Anleitung verbinden Sie [Nextcloud](https://github.com/nextcloud/server) — die selbst gehostete Kollaborationsplattform für Dateien und Inhalte — über das S3-Backend der App **External Storage** mit **RustFS**. Sie aktivieren `files_external`, hängen einen RustFS-Bucket in die Dateiansicht jedes Benutzers ein und laden eine Datei über WebDAV hoch, die direkt im Bucket landet. Der Ablauf wurde mit `nextcloud:32.0.15` (SQLite, einzelner Container) gegen `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
 
 Sie benötigen Docker oder eine vorhandene Nextcloud-Instanz mit Zugriff auf `occ`. Diese Bereitstellung ist für lokale Integrationstests gedacht, nicht für den Produktivbetrieb.
 
@@ -15,11 +15,11 @@ flowchart LR
 	Nextcloud -->|"files_external (S3)"| RustFS["RustFS :9000"]
 ```
 
-Nextcloud leitet Dateioperationen am Mount-Punkt an das S3-Backend weiter. Objekte liegen unter ihren Pfaden relativ zum Mount, daher spiegelt der Bucket die Namen, die Benutzer sehen.
+Nextcloud leitet Dateioperationen am Mount-Punkt an das S3-Backend weiter. Objekte liegen unter ihren Pfaden relativ zum Mount, daher spiegelt der Bucket die Namen wider, die den Benutzern angezeigt werden.
 
 ## 1. Nextcloud installieren
 
-Starten Sie Nextcloud mit einem Admin-Konto und ersetzen Sie alle Verbindungsplatzhalter. SQLite hält den Test in sich geschlossen. Verwenden Sie in der Produktion MariaDB oder PostgreSQL:
+Starten Sie Nextcloud mit einem Admin-Konto und ersetzen Sie alle Verbindungsplatzhalter. SQLite hält den Test eigenständig ohne externe Datenbank. Verwenden Sie im Produktivbetrieb MariaDB oder PostgreSQL:
 
 ```bash
 docker run -d --name nextcloud --network oo-rustfs_default -p 8080:80 \
@@ -28,7 +28,7 @@ docker run -d --name nextcloud --network oo-rustfs_default -p 8080:80 \
   nextcloud:32.0.15
 ```
 
-Wenn die Weboberfläche nach dem Start noch den Installer zeigt, schließen Sie ihn manuell ab:
+Wenn die Weboberfläche nach dem Start noch den Installationsassistenten zeigt, schließen Sie die Einrichtung manuell ab:
 
 ```bash
 docker exec -u www-data nextcloud php occ maintenance:install \
@@ -37,7 +37,7 @@ docker exec -u www-data nextcloud php occ maintenance:install \
 
 ## 2. Die App External Storage aktivieren
 
-Die App `files_external` gehört zu Nextcloud, startet aber deaktiviert, und ihre `occ`-Befehle existieren erst, wenn die App aktiviert ist:
+Die App `files_external` ist im Lieferumfang von Nextcloud enthalten, jedoch standardmäßig deaktiviert; ihre `occ`-Befehle stehen erst nach der Aktivierung zur Verfügung:
 
 ```bash
 docker exec -u www-data nextcloud php occ app:enable files_external
@@ -68,7 +68,7 @@ docker exec -u www-data nextcloud php occ files_external:create \
 Storage created with id 1
 ```
 
-Der Mount-Punkt `/rustfs` erscheint in der Dateiansicht des angegebenen Benutzers. `use_path_style=true` wählt pfadbasierte Adressierung (Path-Style) und ist für einen Endpunkt außerhalb von AWS erforderlich. Prüfen Sie die Verbindung, bevor Sie sie verwenden:
+Der Mount-Punkt `/rustfs` erscheint in der Dateiansicht des angegebenen Benutzers. `use_path_style=true` aktiviert pfadbasierte Adressierung (Path-Style) und ist für einen Nicht-AWS-Endpunkt erforderlich. Prüfen Sie die Verbindung, bevor Sie sie verwenden:
 
 ```bash
 docker exec -u www-data nextcloud php occ files_external:verify 1
@@ -96,7 +96,7 @@ curl -u <admin-user>:<admin-password> \
 201
 ```
 
-Lesen Sie sie über denselben Pfad zurück und bestätigen Sie dann das Objekt in RustFS:
+Rufen Sie die Datei über denselben Pfad wieder ab und überprüfen Sie anschließend das Objekt in RustFS:
 
 ```bash
 rc ls rustfs/<your-bucket>/ -r
@@ -108,11 +108,11 @@ rc ls rustfs/<your-bucket>/ -r
 
 Der Objektschlüssel entspricht dem Pfad innerhalb des Mounts, daher lassen sich über Nextcloud hochgeladene Dateien auch direkt mit jedem S3-Client lesen.
 
-![In der RustFS-Console gespeicherte Nextcloud-Datei](./images/rustfs-nextcloud-file.png)
+![In der RustFS Console gespeicherte Nextcloud-Datei](./images/rustfs-nextcloud-file.png)
 
 ## 5. Stoppen oder zurücksetzen
 
-Um den Mount zu entfernen, ohne den Bucket anzufassen:
+So entfernen Sie den Mount, ohne den Bucket zu verändern:
 
 ```bash
 docker exec -u www-data nextcloud php occ files_external:delete 1
@@ -128,11 +128,11 @@ rc rm rustfs/<your-bucket>/ --recursive --force
 
 ### `There are no commands defined in the "files_external" namespace`
 
-Die App ist noch nicht aktiviert. Führen Sie zuerst `occ app:enable files_external` aus. Die Befehle `occ files_external:*` registrieren sich erst danach.
+Die App ist noch nicht aktiviert. Führen Sie zuerst `occ app:enable files_external` aus. Die Befehle `occ files_external:*` stehen erst danach zur Verfügung.
 
 ### `Not enough arguments (missing: "authentication_backend")`
 
-`files_external:create` nimmt das Speicher-Backend und das Authentifizierungs-Backend als zwei getrennte Argumente: `amazons3 amazons3::accesskey`. Die Backend-Bezeichner listet `occ files_external:backends` auf.
+`files_external:create` erwartet das Speicher-Backend und das Authentifizierungs-Backend als zwei getrennte Argumente: `amazons3 amazons3::accesskey`. Die Backend-Bezeichner listet `occ files_external:backends` auf.
 
 ### Der Mount erscheint, ist aber leer, oder Uploads schlagen fehl
 
@@ -141,5 +141,5 @@ Prüfen Sie, dass `hostname` vom Nextcloud-Container aus erreichbar ist (verwend
 ## Nächste Schritte
 
 - Lesen Sie die [S3-Kompatibilitätshinweise](/de/administration/protocols/s3), bevor Sie weitere Backends für externen Speicher einsetzen.
-- Erstellen Sie dedizierte Produktions-Zugangsdaten über die [Zugriffsschlüssel-Verwaltung](/de/security-compliance/iam/access-token).
+- Erstellen Sie dedizierte Zugangsdaten für den Produktivbetrieb über die [Zugriffsschlüssel-Verwaltung](/de/security-compliance/iam/access-token).
 - Folgen Sie der [Nextcloud-Dokumentation zum externen Speicher](https://docs.nextcloud.com/server/latest/admin_manual/configuration_files/external_storage_configuration_gui.html), um den Mount mit Gruppen zu teilen und Versionierung zu aktivieren.

@@ -11,4 +11,4 @@ Nutzen Sie **RustFS** als Objektspeicher-Backend für cloud-native Plattformen m
 - [Flux](./flux.md)
 - [celld](./celld.md)
 
-Halten Sie den Plattformzustand in einem eigenen Bucket und verwenden Sie Zugangsdaten, die auf die erforderlichen Bucket-Operationen beschränkt sind.
+Speichern Sie den Plattformzustand in einem eigenen Bucket und verwenden Sie Zugangsdaten, die auf die erforderlichen Bucket-Operationen beschränkt sind.

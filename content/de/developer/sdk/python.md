@@ -5,7 +5,7 @@ description: "Verwenden Sie das offizielle AWS SDK für Python (Boto3) mit RustF
 
 ## 1. Überblick
 
-RustFS enthält keine eigenen SDKs. Der Dienst ist S3-kompatibel, daher verwenden Sie das offizielle AWS SDK für Python, [Boto3](https://boto3.amazonaws.com/v1/documentation/api/latest/index.html), und richten es auf Ihren RustFS-Server aus.
+RustFS enthält keine eigenen SDKs. Der Dienst ist S3-kompatibel, daher verwenden Sie das offizielle AWS SDK für Python, [Boto3](https://boto3.amazonaws.com/v1/documentation/api/latest/index.html), und konfigurieren es für Ihren RustFS-Server.
 
 Diese Anleitung behandelt:
 
@@ -25,7 +25,7 @@ Diese Anleitung behandelt:
 
 :::tip[Lokaler Test]
 
-Wenn Sie bei der Installation keine Anmeldedaten gesetzt haben, verwendet der Server standardmäßig `rustfsadmin` / `rustfsadmin`. Das reicht für einen wegwerfbaren lokalen Test, niemals für eine Instanz, die andere erreichen können.
+Wenn Sie bei der Installation keine Anmeldedaten gesetzt haben, verwendet der Server standardmäßig `rustfsadmin` / `rustfsadmin`. Das reicht für einen temporären lokalen Test, niemals jedoch für eine von außen erreichbare Instanz.
 
 :::
 
@@ -105,7 +105,7 @@ Bucket my-bucket created.
 
 ---
 
-### 4.2 Datei hochladen
+### 4.2 Objekt hochladen
 
 ```python
 s3.upload_file('/path/to/hello.txt', bucket_name, 'hello.txt')
@@ -118,7 +118,7 @@ File uploaded.
 
 ---
 
-### 4.3 Datei herunterladen
+### 4.3 Objekt herunterladen
 
 ```python
 s3.download_file(bucket_name, 'hello.txt', 'hello-downloaded.txt')
@@ -284,6 +284,6 @@ def download_file(bucket, object_key, local_path):
     print(f"Downloaded s3://{bucket}/{object_key} to {local_path}")
 ```
 
-Weitere Operationen (Objekt-Tagging, Bucket-Richtlinien und mehr) stehen in der [Boto3-S3-Dokumentation](https://boto3.amazonaws.com/v1/documentation/api/latest/reference/services/s3.html). Die meisten S3-Operationen funktionieren gegenüber RustFS auf dieselbe Weise. Ausnahmen stehen unter [S3-Kompatibilität](/de/reference/s3-compatibility).
+Weitere Operationen (Objekt-Tagging, Bucket-Richtlinien und mehr) finden Sie in der [Boto3-S3-Dokumentation](https://boto3.amazonaws.com/v1/documentation/api/latest/reference/services/s3.html). Die meisten S3-Operationen funktionieren mit RustFS auf dieselbe Weise; Ausnahmen finden Sie unter [S3-Kompatibilität](/de/reference/s3-compatibility).
 
 Wenn Sie native asynchrone Unterstützung und vollständige Typhinweise bevorzugen, funktioniert auch das von der Community entwickelte SDK [capo](https://github.com/kap-sh/capo) mit RustFS. Lesen Sie die [Integrationsanleitung für capo (Python)](../integration/others/capo.md).

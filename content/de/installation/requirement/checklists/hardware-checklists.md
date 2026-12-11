@@ -11,18 +11,18 @@ Bewerten Sie vor der Bereitstellung von RustFS in der Produktion über einen Zei
 
    - **Anfängliche Datenmenge**: Schätzen Sie die nutzbare Datenmenge zum Produktivstart (in TiB), einschließlich des Verhältnisses von heißen zu kalten Daten.
    - **Wachstumsprognose**: Schätzen Sie das Datenwachstum der nächsten 24 Monate anhand der Geschäftspläne. Wir empfehlen, das Wachstum quartalsweise zu modellieren.
-   - **Objektanzahl**: Schätzen Sie die Gesamtzahl der Objekte aus der durchschnittlichen Objektgröße (idealerweise 128 KB bis 1 MB). Bereitstellungen mit mehr als 100 Millionen Objekten brauchen zusätzliche Abstimmung.
+   - **Objektanzahl**: Schätzen Sie die Gesamtzahl der Objekte aus der durchschnittlichen Objektgröße (idealerweise 128 KB bis 1 MB). Bereitstellungen mit mehr als 100 Millionen Objekten erfordern zusätzliche Abstimmung.
 
 2. **Eigenschaften der Arbeitslast**
 
-   - **Zugriffsmuster**: Unterscheiden Sie leselastige Arbeitslasten (etwa Inhaltsverteilung) von schreiblastigen Arbeitslasten (etwa Protokollerfassung).
+   - **Zugriffsmuster**: Unterscheiden Sie leselastige Arbeitslasten (etwa Inhaltsauslieferung / CDN) von schreiblastigen Arbeitslasten (etwa Protokollerfassung).
    - **Einhaltung von Vorschriften**: Aufbewahrungsfristen müssen die Branchenvorschriften erfüllen (einige Finanzvorschriften verlangen beispielsweise eine Aufbewahrung von mindestens fünf Jahren).
    - **Bereitstellung an mehreren Standorten**: Bewerten Sie bei regionsübergreifenden Bereitstellungen die Netzwerklatenz (idealerweise unter 50 ms) und die Bandbreitenkosten.
 
 3. **Speicherarchitektur**
 
    - **Bucket-Planung**: Organisieren Sie Buckets nach Geschäftseinheit. Wir empfehlen höchstens 500 aktive Buckets je Cluster.
-   - **Notfallwiederherstellung**: Wählen Sie Aktiv-Aktiv-Replikation (empfohlen) oder asynchrone Replikation, je nachdem, wie kritisch die Daten sind.
+   - **Notfallwiederherstellung**: Wählen Sie Active-Active-Replikation (empfohlen) oder asynchrone Replikation, je nachdem, wie kritisch die Daten sind.
 
 ## Hardware-Konfigurationsmatrix
 
@@ -33,7 +33,7 @@ Basiskonfigurationen auf Grundlage von Lasttestergebnissen:
 | Knotenanzahl | 4 Knoten | 8 Knoten | 16 oder mehr Knoten |
 | Speichermedium | 4× NVMe-SSD | 8× NVMe-SSD | 12× NVMe-SSD |
 | Netzwerkarchitektur | 2× 25GbE (Link-Aggregation) | 2× 100GbE | 200GbE |
-| CPU | 2×Intel Silver 4310 (16 Kerne) | 2×AMD EPYC 7313 (32 Kerne) | 2×Intel Platinum 8461Y (48 Kerne) |
+| CPU | 2× Intel Silver 4310 (16 Kerne) | 2× AMD EPYC 7313 (32 Kerne) | 2× Intel Platinum 8461Y (48 Kerne) |
 | Arbeitsspeicher | 64 GB DDR4-3200 ECC | 256 GB DDR5-4800 ECC | 512 GB DDR5-5600 ECC |
 | Speichercontroller | HBA 9500-8i | HBA 9600-16i | Redundante Architektur mit zwei Controllern |
 
@@ -55,11 +55,11 @@ Basiskonfigurationen auf Grundlage von Lasttestergebnissen:
 ### Abstimmung des Speichersubsystems
 
 - **Controller-Konfiguration**:
-  - Aktivieren Sie den Vorauslese-Cache (mindestens 256 MB empfohlen).
-  - Deaktivieren Sie alle RAID-Funktionen und verwenden Sie den Durchleitungsmodus (HBA/JBOD).
+  - Aktivieren Sie den Read-Ahead-Cache (Vorauslese-Cache; mindestens 256 MB empfohlen).
+  - Deaktivieren Sie alle RAID-Funktionen und verwenden Sie den Pass-Through-Modus (HBA/JBOD).
   - Prüfen Sie den Zustand der BBU regelmäßig.
 - **SSD-Parameter**:
-  - Reservieren Sie 20 % Überprovisionierung (OP), um die Lebensdauer zu verbessern.
+  - Reservieren Sie 20 % Over-Provisioning (OP), um die Lebensdauer zu verlängern.
   - Aktivieren Sie atomare Schreibvorgänge (erfordert Hardwareunterstützung).
 
 ### Arbeitsspeicherzuweisung
@@ -81,7 +81,7 @@ Basiskonfigurationen auf Grundlage von Lasttestergebnissen:
 
 **Beispiel**: Eine Videoplattform betreibt einen Cluster mit 16 Knoten. Jeder Knoten verfügt über:
 
-- 8×7,68 TB NVMe-SSD
+- 8× 7,68 TB NVMe-SSD
 - zwei NVIDIA ConnectX-5-NICs mit 100GbE
 
 Der Cluster erreicht einen aggregierten Durchsatz von 38 GB/s.
@@ -156,4 +156,4 @@ Wir empfehlen, vor der Produktivsetzung einen 72-Stunden-Stresstest durchzuführ
 
 ---
 
-Diese Anleitung basiert auf der neuesten Entwicklungsversion von RustFS. Stimmen Sie diese Einstellungen für Produktionsbereitstellungen anhand der Dokumentation Ihres Hardwareherstellers ab. Wenden Sie sich für vierteljährliche Bewertungen des Hardwarezustands an RustFS.
+Diese Anleitung basiert auf der neuesten Entwicklungsversion von RustFS. Stimmen Sie diese Einstellungen für Produktionsbereitstellungen anhand der Dokumentation Ihres Hardwareherstellers ab. Wenden Sie sich für vierteljährliche Hardware-Zustandsprüfungen an RustFS.

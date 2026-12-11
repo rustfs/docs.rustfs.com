@@ -15,11 +15,11 @@ Die Site-Replikation ist asynchron. Ein erfolgreicher Schreibvorgang an einem St
 
 ## Replizierte Ressourcen
 
-Die RustFS-Site-Replikation synchronisiert diese Ressourcenfamilien über verknüpfte Standorte:
+Die RustFS-Site-Replikation synchronisiert diese Ressourcentypen über verknüpfte Standorte:
 
 - Buckets und Objektversionen, einschließlich Löschmarkierungen.
 - Bucket-Metadaten, die der Ablauf der Site-Replikation benötigt.
-- IAM-Benutzer, Gruppen, Richtlinien, Richtlinienzuordnungen und Servicekonten.
+- IAM-Benutzer, Gruppen, Richtlinien, Richtlinienzuordnungen und Dienstkonten.
 
 Die Unterstützung der Bucket-Versionierung ist an jedem beteiligten Standort erforderlich. RustFS konfiguriert die Standortbeziehung und die zugrunde liegenden Replikationsziele, wenn Sie die Standorte hinzufügen.
 
@@ -27,7 +27,7 @@ Die Unterstützung der Bucket-Versionierung ist an jedem beteiligten Standort er
 
 Bereiten Sie vor dem Verknüpfen der Standorte Folgendes vor:
 
-- Zwei oder mehr unabhängige RustFS-Bereitstellungen, die ein Release ausführen, das die Admin-API der Site-Replikation bereitstellt.
+- Zwei oder mehr unabhängige RustFS-Bereitstellungen, auf denen ein Release läuft, das die Admin-API für die Site-Replikation unterstützt.
 - Einen eindeutigen, stabilen S3-API-Endpunkt für jede Bereitstellung.
 - Bidirektionale Netzwerkkonnektivität zwischen jedem Standort-Endpunkt auf dem S3-API-Port, normalerweise `9000`.
 - Vertrauenswürdige TLS-Zertifikate für Produktionsendpunkte.
@@ -39,13 +39,13 @@ Verwenden Sie leere Teststandorte, wenn Sie den Ablauf zum ersten Mal prüfen. I
 
 :::warning[Schützen Sie administrative Anmeldedaten]
 
-Die Operation `add` löst jeden Peer-Endpunkt und die Root-Anmeldedaten aus Ihrem lokalen Alias-Speicher von `rc` auf. Führen Sie sie nur von einem vertrauenswürdigen Administrationshost aus, beschränken Sie den Zugriff auf die lokale `rc`-Konfiguration und legen Sie Anmeldedaten nicht in der Shell-Historie, in Protokollen oder in Bildschirmfotos ab.
+Die Operation `add` löst jeden Peer-Endpunkt und die Root-Anmeldedaten aus Ihrem lokalen Alias-Speicher von `rc` auf. Führen Sie sie nur von einem vertrauenswürdigen Administrationshost aus, beschränken Sie den Zugriff auf die lokale `rc`-Konfiguration und legen Sie Anmeldedaten nicht in der Shell-Historie, in Protokollen oder in Screenshots ab.
 
 :::
 
 ## 1. Standort-Aliase konfigurieren
 
-Konfigurieren Sie einen Alias je Standort. Ersetzen Sie Endpunkt und Anmeldedaten für beide Bereitstellungen:
+Konfigurieren Sie einen Alias je Standort. Ersetzen Sie Endpunkt und Zugangsdaten für beide Bereitstellungen:
 
 ```bash
 rc alias set site1 https://site1.example.com:9000 \
@@ -115,7 +115,7 @@ rc admin replicate status site1 --users --groups --policies
 rc admin replicate status site1 --metrics
 ```
 
-Prüfen Sie den Status von jedem Standort. Eine intakte Antwort von `site1` bestätigt die Sicht dieses Standorts auf die Beziehung. Sie ersetzt die Prüfung der anderen Bereitstellungen nicht.
+Prüfen Sie den Status von jedem Standort. Eine erfolgreiche Antwort von `site1` bestätigt die Sicht dieses Standorts auf die Beziehung. Sie ersetzt die Prüfung der anderen Bereitstellungen nicht.
 
 ## 4. Daten- und IAM-Replikation prüfen
 
@@ -140,7 +140,7 @@ Vergleichen Sie den heruntergeladenen Inhalt, bevor Sie den Datenpfad als geprü
 cmp hello.txt hello-from-site2.txt
 ```
 
-Legen Sie für die IAM-Prüfung an einem Standort einen temporären Benutzer an und hängen Sie eine Testrichtlinie an. Sehen Sie danach Benutzer und Richtlinienzuordnung an einem anderen Standort ein. Entfernen Sie die temporäre Identität nach der Prüfung:
+Legen Sie für die IAM-Prüfung an einem Standort einen temporären Benutzer an und ordnen Sie eine Testrichtlinie zu. Prüfen Sie danach Benutzer und Richtlinienzuordnung an einem anderen Standort. Entfernen Sie die temporäre Identität nach der Prüfung:
 
 ```bash
 rc admin user add site1 replication-test <temporary-secret-key>
@@ -152,11 +152,11 @@ rc admin policy entities site2 --user replication-test
 rc admin user rm site1 replication-test
 ```
 
-Verwenden Sie ein zufällig erzeugtes temporäres Geheimnis und verwenden Sie keine Anmeldedaten einer Anwendung oder eines Administrators wieder.
+Verwenden Sie ein zufällig erzeugtes temporäres Geheimnis und verwenden Sie keine Zugangsdaten einer Anwendung oder eines Administrators wieder.
 
 ## 5. Einen Standort bearbeiten
 
-Verwenden Sie `edit`, wenn sich Name, Endpunkt oder TLS-Vertrauenseinstellungen eines verknüpften Standorts ändern. Sehen Sie zuerst die aktuellen Bereitstellungs-IDs und Namen ein:
+Verwenden Sie `edit`, wenn sich Name, Endpunkt oder TLS-Vertrauenseinstellungen eines verknüpften Standorts ändern. Prüfen Sie zuerst die aktuellen Bereitstellungs-IDs und Namen:
 
 ```bash
 rc admin replicate info site1
@@ -181,7 +181,7 @@ rc admin replicate edit site1 \
 	--yes
 ```
 
-Geben Sie für eine private Zertifizierungsstelle ein PEM-Bündel an, das nur Zertifikate enthält:
+Geben Sie für eine private Zertifizierungsstelle ein PEM-Bundle an, das nur Zertifikate enthält:
 
 ```bash
 rc admin replicate edit site1 \
@@ -200,7 +200,7 @@ rc admin replicate edit site1 \
 	--yes
 ```
 
-Der Endpunkt muss ein HTTP- oder HTTPS-Ursprung ohne Pfad, Abfrage, Fragment oder eingebettete Anmeldedaten sein. Bevorzugen Sie ein vertrauenswürdiges Zertifikat gegenüber `--skip-tls-verify`.
+Der Endpunkt muss ein HTTP- oder HTTPS-Origin (Schema und Host/Port) ohne Pfad, Query-Parameter, Fragment oder eingebettete Zugangsdaten sein. Bevorzugen Sie ein vertrauenswürdiges Zertifikat gegenüber `--skip-tls-verify`.
 
 ## 6. Einen Standort neu synchronisieren
 
@@ -229,7 +229,7 @@ rc admin replicate resync cancel site1 \
 
 :::warning[Der Status der Resynchronisation zeigt keinen laufenden Fortschritt]
 
-Der aktuelle Statusendpunkt der RustFS-Resynchronisation liefert das persistierte Ergebnis der letzten Start- oder Abbruchanfrage. Er sieht keine laufenden Worker, und sein Lebenszykluszustand wird als unbekannt gemeldet. Startvorgänge können sich überlappen, der Abbruch ist nicht idempotent, und ein Netzwerk-Zeitlimit kann das Ergebnis der Änderung unbekannt lassen. Sehen Sie nach einem mehrdeutigen Ergebnis `replicate info`, `replicate status` und die Zieldaten ein, bevor Sie eine weitere Änderung auslösen.
+Der aktuelle Statusendpunkt der RustFS-Resynchronisation liefert das persistierte Ergebnis der letzten Start- oder Abbruchanfrage. Er erkennt keine laufenden Worker und meldet den Lebenszykluszustand als unbekannt. Startvorgänge können sich überlappen, der Abbruch ist nicht idempotent, und ein Netzwerk-Zeitlimit kann das Ergebnis der Änderung unklar lassen. Prüfen Sie nach einem unklaren Ergebnis `replicate info`, `replicate status` und die Zieldaten, bevor Sie eine weitere Änderung auslösen.
 
 :::
 
@@ -268,22 +268,22 @@ rc admin replicate status site1
 
 ### Ein Peer-Endpunkt wird abgelehnt
 
-Bestätigen Sie, dass der Endpunkt ein erreichbarer HTTP- oder HTTPS-Ursprung ist und nicht auf Loopback auflöst. Machen Sie in der Produktion jeden Standort über seine stabile Netzwerkadresse erreichbar und lassen Sie die Loopback-Überschreibung deaktiviert.
+Bestätigen Sie, dass der Endpunkt ein erreichbarer HTTP- oder HTTPS-Origin ist und nicht auf Loopback auflöst. Machen Sie in der Produktion jeden Standort über seine stabile Netzwerkadresse erreichbar und lassen Sie die Loopback-Überschreibung deaktiviert.
 
 ### Die TLS-Prüfung schlägt fehl
 
-Bestätigen Sie, dass das Endpunktzertifikat den Hostnamen des Peers enthält und dass der Zertifizierungsstelle, die es ausgestellt hat, vertraut wird. Verwenden Sie `replicate edit --ca-cert` für ein Bündel einer privaten Zertifizierungsstelle. Machen Sie `--skip-tls-verify` nicht zur dauerhaften Abhilfe.
+Bestätigen Sie, dass das Endpunktzertifikat den Hostnamen des Peers enthält und dass der Zertifizierungsstelle, die es ausgestellt hat, vertraut wird. Verwenden Sie `replicate edit --ca-cert` für ein PEM-Bundle einer privaten Zertifizierungsstelle. Machen Sie `--skip-tls-verify` nicht zur dauerhaften Abhilfe.
 
 ### Eine Änderung läuft in ein Zeitlimit
 
-Wiederholen Sie `add`, `edit`, `resync start`, `resync cancel` oder `remove` nicht sofort. Der Server kann die Änderung angewendet haben, bevor der Client die Antwort verloren hat. Sehen Sie zuerst die Beziehung und die Daten ein:
+Wiederholen Sie `add`, `edit`, `resync start`, `resync cancel` oder `remove` nicht sofort. Der Server kann die Änderung angewendet haben, bevor der Client die Antwort verloren hat. Prüfen Sie zuerst die Standortbeziehung und die Daten:
 
 ```bash
 rc admin replicate info site1
 rc admin replicate status site1
 ```
 
-### Die Replikation fällt zurück
+### Die Replikation hängt hinterher
 
 Prüfen Sie Standortstatus und Metriken von jeder Bereitstellung und prüfen Sie dann Erreichbarkeit der Endpunkte und Speicherbereitschaft:
 
@@ -293,10 +293,10 @@ rc ready site1
 rc ready site2
 ```
 
-Schreibvorgänge der Anwendung können der asynchronen Replikation vorauseilen. Leiten Sie kein Wiederherstellungsziel (Recovery Point Objective) aus einer einzelnen Statusprobe ab. Messen Sie die Verzögerung unter Ihrer Last und alarmieren Sie bei anhaltendem Rückstand.
+Schreibvorgänge der Anwendung können der asynchronen Replikation vorauseilen. Leiten Sie kein Wiederherstellungsziel (Recovery Point Objective) aus einer einzelnen Statusabfrage ab. Messen Sie die Verzögerung unter Ihrer Last und alarmieren Sie bei anhaltendem Rückstand.
 
 ## Nächste Schritte
 
-- Lesen Sie [Bucket-Replikation](/de/administration/data/bucket/replication), wenn Sie gerichtete Replikation für ausgewählte Buckets brauchen statt einer vollständigen Standortbeziehung.
+- Lesen Sie [Bucket-Replikation](/de/administration/data/bucket/replication), wenn Sie gerichtete Replikation für ausgewählte Buckets statt einer vollständigen Standortbeziehung benötigen.
 - Überwachen Sie an jedem Standort [Clusterstatus und Bereitschaft](/de/operations/status-check).
 - Lesen Sie die [`rc`-Befehlsanleitung](/de/operations/rc) und halten Sie den Client auf dem Release des RustFS-Servers.

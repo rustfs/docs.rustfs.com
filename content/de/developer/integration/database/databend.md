@@ -3,9 +3,9 @@ title: "Databend"
 description: "Betreiben Sie Databend mit RustFS als S3-kompatiblem Objektspeicher-Backend."
 ---
 
-In dieser Anleitung verbinden Sie [Databend](https://github.com/datafuselabs/databend) — das quelloffene Cloud-Data-Warehouse — mit **RustFS** als Objektspeicher-Backend. Sie starten den Meta-Dienst und den Query-Knoten, richten das Speicher-Backend auf einen RustFS-Bucket aus, legen eine Datenbank und eine Tabelle an und prüfen die Parquet-Dateien im Bucket. Der Ablauf wurde mit Databend v1.2.925-patch-13 gegen `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
+In dieser Anleitung verbinden Sie [Databend](https://github.com/datafuselabs/databend) — das quelloffene Cloud-Data-Warehouse — mit **RustFS** als Objektspeicher-Backend. Sie starten den Meta-Dienst und den Query-Knoten, richten das Speicher-Backend auf einen RustFS-Bucket aus, legen eine Datenbank und eine Tabelle an und prüfen die Parquet-Dateien im Bucket. Der Ablauf wurde mit Databend v1.2.925-patch-13 mit `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
 
-Sie benötigen das Release-Tarball von Databend auf einem Linux-Host (oder Docker). Diese Bereitstellung ist für lokale Integrationstests gedacht, nicht für den Produktivbetrieb.
+Sie benötigen das Release-Archiv von Databend auf einem Linux-Host (oder Docker). Diese Bereitstellung ist für lokale Integrationstests gedacht, nicht für den Produktivbetrieb.
 
 ## Architektur
 
@@ -20,7 +20,7 @@ Databend speichert Tabellendaten als Parquet-Dateien mit Bloom-Filter-Indizes im
 
 ## 1. Herunterladen und installieren
 
-Laden Sie ein Release-Tarball herunter und entpacken Sie die Binärdateien:
+Laden Sie ein Release-Archiv herunter und entpacken Sie die Binärdateien:
 
 ```bash
 curl -Lo /tmp/databend.tgz \
@@ -59,7 +59,7 @@ single = true
 
 ## 3. Den Query-Knoten konfigurieren
 
-Legen Sie `databend-query.toml` an. Die Schlüssel `tenant_id` und `cluster_id` müssen im Abschnitt `[query]` stehen, und `[storage.s3]` zeigt auf RustFS:
+Legen Sie `databend-query.toml` an. Die Schlüssel `tenant_id` und `cluster_id` müssen im Abschnitt `[query]` stehen, und `[storage.s3]` verweist auf RustFS:
 
 ```toml title="databend-query.toml"
 [query]
@@ -142,7 +142,7 @@ rc ls rustfs/databend-demo/ -r | head -4
 73/116/_i_b_v2/01a1192b11b07c38b9ae1178abc78882_v4.parquet
 ```
 
-![In der RustFS-Console gespeicherte Databend-Parquet-Dateien](./images/rustfs-databend-parquet.png)
+![In der RustFS Console gespeicherte Databend-Parquet-Dateien](./images/rustfs-databend-parquet.png)
 
 ## 7. Stoppen oder zurücksetzen
 
@@ -159,7 +159,7 @@ rc rm rustfs/databend-demo/ --recursive --force
 
 ### `CannotListenerPort ... 127.0.0.1:9090`
 
-Die Flight-API verwendet standardmäßig 9090, das andere lokale Dienste oft belegen. Setzen Sie `flight_api_address`, `metric_api_address` und `admin_api_address` innerhalb von `[query]` auf freie Ports.
+Die Flight-API verwendet standardmäßig Port 9090, der oft bereits von anderen lokalen Diensten belegt ist. Setzen Sie `flight_api_address`, `metric_api_address` und `admin_api_address` innerhalb von `[query]` auf freie Ports.
 
 ### Die Abfrage liefert `Authentication error: no authorization header provided`
 
@@ -167,7 +167,7 @@ Die HTTP-API verlangt Basic Auth passend zum Eintrag `[[query.users]]`, zum Beis
 
 ### `Unknown table` direkt nach erfolgreichem CREATE
 
-Doppelt zitierte Zeichenketten in SQL sind Bezeichner, keine Literale. Verwenden Sie einfache Anführungszeichen für VALUES und für die Optionen CONNECTION und LOCATION.
+Zeichenketten in doppelten Anführungszeichen sind in SQL Bezeichner, keine Literale. Verwenden Sie einfache Anführungszeichen für VALUES und für die Optionen CONNECTION und LOCATION.
 
 ## Nächste Schritte
 

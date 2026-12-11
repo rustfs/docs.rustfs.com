@@ -3,7 +3,7 @@ title: "tusd"
 description: "Nehmen Sie fortsetzbare Uploads mit dem S3-Backend des tusd-Servers in RustFS entgegen."
 ---
 
-In dieser Anleitung verbinden Sie [tusd](https://github.com/tus/tusd) — die offizielle Referenzimplementierung des tus-Protokolls für fortsetzbare Uploads — mit **RustFS** als S3-Speicher-Backend. Sie betreiben tusd gegen einen RustFS-Bucket, legen einen Upload mit dem tus-Protokoll an, senden die Datei in zwei Teilen mit einer Unterbrechung dazwischen, setzen am gemeldeten Offset fort und prüfen das zusammengesetzte Objekt im Bucket. Der Ablauf wurde mit `tusproject/tusd:v2.10.1` gegen `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
+In dieser Anleitung verbinden Sie [tusd](https://github.com/tus/tusd) — die offizielle Referenzimplementierung des tus-Protokolls für fortsetzbare Uploads — mit **RustFS** als S3-Speicher-Backend. Sie betreiben tusd mit einem RustFS-Bucket, legen einen Upload mit dem tus-Protokoll an, senden die Datei in zwei Teilen mit einer Unterbrechung dazwischen, setzen am gemeldeten Offset fort und prüfen das zusammengesetzte Objekt im Bucket. Der Ablauf wurde mit `tusproject/tusd:v2.10.1` gegen `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
 
 Sie benötigen Docker oder eine lokale tusd-Binärdatei. Diese Bereitstellung ist für lokale Integrationstests gedacht, nicht für den Produktivbetrieb.
 
@@ -15,7 +15,7 @@ flowchart LR
 	tusd -->|"multipart upload"| RustFS["RustFS :9000"]
 ```
 
-tusd speichert jeden laufenden Upload als Teile eines mehrteiligen Uploads im Bucket. Ein Client, der die Verbindung verliert, fragt den Server mit `HEAD` nach dem zuletzt committeten Offset und setzt dort fort. Bereits empfangene Daten werden nie ein zweites Mal gesendet.
+tusd speichert jeden laufenden Upload als Teile eines mehrteiligen Uploads im Bucket. Ein Client, der die Verbindung verliert, fragt den Server mit `HEAD` nach dem zuletzt bestätigten Offset und setzt dort fort. Bereits empfangene Daten werden nie ein zweites Mal gesendet.
 
 ## 1. tusd starten
 
@@ -33,7 +33,7 @@ docker run -d --name tusd --network oo-rustfs_default -p 8080:8080 \
   -s3-endpoint http://<your-rustfs-endpoint>:9000
 ```
 
-Prüfen Sie, dass der Server gesund ist:
+Prüfen Sie über die Integritätsprüfung, ob der Server betriebsbereit ist:
 
 ```bash
 curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8080/health
@@ -57,7 +57,7 @@ curl -s -D - -o /dev/null -X POST http://localhost:8080/files/ \
 Location: http://localhost:8080/files/b7338250daa9...+NGVmNDRhZjEt...
 ```
 
-Die Upload-URL enthält die Datei-ID und ein Nachrichtenauthentifizierungs-Tag. Entfernen Sie Schema und Host, bevor Sie sie erneut senden. Der Server gibt den `Host` zurück, den er empfangen hat, und der ist vom nächsten Client aus möglicherweise nicht erreichbar.
+Die Upload-URL enthält die Datei-ID und ein Nachrichtenauthentifizierungs-Tag. Entfernen Sie Schema und Host, bevor Sie sie erneut senden. Der Server gibt den `Host` zurück, den er empfangen hat; dieser ist vom nächsten Client aus möglicherweise nicht erreichbar.
 
 ## 3. In Teilen mit einer Unterbrechung hochladen
 
@@ -76,7 +76,7 @@ curl -s -o /dev/null -w "%{http_code}\n" -X PATCH "http://localhost:8080${LOC}" 
 204
 ```
 
-Fragen Sie den Server, wie viel er tatsächlich hat. Das ist der Kern des fortsetzbaren Uploads:
+Fragen Sie beim Server ab, wie viele Bytes bereits empfangen wurden. Das ist der Kern des fortsetzbaren Uploads:
 
 ```bash
 curl -s -X HEAD "http://localhost:8080${LOC}" \
@@ -124,26 +124,26 @@ Listen Sie den Bucket auf:
 rc ls rustfs/tus-uploads/ -r
 ```
 
-Der Bucket enthält das zusammengesetzte Objekt plus eine Metadatendatei `.info` je Upload, sowohl laufende als auch abgeschlossene:
+Der Bucket enthält das zusammengesetzte Objekt sowie eine Metadatendatei `.info` pro Upload, sowohl für laufende als auch für abgeschlossene Uploads:
 
 ```text
 b7338250daa9a1a79c1343502b57b28f       6 MiB
 b7338250daa9a1a79c1343502b57b28f.info  378 B
 ```
 
-Der Objektschlüssel ist die Upload-ID, und der Objektkörper ist die hochgeladene Datei Byte für Byte. Jeder S3-Client kann abgeschlossene Uploads daher direkt aus dem Bucket lesen.
+Der Objektschlüssel ist die Upload-ID, und der Objektinhalt entspricht Byte für Byte der hochgeladenen Datei. Jeder S3-Client kann abgeschlossene Uploads daher direkt aus dem Bucket lesen.
 
-![In der RustFS-Console gespeicherte tus-Uploads](./images/rustfs-tus-uploads.png)
+![In der RustFS Console gespeicherte tus-Uploads](./images/rustfs-tus-uploads.png)
 
 ## 6. Stoppen oder zurücksetzen
 
-Um den Server abzubauen und die Bucket-Objekte zu behalten:
+So stoppen Sie den Server, während die Objekte im Bucket erhalten bleiben:
 
 ```bash
 docker rm -f tusd
 ```
 
-Um die gespeicherten Uploads zu löschen:
+So löschen Sie die gespeicherten Uploads:
 
 ```bash
 rc rm rustfs/tus-uploads/ --recursive --force
@@ -153,7 +153,7 @@ rc rm rustfs/tus-uploads/ --recursive --force
 
 ### `CreateMultipartUpload ... A region must be set when sending requests to S3`
 
-tusd baut seinen S3-Client aus der AWS-Umgebung, und die Region ist für die Endpunktauflösung zwingend. Exportieren Sie `AWS_REGION=us-east-1` neben den Zugangsdaten, wie in Schritt 1.
+tusd konfiguriert seinen S3-Client anhand der AWS-Umgebungsvariablen, und die Region ist für die Endpunktauflösung zwingend erforderlich. Exportieren Sie zusätzlich zu den Zugangsdaten `AWS_REGION=us-east-1`, wie in Schritt 1 gezeigt.
 
 ### `PATCH` antwortet mit `404` oder verbindet sich mit dem falschen Host
 
@@ -161,10 +161,10 @@ Die URL `Location` gibt den Header `Host` der Erstellungsanfrage zurück. Wenn C
 
 ### Der Upload verschwindet nach einem Server-Neustart
 
-Das S3-Backend behält `.info`-Dateien im Bucket, daher überstehen Uploads Neustarts. Wenn Sie tusd gegen einen leeren Bucket betreiben, den ein anderer Prozess aufräumt, gehen die Metadaten verloren. Schützen Sie das Präfix `tus-uploads` vor Aufräumjobs.
+Das S3-Backend behält `.info`-Dateien im Bucket, daher überstehen Uploads Neustarts. Wenn Sie tusd mit einem leeren Bucket betreiben, den ein anderer Prozess bereinigt, gehen die Metadaten verloren. Schützen Sie das Präfix `tus-uploads` vor Aufräumjobs.
 
 ## Nächste Schritte
 
 - Lesen Sie die [S3-Kompatibilitätshinweise](/de/administration/protocols/s3), bevor Sie weitere tusd-Backends einsetzen.
-- Erstellen Sie dedizierte Produktions-Zugangsdaten über die [Zugriffsschlüssel-Verwaltung](/de/security-compliance/iam/access-token).
+- Erstellen Sie dedizierte Zugangsdaten für den Produktivbetrieb über die [Zugriffsschlüssel-Verwaltung](/de/security-compliance/iam/access-token).
 - Folgen Sie der [Dokumentation zum tus-Protokoll](https://tus.io/protocols/resumable-upload) für Creation-with-Upload, Termination und Prüfsummen-Erweiterungen, die tusd zusätzlich zum Kernprotokoll unterstützt.

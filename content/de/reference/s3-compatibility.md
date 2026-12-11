@@ -34,7 +34,7 @@ Die Zählung ignoriert Leerzeilen und Kommentare. Tests wechseln bei Änderungen
 | Bucket-Tags | ✅ Getestet | Tags setzen, abrufen und löschen |
 | Bucket-Richtlinien | ✅ Getestet | Richtlinien setzen, abrufen und löschen |
 | Blockierung öffentlichen Zugriffs | ✅ Getestet | Konfiguration setzen, abrufen und löschen |
-| Ausgewählte Versionierungs-, Object-Lock-, CORS- und Lebenszyklusverhalten | ✅ Getestet | Nur Fälle aus den implementierten Listen |
+| Ausgewähltes Versionierungs-, Object-Lock-, CORS- und Lebenszyklusverhalten | ✅ Getestet | Nur Fälle aus den implementierten Listen |
 | Bucket-Zugriffsprotokollierung | ❌ Geplant | In der nicht implementierten Liste erfasst |
 | Bucket-Eigentümersteuerung | ❌ Geplant | In der nicht implementierten Liste erfasst |
 | ACL-Autorisierung | ⊘ Ausgeschlossen | Bewusst nicht unterstütztes Produktverhalten |

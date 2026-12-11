@@ -9,7 +9,7 @@ Sie benötigen Docker mit dem Compose-Plugin und Python 3.9 oder neuer. Diese Be
 
 :::note[Namen der Milvus-Konfiguration]
 
-Milvus fasst Einstellungen für S3-kompatiblen Speicher unter dem Konfigurationsschlüssel `minio` zusammen. Der Name verlangt keinen MinIO-Server. In dieser Anleitung zeigt `minio.address` auf den Dienst RustFS, und Milvus verwendet die von RustFS bereitgestellte S3-API.
+Milvus fasst Einstellungen für S3-kompatiblen Speicher unter dem Konfigurationsschlüssel `minio` zusammen. Der Name verlangt keinen MinIO-Server. In dieser Anleitung verweist `minio.address` auf den Dienst RustFS, und Milvus verwendet die von RustFS bereitgestellte S3-API.
 
 :::
 
@@ -190,7 +190,7 @@ Der Dienst `create-bucket` verwendet das offizielle Image [`rc`](https://github.
 
 :::warning[Lokale Dienstports schützen]
 
-Die Compose-Datei veröffentlicht die RustFS-API und die Console, die gRPC- und Integritätsports von Milvus sowie Attu auf dem Host für lokale Tests. Stellen Sie diese Ports keinem nicht vertrauenswürdigen Netzwerk bereit. Produktivbereitstellungen brauchen eingeschränkte Zugangsdaten, TLS, Authentifizierung, Ressourcenplanung, Sicherungen und unabhängig betriebene Abhängigkeiten.
+Die Compose-Datei veröffentlicht die RustFS-API und die Console, die gRPC- und Integritätsports von Milvus sowie Attu auf dem Host für lokale Tests. Geben Sie diese Ports nicht in einem nicht vertrauenswürdigen Netzwerk frei. Produktivbereitstellungen benötigen eingeschränkte Zugangsdaten, TLS, Authentifizierung, Ressourcenplanung, Sicherungen und unabhängig betriebene Abhängigkeiten.
 
 :::
 
@@ -209,7 +209,7 @@ docker compose up -d
 docker compose ps -a
 ```
 
-Der Dienst `create-bucket` sollte mit Code `0` enden, und `etcd`, `rustfs` sowie `standalone` sollten gesund werden. Prüfen Sie die Logs, wenn ein Dienst seinen erwarteten Zustand nicht erreicht:
+Der Dienst `create-bucket` sollte mit Exit-Code `0` beendet werden, und `etcd`, `rustfs` sowie `standalone` sollten den Zustand healthy erreichen. Prüfen Sie die Logs, wenn ein Dienst seinen erwarteten Zustand nicht erreicht:
 
 ```bash
 docker compose logs create-bucket rustfs standalone
@@ -217,7 +217,7 @@ docker compose logs create-bucket rustfs standalone
 
 Öffnen Sie diese lokalen Oberflächen:
 
-- RustFS-Console: `http://localhost:9001`
+- RustFS Console: `http://localhost:9001`
 - Attu: `http://localhost:8000`
 - Integritätsendpunkt von Milvus: `http://localhost:9091/healthz`
 
@@ -225,7 +225,7 @@ Attu verbindet sich über das Compose-Netzwerk mit `standalone:19530`. Wenn Attu
 
 ## 3. Beispielvektoren einfügen und abfragen
 
-Legen Sie eine Python-Virtualenv an und installieren Sie die Milvus-Client-Version, die zum Server-Release passt:
+Legen Sie eine virtuelle Python-Umgebung an und installieren Sie die Milvus-Client-Version, die zum Server-Release passt:
 
 ```bash
 python3 -m venv .venv
@@ -276,7 +276,7 @@ Führen Sie das Skript aus:
 python verify_milvus.py
 ```
 
-Das Ergebnis sollte die Zeile mit der ID `1` zuerst einstufen. Öffnen Sie Attu und bestätigen Sie, dass die Collection `rustfs_demo` drei Entitäten enthält.
+Das Ergebnis sollte die Zeile mit der ID `1` an erster Stelle zurückgeben. Öffnen Sie Attu und prüfen Sie, dass die Collection `rustfs_demo` drei Entitäten enthält.
 
 ## 4. Milvus-Objekte in RustFS prüfen
 
@@ -287,7 +287,7 @@ docker compose run --rm --entrypoint /bin/sh create-bucket -c \
   '/usr/bin/rc alias set rustfs http://rustfs:9000 "$RUSTFS_ACCESS_KEY" "$RUSTFS_SECRET_KEY" --region us-east-1 --bucket-lookup path >/dev/null && /usr/bin/rc find rustfs/my-bucket/milvus'
 ```
 
-Die Ausgabe sollte Objekte enthalten, die Milvus unter dem Präfix `milvus/` angelegt hat. Sie können `my-bucket` auch in der RustFS-Console öffnen.
+Die Ausgabe sollte Objekte enthalten, die Milvus unter dem Präfix `milvus/` angelegt hat. Sie können `my-bucket` auch in der RustFS Console öffnen.
 
 Milvus kann Daten puffern oder kompaktieren, bevor jedes erwartete Objekt erscheint. Das erfolgreiche Einfügen, der Flush, die Abfrage und die Objektliste in RustFS validieren gemeinsam den Integrationspfad.
 
@@ -332,11 +332,11 @@ curl -fsS http://localhost:9000/health/ready
 docker compose logs create-bucket
 ```
 
-Prüfen Sie, dass `.env` nicht leere Zugangsdaten enthält und dass `docker compose config` beide Variablen auflöst.
+Prüfen Sie, dass `.env` nicht-leere Zugangsdaten enthält und dass `docker compose config` beide Variablen auflöst.
 
 ### Milvus startet ohne vorhandene Daten
 
-Ändern Sie `minio.bucketName`, `minio.rootPath` oder die etcd-Wurzel einer vorhandenen Bereitstellung nicht. Prüfen Sie, dass die Volumes `rustfs-data`, `etcd-data` und `milvus-data` noch existieren und dass derselbe Name des Compose-Projekts verwendet wird.
+Ändern Sie `minio.bucketName`, `minio.rootPath` oder den etcd-Stammpfad einer vorhandenen Bereitstellung nicht. Prüfen Sie, dass die Volumes `rustfs-data`, `etcd-data` und `milvus-data` noch existieren und dass derselbe Name des Compose-Projekts verwendet wird.
 
 ### Attu kann sich nicht verbinden
 

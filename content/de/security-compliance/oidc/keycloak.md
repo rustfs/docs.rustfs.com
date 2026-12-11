@@ -119,7 +119,7 @@ Ohne die erforderliche Freigabeliste schlägt die Discovery beim Start fehl. Der
 
 :::
 
-`RUSTFS_BROWSER_REDIRECT_URL` muss das öffentliche Schema und die Authority ohne Pfad enthalten. Die Variable steuert die Weiterleitung nach erfolgreicher Console-Anmeldung und die Rückfall-URL beim Abmelden. Die Callback-URL des Providers muss genau der in Keycloak registrierten URL entsprechen.
+`RUSTFS_BROWSER_REDIRECT_URL` muss das öffentliche Schema und die Authority ohne Pfad enthalten. Die Variable steuert die Weiterleitung nach erfolgreicher Console-Anmeldung und die Fallback-URL beim Abmelden. Die Callback-URL des Providers muss genau der in Keycloak registrierten URL entsprechen.
 
 :::warning[Claims in der Produktion zuordnen]
 
@@ -127,7 +127,7 @@ Verwenden Sie `RUSTFS_IDENTITY_OPENID_ROLE_POLICY=consoleAdmin` nicht als dauerh
 
 :::
 
-Hinter einem Reverse-Proxy oder Load-Balancer müssen Sie die Query-Zeichenfolge des Callbacks beibehalten und die Authorize- und Callback-Anfragen an denselben RustFS-Knoten leiten. Der laufende OIDC-`state` gilt nur für diesen Knoten.
+Hinter einem Reverse-Proxy oder Load Balancer müssen Sie die Query-Parameter des Callbacks beibehalten und die Autorisierungs- und Callback-Anfragen an denselben RustFS-Knoten leiten. Der laufende OIDC-`state` gilt nur für diesen Knoten.
 
 ## Überprüfung
 
@@ -146,12 +146,12 @@ curl -fsS "https://keycloak.example.com/realms/rustfs/.well-known/openid-configu
 }'
 ```
 
-Prüfen Sie Folgendes:
+Stellen Sie sicher, dass:
 
 - `issuer` den Wert `https://keycloak.example.com/realms/rustfs` hat.
 - `authorization_endpoint`, `token_endpoint` und `jwks_uri` vorhanden sind.
 - `code_challenge_methods_supported` den Wert `S256` enthält.
-- Der Token-Endpunkt die Authentifizierung mit dem Client-Secret im Anfrage-Body unterstützt.
+- der Token-Endpunkt die Authentifizierung mit dem Client-Secret im Anfrage-Body unterstützt.
 
 ### RustFS-Provider prüfen
 

@@ -1,6 +1,6 @@
 ---
 title: "Apache Iceberg"
-description: "In dieser Anleitung betreiben Sie Apache Iceberg mit Spark, einem REST-Katalog und RustFS-Objektspeicher unter Docker Compose."
+description: "Betreiben Sie Apache Iceberg mit Spark, einem REST-Katalog und RustFS-Objektspeicher unter Docker Compose."
 ---
 
 In dieser Anleitung betreiben Sie **Apache Iceberg** mit Spark, einem Iceberg-REST-Katalog und **RustFS** als S3-kompatiblem Warehouse. Sie legen eine Iceberg-Tabelle an, schreiben Zeilen, fragen sie ab und prüfen, dass die Tabellendateien in RustFS liegen.
@@ -60,7 +60,7 @@ spark.sql.defaultCatalog demo
 spark.sql.catalogImplementation in-memory
 ```
 
-Für diesen Endpunkt im Container-Netzwerk ist pfadbasierte Adressierung (Path-Style) erforderlich. Der Hostname `rustfs` ist nur innerhalb des Compose-Netzwerks auflösbar; Clients auf dem Host verwenden stattdessen `http://localhost:9000`.
+Für diesen Endpunkt im Container-Netzwerk ist pfadbasierte Adressierung erforderlich. Der Hostname `rustfs` ist nur innerhalb des Compose-Netzwerks auflösbar; Clients auf dem Host verwenden stattdessen `http://localhost:9000`.
 
 Erstellen Sie die Compose-Datei:
 
@@ -158,7 +158,7 @@ Die Images aus dem Apache-Iceberg-Schnellstart werden im Upstream-Beispiel ohne 
 
 ## 2. Bereitstellung prüfen und starten
 
-Lösen Sie die Compose-Datei auf, bevor Sie die Container starten:
+Prüfen Sie die aufgelöste Compose-Datei, bevor Sie die Container starten:
 
 ```bash
 docker compose config
@@ -171,7 +171,7 @@ docker compose up -d
 docker compose ps -a
 ```
 
-Der Dienst `create-bucket` sollte den Exit-Code `0` anzeigen. Prüfen Sie die Logs, wenn er nicht abschließt:
+Der Dienst `create-bucket` sollte den Exit-Code `0` anzeigen. Prüfen Sie die Logs, wenn er nicht erfolgreich beendet wird:
 
 ```bash
 docker compose logs create-bucket

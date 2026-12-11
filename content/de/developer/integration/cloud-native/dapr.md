@@ -1,9 +1,9 @@
 ---
 title: "Dapr"
-description: "RustFS-Objekte aus jeder Dapr-Anwendung über das AWS-S3-Binding lesen und schreiben."
+description: "Lesen und schreiben Sie RustFS-Objekte aus jeder Dapr-Anwendung über das AWS-S3-Binding."
 ---
 
-In dieser Anleitung verbinden Sie [Dapr](https://github.com/dapr/dapr) — die CNCF-portable Runtime für verteilte Anwendungen — über sein AWS-S3-Binding mit **RustFS**. Sie deklarieren eine Binding-Komponente mit einem RustFS-Bucket als Backend, starten einen Sidecar und nutzen die HTTP-API des Bindings, um ein Objekt zu erzeugen, zurückzulesen und unabhängig zu bestätigen. Der Ablauf wurde mit `daprio/dapr:1.19.0` gegen einen RustFS-Bucket mit Path-Style-Adressierung verifiziert.
+In dieser Anleitung verbinden Sie [Dapr](https://github.com/dapr/dapr) — die portable CNCF-Laufzeitumgebung für verteilte Anwendungen — über sein AWS-S3-Binding mit **RustFS**. Sie deklarieren eine Binding-Komponente mit einem RustFS-Bucket als Backend, starten einen Sidecar und nutzen die HTTP-API des Bindings, um ein Objekt zu erzeugen, zurückzulesen und unabhängig zu prüfen. Der Ablauf wurde mit `daprio/dapr:1.19.0` mit einem RustFS-Bucket und pfadbasierter Adressierung (Path-Style) verifiziert.
 
 Sie benötigen Docker. Dieses Setup ist für lokale Integrationstests gedacht, nicht für den Produktivbetrieb.
 
@@ -15,11 +15,11 @@ flowchart LR
 	Daprd -->|"bindings.aws.s3"| RustFS["RustFS :9000"]
 ```
 
-Anwendungen halten keine S3-Zugangsdaten oder Endpunkte. Der Sidecar stellt den Bucket als benanntes Binding bereit, und jede Operation ist ein POST an den Binding-Endpunkt mit einer `operation` und optionalen `metadata`.
+Anwendungen speichern selbst keine S3-Zugangsdaten oder Endpunkte. Der Sidecar stellt den Bucket als benanntes Binding bereit, und jede Operation ist ein POST an den Binding-Endpunkt mit einer `operation` und optionalen `metadata`.
 
 ## 1. Binding-Komponente deklarieren
 
-Erstellen Sie die Komponentendatei. Der `endpoint` enthält das Schema, und `forcePathStyle` entspricht der Path-Style-Adressierung von RustFS:
+Erstellen Sie die Komponentendatei. Der `endpoint` enthält das Schema, und `forcePathStyle` entspricht der pfadbasierten Adressierung von RustFS:
 
 ```yaml title="rustfs-s3.yaml"
 apiVersion: dapr.io/v1alpha1
@@ -57,7 +57,7 @@ docker run -d --name dapr \
   --resources-path /components
 ```
 
-Bestätigen Sie die Initialisierung des Bindings — das Log endet mit:
+Prüfen Sie die Initialisierung des Bindings — das Log endet mit:
 
 ```bash
 docker logs dapr 2>&1 | grep "successful init"
@@ -69,7 +69,7 @@ successful init for output binding (rustfs-s3 (bindings.aws.s3/v1))
 
 ## 3. Objekt über das Binding erzeugen
 
-Rufen Sie das Binding von einem beliebigen HTTP-Client auf, der den Sidecar erreicht. Die Metadaten `key` legen den Objektnamen fest:
+Rufen Sie das Binding von einem beliebigen HTTP-Client auf, der den Sidecar erreicht. Das Metadatenfeld `key` legt den Objektschlüssel fest:
 
 ```bash
 curl -s -X POST http://localhost:3500/v1.0/bindings/rustfs-s3 \
@@ -83,7 +83,7 @@ curl -s -X POST http://localhost:3500/v1.0/bindings/rustfs-s3 \
 
 ## 4. Objekt zurücklesen
 
-Die Operation `get` liefert den Objektinhalt im Antwortkörper:
+Die Operation `get` liefert den Objektinhalt im Antwort-Body:
 
 ```bash
 curl -s -X POST http://localhost:3500/v1.0/bindings/rustfs-s3 \
@@ -95,7 +95,7 @@ curl -s -X POST http://localhost:3500/v1.0/bindings/rustfs-s3 \
 hello from dapr
 ```
 
-Bestätigen Sie dasselbe Objekt mit einem unabhängigen Client:
+Prüfen Sie dasselbe Objekt mit einem unabhängigen Client:
 
 ```bash
 aws s3 cp s3://my-bucket/dapr/hello.txt - \
@@ -106,17 +106,17 @@ aws s3 cp s3://my-bucket/dapr/hello.txt - \
 hello from dapr
 ```
 
-![Dapr-Binding-Objekte in der RustFS-Konsole](./images/rustfs-dapr-binding.png)
+![Dapr-Binding-Objekte in der RustFS Console](./images/rustfs-dapr-binding.png)
 
-## 5. Anhalten oder Zurücksetzen
+## 5. Anhalten oder zurücksetzen
 
-Sidecar abreißen und die Bucket-Objekte behalten:
+So stoppen und entfernen Sie den Sidecar und behalten die Objekte im Bucket:
 
 ```bash
 docker rm -f dapr
 ```
 
-Demo-Objekt löschen:
+So löschen Sie das Demo-Objekt:
 
 ```bash
 aws s3 rm s3://my-bucket/dapr/hello.txt \
@@ -127,7 +127,7 @@ aws s3 rm s3://my-bucket/dapr/hello.txt \
 
 ### Binding schlägt beim Initialisieren mit einem S3-Fehler fehl
 
-Prüfen Sie die vier Adressierungswerte gemeinsam: `endpoint` muss das Schema enthalten, `region` ist auch für Nicht-AWS-Endpunkte Pflicht, und `forcePathStyle` muss `"true"` sein. Ohne `forcePathStyle` sendet Dapr virtual-hosted-Anfragen, die RustFS ablehnt.
+Prüfen Sie die vier Adressierungswerte gemeinsam: `endpoint` muss das Schema enthalten, `region` ist auch für Nicht-AWS-Endpunkte Pflicht, und `forcePathStyle` muss `"true"` sein. Ohne `forcePathStyle` sendet Dapr Anfragen im Virtual-Hosted-Stil, die RustFS ablehnt.
 
 ### `no such binding` beim Aufruf
 
@@ -135,10 +135,10 @@ Der Sidecar hat die Komponente nicht geladen — prüfen Sie, dass die Datei auf
 
 ### `get` liefert leeren Inhalt
 
-Der `metadata.key` stimmt nicht mit dem beim Erzeugen verwendeten Key überein. Keys sind case-sensitiv und enthalten das Präfix.
+Der Wert von `metadata.key` stimmt nicht mit dem beim Erzeugen verwendeten Objektschlüssel überein. Objektschlüssel unterscheiden Groß- und Kleinschreibung und schließen das Präfix ein.
 
 ## Nächste Schritte
 
 - Lesen Sie vor den Operationen `list`, `delete` oder `presign` die [S3-Kompatibilitätshinweise](/administration/protocols/s3).
-- Erstellen Sie dedizierte Produktionszugangsdaten mit [Zugangsdatenverwaltung](/security-compliance/iam/access-token) und referenzieren Sie sie über einen Dapr-Secret-Store statt Klartextwerten in der Komponente.
-- Folgen Sie der [Dapr-S3-Binding-Dokumentation](https://docs.dapr.io/reference/components-reference/supported-bindings/s3/) für den vollen Operationssatz und das Retry-Verhalten.
+- Erstellen Sie dedizierte Produktions-Zugangsdaten über die [Zugriffsschlüssel-Verwaltung](/security-compliance/iam/access-token) und referenzieren Sie sie über einen Dapr-Secret-Store statt als Klartextwerte in der Komponente.
+- Folgen Sie der [Dapr-S3-Binding-Dokumentation](https://docs.dapr.io/reference/components-reference/supported-bindings/s3/) für den vollständigen Funktionsumfang und das Retry-Verhalten.

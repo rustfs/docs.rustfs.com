@@ -50,7 +50,7 @@ velero install \
   --use-volume-snapshots=false
 ```
 
-Warten Sie, bis die Bereitstellung bereit ist und der Backup-Speicherort auf `Available` wechselt:
+Warten Sie, bis das Deployment bereit ist und der Backup-Speicherort auf `Available` wechselt:
 
 ```bash
 kubectl -n velero get pods
@@ -65,7 +65,7 @@ default   aws        velero-backups   Available  2026-09-22 ...   ReadWrite     
 
 ## 3. Cluster-Ressourcen sichern
 
-Legen Sie zwei Demo-Ressourcen an und sichern Sie den gesamten Bereich des Default-Namespace:
+Legen Sie zwei Demo-Ressourcen an und sichern Sie den gesamten Default-Namespace:
 
 ```bash
 kubectl create configmap demo-cm --from-literal=key=rustfs-velero-demo
@@ -106,7 +106,7 @@ kubectl delete deployment nginx
 velero restore create --from-backup demo-backup --wait
 ```
 
-Prüfen Sie, dass die Ressourcen mit ihrem ursprünglichen Inhalt zurück sind:
+Prüfen Sie, dass die Ressourcen mit ihrem ursprünglichen Inhalt wiederhergestellt wurden:
 
 ```bash
 kubectl get configmap demo-cm -o jsonpath="{.data.key}"
@@ -122,7 +122,7 @@ nginx   1/1     1            1           10s
 
 ## 6. Anhalten oder zurücksetzen
 
-Die Backups bleiben im Bucket `velero-backups` und lassen sich in jeden Cluster wiederherstellen, der Velero mit demselben Bucket betreibt. So entfernen Sie das Demo-Backup aus RustFS:
+Die Backups bleiben im Bucket `velero-backups` und lassen sich in jedem Cluster wiederherstellen, der Velero mit demselben Bucket betreibt. So entfernen Sie das Demo-Backup aus RustFS:
 
 ```bash
 velero backup delete demo-backup --confirm
@@ -146,7 +146,7 @@ Der Fehler `daemonset pod not found in running state` bedeutet, dass der Node-Ag
 
 ### `FailedValidation` direkt nach der Installation
 
-Der erste Backup-Versuch trifft einen Speicherort, der noch nicht geprüft wurde. Warten Sie, bis `velero backup-location get` den Wert `Available` meldet, bevor Sie Backups anlegen.
+Der erste Backup-Versuch greift auf einen Speicherort zu, der noch nicht geprüft wurde. Warten Sie, bis `velero backup-location get` den Wert `Available` meldet, bevor Sie Backups anlegen.
 
 ## Nächste Schritte
 

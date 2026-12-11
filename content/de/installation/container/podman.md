@@ -3,7 +3,7 @@ title: "Podman"
 description: "Betreiben Sie mit Podman eine RustFS-Instanz auf einem Knoten mit persistentem Containerspeicher."
 ---
 
-Podman kann das offizielle Image der Open Container Initiative (OCI) von RustFS ohne Daemon ausführen. Sie benötigen eine funktionsfähige Podman-Installation und die Berechtigung, Container zu erstellen.
+Podman kann das offizielle OCI-Image (Open Container Initiative) von RustFS ohne Daemon ausführen. Sie benötigen eine funktionsfähige Podman-Installation und die Berechtigung, Container zu erstellen.
 
 ## 1. Image abrufen
 
@@ -21,7 +21,7 @@ podman volume create rustfs-data
 
 :::note[Host-Verzeichnis per Bind-Mount einbinden]
 
-Das benannte Volume oben braucht keine weitere Vorbereitung. Wenn Sie stattdessen ein Host-Verzeichnis per Bind-Mount einhängen, läuft der Container als Benutzer `rustfs` ohne Root-Rechte mit der ID `10001`. Der Eigentümer des Host-Verzeichnisses muss `10001` sein, sonst treten Fehler `permission denied` auf:
+Das benannte Volume oben braucht keine weitere Vorbereitung. Wenn Sie stattdessen ein Host-Verzeichnis per Bind-Mount einhängen, läuft der Container als Benutzer `rustfs` ohne Root-Rechte mit der ID `10001`. Der Eigentümer des Host-Verzeichnisses muss `10001` sein, andernfalls treten Fehler wegen fehlender Berechtigungen („permission denied“) auf:
 
 ```bash
 chown -R 10001:10001 /path/to/host_directory

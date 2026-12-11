@@ -35,7 +35,7 @@ rc object copy /path/to/hello.txt rustfs/my-bucket/hello.txt
 rc object show rustfs/my-bucket/hello.txt
 ```
 
-## Ein Objekt ausdrücklich verschlüsseln
+## Ein Objekt explizit verschlüsseln
 
 Wenden Sie SSE-S3 auf ein einzelnes Ziel an, ohne den Bucket-Standard zu ändern:
 
@@ -74,4 +74,4 @@ Eine Anfrage auf Objektebene überschreibt den Bucket-Standard für diesen Schre
 
 ## Nächste Schritte
 
-Verwenden Sie [SSE-KMS](./kms.md#verify-kms-backed-encryption), wenn Sie eine ausdrückliche KMS-Schlüssel-ID benötigen, oder vergleichen Sie [SSE-C](./sse-c.md) für Schlüssel, die der Client behält.
+Verwenden Sie [SSE-KMS](./kms.md#verify-kms-backed-encryption), wenn Sie eine explizite KMS-Schlüssel-ID benötigen, oder vergleichen Sie [SSE-C](./sse-c.md) für Schlüssel, die der Client behält.

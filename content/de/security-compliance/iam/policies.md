@@ -61,8 +61,8 @@ Richtlinienzuordnungen verbinden eine benannte Richtlinie mit einem Benutzer ode
 | Operation | Methode und Pfad | Hinweise |
 | --- | --- | --- |
 | Richtlinie für Benutzer oder Gruppe setzen | `PUT /rustfs/admin/v3/set-user-or-group-policy?policyName=<policy>&userOrGroup=<name>&isGroup=<true\|false>` | Ersetzt die Zuordnung. Wird auch als `/rustfs/admin/v3/set-policy` bereitgestellt. Erfordert `admin:AttachUserOrGroupPolicy`. |
-| Richtlinien anhängen | `POST /rustfs/admin/v3/idp/builtin/policy/attach` | JSON-Body: `{"policies": ["readonly"], "user": "alice"}` (oder `"group"`). Ergänzt die bestehende Zuordnung. |
-| Richtlinien lösen | `POST /rustfs/admin/v3/idp/builtin/policy/detach` | Dieselbe Body-Form; entfernt Richtlinien aus der Zuordnung. |
+| Richtlinien zuordnen | `POST /rustfs/admin/v3/idp/builtin/policy/attach` | JSON-Body: `{"policies": ["readonly"], "user": "alice"}` (oder `"group"`). Ergänzt die bestehende Zuordnung. |
+| Richtlinien entfernen | `POST /rustfs/admin/v3/idp/builtin/policy/detach` | Dieselbe Body-Form; entfernt Richtlinien aus der Zuordnung. |
 | Richtlinienzuordnungen auflisten | `GET /rustfs/admin/v3/idp/builtin/policy-entities` | Zeigt, welche Benutzer und Gruppen welche Richtlinien haben. |
 
 ## Richtliniendokumente verwalten
@@ -161,7 +161,7 @@ Unterstützte Bedingungsoperatoren sind unter anderem: `StringEquals`, `StringNo
 
 :::note
 
-Ein ausdrückliches `Deny` hat immer Vorrang vor `Allow`. Das zweite Statement gilt daher für Löschoperationen, auch wenn `s3:*` sie ebenfalls trifft. Siehe die [Auswertungssemantik](./index.md#policy-evaluation-semantics).
+Ein explizites `Deny` hat immer Vorrang vor `Allow`. Das zweite Statement gilt daher für Löschoperationen, auch wenn `s3:*` sie ebenfalls trifft. Weitere Informationen finden Sie unter [Auswertungssemantik](./index.md#policy-evaluation-semantics).
 
 :::
 

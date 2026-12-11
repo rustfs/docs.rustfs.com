@@ -11,12 +11,12 @@ RustFS verwendet standardmäßig zwei Listener. Beide Bind-Adressen lassen sich 
 
 | Port | Listener | Konfiguriert über | Datenverkehr |
 | --- | --- | --- | --- |
-| `9000` | S3-API | `RUSTFS_ADDRESS` / `--address` | S3-Objekt-API, Admin-API und interne RPC von Knoten zu Knoten unter `/rustfs/rpc/` und `/rustfs/peer/` |
+| `9000` | S3-API | `RUSTFS_ADDRESS` / `--address` | S3-Objekt-API, Admin-API und interner Knoten-zu-Knoten-RPC-Verkehr unter `/rustfs/rpc/` und `/rustfs/peer/` |
 | `9001` | Console | `RUSTFS_CONSOLE_ADDRESS` / `--console-address` | Eingebettete Weboberfläche unter `/rustfs/console/`; deaktivieren Sie sie mit `RUSTFS_CONSOLE_ENABLE=false` |
 
 :::note[Konnektivität zwischen den Knoten]
 
-Die RPC zwischen den Knoten nutzt Port 9000 mit. In einem Cluster mit mehreren Knoten muss jeder Knoten jeden anderen Knoten auf dem S3-Port erreichen können. Einen eigenen Cluster-Port gibt es nicht.
+Der Knoten-zu-Knoten-RPC-Verkehr nutzt ebenfalls Port 9000. In einem Cluster mit mehreren Knoten muss jeder Knoten jeden anderen Knoten auf dem S3-Port erreichen können. Einen eigenen Cluster-Port gibt es nicht.
 
 :::
 
@@ -36,7 +36,7 @@ Geben Sie Port 9001 nur für vertrauenswürdige Netze frei. Wenn Sie die Console
 
 ## Endpunkte für Integritätsprüfungen
 
-Der S3-Listener auf Port **9000** stellt unauthentifizierte Prüf-Endpunkte bereit. Deaktivieren Sie sie mit `RUSTFS_HEALTH_ENDPOINT_ENABLE=false`. Die Console auf Port **9001** hat einen eigenen Integritätspfad.
+Der S3-Listener auf Port **9000** stellt unauthentifizierte Integritätsendpunkte bereit. Deaktivieren Sie sie mit `RUSTFS_HEALTH_ENDPOINT_ENABLE=false`. Die Console auf Port **9001** hat einen eigenen Integritätspfad.
 
 | Endpunkt | Port | Bedeutung |
 | --- | --- | --- |
@@ -46,7 +46,7 @@ Der S3-Listener auf Port **9000** stellt unauthentifizierte Prüf-Endpunkte bere
 | `GET /minio/health/cluster`, `GET /minio/health/cluster/read` | 9000 | Schreib- und Leseintegrität des Clusters (erfordert zusätzlich Lock-Quorum) |
 | `GET /rustfs/console/health` | 9001 | Integrität des Console-Prozesses |
 
-Ein bereiter Knoten antwortet mit `200` und `"ready": true`. Ein beeinträchtigter Knoten antwortet mit `503` und Details je Abhängigkeit:
+Ein bereiter Knoten antwortet mit `200` und `"ready": true`. Ein beeinträchtigter Knoten antwortet mit `503` und Details zu jeder Abhängigkeit:
 
 ```bash title="Probe examples"
 curl -fsS http://localhost:9000/health
@@ -63,7 +63,7 @@ Das Objekt `details` meldet `storage`, `iam` und `lock` (sowie `kms`, wenn konfi
 1. Melden Sie sich an der RustFS Console an.
 2. Öffnen Sie **Status**.
 3. Bestätigen Sie, dass der Cluster online ist, und prüfen Sie den Status von Servern, Netzwerk und Laufwerken.
-4. Klären Sie jeden offline geschalteten Server, jedes nicht verfügbare Laufwerk und jede fehlgeschlagene Netzwerkverbindung, bevor Sie Wartung oder Kapazitätsänderungen vornehmen.
+4. Klären Sie jeden offline befindlichen Server, jedes nicht verfügbare Laufwerk und jede fehlgeschlagene Netzwerkverbindung, bevor Sie Wartung oder Kapazitätsänderungen vornehmen.
 
 ### Clusterstatus mit rc prüfen
 
@@ -73,7 +73,7 @@ Führen Sie den Befehl für Clusterinformationen mit Ihrem konfigurierten Alias 
 rc admin info cluster rustfs
 ```
 
-Die Übersicht meldet den Clusterzustand, die RustFS-Version, die Zahl der Server und Laufwerke, den Backend-Typ und die Parität des Erasure Coding. Die Knotenliste zeigt Laufzeit, Netzwerkkonnektivität, Verfügbarkeit der Laufwerke und die Poolzugehörigkeit. Die Laufwerksliste zeigt Zustand sowie Pool, Set und Laufwerksposition jedes Laufwerks.
+Die Übersicht meldet den Clusterzustand, die RustFS-Version, die Anzahl der Server und Laufwerke, den Backend-Typ und die Erasure-Coding-Parität. Die Knotenliste zeigt Laufzeit, Netzwerkkonnektivität, Verfügbarkeit der Laufwerke und die Poolzugehörigkeit. Die Laufwerksliste zeigt Zustand sowie Pool, Set und Laufwerksposition jedes Laufwerks.
 
 Fordern Sie für maschinenlesbare Ausgabe JSON an:
 
@@ -98,7 +98,7 @@ Verwenden Sie denselben Befehl für Clusterinformationen:
 rc admin info cluster rustfs
 ```
 
-Die Zusammenfassung **Storage** (Speicher) meldet genutzte Kapazität, Gesamtkapazität und den genutzten Prozentsatz des Clusters. Jeder Eintrag unter **Disks** (Laufwerke) meldet genutzte, gesamte und verfügbare Kapazität dieses Laufwerks.
+Die Zusammenfassung **Storage** (Speicher) meldet genutzte Kapazität, Gesamtkapazität und die prozentuale Auslastung des Clusters. Jeder Eintrag unter **Disks** (Laufwerke) meldet genutzte, gesamte und verfügbare Kapazität dieses Laufwerks.
 
 Verwenden Sie die JSON-Ausgabe, wenn Sie die Werte in einem Skript oder einer Monitoring-Integration erfassen:
 

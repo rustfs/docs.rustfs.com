@@ -15,7 +15,7 @@ flowchart LR
 	CH -->|"MergeTree parts"| RustFS["RustFS :9000"]
 ```
 
-Die Disk `rustfs` ist eine ClickHouse-S3-Disk, die auf den Bucket `clickhouse-data` zeigt. Tabellen mit der passenden Speicher-Policy schreiben ihre Parts — Daten-, Index- und Prüfsummendateien — in den Bucket statt auf das lokale Dateisystem.
+Die Disk `rustfs` ist eine ClickHouse-S3-Disk, die auf den Bucket `clickhouse-data` verweist. Tabellen mit der passenden Speicher-Policy schreiben ihre Parts — Daten-, Index- und Prüfsummendateien — in den Bucket statt auf das lokale Dateisystem.
 
 ## 1. Projektdateien anlegen
 
@@ -54,7 +54,7 @@ Legen Sie die Speicherkonfiguration an und ersetzen Sie beide Platzhalter für d
 
 Der Endpunkt muss mit `/` enden und enthält den Bucket-Namen als erstes Pfadsegment. Innerhalb des Compose-Netzwerks lautet der Hostname `rustfs`. Vom Host aus verwenden Sie `http://localhost:9000/clickhouse-data/`.
 
-Starten Sie ClickHouse mit eingehängter Konfiguration:
+Starten Sie ClickHouse mit eingebundener Konfiguration:
 
 ```bash
 docker run -d --name clickhouse --network oo-rustfs_default \
@@ -115,7 +115,7 @@ dzp/zfblobhsatzdveqdrsfqcupkdehja
 izg/gvhchqobrizpkdftuvlmakkoutwps
 ```
 
-![In der RustFS-Console gespeicherte ClickHouse-Parts](./images/rustfs-clickhouse-disk.png)
+![In der RustFS Console gespeicherte ClickHouse-Parts](./images/rustfs-clickhouse-disk.png)
 
 Die Daten überstehen einen Container-Neustart, weil die Parts in RustFS liegen:
 
@@ -157,4 +157,4 @@ docker logs clickhouse | grep -i s3 | tail
 
 - Lesen Sie die [S3-Kompatibilitätshinweise](/de/administration/protocols/s3), bevor Sie weitere ClickHouse-Operationen einsetzen.
 - Erstellen Sie dedizierte Produktions-Zugangsdaten über die [Zugriffsschlüssel-Verwaltung](/de/security-compliance/iam/access-token).
-- Folgen Sie der [ClickHouse-Dokumentation zur S3-Disk](https://clickhouse.com/docs/engines/table-engines/mergetree-family/mergetree#table_engine-mergetree-s3), um eine Cache-Disk oder eine Policy für gestufte Speicherung mit heißer und kalter Stufe hinzuzufügen.
+- Folgen Sie der [ClickHouse-Dokumentation zur S3-Disk](https://clickhouse.com/docs/engines/table-engines/mergetree-family/mergetree#table_engine-mergetree-s3), um eine Cache-Disk oder eine Policy für gestufte Speicherung (Hot/Cold Tiering) hinzuzufügen.

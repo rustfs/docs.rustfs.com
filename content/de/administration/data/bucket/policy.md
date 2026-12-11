@@ -16,7 +16,7 @@ Bucket-Richtlinien und IAM-Richtlinien erfüllen unterschiedliche Zwecke:
 | Bucket-Richtlinie | Einen Bucket | Öffentlichen Zugriff gewähren, Einschränkungen auf Ressourcenebene hinzufügen oder den Zugriff auf einen Bucket autorisieren. |
 | IAM-Richtlinie | Einen Benutzer oder eine Gruppe | Festlegen, was eine authentifizierte Identität über eine oder mehrere Ressourcen tun darf. |
 
-Ein ausdrückliches `Deny` hat Vorrang vor einem `Allow`. Bucket-Eigentümer können die Bucket-Richtlinie weiterhin abrufen, ersetzen oder löschen, damit eine Deny-Anweisung die Richtlinienverwaltung nicht dauerhaft sperrt.
+Ein explizites `Deny` hat Vorrang vor einem `Allow`. Bucket-Eigentümer können die Bucket-Richtlinie weiterhin abrufen, ersetzen oder löschen, damit eine Deny-Anweisung die Richtlinienverwaltung nicht dauerhaft sperrt.
 
 RustFS implementiert die Standard-S3-Operationen `PutBucketPolicy`, `GetBucketPolicy`, `GetBucketPolicyStatus` und `DeleteBucketPolicy`.
 
@@ -82,7 +82,7 @@ Verwenden Sie ein Präfix in der Objekt-ARN, etwa `arn:aws:s3:::my-bucket/public
 
 Wenn `BlockPublicPolicy` in der Konfiguration Public Access Block (Sperre für öffentlichen Zugriff) des Buckets aktiviert ist, lehnt RustFS eine neue Richtlinie ab, die eine `Allow`-Anweisung mit einem Wildcard-Principal enthält. Lassen Sie diesen Schutz aktiviert, solange anonymer Zugriff nicht beabsichtigt ist.
 
-Public Access Block ersetzt keine sorgfältige Prüfung der Richtlinie. Ein vorhandenes ausdrückliches `Deny` setzt Allows weiterhin außer Kraft, und authentifizierte Anfragen werden weiterhin gegen IAM- und Bucket-Richtlinien geprüft.
+Public Access Block ersetzt keine sorgfältige Prüfung der Richtlinie. Ein vorhandenes explizites `Deny` setzt Allow-Anweisungen weiterhin außer Kraft, und authentifizierte Anfragen werden weiterhin gegen IAM- und Bucket-Richtlinien geprüft.
 
 ## Verwendung
 
@@ -176,14 +176,14 @@ aws s3api put-object \
 	--endpoint-url "$RUSTFS_ENDPOINT"
 ```
 
-Prüfen Sie, dass das zugelassene Objekt ohne Zugangsdaten heruntergeladen werden kann:
+Stellen Sie sicher, dass das zugelassene Objekt ohne Zugangsdaten heruntergeladen werden kann:
 
 ```bash
 curl --fail-with-body \
 	"${RUSTFS_ENDPOINT}/${BUCKET_NAME}/public/hello.txt"
 ```
 
-Prüfen Sie anschließend, dass ein Objekt außerhalb des zugelassenen Präfixes nicht öffentlich ist:
+Stellen Sie anschließend sicher, dass ein Objekt außerhalb des zugelassenen Präfixes nicht öffentlich zugänglich ist:
 
 ```bash
 aws s3api put-object \
@@ -196,7 +196,7 @@ curl --fail-with-body \
 	"${RUSTFS_ENDPOINT}/${BUCKET_NAME}/private/hello.txt"
 ```
 
-Die zweite `curl`-Anfrage sollte mit `AccessDenied` fehlschlagen. Prüfen Sie außerdem jede authentifizierte Benutzerrolle, die sich auf die Richtlinie stützt, besonders wenn das Dokument Bedingungen oder ausdrückliche Deny-Anweisungen enthält.
+Die zweite `curl`-Anfrage sollte mit `AccessDenied` fehlschlagen. Prüfen Sie außerdem jede authentifizierte Benutzerrolle, die sich auf die Richtlinie stützt, besonders wenn das Dokument Bedingungen oder explizite Deny-Anweisungen enthält.
 
 ## Nächste Schritte
 

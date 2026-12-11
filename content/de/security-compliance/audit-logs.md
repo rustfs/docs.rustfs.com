@@ -16,7 +16,7 @@ Audit-Ziele und Ereignisbenachrichtigungen erfüllen unterschiedliche Zwecke:
 | Filterung | Kein Ereignisfilter je Ziel | Filter für Ereignis, Präfix und Suffix |
 | Typische Verwendung | Sicherheitsinformations- und Ereignismanagement (SIEM), Compliance, Untersuchung | Anwendungsabläufe und Datenpipelines |
 
-RustFS unterstützt die Audit-Ziel-Familien Webhook, Kafka, MQTT, MySQL, PostgreSQL, NATS, Redis, AMQP und Pulsar. Jedes aktivierte Ziel erhält den Audit-Strom unabhängig.
+RustFS unterstützt die Audit-Zieltypen Webhook, Kafka, MQTT, MySQL, PostgreSQL, NATS, Redis, AMQP und Pulsar. Jedes aktivierte Ziel erhält den Audit-Strom unabhängig.
 
 Audit-Datensätze können Anfragepfade, Abfrageparameter, ausgewählte Header, Identitäts-Claims, Kennungen von Zugriffsschlüsseln, entfernte Hosts, User-Agents, den Antwortstatus und Fehler enthalten. Schützen Sie das Ziel und beschränken Sie den Zugriff entsprechend Ihren Aufbewahrungs- und Compliance-Anforderungen.
 
@@ -33,9 +33,9 @@ export RUSTFS_AUDIT_WEBHOOK_QUEUE_DIR_PRIMARY="/var/lib/rustfs/audit-primary"
 export RUSTFS_OUTBOUND_ALLOW_ORIGINS="https://audit.example.com"
 ```
 
-Starten Sie RustFS neu, nachdem Sie Ziele geändert haben, die über Umgebungsvariablen verwaltet werden. Der Zielname ist die kleingeschriebene Form des Suffixes der Umgebungsvariable. `_PRIMARY` erzeugt daher `primary`.
+Starten Sie RustFS neu, nachdem Sie Ziele geändert haben, die über Umgebungsvariablen verwaltet werden. Der Zielname ergibt sich aus dem kleingeschriebenen Suffix der Umgebungsvariablen: Aus `_PRIMARY` wird daher `primary`.
 
-RustFS sendet eine Integritätsprüfung per `HEAD` an den Wurzelpfad des Endpunkt-Origins, zum Beispiel `https://audit.example.com/`, und sendet JSON-`POST`-Anfragen an den vollständig konfigurierten Endpunkt. Der Origin muss auf `HEAD` antworten, Zustellanfragen müssen einen erfolgreichen HTTP-Status zurückgeben. Erlauben Sie dem Dienstkonto von RustFS, in das Warteschlangenverzeichnis zu schreiben.
+RustFS sendet eine Integritätsprüfung per `HEAD` an den Root-Pfad des Ziel-Origins, zum Beispiel `https://audit.example.com/`, und sendet JSON-`POST`-Anfragen an den vollständig konfigurierten Endpunkt. Der Origin muss auf `HEAD` antworten, Zustellanfragen müssen einen erfolgreichen HTTP-Status zurückgeben. Erlauben Sie dem Dienstkonto von RustFS, in das Warteschlangenverzeichnis zu schreiben.
 
 ### Webhook-Einstellungen
 
@@ -47,7 +47,7 @@ Verwenden Sie für alle Einstellungen dieses Ziels dasselbe Suffix `_PRIMARY`:
 | `RUSTFS_AUDIT_WEBHOOK_AUTH_TOKEN_PRIMARY` | Bearer-Token, das im Header `Authorization` gesendet wird |
 | `RUSTFS_AUDIT_WEBHOOK_QUEUE_DIR_PRIMARY` | Verzeichnis für wartende Audit-Datensätze |
 | `RUSTFS_AUDIT_WEBHOOK_QUEUE_LIMIT_PRIMARY` | Maximale Anzahl wartender Datensätze |
-| `RUSTFS_AUDIT_WEBHOOK_CLIENT_CERT_PRIMARY` | Client-Zertifikat für gegenseitiges TLS (mTLS) |
+| `RUSTFS_AUDIT_WEBHOOK_CLIENT_CERT_PRIMARY` | Client-Zertifikat für Mutual TLS (mTLS) |
 | `RUSTFS_AUDIT_WEBHOOK_CLIENT_KEY_PRIMARY` | Privater Schlüssel zum Client-Zertifikat |
 | `RUSTFS_AUDIT_WEBHOOK_CLIENT_CA_PRIMARY` | Zertifizierungsstelle, mit der der Empfänger geprüft wird |
 | `RUSTFS_AUDIT_WEBHOOK_SKIP_TLS_VERIFY_PRIMARY` | Deaktiviert die Prüfung des Serverzertifikats |
@@ -58,7 +58,7 @@ Verwenden Sie HTTPS für entfernte Sammelstellen. Lassen Sie die Zertifikatsprü
 
 :::
 
-Zu allen Zielfamilien und zielspezifischen Schlüsseln siehe [Umgebungsvariablen](/de/reference/environment-variables#event--audit-targets).
+Alle Zieltypen und zielspezifischen Schlüssel finden Sie unter [Umgebungsvariablen](/de/reference/environment-variables#event--audit-targets).
 
 ### Mehrere Ziele
 
@@ -105,7 +105,7 @@ aws --endpoint-url http://localhost:9000 \
 	s3 cp hello.txt s3://my-bucket/hello.txt
 ```
 
-Das Webhook erhält einen JSON-Audit-Eintrag. Die Felder hängen von der Operation ab, und leere optionale Felder können entfallen. Eine repräsentative Teilmenge ist:
+Der Webhook erhält einen JSON-Audit-Eintrag. Die Felder hängen von der Operation ab, und leere optionale Felder können entfallen. Eine repräsentative Teilmenge ist:
 
 ```json
 {
@@ -132,11 +132,11 @@ Behandeln Sie das Payload-Schema als erweiterbar. Werten Sie die Felder aus, die
 
 ### Zustellverhalten
 
-Wenn `RUSTFS_AUDIT_WEBHOOK_QUEUE_DIR_PRIMARY` konfiguriert ist, speichert RustFS ausstehende Datensätze auf der Festplatte und spielt sie nach vorübergehenden Zustellfehlern erneut ab. Dimensionieren Sie das Warteschlangenverzeichnis und `RUSTFS_AUDIT_WEBHOOK_QUEUE_LIMIT_PRIMARY` für das erwartete Ausfallfenster und überwachen Sie anschließend sowohl die Festplattennutzung als auch den Zustand des Ziels.
+Wenn `RUSTFS_AUDIT_WEBHOOK_QUEUE_DIR_PRIMARY` konfiguriert ist, speichert RustFS ausstehende Datensätze auf der Festplatte und stellt sie nach vorübergehenden Zustellfehlern erneut zu. Dimensionieren Sie das Warteschlangenverzeichnis und `RUSTFS_AUDIT_WEBHOOK_QUEUE_LIMIT_PRIMARY` für das erwartete Ausfallfenster und überwachen Sie anschließend sowohl die Festplattennutzung als auch den Zustand des Ziels.
 
-Die Webhook-Zustellung erfolgt mindestens einmal. Eine Zeitüberschreitung kann eintreten, nachdem der Empfänger eine Anfrage verarbeitet hat, aber bevor RustFS die Antwort sieht. Verwenden Sie deshalb `requestID` und andere stabile Felder, um Datensätze dort zu deduplizieren, wo das erforderlich ist.
+Die Webhook-Zustellung erfolgt mindestens einmal. Eine Zeitüberschreitung kann eintreten, nachdem der Empfänger eine Anfrage verarbeitet hat, aber bevor RustFS die Antwort erhält. Verwenden Sie deshalb `requestID` und andere stabile Felder, um Datensätze dort zu deduplizieren, wo das erforderlich ist.
 
-Der Empfänger sollte einen Datensatz erst bestätigen, nachdem er ihn dauerhaft angenommen hat. Ein Status ungleich Erfolg hält Fehler für den Zustellweg sichtbar. Nimmt der Empfänger einen Datensatz stillschweigend an und verwirft ihn, kann RustFS das nicht nachholen.
+Der Empfänger sollte einen Datensatz erst bestätigen, nachdem er ihn dauerhaft angenommen hat. Ein nicht erfolgreicher HTTP-Status hält Fehler für den Zustellweg sichtbar. Nimmt der Empfänger einen Datensatz stillschweigend an und verwirft ihn, kann RustFS das nicht nachholen.
 
 ## Nächste Schritte
 

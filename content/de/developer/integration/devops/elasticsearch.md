@@ -3,9 +3,9 @@ title: "Elasticsearch"
 description: "Verwenden Sie RustFS als S3-Snapshot-Repository für Elasticsearch-Indizes, bereitgestellt mit Docker Compose."
 ---
 
-In dieser Anleitung verbinden Sie [Elasticsearch](https://github.com/elastic/elasticsearch) — die verteilte Such- und Analyse-Engine — mit **RustFS** als S3-Snapshot-Repository für die Indizes. Sie starten Elasticsearch mit dem Plugin `repository-s3`, registrieren ein auf RustFS gestütztes Snapshot-Repository, indexieren Dokumente, erstellen einen Snapshot und prüfen den gesamten Zyklus, indem Sie den Index löschen und ihn aus RustFS wiederherstellen. Der Ablauf wurde mit `docker.elastic.co/elasticsearch/elasticsearch:8.18.0` und `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
+In dieser Anleitung verbinden Sie [Elasticsearch](https://github.com/elastic/elasticsearch) — die verteilte Such- und Analyse-Engine — mit **RustFS** als S3-Snapshot-Repository für dessen Indizes. Sie starten Elasticsearch mit dem Plugin `repository-s3`, registrieren ein auf RustFS basierendes Snapshot-Repository, indexieren Dokumente, erstellen einen Snapshot und überprüfen den gesamten Zyklus, indem Sie den Index löschen und ihn aus RustFS wiederherstellen. Der Ablauf wurde mit `docker.elastic.co/elasticsearch/elasticsearch:8.18.0` und `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
 
-Sie benötigen Docker mit dem Compose-Plugin. Dieses Setup ist für lokale Integrationstests gedacht, nicht für den Produktivbetrieb.
+Sie benötigen Docker mit dem Compose-Plugin. Diese Bereitstellung ist für lokale Integrationstests gedacht, nicht für den Produktivbetrieb.
 
 ## Architektur
 
@@ -16,7 +16,7 @@ flowchart LR
 	Init["init-bucket job"] -->|"create my-bucket"| RustFS
 ```
 
-Elasticsearch speichert die Primärdaten auf lokalen Festplatten und lagert Index-Backups in ein Snapshot-Repository aus. Das Plugin `repository-s3` schreibt Snapshot-Metadaten und Shard-Daten-Blobs über die S3-API mit pfadbasierter Adressierung (Path-Style) und unverschlüsseltem HTTP nach RustFS.
+Elasticsearch speichert die Primärdaten auf lokalen Festplatten und lagert Index-Backups in ein Snapshot-Repository aus. Das Plugin `repository-s3` schreibt Snapshot-Metadaten und Shard-Daten-Blobs über die S3-API mit pfadbasierter Adressierung (Path-Style) über unverschlüsseltes HTTP in RustFS.
 
 ## 1. Projektdateien anlegen
 
@@ -36,7 +36,7 @@ RUSTFS_SECRET_KEY=<your-secret-key>
 
 Verwenden Sie dedizierte Zugangsdaten für den Bucket. Nehmen Sie `.env` nicht in die Versionsverwaltung auf.
 
-Elasticsearch trennt die S3-Einstellungen zwischen `elasticsearch.yml` (nicht geheime Werte) und dem Keystore (Zugangsdaten). Erstellen Sie die Konfigurationsdatei:
+Elasticsearch teilt die S3-Einstellungen auf `elasticsearch.yml` (nicht geheime Werte) und den Keystore (Zugangsdaten) auf. Erstellen Sie die Konfigurationsdatei:
 
 ```yaml title="elasticsearch.yml"
 discovery.type: single-node
@@ -131,7 +131,7 @@ Prüfen Sie die Compose-Datei, bevor Sie Container starten:
 docker compose config
 ```
 
-Starten Sie die Dienste und warten Sie, bis Elasticsearch hochgefahren ist. Der erste Start installiert das Plugin und legt die Keystore-Einträge an, was ein bis zwei Minuten dauert:
+Starten Sie die Dienste und warten Sie, bis Elasticsearch hochgefahren ist. Beim ersten Start werden das Plugin installiert und die Keystore-Einträge angelegt; dies dauert ein bis zwei Minuten:
 
 ```bash
 docker compose up -d
@@ -167,7 +167,7 @@ curl -s "http://localhost:9200/rustfs_index/_count"
 
 ## 4. Snapshot erstellen
 
-Erstellen Sie einen Snapshot mit `wait_for_completion`, damit das Ergebnis sofort feststeht:
+Erstellen Sie einen Snapshot mit `wait_for_completion`, damit das Ergebnis sofort vorliegt:
 
 ```bash
 curl -s -X PUT "http://localhost:9200/_snapshot/rustfs_repo/snap1?wait_for_completion=true"
@@ -218,7 +218,7 @@ Die Dokumente sind wieder vorhanden, weil die Snapshot-Blobs aus RustFS gelesen 
 
 ## 7. Stack anhalten oder zurücksetzen
 
-Stoppen Sie die Container und behalten Sie das RustFS-Datenvolumen:
+Stoppen Sie die Container und behalten Sie das RustFS-Datenvolume:
 
 ```bash
 docker compose down
@@ -238,7 +238,7 @@ In den Keystore gehören nur `s3.client.default.access_key` und `s3.client.defau
 
 ### Wiederhergestellte oder neue Shards bleiben nicht zugewiesen
 
-Elasticsearch weist keine Shards mehr zu, wenn die Festplattennutzung die niedrige Watermark überschreitet (standardmäßig 85 Prozent). Geben Sie Speicherplatz frei oder deaktivieren Sie die Prüfung für einen lokalen Test:
+Elasticsearch weist keine Shards mehr zu, wenn die Festplattennutzung den unteren Schwellenwert (Low Watermark, standardmäßig 85 Prozent) überschreitet. Geben Sie Speicherplatz frei oder deaktivieren Sie die Prüfung für einen lokalen Test:
 
 ```bash
 curl -s -X PUT "http://localhost:9200/_cluster/settings" \
@@ -248,11 +248,11 @@ curl -s -X PUT "http://localhost:9200/_cluster/settings" \
 
 ### Die Wiederherstellung schlägt fehl, weil der Index bereits existiert
 
-Eine zuvor fehlgeschlagene Wiederherstellung lässt den Index zurück. Löschen Sie ihn mit `DELETE /rustfs_index` und führen Sie die Wiederherstellung erneut aus.
+Nach einer zuvor fehlgeschlagenen Wiederherstellung bleibt der Index bestehen. Löschen Sie ihn mit `DELETE /rustfs_index` und führen Sie die Wiederherstellung erneut aus.
 
 ### AccessDenied- oder 403-Antworten
 
-Stellen Sie sicher, dass die Zugangsdaten im Keystore mit den RustFS-Zugangsdaten übereinstimmen und dass der Dienst `create-bucket` erfolgreich abgeschlossen wurde:
+Stellen Sie sicher, dass die Zugangsdaten im Keystore mit den RustFS-Zugangsdaten übereinstimmen und dass der Dienst `create-bucket` erfolgreich durchgelaufen ist:
 
 ```bash
 docker compose logs create-bucket
@@ -261,5 +261,5 @@ docker compose logs create-bucket
 ## Nächste Schritte
 
 - Lesen Sie die [S3-Kompatibilitätshinweise](/de/administration/protocols/s3), bevor Sie weitere S3-Operationen verwenden.
-- Erstellen Sie dedizierte Produktions-Zugangsdaten über die [Zugriffsschlüssel-Verwaltung](/de/security-compliance/iam/access-token).
+- Erstellen Sie dedizierte Zugangsdaten für den Produktivbetrieb über die [Zugriffsschlüssel-Verwaltung](/de/security-compliance/iam/access-token).
 - Folgen Sie der [Elasticsearch-Snapshot-Dokumentation](https://www.elastic.co/docs/deploy-manage/tools/snapshot-and-restore) zur Snapshot-Lebenszyklusverwaltung (SLM).

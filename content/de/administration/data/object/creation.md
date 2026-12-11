@@ -1,6 +1,6 @@
 ---
 title: "Objekt erstellen"
-description: "Erstellen Sie Objekte über die RustFS-Oberfläche, mit rc oder über die S3-API."
+description: "Laden Sie Objekte über die RustFS-Console, mit rc oder über die S3-API hoch."
 ---
 
 Objekte sind die grundlegenden Speichereinheiten in RustFS. Sie enthalten Daten, Metadaten und einen eindeutigen Objektschlüssel. Diese Anleitung beschreibt das Erstellen von Objekten (Upload).
@@ -13,14 +13,14 @@ Objekte sind die grundlegenden Speichereinheiten in RustFS. Sie enthalten Daten,
 
 ## Objekte erstellen
 
-### RustFS-Oberfläche verwenden
+### RustFS-Console verwenden
 
 1. Melden Sie sich an der RustFS-Console an.
 2. Wählen Sie den Ziel-Bucket.
 3. Wählen Sie auf der Bucket-Seite oben rechts **New Directory** (Neues Verzeichnis), **New File** (Neue Datei) oder **Upload File/Folder** (Datei oder Ordner hochladen).
 4. Um von Ihrem lokalen Rechner hochzuladen, klicken Sie auf **Upload File/Folder**, wählen Sie die Dateien aus und klicken Sie auf **Start Upload** (Upload starten).
 
-![Objekterstellung über die Oberfläche](images/upload_file_from_ui.png)
+![Objekterstellung über die Console](images/upload_file_from_ui.png)
 
 Wählen Sie ein Objekt aus, um seine Details anzuzeigen.
 
@@ -78,4 +78,4 @@ aws s3api delete-object \
   --endpoint-url http://localhost:9000
 ```
 
-Prüfen Sie in der RustFS-Console, dass das Objekt nicht mehr angezeigt wird.
+Stellen Sie in der RustFS-Console sicher, dass das Objekt nicht mehr angezeigt wird.

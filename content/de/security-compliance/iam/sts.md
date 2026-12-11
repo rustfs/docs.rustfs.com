@@ -9,7 +9,7 @@ RustFS bietet zwei Mechanismen, um Zugangsdaten auszustellen, die von einer vorh
 
 Ein Dienstkonto ist ein Paar aus Zugriffsschlüssel und geheimem Zugriffsschlüssel, das einem übergeordneten IAM-Benutzer gehört (oder dem Root-Konto). Es authentifiziert sich wie ein normaler Schlüssel, wird aber als sein übergeordnetes Konto autorisiert:
 
-- **Geerbte Richtlinie (Standard).** Wird das Dienstkonto ohne Richtlinie angelegt, erbt es das, was die zusammengefassten Richtlinien des übergeordneten Benutzers zum Zeitpunkt der Anfrage erlauben.
+- **Geerbte Richtlinie (Standard).** Wird das Dienstkonto ohne Richtlinie angelegt, erbt es die Berechtigungen, die die zusammengeführten Richtlinien des übergeordneten Benutzers zum Zeitpunkt der Anfrage gewähren.
 - **An die Sitzung gebundene Richtlinie.** Wird beim Anlegen ein Richtliniendokument übergeben, wird es in das Dienstkonto eingebettet. Anfragen müssen dann sowohl von den Richtlinien des übergeordneten Kontos als auch von der eingebetteten Richtlinie erlaubt sein.
 - **Ablauf.** Optional lässt sich ein Ablaufzeitpunkt (RFC 3339) setzen; die Zugangsdaten funktionieren nach diesem Zeitpunkt nicht mehr.
 
@@ -50,14 +50,14 @@ Lassen Sie `accessKey` und `secretKey` weg, damit RustFS ein zufälliges Paar er
 
 ## Temporäre STS-Zugangsdaten
 
-RustFS stellt einen AWS-kompatiblen STS-Endpunkt an der Serverwurzel bereit (`POST /` mit formularcodierten Parametern). Zwei Aktionen werden unterstützt:
+RustFS stellt einen AWS-kompatiblen STS-Endpunkt unter dem Root-Pfad des Servers bereit (`POST /` mit formularcodierten Parametern). Zwei Aktionen werden unterstützt:
 
-- `AssumeRole` — für vorhandene IAM-Identitäten, signiert mit SigV4.
-- `AssumeRoleWithWebIdentity` — für OIDC-Identitäten, authentifiziert durch das JWT selbst (siehe [Externe Identität (OIDC)](../oidc/index.md)).
+- `AssumeRole` – für vorhandene IAM-Identitäten, signiert mit SigV4.
+- `AssumeRoleWithWebIdentity` – für OIDC-Identitäten, authentifiziert durch das JWT selbst (siehe [Externe Identität (OIDC)](../oidc/index.md)).
 
 ### AssumeRole
 
-Die Anfrage muss mit AWS Signature V4 von langfristigen IAM-Zugangsdaten signiert sein. Temporäre Zugangsdaten und Dienstkonten können `AssumeRole` nicht aufrufen. Bei der eingebauten IAM-Autorisierung wertet RustFS `sts:AssumeRole` für reguläre IAM-Benutzer im Nur-Deny-Modus aus: Ein passendes ausdrückliches `Deny` lehnt die Anfrage ab, ein separates `Allow` ist nicht erforderlich. Der Benutzer muss mindestens eine anwendbare Benutzer- oder Gruppenrichtlinienzuordnung haben, und alle zugeordneten Richtliniennamen müssen auflösbar sein.
+Die Anfrage muss mit AWS Signature V4 von langfristigen IAM-Zugangsdaten signiert sein. Temporäre Zugangsdaten und Dienstkonten können `AssumeRole` nicht aufrufen. Bei der integrierten IAM-Autorisierung wertet RustFS `sts:AssumeRole` für reguläre IAM-Benutzer im Nur-Deny-Modus aus: Ein passendes explizites `Deny` lehnt die Anfrage ab, ein separates `Allow` ist nicht erforderlich. Der Benutzer muss mindestens eine anwendbare Benutzer- oder Gruppenrichtlinienzuordnung haben, und alle zugeordneten Richtliniennamen müssen auflösbar sein.
 
 Formularparameter:
 
@@ -100,6 +100,6 @@ RustFS prüft das Token gegen den konfigurierten Anbieter (Signatur, Aussteller,
 
 :::warning
 
-Halten Sie `DurationSeconds` so kurz, wie es Ihre Arbeitslast zulässt. Abgeflossene temporäre Zugangsdaten bleiben bis zu ihrem Ablauf gültig.
+Halten Sie `DurationSeconds` so kurz, wie es Ihr Workload zulässt. Kompromittierte temporäre Zugangsdaten bleiben bis zu ihrem Ablauf gültig.
 
 :::

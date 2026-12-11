@@ -89,7 +89,7 @@ helm upgrade --install rustfs "$RUSTFS_CHART" \
 
 ## 3. Verteilten Modus installieren
 
-Setzen Sie für einen verteilten Cluster die Anzahl der Pods und Laufwerke ausdrücklich. Die Gesamtzahl der Datenlaufwerke entspricht `replicaCount * drivesPerNode`.
+Setzen Sie für einen verteilten Cluster die Anzahl der Pods und Laufwerke explizit. Die Gesamtzahl der Datenlaufwerke entspricht `replicaCount * drivesPerNode`.
 
 ```yaml title="distributed-values.yaml"
 mode:
@@ -165,4 +165,4 @@ Verwenden Sie `http://localhost:9000` als S3-Endpunkt und öffnen Sie `http://lo
 | `service.endpoint.port` | Port der S3-API | `9000` |
 | `service.console.port` | Console-Port | `9001` |
 
-Wir empfehlen, Speichergrößen ausdrücklich zu setzen. Die Chart-Standards sind nur für eine grundlegende Evaluierung gedacht.
+Wir empfehlen, Speichergrößen explizit zu setzen. Die Chart-Standards sind nur für eine grundlegende Evaluierung gedacht.

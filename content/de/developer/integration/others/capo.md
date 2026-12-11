@@ -15,7 +15,7 @@ pip install capo-s3
 
 ## Konfiguration
 
-Richten Sie den Client auf Ihren RustFS-Endpunkt aus. Ersetzen Sie `http://localhost:9000` durch Ihre Serveradresse und verwenden Sie Ihre eigenen [Zugriffsschlüssel](../../../security-compliance/iam/access-token.md). RustFS erfordert pfadbasierte Adressierung, die capo nativ über `force_path_style` aktiviert:
+Richten Sie den Client auf Ihren RustFS-Endpunkt aus. Ersetzen Sie `http://localhost:9000` durch Ihre Serveradresse und verwenden Sie Ihre eigenen [Zugriffsschlüssel](../../../security-compliance/iam/access-token.md). RustFS erfordert pfadbasierte Adressierung (Path-Style), die capo nativ über `force_path_style` aktiviert:
 
 ```python
 from capo_s3 import Credentials, S3Client
@@ -50,7 +50,7 @@ Erwartete Ausgabe:
 hello.txt 13
 ```
 
-Beim Zurücklesen gibt `get_object` eine Streaming-Antwort zurück, die als Kontextmanager verwendet wird:
+Beim Auslesen gibt `get_object` eine Streaming-Antwort zurück, die als Kontextmanager verwendet wird:
 
 ```python
 with s3.get_object(bucket="my-bucket", key="hello.txt") as response:
@@ -68,7 +68,7 @@ print(url)
 
 ## Asynchroner Client
 
-Der asynchrone Client akzeptiert dieselben Argumente und spiegelt jede Operation. Warten Sie jeden Aufruf mit `await` ab und verwenden Sie asynchrone Kontextmanager für den Client sowie für Streaming-Antworten:
+Der asynchrone Client akzeptiert dieselben Argumente und bildet jede Operation identisch ab. Warten Sie jeden Aufruf mit `await` ab und verwenden Sie asynchrone Kontextmanager für den Client sowie für Streaming-Antworten:
 
 ```python
 import asyncio

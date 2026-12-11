@@ -5,7 +5,7 @@ description: "Speichern Sie Jenkins-Build-Artefakte mit dem Plugin Artifact Mana
 
 In dieser Anleitung verbinden Sie [Jenkins](https://github.com/jenkinsci/jenkins) — den Automatisierungsserver — über das Plugin Artifact Manager on S3 mit **RustFS**. Sie starten Jenkins mit dem Plugin, richten den Artifact Manager auf einen RustFS-Bucket aus, führen einen Job aus, der ein Artefakt archiviert, und prüfen, dass das Artefakt in RustFS gespeichert wird. Der Ablauf wurde mit `jenkins/jenkins:lts-jdk17` (Jenkins 2.5xx LTS) und `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
 
-Sie benötigen Docker. Dieses Setup ist für lokale Integrationstests gedacht, nicht für den Produktivbetrieb.
+Sie benötigen Docker. Diese Bereitstellung ist für lokale Integrationstests gedacht, nicht für den Produktivbetrieb.
 
 ## Architektur
 
@@ -35,7 +35,7 @@ RUN jenkins-plugin-cli --plugins artifact-manager-s3 aws-credentials
 USER jenkins
 ```
 
-Das Plugin `artifact-manager-s3` bringt die AWS-Zugangsdatenunterstützung mit, die es benötigt. Wenn Sie `aws-credentials` ausdrücklich angeben, bleibt der Typ **AWS Credential** verfügbar.
+Das Plugin `artifact-manager-s3` bringt die erforderliche Unterstützung für AWS-Zugangsdaten mit. Durch die explizite Angabe von `aws-credentials` bleibt der Zugangsdatentyp **AWS Credential** verfügbar.
 
 Bauen Sie das Image und starten Sie Jenkins im selben Docker-Netzwerk wie RustFS:
 
@@ -45,7 +45,7 @@ docker run -d --name jenkins --network oo-rustfs_default \
   -p 8080:8080 -v jenkins-home:/var/jenkins_home jenkins-rustfs
 ```
 
-Schließen Sie den Einrichtungsassistenten ab und legen Sie anschließend AWS-Zugangsdaten an: **Manage Jenkins → Credentials → global → Add Credentials** (Jenkins verwalten, Zugangsdaten, global, Zugangsdaten hinzufügen). Wählen Sie die Art **AWS Credential**, die ID `rustfs-creds` und tragen Sie Ihren RustFS-Zugriffsschlüssel sowie den geheimen Zugriffsschlüssel ein.
+Schließen Sie den Einrichtungsassistenten ab und legen Sie anschließend AWS-Zugangsdaten an: **Manage Jenkins → Credentials → global → Add Credentials** (Jenkins verwalten, Zugangsdaten, global, Zugangsdaten hinzufügen). Wählen Sie den Typ **AWS Credential**, vergeben Sie die ID `rustfs-creds` und tragen Sie Ihren RustFS-Zugriffsschlüssel sowie den geheimen Zugriffsschlüssel ein.
 
 ## 2. Artifact Manager konfigurieren
 
@@ -89,7 +89,7 @@ pipeline {
 }
 ```
 
-Führen Sie den Build aus und warten Sie, bis er abgeschlossen ist. Die Artefakte werden transparent nach RustFS hochgeladen. Die Job-Konfiguration erwähnt S3 dabei nicht.
+Führen Sie den Build aus und warten Sie, bis er abgeschlossen ist. Die Artefakte werden transparent in RustFS hochgeladen; S3 muss in der Job-Konfiguration nicht erwähnt werden.
 
 ## 4. Objekte in RustFS prüfen
 
@@ -127,7 +127,7 @@ rc rb rustfs/jenkins-artifacts --force
 
 ### `StsException: The security token included in the request is invalid`
 
-Das Plugin ruft AWS STS auf, um Sitzungs-Zugangsdaten zu beziehen. Aktivieren Sie **Disable Session Token** in der S3-Konfiguration. Ein statisches Zugriffsschlüsselpaar kann einen STS-Aufruf nicht beantworten.
+Das Plugin ruft AWS STS auf, um Sitzungszugangsdaten zu beziehen. Aktivieren Sie **Disable Session Token** in der S3-Konfiguration. Ein statisches Zugriffsschlüsselpaar kann einen STS-Aufruf nicht beantworten.
 
 ### `UnknownHostException: jenkins-artifacts.rustfs`
 
@@ -135,10 +135,10 @@ Das Plugin verwendet Adressierung im Virtual-Hosted-Stil. Aktivieren Sie **Use P
 
 ### `No valid session credentials` oder Fehler mit leeren Zugangsdaten
 
-Stellen Sie sicher, dass auf der Seite AWS Configuration die Zugangsdaten ausgewählt und gespeichert sind, **bevor** die S3-Bucket-Einstellungen verwendet werden, und dass die ID der Zugangsdaten der von Ihnen angelegten ID entspricht.
+Stellen Sie sicher, dass auf der Seite **AWS Configuration** die Zugangsdaten ausgewählt und gespeichert sind, **bevor** die S3-Bucket-Einstellungen verwendet werden, und dass die Zugangsdaten-ID mit der zuvor angelegten ID übereinstimmt.
 
 ## Nächste Schritte
 
 - Lesen Sie die [S3-Kompatibilitätshinweise](/de/administration/protocols/s3), bevor Sie weitere Jenkins-Integrationen verwenden.
-- Erstellen Sie dedizierte Produktions-Zugangsdaten über die [Zugriffsschlüssel-Verwaltung](/de/security-compliance/iam/access-token).
+- Erstellen Sie dedizierte Zugangsdaten für den Produktivbetrieb über die [Zugriffsschlüssel-Verwaltung](/de/security-compliance/iam/access-token).
 - Folgen Sie der [Dokumentation zum Plugin Artifact Manager on S3](https://plugins.jenkins.io/artifact-manager-s3/) für die Stash-Unterstützung und Bereinigungsoptionen.

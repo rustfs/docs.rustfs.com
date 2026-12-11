@@ -13,11 +13,11 @@ Setzen Sie `RUSTFS_CORS_ALLOWED_ORIGINS` auf eine durch Kommas getrennte Liste v
 RUSTFS_CORS_ALLOWED_ORIGINS="https://app.example.com,https://admin.example.com"
 ```
 
-Wenn diese Variable nicht gesetzt oder leer ist, fügt der S3-Endpunkt keine allgemeinen CORS-Antwortheader hinzu. Eine Liste ausdrücklicher Origins erlaubt Browseranfragen mit Zugangsdaten von übereinstimmenden Origins.
+Wenn diese Variable nicht gesetzt oder leer ist, fügt der S3-Endpunkt keine allgemeinen CORS-Antwortheader hinzu. Eine Liste expliziter Origins erlaubt Browseranfragen mit Zugangsdaten von übereinstimmenden Origins.
 
 Sie können den Wert auf `*` setzen, um Anfragen von jeder Origin zuzulassen. Der Wildcard-Modus lässt keine Browser-Zugangsdaten zu.
 
-:::warning[In der Produktion ausdrückliche Origins verwenden]
+:::warning[In der Produktion explizite Origins verwenden]
 
 Verwenden Sie eine durch Kommas getrennte Zulassungsliste für Anwendungen, die Zugangsdaten senden. Reservieren Sie `*` für öffentliche Ressourcen, die keine Browseranfragen mit Zugangsdaten erfordern.
 
@@ -43,7 +43,7 @@ curl -i \
   http://localhost:9000/
 ```
 
-Prüfen Sie, dass `Access-Control-Allow-Origin` die erwartete Origin enthält. Wiederholen Sie die Prüfung mit einer nicht aufgeführten Origin und bestätigen Sie, dass sie nicht zugelassen wird.
+Stellen Sie sicher, dass `Access-Control-Allow-Origin` die erwartete Origin enthält. Wiederholen Sie die Prüfung mit einer nicht aufgeführten Origin und bestätigen Sie, dass sie nicht zugelassen wird.
 
 ## Nächste Schritte
 

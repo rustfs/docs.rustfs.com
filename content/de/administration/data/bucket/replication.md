@@ -37,7 +37,7 @@ Die Bucket-Replikation ist gerichtet. Konfigurieren Sie ein separates Ziel und e
 - Ein Quell-Bucket und ein Ziel-Bucket mit aktivierter Versionierung.
 - Eigene Ziel-Zugangsdaten, die die Versionierung des Ziel-Buckets abfragen und replizierte Objektversionen sowie Löschmarker schreiben können.
 - Ein Quelladministrator, der entfernte Ziele und die Replikationskonfiguration verwalten darf.
-- Netzwerkzugriff von jedem Quellknoten, der Replikationsarbeit ausführen kann, auf den Zielendpunkt.
+- Netzwerkzugriff von jedem Quellknoten, der Replikationsaufgaben ausführen kann, auf den Zielendpunkt.
 - Der RustFS-Client [`rc`](/de/operations/rc), installiert auf einem Administrationshost.
 
 Konfigurieren Sie für jede Bereitstellung einen `rc`-Alias. Verwenden Sie eigene Zugangsdaten und ersetzen Sie die Beispielendpunkte, bevor Sie die Befehle ausführen:
@@ -110,7 +110,7 @@ Die RustFS-Console fasst die Registrierung des entfernten Ziels und die Konfigur
 
 1. Melden Sie sich an der Console der Quellbereitstellung an.
 2. Öffnen Sie **Buckets**, suchen Sie den Quell-Bucket und wählen Sie **Settings** (Einstellungen).
-3. Aktivieren Sie unter **Data Protection** (Datenschutz) **Versioning** (Versionierung), falls sie deaktiviert ist.
+3. Aktivieren Sie unter **Data Protection** (Schutz von Daten) **Versioning** (Versionierung), falls sie deaktiviert ist.
 4. Wählen Sie unter **Automation** (Automatisierung) **Open Bucket Replication** (Bucket-Replikation öffnen).
 5. Wählen Sie **Add Replication Rule** (Replikationsregel hinzufügen).
 6. Konfigurieren Sie Ziel und Regel:
@@ -146,7 +146,7 @@ Verwenden Sie für wiederholbare Automatisierung oder Konfigurationsverwaltung d
 
 ### Replikationsregel mit rc hinzufügen
 
-Erstellen Sie eine asynchrone Regel, die neue und vorhandene Objekte kopiert und Löschmarker sowie ausdrückliche Versionslöschungen weitergibt:
+Erstellen Sie eine asynchrone Regel, die neue und vorhandene Objekte kopiert und Löschmarker sowie explizite Versionslöschungen weitergibt:
 
 ```bash
 rc bucket replication add source/my-bucket \
@@ -156,7 +156,7 @@ rc bucket replication add source/my-bucket \
 	--replicate delete,delete-marker,existing-objects
 ```
 
-`rc` registriert das Ziel, erhält die erzeugte ARN und wendet die Replikationsregel in einem Vorgang an. Lassen Sie `--replicate`-Flags für Verhalten weg, das Sie nicht möchten. Fügen Sie `--sync` nur hinzu, wenn Schreibvorgänge auf die synchrone Replikation warten müssen.
+`rc` registriert das Ziel, erhält die erzeugte ARN und wendet die Replikationsregel in einem Vorgang an. Lassen Sie `--replicate`-Flags für Optionen weg, die Sie nicht benötigen. Fügen Sie `--sync` nur hinzu, wenn Schreibvorgänge auf die synchrone Replikation warten müssen.
 
 Um die Replikation auf ein Präfix zu beschränken, fügen Sie `--prefix` hinzu:
 
@@ -217,7 +217,7 @@ rc bucket replication remove source/my-bucket --id replicate-all
 rc bucket replication remove source/my-bucket --all
 ```
 
-RustFS entfernt außerdem entfernte Replikationsziele, auf die die gelöschte Konfiguration verweist. Objekte oder Versionen, die bereits in den Ziel-Bucket kopiert wurden, werden nicht gelöscht. Entfernen oder behalten Sie diese Objekte entsprechend den Lebenszyklus- und Aufbewahrungsanforderungen des Ziel-Buckets.
+RustFS löscht außerdem die entfernten Replikationsziele, auf die die gelöschte Konfiguration verweist. Objekte oder Versionen, die bereits in den Ziel-Bucket kopiert wurden, werden nicht gelöscht. Entfernen oder behalten Sie diese Objekte entsprechend den Lebenszyklus- und Aufbewahrungsanforderungen des Ziel-Buckets.
 
 :::note[Antwort von rc 0.1.29 beim Entfernen]
 
@@ -257,7 +257,7 @@ rc object stat target/my-bucket-replica/hello.txt --json
 rc object show target/my-bucket-replica/hello.txt
 ```
 
-Vergleichen Sie die Werte `etag` und `size_bytes` von Quelle und Ziel und prüfen Sie anschließend, dass `object show` den erwarteten Inhalt zurückgibt.
+Vergleichen Sie die Werte `etag` und `size_bytes` von Quelle und Ziel und stellen Sie anschließend sicher, dass `object show` den erwarteten Inhalt zurückgibt.
 
 Um die Replikation von Löschmarkern zu prüfen, löschen Sie das Quellobjekt und listen Sie die Versionen auf beiden Buckets auf:
 

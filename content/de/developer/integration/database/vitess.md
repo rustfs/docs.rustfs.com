@@ -3,7 +3,7 @@ title: "Vitess"
 description: "Sichern Sie Vitess über die S3-Backup-Speicherimplementierung nach RustFS."
 ---
 
-In dieser Anleitung verbinden Sie [Vitess](https://github.com/vitessio/vitess) — das Datenbank-Clustering-System zur horizontalen Skalierung von MySQL — über die S3-Backup-Speicherimplementierung von Vitess mit **RustFS**. Sie bringen eine minimale Vitess-Topologie auf einem einzelnen Host hoch, führen `Backup` auf einem Tablet aus, prüfen die Backup-Chunks und `MANIFEST` im Bucket und lesen die Backup-Liste aus RustFS zurück. Der Ablauf wurde mit `vitess/lite` (Vitess v25.0.0-SNAPSHOT, gebaut am 2026-09-22), MySQL 8.4 und `rustfs/rustfs-x86-musl:v2.3.1` verifiziert. Stabile Releases von Vitess 20+ verwenden dieselben Flags.
+In dieser Anleitung verbinden Sie [Vitess](https://github.com/vitessio/vitess) — das Datenbank-Clustering-System zur horizontalen Skalierung von MySQL — über die S3-Backup-Speicherimplementierung von Vitess mit **RustFS**. Sie starten eine minimale Vitess-Topologie auf einem einzelnen Host, führen `Backup` auf einem Tablet aus, prüfen die Backup-Chunks und `MANIFEST` im Bucket und lesen die Backup-Liste aus RustFS zurück. Der Ablauf wurde mit `vitess/lite` (Vitess v25.0.0-SNAPSHOT, gebaut am 2026-09-22), MySQL 8.4 und `rustfs/rustfs-x86-musl:v2.3.1` verifiziert. Stabile Releases von Vitess 20+ verwenden dieselben Flags.
 
 Sie benötigen Docker. Diese Bereitstellung ist für lokale Integrationstests gedacht, nicht für den Produktivbetrieb.
 
@@ -16,11 +16,11 @@ flowchart LR
 	Tablet -->|"S3 API"| RustFS["RustFS :9000"]
 ```
 
-`vtctld` löst das Backup aus, ausgeführt wird es aber vom `vttablet`, dem das Tablet gehört: es erstellt einen Snapshot von MySQL, komprimiert die Daten in nummerierte Chunks und lädt sie zusammen mit einem `MANIFEST` über den S3-kompatiblen Endpunkt hoch.
+`vtctld` löst das Backup aus, ausgeführt wird es aber vom `vttablet`, dem das Tablet gehört: Es erstellt einen Snapshot von MySQL, komprimiert die Daten in nummerierte Chunks und lädt sie zusammen mit einem `MANIFEST` über den S3-kompatiblen Endpunkt hoch.
 
 ## 1. etcd und das Vitess-Image starten
 
-Vitess speichert seine Topologie in etcd, und das Image `vitess/lite` enthält alle Vitess-Binärdateien plus MySQL:
+Vitess speichert seine Topologie in etcd, und das Image `vitess/lite` enthält alle Vitess-Binärdateien sowie MySQL:
 
 ```bash
 docker run -d --name etcd --hostname etcd --network oo-rustfs_default \
@@ -130,7 +130,7 @@ Listen Sie das Backup-Präfix auf:
 rc ls rustfs/vitess-backups/ -r | head -4
 ```
 
-Das Tablet hat komprimierte Daten-Chunks plus die Metadatendateien hochgeladen:
+Das Tablet hat komprimierte Daten-Chunks sowie die Metadatendateien hochgeladen:
 
 ```text
 commerce/commerce/0/2026-09-23.011225.zone1-0000000100/0
@@ -138,7 +138,7 @@ commerce/commerce/0/2026-09-23.011225.zone1-0000000100/1
 commerce/commerce/0/2026-09-23.011225.zone1-0000000100/MANIFEST
 ```
 
-![Vitess-Backup-Dateien in der RustFS-Console](./images/rustfs-vitess-backups.png)
+![Vitess-Backup-Dateien in der RustFS Console](./images/rustfs-vitess-backups.png)
 
 Lesen Sie die Backup-Liste über `vtctld` aus RustFS zurück:
 
@@ -152,13 +152,13 @@ docker exec vtess /vt/bin/vtctldclient --server localhost:15998 GetBackups comme
 
 ## 6. Stoppen oder zurücksetzen
 
-Um die Demo abzubauen und die Bucket-Objekte zu behalten:
+So stoppen und entfernen Sie die Demo und behalten die Objekte im Bucket:
 
 ```bash
 docker rm -f vtess etcd
 ```
 
-Um die gespeicherten Backups zu löschen:
+So löschen Sie die gespeicherten Backups:
 
 ```bash
 rc rm rustfs/vitess-backups/ --recursive --force
@@ -168,11 +168,11 @@ rc rm rustfs/vitess-backups/ --recursive --force
 
 ### `cannot perform backup without my.cnf`
 
-Wenn Sie Verbindungsparameter wie `--db-socket` oder `--db-host` übergeben, überspringt `vttablet` das Laden von `my.cnf`, und Backups verweigern die Ausführung. Starten Sie `vttablet` mit `--mycnf-file`, das auf die Instanzkonfiguration zeigt, und lassen Sie den Socket von dort ermitteln. Deshalb liegt die MySQL-Instanz aus Schritt 2 im Verzeichnis `vt_0000000100`.
+Wenn Sie Verbindungsparameter wie `--db-socket` oder `--db-host` übergeben, überspringt `vttablet` das Laden von `my.cnf`, und Backups verweigern die Ausführung. Starten Sie `vttablet` mit `--mycnf-file`, das auf die Instanzkonfiguration verweist, und lassen Sie den Socket von dort ermitteln. Deshalb liegt die MySQL-Instanz aus Schritt 2 im Verzeichnis `vt_0000000100`.
 
 ### `unknown service vtctlservice.Vtctld`
 
-`vtctld` stellt die von `vtctldclient` verwendete API nur bereit, wenn die Service-Map sie enthält: `--service-map grpc-vtctl,grpc-vtctld`. Stellen Sie außerdem sicher, dass `vtctldclient --server` auf den gRPC-Port zeigt (hier `15998`), nicht auf den Port der Weboberfläche.
+`vtctld` stellt die von `vtctldclient` verwendete API nur bereit, wenn die Service-Map sie enthält: `--service-map grpc-vtctl,grpc-vtctld`. Stellen Sie außerdem sicher, dass `vtctldclient --server` auf den gRPC-Port verweist (hier `15998`), nicht auf den Port der Weboberfläche.
 
 ### `node doesn't exist: /vitess/global/cells/zone1/CellInfo`
 
@@ -180,7 +180,7 @@ Die Cell muss existieren, bevor Tablets sich registrieren. Führen Sie `vtctldcl
 
 ### Flag-Parse-Fehler wie `unknown shorthand flag`
 
-Vitess 20+ normalisiert Unterstriche zu Bindestrichen, schreiben Sie Flags daher im Bindestrich-Stil (`--tablet-path`). Ein langes Flag mit einem einzelnen Bindestrich wie `-tablet_dir` wird als Kurzoptionen gelesen und schlägt fehl.
+Vitess 20+ normalisiert Unterstriche zu Bindestrichen, schreiben Sie Flags daher im Bindestrich-Stil (`--tablet-path`). Ein langes Flag mit einem einzelnen Bindestrich wie `-tablet_dir` wird als eine Folge von Kurzoptionen interpretiert und schlägt fehl.
 
 ## Nächste Schritte
 

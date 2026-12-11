@@ -1,13 +1,13 @@
 ---
 title: "Terraform-Beispiele"
-description: "Verwalten Sie RustFS-Buckets und -Objekte mit Terraform, indem Sie den AWS-Provider auf einen benutzerdefinierten Endpunkt richten."
+description: "Verwalten Sie RustFS-Buckets und -Objekte mit Terraform, indem Sie den AWS-Provider für einen benutzerdefinierten Endpunkt konfigurieren."
 ---
 
-Der [Terraform-AWS-Provider](https://registry.terraform.io/providers/hashicorp/aws/latest) arbeitet mit RustFS, wenn Sie seinen S3-Endpunkt auf Ihren Server richten und pfadbasierte Adressierung (Path-Style) aktivieren.
+Der [Terraform-AWS-Provider](https://registry.terraform.io/providers/hashicorp/aws/latest) arbeitet mit RustFS zusammen, wenn Sie dessen S3-Endpunkt auf Ihren Server verweisen lassen und pfadbasierte Adressierung (Path-Style) aktivieren.
 
 ## Konfiguration
 
-Ersetzen Sie `http://localhost:9000` durch Ihre Serveradresse und verwenden Sie Ihre eigenen [Zugriffsschlüssel](../../security-compliance/iam/access-token.md). Die `skip`-Flags verhindern, dass der Provider Metadaten- und STS-Endpunkte aufruft, die es nur bei AWS gibt:
+Ersetzen Sie `http://localhost:9000` durch Ihre Serveradresse und verwenden Sie Ihre eigenen [Zugriffsschlüssel](../../security-compliance/iam/access-token.md). Die Skip-Flags verhindern, dass der Provider Metadaten- und STS-Endpunkte aufruft, die es nur bei AWS gibt:
 
 ```hcl title="main.tf"
 provider "aws" {

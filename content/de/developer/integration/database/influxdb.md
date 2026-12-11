@@ -3,7 +3,7 @@ title: "InfluxDB"
 description: "Betreiben Sie InfluxDB 3 Core mit RustFS als S3-Objektspeicher, bereitgestellt mit Docker Compose."
 ---
 
-In dieser Anleitung betreiben Sie [InfluxDB](https://github.com/influxdata/influxdb) — konkret **InfluxDB 3 Core**, die Rust-basierte Zeitreihendatenbank mit einer Parquet-Speicher-Engine — mit **RustFS** als Objektspeicher. Sie starten InfluxDB mit Docker Compose, schreiben Line Protocol über die HTTP-API, fragen es per SQL zurück, prüfen die persistierten Objekte in RustFS und bestätigen, dass die Daten einen Neustart von InfluxDB überstehen. Der Ablauf wurde mit `influxdb:3-core` (v3.11.5) und `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
+In dieser Anleitung betreiben Sie [InfluxDB](https://github.com/influxdata/influxdb) — konkret **InfluxDB 3 Core**, die Rust-basierte Zeitreihendatenbank mit einer Parquet-Speicher-Engine — mit **RustFS** als Objektspeicher. Sie starten InfluxDB mit Docker Compose, schreiben Line Protocol über die HTTP-API, fragen die Daten per SQL wieder ab, prüfen die persistierten Objekte in RustFS und bestätigen, dass die Daten einen Neustart von InfluxDB überstehen. Der Ablauf wurde mit `influxdb:3-core` (v3.11.5) und `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
 
 Sie benötigen Docker mit dem Compose-Plugin. Dieses Setup ist für lokale Integrationstests gedacht, nicht für den Produktivbetrieb.
 
@@ -16,7 +16,7 @@ flowchart LR
 	Init["init-bucket job"] -->|"create my-bucket"| RustFS
 ```
 
-InfluxDB 3 Core hält Katalog, Write-Ahead-Log und Parquet-Datendateien im konfigurierten Objektspeicher. Schreibvorgänge landen zuerst im WAL und werden nach RustFS persistiert, sodass jeder Schreibvorgang einen Neustart übersteht, noch bevor die Kompaktierung Parquet-Dateien erzeugt. Der Server verwendet standardmäßig pfadbasierte Adressierung (Path-Style) gegenüber dem konfigurierten Endpunkt.
+InfluxDB 3 Core hält Katalog, Write-Ahead-Log und Parquet-Datendateien im konfigurierten Objektspeicher. Schreibvorgänge landen zuerst im WAL und werden nach RustFS persistiert, sodass jeder Schreibvorgang einen Neustart übersteht, noch bevor die Kompaktierung Parquet-Dateien erzeugt. Der Server verwendet standardmäßig pfadbasierte Adressierung (Path-Style) für den konfigurierten Endpunkt.
 
 ## 1. Projektdateien anlegen
 
@@ -115,7 +115,7 @@ volumes:
   rustfs-data:
 ```
 
-`--object-store s3` mit `--aws-endpoint` leitet alle Katalog-, WAL- und Parquet-Schreibvorgänge an RustFS. InfluxDB verwendet standardmäßig pfadbasierte Adressierung (Path-Style) gegenüber dem Endpunkt, und `--aws-allow-http` erlaubt Plain HTTP innerhalb des Compose-Netzwerks.
+`--object-store s3` mit `--aws-endpoint` leitet alle Katalog-, WAL- und Parquet-Schreibvorgänge an RustFS. InfluxDB verwendet standardmäßig pfadbasierte Adressierung für den Endpunkt, und `--aws-allow-http` erlaubt unverschlüsseltes HTTP innerhalb des Compose-Netzwerks.
 
 ## 2. Bereitstellung starten
 
@@ -182,7 +182,7 @@ write: 204
 
 ## 5. Mit SQL abfragen
 
-Fragen Sie die Messung über die SQL-API zurück:
+Fragen Sie die Messdaten über die SQL-API wieder ab:
 
 ```bash
 curl -sG "http://localhost:8181/api/v3/query_sql" \
@@ -234,17 +234,17 @@ curl -sG "http://localhost:8181/api/v3/query_sql" \
 [{"cnt":30}]
 ```
 
-Die Zählung bleibt unverändert, weil Katalog und WAL aus RustFS wiedereingespielt wurden — der Objektspeicher ist die persistente Schicht, genau wie in Produktionstopologien.
+Die Anzahl bleibt unverändert, weil Katalog und WAL aus RustFS wiedereingespielt wurden — der Objektspeicher ist die persistente Schicht, genau wie in Produktionstopologien.
 
 ## 8. Stack stoppen oder zurücksetzen
 
-Stoppen Sie die Container und behalten Sie das RustFS-Datenvolumen:
+Stoppen Sie die Container und behalten Sie das RustFS-Datenvolume:
 
 ```bash
 docker compose down
 ```
 
-Um die gespeicherten Daten zu löschen und mit einem leeren RustFS-Volumen zu beginnen, fügen Sie ausdrücklich `--volumes` hinzu:
+Um die gespeicherten Daten zu löschen und mit einem leeren RustFS-Volume zu beginnen, fügen Sie ausdrücklich `--volumes` hinzu:
 
 ```bash
 docker compose down --volumes
@@ -270,7 +270,7 @@ docker compose logs create-bucket
 
 ### Verbindungs- oder Zertifikatsfehler
 
-`--aws-endpoint` nimmt eine vollständige URL; `--aws-allow-http` erlaubt Plain HTTP für den Container-Netzwerk-Endpunkt. Verwenden Sie innerhalb des Compose-Netzwerks `http://rustfs:9000` und auf dem Host `http://localhost:9000`.
+`--aws-endpoint` erwartet eine vollständige URL; `--aws-allow-http` erlaubt unverschlüsseltes HTTP für den Container-Netzwerk-Endpunkt. Verwenden Sie innerhalb des Compose-Netzwerks `http://rustfs:9000` und auf dem Host `http://localhost:9000`.
 
 ## Nächste Schritte
 

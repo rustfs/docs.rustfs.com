@@ -3,7 +3,7 @@ title: "Kubernetes-Upgrade"
 description: "Aktualisieren Sie RustFS-Bereitstellungen unter dem Helm-Chart oder dem RustFS Operator und prüfen Sie jedes Rollout."
 ---
 
-Aktualisieren Sie eine Kubernetes-Bereitstellung über das Werkzeug, dem ihre Ressourcen gehören. Verwenden Sie Helm für eine direkte Installation mit dem RustFS-Helm-Chart. Bei einer Operator-Installation aktualisieren Sie das Operator-Release und jeden Tenant über die jeweiligen deklarativen Konfigurationen.
+Aktualisieren Sie eine Kubernetes-Bereitstellung über das Tool, das deren Ressourcen verwaltet. Verwenden Sie Helm für eine direkte Installation mit dem RustFS-Helm-Chart. Bei einer Operator-Installation aktualisieren Sie das Operator-Release und jeden Tenant über die jeweiligen deklarativen Konfigurationen.
 
 ## Vor dem Upgrade
 
@@ -20,7 +20,7 @@ Löschen Sie während eines Upgrades oder Rollbacks keine PersistentVolumeClaims
 
 Dieser Ablauf gilt für RustFS, das direkt mit dem [RustFS-Helm-Chart](/de/installation/cloud-native/helm-chart/installation) installiert wurde. Er gilt nicht für einen Tenant, den der RustFS Operator angelegt hat.
 
-Notieren Sie die aktuelle Release-Revision, die Chart-Version, die Anwendungsversion und die wirksam gesetzten, von Ihnen gelieferten Werte:
+Notieren Sie die aktuelle Release-Revision, die Chart-Version, die Anwendungsversion und die aktuell wirksamen, benutzerdefinierten Werte:
 
 ```bash
 helm status rustfs --namespace rustfs
@@ -41,7 +41,7 @@ Wenn Sie einen Quellcode-Checkout verwenden, checken Sie das RustFS-Zielrelease 
 export RUSTFS_CHART=./helm/rustfs
 ```
 
-Aktualisieren Sie Ihre gepflegte Values-Datei um release-spezifische Änderungen. Setzen Sie `image.rustfs.tag` auf die konkrete RustFS-Version, die Sie betreiben wollen, und führen Sie dann das Upgrade aus:
+Aktualisieren Sie Ihre gepflegte Values-Datei um release-spezifische Änderungen. Setzen Sie `image.rustfs.tag` auf die konkrete RustFS-Version, die Sie betreiben möchten, und führen Sie dann das Upgrade aus:
 
 ```bash
 helm upgrade rustfs "$RUSTFS_CHART" \
@@ -89,7 +89,7 @@ helm rollback rustfs <previous-revision> \
 	--timeout 10m
 ```
 
-Prüfen Sie nach dem Rollback erneut den Workload und den Bereitschafts-Endpunkt. Deinstallieren Sie das Release nicht und löschen Sie seine PVCs nicht.
+Prüfen Sie nach dem Rollback erneut den Workload und den Bereitschaftsendpunkt. Deinstallieren Sie das Release nicht und löschen Sie seine PVCs nicht.
 
 ## Eine Operator-Bereitstellung aktualisieren
 
@@ -143,7 +143,7 @@ kubectl -n rustfs-system rollout status deployment/rustfs-operator-console --tim
 kubectl get tenants --all-namespaces
 ```
 
-CRD-Änderungen gehören nicht zur Helm-Release-Historie, und `helm rollback` stellt sie nicht wieder her. Lesen Sie die Kompatibilitäts- und Migrationshinweise des Zielreleases, bevor Sie ein Rollback des Controllers erwägen. Wenn dieses Release ein Downgrade ausdrücklich unterstützt, stellen Sie die vorherige Helm-Revision wieder her, ohne ältere CRD-Dateien anzuwenden:
+CRD-Änderungen gehören nicht zur Helm-Release-Historie, und `helm rollback` stellt sie nicht wieder her. Lesen Sie die Kompatibilitäts- und Migrationshinweise des Zielreleases, bevor Sie ein Rollback des Controllers erwägen. Wenn dieses Release ein Downgrade explizit unterstützt, stellen Sie die vorherige Helm-Revision wieder her, ohne ältere CRD-Dateien anzuwenden:
 
 ```bash
 helm history rustfs-operator --namespace rustfs-system
@@ -153,11 +153,11 @@ helm rollback rustfs-operator <previous-revision> \
 	--timeout 10m
 ```
 
-Führen Sie kein Downgrade über eine dokumentierte Einwegmigration von Workload oder Sicherheit hinweg aus. Rollen Sie stattdessen vorwärts auf ein korrigiertes Operator-Release.
+Führen Sie kein Downgrade über eine dokumentierte, nicht umkehrbare Workload- oder Sicherheitsmigration hinweg aus. Rollen Sie stattdessen vorwärts auf ein korrigiertes Operator-Release.
 
 ### Einen Tenant aktualisieren
 
-Der Operator besitzt die StatefulSets jedes Tenants. Ändern Sie deren Container-Images nicht direkt, weil die Reconciliation das vom Tenant deklarierte Image wiederherstellt.
+Der Operator verwaltet die StatefulSets jedes Tenants. Ändern Sie deren Container-Images nicht direkt, da der Abgleich (Reconciliation) sonst wieder das in der Tenant-Ressource deklarierte Image herstellt.
 
 Notieren Sie das aktuelle Tenant-Image und bestätigen Sie die Bedingung `Ready`:
 

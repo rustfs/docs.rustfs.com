@@ -78,7 +78,7 @@ hudi-demo/events/.hoodie/20260922015803291.commit.requested
 hudi-demo/events/<partition>/<filegroup>/<parquet-block>
 ```
 
-![In der RustFS-Console gespeicherte Hudi-Tabellendateien](./images/rustfs-hudi-table.png)
+![In der RustFS Console gespeicherte Hudi-Tabellendateien](./images/rustfs-hudi-table.png)
 
 ## 3. Stoppen oder zurücksetzen
 
@@ -96,7 +96,7 @@ Hudi lehnt den Standard-Serializer von Spark ab. Übergeben Sie `--conf spark.se
 
 ### `Partition-path field has to be non-empty` oder Fehler der Keygenerator-Klasse
 
-Belassen Sie für eine nicht partitionierte Tabelle den Standard-Key-Generator und setzen Sie `hoodie.datasource.write.keygenerator.class` nicht. Setzen Sie `hoodie.datasource.write.partitionpath.field` auf die leere Zeichenkette.
+Belassen Sie für eine nicht partitionierte Tabelle den Standard-Key-Generator und setzen Sie `hoodie.datasource.write.keygenerator.class` nicht. Setzen Sie `hoodie.datasource.write.partitionpath.field` auf eine leere Zeichenkette.
 
 ### `NoSuchMethodError` oder `ClassNotFoundException` beim Hudi-Schreibvorgang
 

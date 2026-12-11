@@ -5,14 +5,14 @@ description: "Stellen Sie RustFS hinter HAProxy mit getrennten HTTPS-Routen für
 
 Verwenden Sie **HAProxy**, um TLS zu terminieren und getrennte Hostnamen zur RustFS-S3-API und zur Console (Weboberfläche) zu leiten. In dieser Bereitstellung betreiben Sie HAProxy und eine RustFS-Instanz mit einem Knoten unter Docker Compose. Sie benötigen Docker Engine, Docker Compose, zwei DNS-Einträge und ein TLS-Zertifikat, das beide Hostnamen abdeckt.
 
-Diese Anleitung verwendet diese Beispiel-Hostnamen:
+Diese Anleitung verwendet die folgenden Beispiel-Hostnamen:
 
 - `s3.example.com` für die S3-API
 - `console.example.com` für die Console
 
 Ersetzen Sie sie durch Hostnamen, die auf den Docker-Host zeigen.
 
-:::warning[S3 vom Wurzelpfad bereitstellen]
+:::warning[S3 unter dem Wurzelpfad bereitstellen]
 
 Veröffentlichen Sie die S3-API nicht unter einem Pfad wie `/s3/`. AWS Signature Version 4 enthält den Anfragepfad und den Host, daher kann das Umschreiben eines der beiden Werte signierte Anfragen ungültig machen.
 
@@ -96,7 +96,7 @@ backend rustfs_console
     server rustfs rustfs:9001 check inter 10s fall 3 rise 2 cookie rustfs
 ```
 
-HAProxy behält den eingehenden Host und den Anfragepfad bei, solange Sie sie nicht ausdrücklich umschreiben. Die langen Timeouts für Client, Server und Tunnel nehmen Streaming-S3-Operationen und Console-WebSocket-Verbindungen auf.
+HAProxy behält den eingehenden Host und den Anfragepfad bei, solange Sie sie nicht ausdrücklich umschreiben. Die langen Timeouts für Client, Server und Tunnel sind auf langlaufende Streaming-S3-Operationen und Console-WebSocket-Verbindungen ausgelegt.
 
 Das Console-Backend setzt ein Affinitäts-Cookie. Bei einem RustFS-Server hat es keine Routing-Wirkung, aber wenn Sie es in der Grundkonfiguration belassen, bleibt das Verhalten gleich, sobald Sie Knoten hinzufügen.
 
@@ -157,7 +157,7 @@ Nur HAProxy veröffentlicht Host-Ports. Die RustFS-Ports `9000` und `9001` bleib
 
 ## 5. Die Bereitstellung prüfen und starten
 
-Rendern Sie die Compose-Konfiguration und starten Sie RustFS:
+Prüfen Sie die Compose-Konfiguration und starten Sie RustFS:
 
 ```bash
 docker compose config
@@ -177,7 +177,7 @@ docker compose up -d haproxy
 docker compose ps
 ```
 
-Wenn ein Dienst nicht gesund wird, prüfen Sie seine Logs:
+Wenn ein Dienst die Integritätsprüfung nicht besteht, prüfen Sie seine Logs:
 
 ```bash
 docker compose logs haproxy

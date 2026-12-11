@@ -28,7 +28,7 @@ Das Aussetzen der Versionierung beendet das normale Erzeugen neuer Versions-IDs,
 ### Versionierung eines vorhandenen Buckets aktivieren oder aussetzen
 
 1. Öffnen Sie **Buckets**, suchen Sie den Bucket und wählen Sie **Settings** (Einstellungen).
-2. Suchen Sie unter **Data Protection** (Datenschutz) den Eintrag **Versioning** (Versionierung).
+2. Suchen Sie unter **Data Protection** (Schutz von Daten) den Eintrag **Versioning** (Versionierung).
 3. Aktivieren Sie die Versionierung oder setzen Sie sie nach Bedarf aus.
 
 Die Einstellungsseite meldet `Enabled`, `Suspended` oder `Disabled`. Sie weist außerdem darauf hin, dass das Aussetzen vorhandene Versionen bewahrt.
@@ -40,7 +40,7 @@ Die Einstellungsseite meldet `Enabled`, `Suspended` oder `Disabled`. Sie weist a
 3. Wählen Sie **Versions** (Versionen), um verfügbare Versionen und Löschmarker anzuzeigen.
 4. Laden Sie die benötigte Version herunter und laden Sie sie erneut hoch, damit ihr Inhalt die neueste Version wird.
 
-## `rc` verwenden
+## rc verwenden
 
 Erstellen Sie einen Bucket und aktivieren Sie die Versionierung:
 
@@ -68,7 +68,7 @@ rc object stat rustfs/my-bucket/hello.txt \
 	--version-id <version-id> --json
 ```
 
-Stellen Sie eine frühere Version wieder her, indem Sie ihren Inhalt herunterladen und als neue neueste Version hochladen:
+Stellen Sie eine frühere Version wieder her, indem Sie ihren Inhalt herunterladen und als neue aktuelle Version hochladen:
 
 ```bash
 rc object show rustfs/my-bucket/hello.txt \
@@ -105,9 +105,9 @@ rc bucket version info rustfs/my-bucket
 Nachdem Sie die Versionierung aktiviert haben:
 
 1. Laden Sie denselben Objektschlüssel zweimal mit unterschiedlichem Inhalt hoch.
-2. Führen Sie `rc bucket version list` aus und prüfen Sie, dass beide Einträge unterschiedliche Versions-IDs haben.
+2. Führen Sie `rc bucket version list` aus und stellen Sie sicher, dass beide Einträge unterschiedliche Versions-IDs haben.
 3. Rufen Sie jede Version mit `rc object show --version-id` ab und vergleichen Sie den Inhalt.
-4. Löschen Sie den Objektschlüssel ohne Versions-ID und prüfen Sie, dass ein Löschmarker erscheint.
+4. Löschen Sie den Objektschlüssel ohne Versions-ID und stellen Sie sicher, dass ein Löschmarker erscheint.
 5. Rufen Sie eine ältere Version über die Versions-ID ab, um zu bestätigen, dass sie wiederherstellbar bleibt.
 
 ## Betriebliche Hinweise

@@ -3,7 +3,7 @@ title: "Registry"
 description: "Verbinden Sie Container-Registries über S3-kompatible Objektspeicher-Schnittstellen mit RustFS."
 ---
 
-Nutzen Sie **RustFS** als Objektspeicher-Backend für Container-Registries mit S3-kompatiblem Storage-Treiber.
+Nutzen Sie **RustFS** als Objektspeicher-Backend für Container-Registries mit S3-kompatiblem Speichertreiber.
 
 ## Registries
 

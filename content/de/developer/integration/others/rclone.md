@@ -3,7 +3,7 @@ title: "rclone-Integration"
 description: "Synchronisieren Sie RustFS-Buckets mit rclone, hängen Sie sie ein und stellen Sie sie über die S3-kompatible API bereit."
 ---
 
-In dieser Anleitung verbinden Sie [rclone](https://github.com/rclone/rclone) — das Kommandozeilenwerkzeug zum Synchronisieren von Dateien mit Cloud-Speicher — über sein S3-Backend mit **RustFS**. Sie konfigurieren ein S3-Remote für RustFS, kopieren und synchronisieren Dateien, lesen Objekte zurück, veröffentlichen einen Bucket über HTTP mit `rclone serve` und hängen den Bucket mit `rclone mount` als lokales Dateisystem ein. Der Ablauf wurde mit `rclone v1.75.1` gegen `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
+In dieser Anleitung verbinden Sie [rclone](https://github.com/rclone/rclone) — das Kommandozeilenwerkzeug zum Synchronisieren von Dateien mit Cloud-Speicher — über sein S3-Backend mit **RustFS**. Sie konfigurieren ein S3-Remote für RustFS, kopieren und synchronisieren Dateien, rufen Objekte wieder ab, veröffentlichen einen Bucket über HTTP mit `rclone serve` und hängen den Bucket mit `rclone mount` als lokales Dateisystem ein. Der Ablauf wurde mit `rclone v1.75.1` gegen `rustfs/rustfs-x86-musl:v2.3.1` verifiziert.
 
 Sie benötigen Docker oder eine lokale rclone-Binärdatei. Diese Bereitstellung ist für lokale Integrationstests gedacht, nicht für den Produktivbetrieb.
 
@@ -41,7 +41,7 @@ rc mb rustfs/rclone-demo
 rclone copy /data rustfs:rclone-demo/seed
 ```
 
-Listen Sie auf und lesen Sie zurück:
+Listen Sie die Objekte auf und lesen Sie eine Datei aus:
 
 ```bash
 rclone ls rustfs:rclone-demo/seed
@@ -58,7 +58,7 @@ hello from rclone
 
 ## 3. Ein Verzeichnis synchronisieren
 
-`rclone sync` macht das Ziel identisch mit der Quelle, einschließlich Löschungen. Entfernen Sie eine lokale Datei und synchronisieren Sie:
+`rclone sync` macht das Ziel identisch mit der Quelle, einschließlich Löschungen. Entfernen Sie eine lokale Datei und führen Sie die Synchronisierung aus:
 
 ```bash
 rm /data/hello.txt
@@ -70,7 +70,7 @@ rclone lsf rustfs:rclone-demo/seed
 blob.bin
 ```
 
-`hello.txt` verschwindet aus dem Bucket. Fügen Sie zuerst `--dry-run` hinzu, um die Änderungen vorzuschauen, ohne den Bucket zu verändern.
+`hello.txt` verschwindet aus dem Bucket. Verwenden Sie zuerst `--dry-run`, um die Änderungen vorab zu prüfen, ohne den Bucket zu verändern.
 
 ## 4. Einen Bucket über HTTP bereitstellen
 
@@ -127,18 +127,18 @@ rclone purge rustfs:rclone-demo
 
 ### `Access Denied` oder leere Auflistungen
 
-Prüfen Sie, dass `endpoint` das Schema enthält und dass das Schlüsselpaar zu einem RustFS-Zugriffsschlüssel passt. Der Wert `region` ist für den S3-Signer erforderlich, auch wenn RustFS ihn ignoriert. Belassen Sie `us-east-1`.
+Prüfen Sie, dass `endpoint` das Schema enthält und dass das Schlüsselpaar mit einem gültigen RustFS-Zugriffsschlüsselpaar übereinstimmt. Der Wert `region` ist für den S3-Signer erforderlich, auch wenn RustFS ihn ignoriert. Belassen Sie `us-east-1`.
 
-### Der Mount scheitert mit `fusermount3: mount failed: Permission denied`
+### Der Mount schlägt mit `fusermount3: mount failed: Permission denied` fehl
 
-Das Einhängen braucht das FUSE-Gerät und erhöhte Rechte. Starten Sie in einem Container mit `--device /dev/fuse --cap-add SYS_ADMIN` und verwenden Sie `--privileged`, wenn der Mount-Helfer weiterhin scheitert. Prüfen Sie auf einem Host, dass `fuse3` installiert ist und `/dev/fuse` existiert.
+Für das Einhängen werden das FUSE-Gerät und erhöhte Rechte benötigt. Starten Sie den Container mit `--device /dev/fuse --cap-add SYS_ADMIN` und verwenden Sie `--privileged`, falls der Mount-Hilfsprozess weiterhin fehlschlägt. Prüfen Sie auf einem Host, dass `fuse3` installiert ist und `/dev/fuse` existiert.
 
 ### Die Synchronisierung hat am Ziel nichts gelöscht
 
-`rclone copy` löscht nie. Nur `rclone sync` (oder `rclone delete`) entfernt Zielobjekte, und `--dry-run` ist der sichere Weg, beides vorzuschauen.
+`rclone copy` löscht nie. Nur `rclone sync` (oder `rclone delete`) entfernt Zielobjekte, und mit `--dry-run` können Sie beide Operationen sicher vorab prüfen.
 
 ## Nächste Schritte
 
 - Lesen Sie die [S3-Kompatibilitätshinweise](/de/administration/protocols/s3), bevor Sie weitere rclone-Backends einsetzen.
-- Erstellen Sie dedizierte Produktions-Zugangsdaten über die [Zugriffsschlüssel-Verwaltung](/de/security-compliance/iam/access-token).
+- Erstellen Sie dedizierte Zugangsdaten für den Produktivbetrieb über die [Zugriffsschlüssel-Verwaltung](/de/security-compliance/iam/access-token).
 - Folgen Sie der [rclone-S3-Dokumentation](https://rclone.org/s3/) für Flags wie `--transfers`, Bandbreitengrenzen und Crypt-Overlays.

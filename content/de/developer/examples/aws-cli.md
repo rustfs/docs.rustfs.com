@@ -3,7 +3,7 @@ title: "AWS CLI"
 description: "Verbinden Sie die AWS CLI mit RustFS und führen Sie grundlegende Objektoperationen aus."
 ---
 
-Die [AWS CLI](https://docs.aws.amazon.com/cli/) ist das offizielle Befehlszeilenwerkzeug von Amazon für S3 und funktioniert mit RustFS über das Flag `--endpoint-url`.
+Die [AWS CLI](https://docs.aws.amazon.com/cli/) ist das offizielle Befehlszeilen-Tool von Amazon für S3 und funktioniert mit RustFS über das Flag `--endpoint-url`.
 
 ## Installation
 
@@ -32,7 +32,7 @@ Default output format [None]: json
 
 :::note
 
-Wenn Sie bei der Installation keine Anmeldedaten gesetzt haben, lautet der Standard für lokale Tests `rustfsadmin` / `rustfsadmin`. Verwenden Sie ihn niemals außerhalb eines wegwerfbaren lokalen Tests.
+Wenn Sie bei der Installation keine Anmeldedaten gesetzt haben, lautet der Standard für lokale Tests `rustfsadmin` / `rustfsadmin`. Verwenden Sie ihn niemals außerhalb temporärer lokaler Tests.
 
 :::
 
@@ -70,4 +70,4 @@ aws s3 ls s3://my-bucket --endpoint-url http://localhost:9000
 
 ## Nächste Schritte
 
-Schreiben Sie Anwendungen, die RustFS verwenden, mit einem [S3-SDK](../sdk/index.md), oder verwalten Sie Objekte mit [`rc`](/de/operations/rc).
+Entwickeln Sie Anwendungen für RustFS mit einem [S3-SDK](../sdk/index.md) oder verwalten Sie Objekte mit [`rc`](/de/operations/rc).

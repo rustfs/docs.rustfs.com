@@ -3,7 +3,7 @@ title: "s3cmd"
 description: "Verbinden Sie s3cmd mit RustFS und führen Sie grundlegende Objektoperationen über die Befehlszeile aus."
 ---
 
-[s3cmd](https://s3tools.org/s3cmd) ist ein Befehlszeilenclient für S3-kompatiblen Speicher. Richten Sie s3cmd mit einer kleinen Konfigurationsdatei auf Ihren RustFS-Endpunkt aus.
+[s3cmd](https://s3tools.org/s3cmd) ist ein Befehlszeilenclient für S3-kompatiblen Speicher. Verbinden Sie s3cmd über eine kurze Konfigurationsdatei mit Ihrem RustFS-Endpunkt.
 
 ## Installation
 

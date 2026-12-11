@@ -14,4 +14,4 @@ In diesem Abschnitt verwalten Sie RustFS über die Console (Weboberfläche), adm
 - [CORS-Konfiguration](./cors/index.md) beschreibt den ursprungsübergreifenden Zugriff auf RustFS-Dienste.
 - [Anfragen im Virtual-Hosted-Stil](/de/integration/virtual) beschreiben die domänenbasierte S3-Adressierung.
 
-Für Identität, Verschlüsselung, Transportsicherheit und Audit-Protokollierung lesen Sie [Sicherheit und Compliance](/de/security-compliance).
+Für Identitätsverwaltung, Verschlüsselung, Transportsicherheit und Audit-Protokollierung lesen Sie [Sicherheit und Compliance](/de/security-compliance).

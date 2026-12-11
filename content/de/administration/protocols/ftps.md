@@ -35,7 +35,7 @@ Geben Sie einen RustFS-Zugriffsschlüssel als FTP-Benutzernamen und den zugehör
 
 :::danger[Unverschlüsseltes FTP legt Zugangsdaten offen]
 
-FTP sendet Zugangsdaten und Daten ohne Verschlüsselung. Binden Sie unverschlüsseltes FTP nur an ein Loopback oder ein isoliertes Testnetz. Verwenden Sie FTPS für jede entfernte oder produktive Verbindung.
+FTP sendet Zugangsdaten und Daten ohne Verschlüsselung. Binden Sie unverschlüsseltes FTP nur an die Loopback-Schnittstelle oder ein isoliertes Testnetz. Verwenden Sie FTPS für jede entfernte oder produktive Verbindung.
 
 :::
 
@@ -69,7 +69,7 @@ FTP und FTPS verwenden getrennte Listener und Umgebungsvariablen.
 | `RUSTFS_FTPS_PASSIVE_PORTS` | Bereich passiver Datenports im Format `start-end`, einschließlich Anfang und Ende. | `40000-50000` |
 | `RUSTFS_FTPS_EXTERNAL_IP` | Öffentliche IP oder öffentlicher Hostname, der passiven Clients mitgeteilt wird, wenn RustFS hinter NAT steht. | Nicht gesetzt |
 
-Der Standard-Build von RustFS aktiviert das Feature `ftps` zur Build-Zeit, das sowohl FTP als auch FTPS bereitstellt. Wenn Sie RustFS mit `--no-default-features` bauen, nehmen Sie das Feature ausdrücklich auf:
+Der Standard-Build von RustFS aktiviert das Feature `ftps` zur Build-Zeit, das sowohl FTP als auch FTPS bereitstellt. Wenn Sie RustFS mit `--no-default-features` bauen, nehmen Sie das Feature explizit auf:
 
 ```bash
 cargo build --release --features ftps
@@ -122,7 +122,7 @@ export RUSTFS_FTPS_PASSIVE_PORTS=40000-50000
 rustfs /path/to/data
 ```
 
-RustFS verlangt TLS sowohl auf dem FTPS-Steuerkanal als auch auf dem Datenkanal. Konfigurieren Sie Clients für **explicit FTP over TLS** (explizites FTP über TLS), manchmal bezeichnet als **FTPES** oder **Require explicit FTP over TLS**. Implizites FTPS ist nicht der Modus, den dieser Listener implementiert.
+RustFS verlangt TLS sowohl auf dem FTPS-Steuerkanal als auch auf dem Datenkanal. Konfigurieren Sie Clients für **explicit FTP over TLS** (explizites FTP über TLS), manchmal bezeichnet als **FTPES** oder **Require explicit FTP over TLS**. Implizites FTPS wird von diesem Listener nicht implementiert.
 
 Wenn das Zertifikatsverzeichnis fehlt, nicht vorhanden ist oder kein verwendbares Zertifikat und keinen verwendbaren Schlüssel enthält, schlägt die FTPS-Initialisierung fehl. Allgemeine Hinweise zu Zertifikaten stehen unter [TLS konfigurieren](/de/integration/tls-configured).
 
@@ -132,7 +132,7 @@ FTP verwendet den Steuerport für Befehle und eine separate Datenverbindung für
 
 1. Lassen Sie eingehenden TCP-Verkehr zum konfigurierten Steuerport zu.
 2. Lassen Sie eingehenden TCP-Verkehr zu jedem Port im konfigurierten passiven Bereich zu.
-3. Setzen Sie `RUSTFS_FTP_EXTERNAL_IP` oder `RUSTFS_FTPS_EXTERNAL_IP`, wenn Clients über NAT oder einen Load Balancer verbinden.
+3. Setzen Sie `RUSTFS_FTP_EXTERNAL_IP` oder `RUSTFS_FTPS_EXTERNAL_IP`, wenn sich Clients über NAT oder einen Load Balancer verbinden.
 
 Ein FTPS-Server hinter NAT kann beispielsweise seinen öffentlichen Hostnamen bekannt geben:
 
@@ -141,7 +141,7 @@ export RUSTFS_FTPS_EXTERNAL_IP=storage.example.com
 export RUSTFS_FTPS_PASSIVE_PORTS=40000-40100
 ```
 
-Verwenden Sie die entsprechenden Variablen mit FTP-Präfix für den unverschlüsselten FTP-Listener. RustFS unterstützt den aktiven und den passiven Übertragungsmodus. Der passive Modus lässt sich durch Client-Firewalls in der Regel leichter betreiben.
+Verwenden Sie die entsprechenden Variablen mit FTP-Präfix für den unverschlüsselten FTP-Listener. RustFS unterstützt den aktiven und den passiven Übertragungsmodus. Der passive Modus funktioniert hinter Client-Firewalls in der Regel problemloser.
 
 ## Verwendung
 
@@ -237,7 +237,7 @@ Verwenden Sie diese Einstellungen in grafischen FTP-Clients wie FileZilla oder C
 | Passwort | Geheimer Zugriffsschlüssel von RustFS | Geheimer Zugriffsschlüssel von RustFS |
 | Übertragungsmodus | Passiv | Passiv |
 
-Wenn die Anmeldung gelingt, Verzeichnisauflistungen oder Übertragungen aber in ein Zeitlimit laufen, prüfen Sie zuerst die Firewall-Regeln der passiven Ports und die Einstellung der externen IP.
+Wenn die Anmeldung gelingt, Verzeichnisauflistungen oder Übertragungen aber wegen eines Timeouts fehlschlagen, prüfen Sie zuerst die Firewall-Regeln der passiven Ports und die Einstellung der externen IP.
 
 ## Nächste Schritte
 

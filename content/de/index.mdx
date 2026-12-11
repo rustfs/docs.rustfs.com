@@ -1,13 +1,13 @@
 ---
-title: "RustFS-Dokumentation"
-description: "Installieren Sie RustFS unter Linux, in Containern, auf Kubernetes, unter macOS oder Windows."
+title: "RustFS-Dokumentation | S3-kompatibler Objektspeicher"
+description: "Installieren und betreiben Sie RustFS, einen S3-kompatiblen verteilten Objektspeicher – einschließlich S3-API, Kubernetes, Erasure Coding, MinIO-kompatibler Migration und Cluster-Betrieb."
 ---
 
 <div className="rustfs-install-home">
   <div className="rustfs-install-intro">
     <div className="rustfs-install-lede">
-      RustFS ist ein in Rust entwickeltes, verteiltes Objektspeichersystem für
-      S3-kompatible Workloads. Diese Dokumentation behandelt die Installation,
+      RustFS ist ein in Rust geschriebenes, S3-kompatibles verteiltes
+      Objektspeichersystem. Diese Dokumentation behandelt die Installation,
       Administration, Sicherheit und den Betrieb von RustFS-Clustern.
     </div>
     <a className="rustfs-install-overview" href="/de/installation">
@@ -32,7 +32,7 @@ description: "Installieren Sie RustFS unter Linux, in Containern, auf Kubernetes
       <span className="rustfs-install-icon rustfs-install-icon--docker"><BrandLogo name="docker" /></span>
       <span className="rustfs-install-copy">
         <strong>Mit Docker installieren</strong>
-        <span>Führen Sie RustFS als Container aus — zur lokalen Evaluierung oder für verwaltete Bereitstellungen.</span>
+        <span>Führen Sie RustFS als Container aus – zur lokalen Evaluierung oder für verwaltete Bereitstellungen.</span>
       </span>
       <ArrowRight className="rustfs-install-arrow" aria-hidden="true" />
     </a>
@@ -41,7 +41,7 @@ description: "Installieren Sie RustFS unter Linux, in Containern, auf Kubernetes
       <span className="rustfs-install-icon rustfs-install-icon--podman"><BrandLogo name="podman" /></span>
       <span className="rustfs-install-copy">
         <strong>Mit Podman installieren</strong>
-        <span>Stellen Sie mit Podman einen RustFS-Container ohne Root-Rechte und ohne Daemon bereit.</span>
+        <span>Stellen Sie mit Podman einen RustFS-Container ohne Root-Rechte oder ohne Daemon bereit.</span>
       </span>
       <ArrowRight className="rustfs-install-arrow" aria-hidden="true" />
     </a>
@@ -125,6 +125,20 @@ description: "Installieren Sie RustFS unter Linux, in Containern, auf Kubernetes
 
     <a
       className="rustfs-install-card rustfs-install-card--external"
+      href="https://weeny.cloud/deploy/rustfs"
+      target="_blank"
+      rel="noreferrer"
+    >
+      <span className="rustfs-install-icon rustfs-install-icon--docker"><BrandLogo name="docker" /></span>
+      <span className="rustfs-install-copy">
+        <strong>Auf Weeny Cloud bereitstellen</strong>
+        <span>Betreiben Sie einen Einzelknoten-S3-Endpunkt mit persistentem Speicher auf Ihrem eigenen Weeny-Cloud-Server.</span>
+      </span>
+      <ArrowUpRight className="rustfs-install-arrow" aria-hidden="true" />
+    </a>
+
+    <a
+      className="rustfs-install-card rustfs-install-card--external"
       href="https://www.stackhero.io/en-US/services/RustFS/benefits"
       target="_blank"
       rel="noreferrer"
@@ -132,7 +146,7 @@ description: "Installieren Sie RustFS unter Linux, in Containern, auf Kubernetes
       <span className="rustfs-install-icon rustfs-install-icon--stackhero"><BrandLogo name="stackhero" /></span>
       <span className="rustfs-install-copy">
         <strong>Auf Stackhero bereitstellen</strong>
-        <span>Managed RustFS: unbegrenzter Traffic und unbegrenzte Anfragen, auf dedizierten, privaten Instanzen in Europa und den USA.</span>
+        <span>Verwaltetes RustFS: unbegrenzter Datenverkehr und unbegrenzte Anfragen auf privaten, dedizierten Instanzen in Europa und den USA.</span>
       </span>
       <ArrowUpRight className="rustfs-install-arrow" aria-hidden="true" />
     </a>

@@ -16,7 +16,7 @@ flowchart LR
 	Init["init-bucket job"] -->|"create my-bucket"| RustFS
 ```
 
-Das Plugin `flink-s3-fs-hadoop` registriert das Schema `s3://` für den Filesystem-Connector von Flink. Endpunkt, pfadbasierte Adressierung (Path-Style), Plain HTTP und Zugangsdaten werden über `s3.*`-Properties in `flink-conf.yaml` konfiguriert (übergeben via `FLINK_PROPERTIES`).
+Das Plugin `flink-s3-fs-hadoop` registriert das Schema `s3://` für den Filesystem-Connector von Flink. Endpunkt, pfadbasierte Adressierung (Path-Style), unverschlüsseltes HTTP und Zugangsdaten werden über `s3.*`-Properties in `flink-conf.yaml` konfiguriert (übergeben über `FLINK_PROPERTIES`).
 
 ## 1. Projektdateien anlegen
 
@@ -239,19 +239,19 @@ Sie können das Präfix auch in der RustFS Console anzeigen:
 
 ## 6. RustFS S3 Tables verwenden
 
-RustFS S3 Tables bietet einen integrierten Apache-Iceberg-REST-Katalog, sodass Flink einen Tabellen-Bucket als verwaltetes Iceberg-Warehouse nutzen kann, während die Daten in RustFS bleiben. Aktivieren Sie einen Tabellen-Bucket und richten Sie den REST-Katalog des Flink-Iceberg-Connectors auf RustFS, wie in [S3 Tables](/de/administration/data/s3-tables) beschrieben: Die REST-Katalog-URI ist `http://<rustfs-host>:9000/iceberg`, das Warehouse ist der Bucket-Name, und sowohl Kataloganfragen (AWS Signature Version 4, Signing-Name `s3`) als auch der S3-Dateizugriff verwenden pfadbasierte Adressierung (Path-Style).
+RustFS S3 Tables bietet einen integrierten Apache-Iceberg-REST-Katalog, sodass Flink einen Tabellen-Bucket als verwaltetes Iceberg-Warehouse nutzen kann, während die Daten in RustFS bleiben. Aktivieren Sie einen Tabellen-Bucket und richten Sie den REST-Katalog des Flink-Iceberg-Connectors auf RustFS aus, wie in [S3 Tables](/de/administration/data/s3-tables) beschrieben: Die REST-Katalog-URI ist `http://<rustfs-host>:9000/iceberg`, das Warehouse ist der Bucket-Name, und sowohl Kataloganfragen (AWS Signature Version 4, Signing-Name `s3`) als auch der S3-Dateizugriff verwenden pfadbasierte Adressierung.
 
-Laut der S3-Tables-Support-Matrix validieren Sie die exakten Flink- und Iceberg-Versionen Ihrer Bereitstellung gegen den Katalog, bevor Sie diesen Pfad in Produktion übernehmen.
+Prüfen Sie gemäß der S3-Tables-Support-Matrix die genauen Flink- und Iceberg-Versionen Ihrer Bereitstellung am Katalog, bevor Sie diesen Weg im Produktivbetrieb einsetzen.
 
 ## 7. Stack stoppen oder zurücksetzen
 
-Stoppen Sie die Container und behalten Sie das RustFS-Datenvolumen:
+Stoppen Sie die Container und behalten Sie das RustFS-Datenvolume:
 
 ```bash
 docker compose down
 ```
 
-Um die gespeicherten Dateien zu löschen und mit einem leeren RustFS-Volumen zu beginnen, fügen Sie ausdrücklich `--volumes` hinzu:
+Um die gespeicherten Dateien zu löschen und mit einem leeren RustFS-Volume zu beginnen, fügen Sie ausdrücklich `--volumes` hinzu:
 
 ```bash
 docker compose down --volumes
@@ -261,11 +261,11 @@ docker compose down --volumes
 
 ### No AWS Credentials provided / AccessDenied bei Schreibvorgängen
 
-Das S3-Plugin liest seine Zugangsdaten aus den `s3.*`-Properties in `flink-conf.yaml`. Stellen Sie sicher, dass `s3.access-key`, `s3.secret-key`, `s3.endpoint` und `s3.path-style-access` in `FLINK_PROPERTIES` für **sowohl** den JobManager als auch den TaskManager gesetzt sind und dass das Plugin-jar auf beiden unter `/opt/flink/plugins/s3fs/` liegt.
+Das S3-Plugin liest seine Zugangsdaten aus den `s3.*`-Properties in `flink-conf.yaml`. Stellen Sie sicher, dass `s3.access-key`, `s3.secret-key`, `s3.endpoint` und `s3.path-style-access` in `FLINK_PROPERTIES` **sowohl** für den JobManager als auch für den TaskManager gesetzt sind und dass das Plugin-JAR auf beiden unter `/opt/flink/plugins/s3fs/` liegt.
 
 ### Der TaskManager kann den Host `rustfs` nicht auflösen
 
-Alle Flink-Container und RustFS müssen sich ein Compose-Netzwerk teilen. Hängt RustFS an einem externen Netzwerk, verbinden Sie auch die Flink-Container damit, bevor Sie den Job übermitteln.
+Alle Flink-Container und RustFS müssen sich ein Compose-Netzwerk teilen. Ist RustFS mit einem externen Netzwerk verbunden, verbinden Sie auch die Flink-Container damit, bevor Sie den Job übermitteln.
 
 ### Ein Streaming-Schreibvorgang schlägt nach einem fehlgeschlagenen Versuch mit "Stream closed" fehl
 
