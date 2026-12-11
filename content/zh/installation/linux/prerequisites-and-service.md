@@ -180,7 +180,7 @@ ntpq -p
 date -u '+%Y-%m-%d %H:%M:%S'
 ```
 
-如需更精确的比较，可安装 `sshpass` 并运行：
+如需通过 SSH 在各节点间进行更精确的比对（需预先配置基于密钥的身份验证），可运行：
 
 ```bash
 for host in node1 node2 node3 node4; do
