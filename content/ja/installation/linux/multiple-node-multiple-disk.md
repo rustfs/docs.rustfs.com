@@ -111,12 +111,12 @@ netstat -ntpl
 tail -f /var/log/rustfs/rustfs*.log
 ```
 
-5. Console にアクセスします。ブラウザーに任意のノードの IP アドレス（またはロードバランサーのアドレス）と Console のポート（既定は 9001）を入力すると、次のように表示されます。
+5. Console を開きます。ブラウザで `http://<server-ip>:9001`（またはロードバランサーのアドレス）にアクセスすると、次のように表示されます。
 
 ![Console の画面](./images/console.jpg)
 
 ## 次のステップ
 
-- クラスターの前段にロードバランサーを置きます。[Nginx 連携ガイド](/ja/developer/integration/reverse-proxy/nginx) を参照します。
-- 本番トラフィックでは TLS を有効にします。[TLS の設定](../../integration/tls-configured.md) を参照します。
-- スケールする前に、[ストレージプールの拡張](../../operations/scaling/storage-pool-expansion.md) を確認します。
+- クラスターの前段にロードバランサーを配置します。詳細は [Nginx 連携ガイド](/ja/developer/integration/reverse-proxy/nginx) を参照してください。
+- 本番トラフィックでは TLS を有効にします。詳細は [TLS の設定](../../integration/tls-configured.md) を参照してください。
+- スケールする前に、[ストレージプールの拡張](../../operations/scaling/storage-pool-expansion.md) を確認してください。

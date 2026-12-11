@@ -1,6 +1,6 @@
 ---
 title: "高可用性"
-description: "RustFS のサイトレプリケーションとノード復旧の手順を確認します。"
+description: "RustFS のサイトレプリケーションとノードのデータ修復の手順を確認します。"
 ---
 
 - [サイトレプリケーション](./site-replication.md)

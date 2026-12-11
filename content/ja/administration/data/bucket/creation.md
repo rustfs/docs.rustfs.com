@@ -20,7 +20,7 @@ description: "RustFS の UI、rc、または S3 API を使ってバケットを�
 
 ## `rc` を使う
 
-インストールとエイリアスの設定は、[`rc` ガイド](/ja/operations/rc) を参照します。
+インストールとエイリアスの設定については、[`rc` ガイド](/ja/operations/rc) を参照してください。
 
 バケットを作成します。
 

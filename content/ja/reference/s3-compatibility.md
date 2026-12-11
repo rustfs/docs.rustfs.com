@@ -30,7 +30,7 @@ RustFS は、テスト済みの Amazon S3 API のサブセットを実装して�
 
 | 機能 | ステータス | 範囲 |
 | --- | --- | --- |
-| バケットの作成、削除、一覧、確認 | ✅ テスト済み | 一般的なバケットライフサイクル操作 |
+| バケットの作成、削除、一覧表示、状態確認 | ✅ テスト済み | 一般的なバケットライフサイクル操作 |
 | バケットタグ | ✅ テスト済み | タグの設定、取得、削除 |
 | バケットポリシー | ✅ テスト済み | ポリシーの設定、取得、削除 |
 | パブリックアクセスブロック | ✅ テスト済み | 設定の追加、取得、削除 |
@@ -63,4 +63,4 @@ RustFS は、テスト済みの Amazon S3 API のサブセットを実装して�
 
 ## 信頼できる情報源
 
-リポジトリの [S3 互換性マトリックス](https://github.com/rustfs/rustfs/blob/main/docs/architecture/s3-compatibility-matrix.md) には、互換性検証（ゲート）と更新ルールが記載されています。[`scripts/s3-tests`](https://github.com/rustfs/rustfs/tree/main/scripts/s3-tests) 配下の実行可能ファイルが現在の結果を決定します。機能を変更した場合は、テストリストと 2 つの公開マトリックスを同時に更新してください。
+リポジトリの [S3 互換性マトリックス](https://github.com/rustfs/rustfs/blob/main/docs/architecture/s3-compatibility-matrix.md) には、互換性検証（ゲート）と更新ルールが記載されています。[`scripts/s3-tests`](https://github.com/rustfs/rustfs/tree/main/scripts/s3-tests) 配下の実行対象ファイルが現在の結果を決定します。機能を変更した場合は、テストリストと 2 つの公開マトリックスを同時に更新してください。

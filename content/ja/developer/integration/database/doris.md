@@ -33,7 +33,7 @@ docker run -d --name doris --network oo-rustfs_default \
   -p 8030:8030 -p 9030:9030 apache/doris:all-in-one-4.1.3
 ```
 
-フロントエンドが健全になるのを待ち、MySQL プロトコルで接続します（ポート 9030、ユーザー `root`、オールインワンイメージではパスワードなし）。
+フロントエンドが正常に起動するのを待ち、MySQL プロトコルで接続します（ポート 9030、ユーザー `root`、オールインワンイメージではパスワードなし）。
 
 行を持つテストテーブルを作成します。
 
@@ -83,7 +83,7 @@ SHOW BACKUP;
 
 ## 3. RustFS 内のバックアップを確認する
 
-バケットを一覧します。
+バケットを一覧表示します。
 
 ```bash
 rc ls rustfs/doris-backups/ -r
@@ -134,7 +134,7 @@ SELECT count(*) FROM rustfs_demo.events;
 docker rm -f doris
 ```
 
-バックアップは `doris-backups` バケットに残り、同じリポジトリを登録した任意の Doris クラスターへリストアできます。削除する場合はバケットを取り除きます。
+バックアップは `doris-backups` バケットに残り、同じリポジトリを登録した任意の Doris クラスターへリストアできます。削除する場合はバケットを削除します。
 
 ```bash
 rc rb rustfs/doris-backups --force
@@ -152,10 +152,10 @@ Doris はバケットとエンドポイントから仮想ホスト形式のホ�
 
 ### `Failed to create repository: ... file status`
 
-バケットが存在しないか、認証情報が誤っています。`rc mb` で `doris-backups` を作成し、アクセスキーの組を再確認します。
+バケットが存在しないか、認証情報が誤っています。`rc mb` で `doris-backups` を作成し、アクセスキーとシークレットキーを再確認します。
 
 ## 次のステップ
 
-- 追加の Doris 操作を採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認します。
+- 追加の Doris 操作を採用する前に、[S3 互換性に関する注意](/ja/administration/protocols/s3)を確認します。
 - [アクセスキー管理](/ja/security-compliance/iam/access-token)で、本番用の専用認証情報を作成します。
 - 定期スナップショットをスケジュールするには、[Doris のバックアップとリストアのドキュメント](https://doris.apache.org/docs/data-operate/backup-restore/)に従います。

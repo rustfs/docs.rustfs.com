@@ -37,7 +37,7 @@ RUSTFS_SECRET_KEY=<your-secret-key>
 
 バケットには専用の認証情報を使用してください。`.env` をバージョン管理にコミットしないでください。
 
-Trino の catalog 設定を作成します。
+Trino のカタログ設定を作成します。
 
 ```ini title="hive.properties"
 connector.name=hive
@@ -197,9 +197,9 @@ docker compose run --rm --entrypoint /bin/sh create-bucket -c \
 [2026-09-21 01:55:25]      432 B trino-metastore/demo/events/20260921_..._cb761cec-...parquet
 ```
 
-RustFS コンソールでこのプレフィックスを参照することもできます。
+RustFS Console でこのプレフィックスを参照することもできます。
 
-![RustFS コンソールに保存された Trino のメタデータとデータオブジェクト](./images/rustfs-trino-objects.png)
+![RustFS Console に保存された Trino のメタデータとデータオブジェクト](./images/rustfs-trino-objects.png)
 
 ## 6. RustFS S3 Tables を使用する
 
@@ -245,6 +245,6 @@ docker compose logs create-bucket
 
 ## 次のステップ
 
-- 追加の S3 オペレーションを採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認してください。
-- [アクセスキー管理](/ja/security-compliance/iam/access-token)で本番用の専用認証情報を作成してください。
-- [Trino ドキュメント](https://trino.io/docs/current/)に従って、BI ツールを接続したりオブジェクトストレージカタログを追加したりしてください。
+- 追加の S3 オペレーションを採用する前に、[S3 互換性に関する注意](/ja/administration/protocols/s3)を確認します。
+- [アクセスキー管理](/ja/security-compliance/iam/access-token)で本番用の専用認証情報を作成します。
+- [Trino ドキュメント](https://trino.io/docs/current/)を参照し、BI ツールを接続したりオブジェクトストレージカタログを追加したりします。

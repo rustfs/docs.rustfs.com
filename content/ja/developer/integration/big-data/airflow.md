@@ -1,9 +1,9 @@
 ---
 title: "Airflow"
-description: "Amazon S3 プロバイダーを使い、Airflow の DAG と RustFS のあいだでデータを移動します。"
+description: "Amazon S3 プロバイダーを使い、Airflow の DAG と RustFS の間でデータを移動します。"
 ---
 
-このガイドでは、ワークフローオーケストレーションのプラットフォームである [Apache Airflow](https://github.com/apache/airflow) を、Amazon S3 プロバイダーのフック、オペレーター、センサーを通じて **RustFS** に接続します。カスタムエンドポイントの接続を登録し、オブジェクトを RustFS のバケットへ書き込み、`S3KeySensor` でキーを待ち、`S3Hook` でオブジェクトを読み戻す DAG を実行します。この流れは、`apache/airflow:3.3.2`（スタンドアロン、SequentialExecutor）と `apache-airflow-providers-amazon` プロバイダーを `rustfs/rustfs-x86-musl:v2.3.1` に対して検証済みです。
+このガイドでは、ワークフローオーケストレーションのプラットフォームである [Apache Airflow](https://github.com/apache/airflow) を、Amazon S3 プロバイダーのフック、オペレーター、センサーを通じて **RustFS** に接続します。カスタムエンドポイントの接続を登録し、オブジェクトを RustFS のバケットへ書き込み、`S3KeySensor` でキーを待ち、`S3Hook` でオブジェクトを読み戻す DAG を実行します。この手順は、`apache/airflow:3.3.2`（スタンドアロン、SequentialExecutor）、`apache-airflow-providers-amazon` プロバイダー、および `rustfs/rustfs-x86-musl:v2.3.1` の組み合わせで検証済みです。
 
 Docker、または既存の Airflow 環境が必要です。このデプロイはローカルでの統合テストを目的としており、本番向けではありません。
 
@@ -45,7 +45,7 @@ docker exec airflow airflow connections add rustfs \
 
 `--conn-extra` 内の `aws_access_key_id` と `aws_secret_access_key` が認証情報を渡します。`endpoint_url` は boto3 クライアントの向き先を AWS から RustFS に変えます。
 
-## 3. DAG を書く
+## 3. DAG を作成する
 
 DAG はオペレーターでオブジェクトを書き込み、センサーでキーを待ち、フックで読み戻します。
 
@@ -137,7 +137,7 @@ written by airflow to rustfs
 
 ## 6. 停止またはリセット
 
-バケット内のオブジェクトを残したままデモを解体するには、次を実行します。
+バケット内のオブジェクトを残したままデモ環境を削除するには、次を実行します。
 
 ```bash
 docker rm -f airflow
@@ -153,7 +153,7 @@ rc rm rustfs/airflow-demo/ --recursive --force
 
 ### トリガー後も DAG の実行が `queued` のままになる
 
-DAG が一時停止しています。Airflow 3 では新しい DAG が既定で一時停止し、その状態でトリガーしても実行は始まりません。`airflow dags unpause rustfs_demo` を実行すると、キューに入った実行は自動的に開始します。
+DAG が一時停止しています。Airflow 3 では新しい DAG がデフォルトで一時停止状態となり、その状態でトリガーしても実行は始まりません。`airflow dags unpause rustfs_demo` を実行すると、キューに入った実行は自動的に開始します。
 
 ### `cannot import name 'S3KeySensor' from 'airflow.providers.amazon.aws.operators.s3'`
 

@@ -22,7 +22,7 @@ Model Context Protocol は、AI アプリケーションが外部システムと
 
 :::warning[ビルド手順が古い可能性があります]
 
-`rustfs-mcp` クレートは、現在の `rustfs/rustfs` の main ブランチには含まれていません。そのため、新しいクローンに対して以下のビルドコマンドは失敗することがあります。ソースからビルドする前に、[RustFS の GitHub 組織](https://github.com/rustfs) で MCP サーバーの現在の場所を確認します。
+`rustfs-mcp` クレートは、現在の `rustfs/rustfs` の main ブランチには含まれていません。そのため、新しいクローンに対して以下のビルドコマンドは失敗することがあります。ソースからビルドする前に、[RustFS の GitHub 組織](https://github.com/rustfs) で MCP サーバーの現在のリポジトリを確認してください。
 
 :::
 
@@ -71,8 +71,8 @@ rustfs-mcp --help
 
 サーバーは、動作をカスタマイズする複数のコマンドラインオプションに対応しています。
 
-- `--access-key-id`: S3 認証に使う AWS のアクセスキー ID
-- `--secret-access-key`: S3 認証に使う AWS のシークレットキー
+- `--access-key-id`: S3 認証に使う AWS アクセスキー ID
+- `--secret-access-key`: S3 認証に使う AWS シークレットアクセスキー
 - `--region`: S3 操作に使う AWS リージョン（既定: us-east-1）
 - `--endpoint-url`: カスタムの S3 エンドポイント URL（MinIO や LocalStack など）
 - `--log-level`: ログレベルの設定（既定: rustfs_mcp_server=info）
@@ -174,7 +174,7 @@ Cursor、Windsurf、Trae など、多くの AI IDE が MCP に対応していま
 }
 ```
 
-> `AWS_ACCESS_KEY_ID` と `AWS_SECRET_ACCESS_KEY` は、RustFS のアクセスキーです。作成方法は[アクセスキーの管理](../security-compliance/iam/access-token.md)を参照します。
+> `AWS_ACCESS_KEY_ID` と `AWS_SECRET_ACCESS_KEY` は、RustFS のアクセスキーです。作成方法は[アクセスキーの管理](../security-compliance/iam/access-token.md)を参照してください。
 
 サーバーの追加に成功すると、MCP の設定ページに[利用できるツール](#available-tools)が一覧表示されます。
 
@@ -192,7 +192,7 @@ Trae は次の応答を返します。
 
 Trae は **Builder with MCP**（MCP を使うビルダー）モードで `list_buckets` ツールを呼び出し、設定済みの RustFS インスタンスにあるバケットをすべて列挙します。他のツールも同じように動作します。
 
-ローカルで実行する代わりにリモート公開したい場合は、[agentgateway](integration/ai/agentgateway.md) が RustFS MCP サーバーを stdio ターゲットとしてフェデレーションし、認証とテレメトリー付きの HTTP で提供します。
+ローカルで実行する代わりにリモート公開したい場合は、[agentgateway](integration/ai/agentgateway.md) が RustFS MCP サーバーを stdio ターゲットとしてフェデレーションし、認証とテレメトリ付きの HTTP で提供します。
 
 ## 利用できるツール [#available-tools]
 
@@ -202,13 +202,13 @@ MCP サーバーは、AI アシスタントが使える次のツールを公開�
 
 設定済みの認証情報でアクセスできる S3 バケットをすべて列挙します。
 
-**パラメータ**: なし
+**パラメーター**: なし
 
 ### `list_objects`
 
 任意のプレフィックスで絞り込みながら、S3 バケット内のオブジェクトを列挙します。
 
-**パラメータ**:
+**パラメーター**:
 
 - `bucket_name` (string): S3 バケットの名前
 - `prefix` (string, optional): オブジェクトを絞り込むプレフィックス
@@ -217,7 +217,7 @@ MCP サーバーは、AI アシスタントが使える次のツールを公開�
 
 MIME タイプを自動判定して、ローカルファイルを S3 にアップロードします。
 
-**パラメータ**:
+**パラメーター**:
 
 - `local_file_path` (string): ローカルファイルのパス
 - `bucket_name` (string): アップロード先の S3 バケット
@@ -230,7 +230,7 @@ MIME タイプを自動判定して、ローカルファイルを S3 にアッ�
 
 S3 からオブジェクトを取得します。内容を直接読むモードと、ファイルへダウンロードするモードがあります。
 
-**パラメータ**:
+**パラメーター**:
 
 - `bucket_name` (string): 取得元の S3 バケット
 - `object_key` (string): S3 オブジェクトキー
@@ -243,17 +243,17 @@ S3 からオブジェクトを取得します。内容を直接読むモード�
 
 新しい RustFS バケットを作成します。
 
-**パラメータ**:
+**パラメーター**:
 
-- `bucket_name` (string): 作成するバケットの名前。
+- `bucket_name` (string): 作成するバケットの名前
 
 ### `delete_bucket`
 
 指定した RustFS バケットを削除します。
 
-**パラメータ**:
+**パラメーター**:
 
-- `bucket_name` (string): 削除するバケットの名前。
+- `bucket_name` (string): 削除するバケットの名前
 
 ## アーキテクチャ
 

@@ -131,7 +131,7 @@ rc rm rustfs/velero-backups/backups/ --recursive --force
 
 ### バックアップロケーションが `Unavailable` のままになる
 
-Velero の Pod が `s3Url` に到達できません。Docker のカスタムブリッジネットワーク上のエンドポイントは、Kubernetes の Pod からルーティングできません。Docker ホストのブリッジ IP（シングルホストのクラスターでは例として `http://172.17.0.1:9000` ）、またはノードのアドレスを使います。ロケーションをパッチし、Velero に再検証させます。
+Velero の Pod が `s3Url` に到達できません。Docker のカスタムブリッジネットワーク上のエンドポイントは、Kubernetes の Pod からルーティングできません。Docker ホストのブリッジ IP（シングルホストのクラスターでは、たとえば `http://172.17.0.1:9000` など）またはノードのアドレスを使います。バックアップロケーションにパッチを適用し、Velero に再検証させます。
 
 ```bash
 kubectl -n velero patch backupstoragelocation default --type merge -p \
@@ -140,7 +140,7 @@ kubectl -n velero patch backupstoragelocation default --type merge -p \
 
 ### daemonset エラーでバックアップが `PartiallyFailed` になる
 
-エラー `daemonset pod not found in running state` は、Pod ボリュームのバックアップに使う node-agent Pod が実行中でなかったことを意味します。クラスターリソースのアーカイブには影響しません。エージェントの起動を待つか、エージェントが実行中の場合にのみ `--default-volumes-to-fs-backup` を維持します。
+エラー `daemonset pod not found in running state` は、Pod ボリュームのバックアップに使う node-agent Pod が稼働していなかったことを意味します。クラスターリソースのアーカイブには影響しません。エージェントの起動を待つか、エージェントが稼働している場合にのみ `--default-volumes-to-fs-backup` を有効にします。
 
 ### インストール直後の `FailedValidation`
 

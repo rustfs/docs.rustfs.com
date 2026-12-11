@@ -171,9 +171,9 @@ docker compose run --rm --entrypoint /bin/sh create-bucket -c \
 [2026-09-21 00:58:21]   1.46 KiB spark-demo/events/part-00002-...-c000.snappy.parquet
 ```
 
-RustFS コンソールでこのプレフィックスを参照することもできます。
+RustFS Console でこのプレフィックスを参照することもできます。
 
-![RustFS コンソールに保存された Spark の Parquet 出力](./images/rustfs-spark-objects.png)
+![RustFS Console に保存された Spark の Parquet 出力](./images/rustfs-spark-objects.png)
 
 ## 4. RustFS S3 Tables を使用する
 
@@ -215,6 +215,6 @@ docker compose logs create-bucket
 
 ## 次のステップ
 
-- 追加の S3 オペレーションを採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認してください。
-- [アクセスキー管理](/ja/security-compliance/iam/access-token)で本番用の専用認証情報を作成してください。
-- [Spark ドキュメント](https://spark.apache.org/docs/latest/)で構造化ストリーミングやデータソースのオプションを確認してください。
+- 追加の S3 オペレーションを採用する前に、[S3 互換性に関する注意](/ja/administration/protocols/s3)を確認します。
+- [アクセスキー管理](/ja/security-compliance/iam/access-token)で本番用の専用認証情報を作成します。
+- [Spark ドキュメント](https://spark.apache.org/docs/latest/)で構造化ストリーミングやデータソースのオプションを確認します。

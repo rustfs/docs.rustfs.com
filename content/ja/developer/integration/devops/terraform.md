@@ -3,7 +3,7 @@ title: "Terraform 連携"
 description: "ステートロックを含め、S3 バックエンドで Terraform のステートを RustFS のオブジェクトストレージに保存します。"
 ---
 
-このガイドでは、HashiCorp の Infrastructure as Code ツールである [Terraform](https://github.com/hashicorp/terraform) を、S3 バックエンド経由で **RustFS** に接続します。ステートファイルと、同時実行を防ぐロックファイルは、オブジェクトとして RustFS に保存されます。バックエンドを初期化し、小さな設定を apply し、RustFS 内のステートオブジェクトを確認します。この流れは `terraform 1.12.2` と `rustfs/rustfs-x86-musl:v2.3.1` で検証済みです。
+このガイドでは、HashiCorp の Infrastructure as Code ツールである [Terraform](https://github.com/hashicorp/terraform) を、S3 バックエンド経由で **RustFS** に接続します。ステートファイルと同時実行を防ぐロックファイルは、どちらもオブジェクトとして RustFS に保存されます。バックエンドを初期化し、最小限の構成を適用（apply）して、RustFS 内のステートオブジェクトを確認します。この手順は `terraform 1.12.2` と `rustfs/rustfs-x86-musl:v2.3.1` で検証済みです。
 
 ワークステーションから到達できる RustFS のデプロイ（[インストール](/ja/installation) 配下のガイドを参照）と、`use_lockfile` による S3 ネイティブのロックに対応した Terraform 1.10 以降が必要です。
 
@@ -14,7 +14,7 @@ flowchart LR
 	Client["terraform init / apply"] -->|"state + lock objects"| RustFS["RustFS :9000"]
 ```
 
-S3 バックエンドは、バケット内の `key` プレフィックス配下にステートファイルを保存します。`use_lockfile = true` にすると、実行がロックを保持しているあいだ Terraform は `<key>.tflock` オブジェクトを書き込みます。この構成では、以前の DynamoDB ベースのロックに代わる仕組みです。
+S3 バックエンドは、バケット内の `key` プレフィックス配下にステートファイルを保存します。`use_lockfile = true` を設定すると、Terraform の実行中にロックを保持する間、`<key>.tflock` オブジェクトが書き込まれます。この構成では、従来の DynamoDB ベースのロックに代わる仕組みとして機能します。
 
 ## 1. プロジェクトファイルを作成する
 
@@ -54,7 +54,7 @@ resource "local_file" "demo" {
 }
 ```
 
-`force_path_style` と `insecure` は、ローカルエンドポイントで RustFS が期待する、平文 HTTP 上のパススタイルアクセスを選びます。`use_lockfile` は S3 ネイティブのステートロックを有効にし、同時実行でステートが壊れないようにします。
+`force_path_style` と `insecure` を有効にすることで、ローカルの RustFS エンドポイントが必要とする平文 HTTP によるパススタイルアクセスを使用します。`use_lockfile` は S3 ネイティブのステートロックを有効にし、同時実行によるステート破損を防ぎます。
 
 ## 2. バックエンドを初期化する
 
@@ -69,7 +69,7 @@ Successfully configured the backend "s3"! Terraform will automatically
 use this backend unless the backend configuration changes.
 ```
 
-## 3. 設定を apply する
+## 3. 構成を適用する
 
 リソースを作成し、ステートを RustFS に書き込みます。
 
@@ -83,7 +83,7 @@ Apply complete! Resources: 1 added, 0 changed, 0 destroyed.
 
 ## 4. RustFS 内のステートを確認する
 
-`rc` CLI でステートオブジェクトを一覧します。
+`rc` CLI でステートオブジェクトを一覧表示します。
 
 ```bash
 docker run --rm --network <rustfs-network> -v "$PWD:/m" \
@@ -101,7 +101,7 @@ RustFS Console（管理画面）でこのプレフィックスを参照するこ
 
 ## 5. ステートが RustFS から再読み込みされることを確認する
 
-plan を実行します。Terraform は RustFS からステートを読み込み、設定と比較します。
+plan を実行すると、Terraform は RustFS からステートを読み込み、現在の構成と比較します。
 
 ```bash
 terraform plan -input=false
@@ -111,7 +111,7 @@ terraform plan -input=false
 No changes. Your infrastructure matches the configuration.
 ```
 
-ローカルファイルではなく RustFS からステートが読み戻されているため、plan に差分はありません。
+ローカルファイルではなく RustFS からステートが読み込まれているため、plan に差分は検出されません。
 
 ## 6. 破棄してリセットする
 
@@ -131,14 +131,14 @@ terraform destroy -auto-approve -input=false
 
 ### "Bucket cannot have ACLs set" または署名エラー
 
-非 AWS エンドポイントでは `skip_credentials_validation`、`skip_region_validation`、`skip_metadata_api_check`、`skip_requesting_account_id`、`force_path_style`、`insecure` がすべて必要です。いずれかが欠けると、バックエンドは RustFS ではなく AWS のデフォルトへ通信します。
+非 AWS エンドポイントでは `skip_credentials_validation`、`skip_region_validation`、`skip_metadata_api_check`、`skip_requesting_account_id`、`force_path_style`、`insecure` がすべて必要です。いずれかが欠けると、バックエンドは RustFS ではなく AWS のデフォルトエンドポイントへ接続を試みます。
 
-### ステートがバケットに現れない
+### ステートがバケットに表示されない
 
-バケットが存在すること、および認証情報が RustFS の認証情報と一致することを確認します。ステートオブジェクトは、最初の `init` または `apply` のあと、`key` のパス（このガイドでは `rustfs-demo/terraform.tfstate`）に現れます。
+バケットが存在すること、および認証情報が RustFS の認証情報と一致することを確認します。ステートオブジェクトは、最初の `init` または `apply` のあと、`key` のパス（このガイドでは `rustfs-demo/terraform.tfstate`）に作成されます。
 
 ## 次のステップ
 
-- 追加の S3 オペレーションを採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認してください。
-- [アクセスキー管理](/ja/security-compliance/iam/access-token)で本番用の専用認証情報を作成してください。
-- [Terraform の S3 バックエンドドキュメント](https://developer.hashicorp.com/terraform/language/backend/s3)に従い、ワークスペースのプレフィックスやロールの引き受けなどのオプションを確認してください。
+- 追加の S3 オペレーションを採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認します。
+- 本番環境向けの専用認証情報は、[アクセスキー管理](/ja/security-compliance/iam/access-token)で作成します。
+- ワークスペースのプレフィックスやロールの引き受けなどのオプションについては、[Terraform の S3 バックエンドドキュメント](https://developer.hashicorp.com/terraform/language/backend/s3)を参照してください。

@@ -3,7 +3,7 @@ title: mTLS
 description: Helm チャートでデプロイした RustFS の Pod 間に、相互 TLS を設定します。
 ---
 
-チャートでは、RustFS の Pod 間通信に相互トランスポート層セキュリティ（mTLS）を有効にできます。有効にすると、RustFS はクライアント証明書を要求し、生成されたピア URL に HTTPS を使い、サーバー用、クライアント用、CA 用の証明書データをすべての Pod へマウントします。
+チャートでは、RustFS の Pod 間通信に相互 TLS（mTLS）を有効にできます。有効にすると、RustFS はクライアント証明書を要求し、生成されたピア URL に HTTPS を使い、サーバー用、クライアント用、CA 用の証明書データをすべての Pod へマウントします。
 
 ## 要件
 
@@ -46,7 +46,7 @@ mtls:
     group: cert-manager.io
 ```
 
-Issuer は準備完了であり、`rustfs` 名前空間でサーバー証明書とクライアント証明書の両方を発行できる必要があります。名前空間スコープの Issuer には `kind: Issuer` を使います。
+Issuer が準備完了状態になっており、`rustfs` 名前空間でサーバー証明書とクライアント証明書の両方を発行できる必要があります。名前空間スコープの Issuer には `kind: Issuer` を使います。
 
 ## 3. mTLS を確認する
 

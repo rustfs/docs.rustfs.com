@@ -1,11 +1,11 @@
 ---
 title: "JuiceFS"
-description: "JuiceFS の S3 オブジェクトストレージを使い、RustFS 上に POSIX ファイルシステムを構築します。"
+description: "RustFS を S3 オブジェクトストレージバックエンドとして、JuiceFS で POSIX ファイルシステムを構築します。"
 ---
 
-このガイドでは、クラウドネイティブな分散 POSIX ファイルシステムである [JuiceFS](https://github.com/juicedata/juicefs) を、オブジェクトストレージのバックエンドとして **RustFS** に接続します。データチャンクが RustFS のバケットに置かれるボリュームをフォーマットし、ローカルにマウントして、マウント経由でファイルを読み書きします。手順は `juicefs v1.3.1`（コミュニティ版、SQLite メタデータエンジン）と `rustfs/rustfs-x86-musl:v2.3.1` の組み合わせで確認済みです。
+このガイドでは、クラウドネイティブな分散 POSIX ファイルシステムである [JuiceFS](https://github.com/juicedata/juicefs) を、オブジェクトストレージバックエンドとして **RustFS** に接続します。データチャンクを RustFS のバケットに保存するボリュームをフォーマットしてローカルにマウントし、マウント経由でファイルを読み書きします。この手順は `juicefs v1.3.1`（コミュニティ版、SQLite メタデータエンジン）と `rustfs/rustfs-x86-musl:v2.3.1` で検証済みです。
 
-JuiceFS のバイナリ、メタデータエンジン、FUSE（Linux では `fuse3`）が必要です。このデプロイはローカルでの連携テスト用であり、本番向けではありません。
+JuiceFS のバイナリ、メタデータエンジン、FUSE（Linux では `fuse3`）が必要です。このデプロイはローカルでの統合テストを目的としており、本番環境向けではありません。
 
 ## アーキテクチャ
 
@@ -20,7 +20,7 @@ JuiceFS は各ファイルをチャンクに分割し、バケット内の `chun
 
 ## 1. ボリュームをフォーマットする
 
-接続用のプレースホルダーをすべて置き換えて、バケットを作成し、RustFS をバックエンドとする JuiceFS ボリュームをフォーマットします。バケット URL にエンドポイントが含まれ、これによりパススタイルアクセスが選択されます。
+接続用のプレースホルダーをすべて置き換えてバケットを作成し、RustFS をバックエンドとする JuiceFS ボリュームをフォーマットします。バケット URL にエンドポイントを含めることで、パススタイルアクセスが使用されます。
 
 ```bash
 rc mb rustfs/jfs-demo
@@ -58,7 +58,7 @@ OK, rustfs-jfs is ready at /mnt/jfs
 
 ## 3. ファイルを読み書きする
 
-ほかのディレクトリと同じようにマウントを使います。
+通常のディレクトリと同様に、マウントポイントを読み書きできます。
 
 ```bash
 echo "hello rustfs jfs" > /mnt/jfs/hello.txt
@@ -83,7 +83,7 @@ hello rustfs jfs
 
 ## 4. RustFS でチャンクを確認する
 
-バケットのプレフィックスを一覧します。
+バケットのプレフィックス配下を一覧表示します。
 
 ```bash
 rc ls rustfs/jfs-demo/ -r
@@ -115,7 +115,7 @@ rc rm rustfs/jfs-demo/ --recursive --force
 
 ### `unknown option: --daemon`
 
-バックグラウンド用フラグはハイフン 1 つです。`juicefs mount -d` を使います。付けないと、マウントはフォアグラウンドのままです（デバッグに便利です）。
+バックグラウンド用フラグはハイフン 1 つです。`juicefs mount -d` を使います。指定しない場合、マウントはフォアグラウンドで実行されます（デバッグ時に便利です）。
 
 ### `fusermount3: mount failed: Permission denied`
 
@@ -127,6 +127,6 @@ rc rm rustfs/jfs-demo/ --recursive --force
 
 ## 次のステップ
 
-- ほかの JuiceFS ストレージバックエンドを採用する前に、[S3 互換性に関する注意](/ja/administration/protocols/s3)を確認します。
-- [アクセスキーの管理](/ja/security-compliance/iam/access-token)で、本番用の専用認証情報を作成します。
-- メタデータエンジンを Redis に切り替え、複数のクライアントからボリュームをマウントするには、[JuiceFS のドキュメント](https://juicefs.com/docs/community/quick_start_guide/)に従います。
+- ほかの JuiceFS ストレージバックエンドを採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認します。
+- 本番環境向けの専用認証情報は、[アクセスキー管理](/ja/security-compliance/iam/access-token)で作成します。
+- メタデータエンジンを Redis に切り替えて複数クライアントからボリュームをマウントする方法は、[JuiceFS のドキュメント](https://juicefs.com/docs/community/quick_start_guide/)を参照してください。

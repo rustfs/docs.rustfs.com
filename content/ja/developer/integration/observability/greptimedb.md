@@ -1,9 +1,9 @@
 ---
 title: "GreptimeDB"
-description: "S3 互換のオブジェクトストレージバックエンドとして RustFS を使って GreptimeDB を実行します。"
+description: "RustFS を S3 互換のオブジェクトストレージバックエンドとして使用し、GreptimeDB を実行します。"
 ---
 
-このガイドでは、オープンソースのクラウドネイティブな時系列データベースである [GreptimeDB](https://github.com/GreptimeTeam/greptimedb) を、オブジェクトストレージバックエンドとして **RustFS** に接続します。`[storage]` セクションを RustFS のバケットに向けたスタンドアロンインスタンスを起動し、SQL API で時系列の行を書き込み、バケット内の Parquet ファイルとマニフェストを確認します。この流れは `greptime/greptimedb`（main、コミット `179ff8e5`）を `rustfs/rustfs-x86-musl:v2.3.1` に対して検証済みです。
+このガイドでは、オープンソースのクラウドネイティブな時系列データベースである [GreptimeDB](https://github.com/GreptimeTeam/greptimedb) を、オブジェクトストレージバックエンドとして **RustFS** に接続します。`[storage]` セクションの接続先に RustFS バケットを指定したスタンドアロンインスタンスを起動し、SQL API で時系列の行を書き込んだあと、バケット内の Parquet ファイルとマニフェストを確認します。この手順は、`rustfs/rustfs-x86-musl:v2.3.1` に対して `greptime/greptimedb`（main、コミット `179ff8e5`）で検証済みです。
 
 Docker、またはローカルの GreptimeDB バイナリが必要です。このデプロイはローカルでの統合テストを目的としており、本番環境向けではありません。
 
@@ -19,7 +19,7 @@ GreptimeDB は先行書き込みログ（WAL）と直近のデータをローカ
 
 ## 1. ストレージバックエンドを設定する
 
-接続情報のプレースホルダーをすべて置き換え、S3 ストレージセクションを持つ設定ファイルを作成し、バケットも作成します。
+バケットを作成したうえで、接続情報のプレースホルダーをすべて置き換え、S3 ストレージセクションを定義した設定ファイルを作成します。
 
 ```toml title="greptimedb.toml"
 [storage]
@@ -32,7 +32,7 @@ endpoint = "http://<your-rustfs-endpoint>:9000"
 region = "us-east-1"
 ```
 
-GreptimeDB はカスタムエンドポイントに対してデフォルトでパススタイルのリクエストを使います。仮想ホスト形式は `enable_virtual_host_style` で明示的に有効にする必要があり、RustFS では追加のフラグは不要です。
+GreptimeDB はカスタムエンドポイントに対してデフォルトでパススタイルアクセスを使用します。仮想ホスト形式は `enable_virtual_host_style` で明示的に有効にする必要があり、RustFS では追加のフラグは不要です。
 
 ## 2. GreptimeDB を実行する
 
@@ -51,7 +51,7 @@ docker run -d --name greptimedb --network oo-rustfs_default -p 4000:4000 -p 4002
 
 ## 3. 時系列を書き込んでクエリする
 
-テーブルを作成し、行を挿入して読み戻します。HTTP の SQL エンドポイントはフォームエンコードのリクエストを受け付けます。
+テーブルを作成して行を挿入し、クエリで取得します。HTTP の SQL エンドポイントはフォームエンコードのリクエストを受け付けます。
 
 ```bash
 curl -s -X POST "http://localhost:4000/v1/sql" \
@@ -65,7 +65,7 @@ curl -s -X POST "http://localhost:4000/v1/sql" \
 {"output":[{"affectedrows":3}],"execution_time_ms":2}
 ```
 
-行をクエリして読み戻します。
+挿入した行をクエリで取得します。
 
 ```bash
 curl -s -X POST "http://localhost:4000/v1/sql" \
@@ -78,7 +78,7 @@ curl -s -X POST "http://localhost:4000/v1/sql" \
 
 ## 4. RustFS 内のオブジェクトを確認する
 
-バケットを一覧します。memtable（メモリ上の書き込みバッファ）のフラッシュ後、バケットには Parquet の SSTable と JSON マニフェストが入ります。
+バケット内のオブジェクトを一覧表示します。memtable（メモリ上の書き込みバッファ）のフラッシュ後、バケットに Parquet の SSTable と JSON マニフェストが保存されます。
 
 ```bash
 rc ls rustfs/<your-bucket>/ -r
@@ -90,7 +90,7 @@ greptimedb/data/greptime/greptime_private/1025/1025_0000000000/b11e8b25-5763-4f0
 greptimedb/data/greptime/greptime_private/1025/1025_0000000000/manifest/00000000000000000001.json
 ```
 
-各データベースは `data/` 配下にディレクトリを持ち、リージョン（GreptimeDB のデータ分割単位）ごとの `manifest/*.json` が、クエリ時に GreptimeDB が読み戻す SSTable を記述します。
+各データベースは `data/` 配下にディレクトリを持ち、リージョン（GreptimeDB のデータ分割単位）ごとの `manifest/*.json` に、クエリ時に GreptimeDB が読み込む SSTable が記録されます。
 
 ![RustFS Console に保存された GreptimeDB のデータ](./images/rustfs-greptimedb-data.png)
 
@@ -116,7 +116,7 @@ rc rm rustfs/<your-bucket>/ --recursive --force
 
 ### バケットが空のままになる
 
-GreptimeDB は memtable をオブジェクトストレージへ非同期にフラッシュします。挿入を数回追加して数秒待つか、手動フラッシュを実行してから、バケットを再度一覧します。
+GreptimeDB は memtable をオブジェクトストレージへ非同期にフラッシュします。挿入を数回追加して数秒待つか、手動フラッシュを実行してから、バケット内のオブジェクトを再度一覧表示します。
 
 ### S3 エラーで起動に失敗する
 
@@ -124,6 +124,6 @@ GreptimeDB は memtable をオブジェクトストレージへ非同期にフ�
 
 ## 次のステップ
 
-- 追加の GreptimeDB ストレージオプションを採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認してください。
-- [アクセスキー管理](/ja/security-compliance/iam/access-token)で本番用の専用認証情報を作成してください。
-- [GreptimeDB の設定リファレンス](https://docs.greptime.com/operational-guide/configure/configure-datanode/)に従い、本番ワークロード向けにフラッシュ間隔とキャッシュ層を調整してください。
+- 追加の GreptimeDB ストレージオプションを採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認します。
+- 本番環境向けの専用認証情報は、[アクセスキー管理](/ja/security-compliance/iam/access-token)で作成します。
+- 本番ワークロード向けのフラッシュ間隔とキャッシュ層の調整方法は、[GreptimeDB の設定リファレンス](https://docs.greptime.com/operational-guide/configure/configure-datanode/)を参照してください。

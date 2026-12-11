@@ -5,7 +5,7 @@ description: "公式の AWS SDK for Python（Boto3）を RustFS で使います�
 
 ## 1. 概要
 
-RustFS は独自の SDK を提供していません。S3 互換であるため、公式の AWS SDK for Python である [Boto3](https://boto3.amazonaws.com/v1/documentation/api/latest/index.html) を、RustFS サーバーを指すように設定して使います。
+RustFS は独自の SDK を提供していません。S3 互換であるため、公式の AWS SDK for Python である [Boto3](https://boto3.amazonaws.com/v1/documentation/api/latest/index.html) の接続先として RustFS サーバーを指定して使用します。
 
 このガイドでは、次の内容を扱います。
 
@@ -45,7 +45,7 @@ pip install boto3
 
 ## 3. RustFS への接続
 
-次のスクリプトは、そのまま実行できます。RustFS が別のマシンで動作している場合は `localhost` をサーバーの IP アドレスに置き換え、アクセスキーも自分の値にします。
+次のスクリプトは、そのまま実行できます。RustFS が別のマシンで動作している場合は `localhost` をサーバーの IP アドレスに置き換え、アクセスキーも環境に合わせて設定してください。
 
 ```python title="main.py"
 import boto3
@@ -74,7 +74,7 @@ for bucket in response['Buckets']:
 python main.py
 ```
 
-:::note[クライアントパラメータの説明]
+:::note[クライアントパラメーターの説明]
 
 - `endpoint_url` — RustFS の S3 API を指します（ポート `9000`。Console のポート `9001` ではありません）
 - `signature_version='s3v4'` — RustFS は v4 署名に対応しています
@@ -284,6 +284,6 @@ def download_file(bucket, object_key, local_path):
     print(f"Downloaded s3://{bucket}/{object_key} to {local_path}")
 ```
 
-オブジェクトのタグ付けやバケットポリシーなどの操作については、[Boto3 S3 のドキュメント](https://boto3.amazonaws.com/v1/documentation/api/latest/reference/services/s3.html)を参照します。ほとんどの S3 操作は、RustFS に対しても同じように動作します。例外は [S3 互換性](/ja/reference/s3-compatibility) を参照します。
+オブジェクトのタグ付けやバケットポリシーなどの操作については、[Boto3 S3 のドキュメント](https://boto3.amazonaws.com/v1/documentation/api/latest/reference/services/s3.html)を参照してください。ほとんどの S3 操作は RustFS に対しても同様に動作します。例外については [S3 互換性](/ja/reference/s3-compatibility) を参照してください。
 
-ネイティブな非同期と、一通りの型ヒントを重視する場合は、コミュニティ主導の [capo](https://github.com/kap-sh/capo) SDK も RustFS で動作します。[capo（Python）連携ガイド](../integration/others/capo.md)を参照します。
+ネイティブな非同期処理と充実した型ヒントを重視する場合は、コミュニティ主導の [capo](https://github.com/kap-sh/capo) SDK も RustFS で動作します。詳細は[capo（Python）連携ガイド](../integration/others/capo.md)を参照してください。

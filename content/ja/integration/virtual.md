@@ -8,57 +8,59 @@ RustFS は、次の 2 つの S3 URL 形式に対応しています。
 1. 仮想ホスト形式
 2. パススタイルアクセス
 
-2 つの形式は、URL のどこにバケット名が現れるかが異なります。
+2 つの形式の違いは、URL 内でバケット名がどこに配置されるかです。
 
 ## パススタイルアクセス
 
 パススタイルアクセスが既定です。パススタイルの URL では、バケット名がエンドポイントの後ろに続きます。
 
-例（バケット: `test`、ホスト: `rustfs.yourdomain.com`）:
+例（バケット: `my-bucket`、ホスト: `rustfs.example.com`）:
 
 ```text
 http://rustfs.example.com/my-bucket
 ```
 
-**注意**: パススタイルアクセスに設定は不要です。
+:::note[追加設定は不要]
+
+パススタイルアクセスは、`RUSTFS_SERVER_DOMAINS` を設定しなくても動作します。
+
+:::
 
 ## 仮想ホスト形式
 
-仮想ホスト形式では、バケット名がドメインの一部になります。
+仮想ホスト形式の URL では、バケット名がホスト名の一部になります。
 
-例（バケット: `test`、ホスト: `rustfs.yourdomain.com`）:
+例（バケット: `my-bucket`、ホスト: `rustfs.example.com`）:
 
 ```text
 http://my-bucket.rustfs.example.com/
 ```
 
-### 設定
+### ドメインの設定
 
-1. **DNS**: ワイルドカード DNS レコードを作成します（例: `*.rustfs.yourdomain.com` → サーバーの IP アドレス）。
-2. **設定**: 設定ファイルを変更します（Linux: `/etc/default/rustfs`、Docker / Kubernetes: 環境変数）。
-3. **ドメインの設定**: `RUSTFS_SERVER_DOMAINS = "rustfs.yourdomain.com"` を設定します。
-4. **再起動**: サービスを再起動します（`systemctl restart rustfs`）。
+1. ワイルドカード DNS レコードを作成します（例: `*.rustfs.example.com` → サーバーの IP アドレス）。
+2. サーバー設定に `RUSTFS_SERVER_DOMAINS=rustfs.example.com` を指定します（Linux では `/etc/default/rustfs`、Docker や Kubernetes では同じ環境変数）。クライアントが S3 API リスナー自身のポートに接続する場合は、ポート番号を含めないでください。
+3. RustFS を再起動します（systemd インストール環境では `sudo systemctl restart rustfs`）。
 
-### ドメイン内のポート（任意）
-
-仮想ホストのルーティングは S3 API リスナー（既定のポートは 9000）に適用されます。RustFS は、S3 リスナー自身のポートを含む `Host` ヘッダーを自動的に照合します。クライアントが **別の** ポート経由で RustFS に到達する場合（プロキシ経由など）に限り、そのポートを `RUSTFS_SERVER_DOMAINS` に含める必要があります。
-
-例（`rustfs.yourdomain.com:8000`）:
+仮想ホストのルーティングは、S3 API リスナー（既定ポートは `9000`）に適用されます。RustFS は、そのリスナーのポートを使用する `Host` ヘッダーと自動的に照合します。ポート `8000` のプロキシなど、別のポート経由でクライアントが RustFS に接続する場合に限り、`RUSTFS_SERVER_DOMAINS` にポートを含めます。
 
 ```ini title="/etc/default/rustfs"
 RUSTFS_SERVER_DOMAINS=rustfs.example.com:8000
 ```
 
-これにより、次のようなリクエストが、
+これにより、次のようなリクエストが仮想ホスト形式でルーティングされます。
 
 ```text
 http://my-bucket.rustfs.example.com:8000/
 ```
-
-仮想ホスト形式で正しくルーティングされます。
 
 :::warning[Host ヘッダーとの一致]
 
 `RUSTFS_SERVER_DOMAINS` の値は、クライアントが送信する `Host` ヘッダー（ポートが含まれる場合はそのポートも含む）と完全に一致する必要があります。
 
 :::
+
+## 次のステップ
+
+- [S3 API の概要](/ja/administration/protocols/s3)
+- [環境変数](/ja/reference/environment-variables)

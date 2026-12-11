@@ -7,9 +7,9 @@ description: cert-manager を使い、RustFS の Helm デプロイ向け TLS 証
 
 ## 要件
 
-- cert-manager がインストールされ、コントローラーの Pod が準備完了である。
-- `Issuer` または `ClusterIssuer` が準備完了である。
-- RustFS のホスト名が Ingress コントローラーへ解決される。
+- cert-manager がインストールされており、コントローラーの Pod が準備完了状態であること。
+- `Issuer` または `ClusterIssuer` が準備完了状態であること。
+- RustFS のホスト名が Ingress コントローラーへ解決されること。
 
 RustFS をインストールする前に、Issuer を確認します。
 
@@ -62,8 +62,8 @@ kubectl -n rustfs describe certificate rustfs-tls
 kubectl -n rustfs get secret rustfs-tls
 ```
 
-Certificate が `Ready=True` を報告するまで待ち、その後 `https://s3.example.com` を開きます。
+Certificate の状態が `Ready=True` になるまで待ち、その後 `https://s3.example.com` を開きます。
 
 ## mTLS で cert-manager を使う
 
-`mtls.enabled=true` のとき、チャートはサーバー証明書とクライアント証明書の発行にも cert-manager を使います。チャートが管理する CA、または既存の Issuer の参照については、[mTLS](./mtls.md) を参照します。
+`mtls.enabled=true` のとき、チャートはサーバー証明書とクライアント証明書の発行にも cert-manager を使います。チャートが管理する CA、または既存の Issuer の参照については、[mTLS](./mtls.md) を参照してください。

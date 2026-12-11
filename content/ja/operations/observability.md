@@ -26,7 +26,7 @@ RUSTFS_OBS_ENDPOINT=http://otel-collector:4318
 | --- | --- |
 | `RUSTFS_OBS_ENDPOINT` | トレース、メトリクス、ログのベースとなる OTLP エンドポイント |
 | `RUSTFS_OBS_TRACE_ENDPOINT` / `RUSTFS_OBS_METRIC_ENDPOINT` / `RUSTFS_OBS_LOG_ENDPOINT` | シグナルごとのエンドポイント上書き |
-| `RUSTFS_OBS_METRICS_EXPORT_ENABLED` / `RUSTFS_OBS_TRACES_EXPORT_ENABLED` / `RUSTFS_OBS_LOGS_EXPORT_ENABLED` | 各シグナルのエクスポートを切り替える |
+| `RUSTFS_OBS_METRICS_EXPORT_ENABLED` / `RUSTFS_OBS_TRACES_EXPORT_ENABLED` / `RUSTFS_OBS_LOGS_EXPORT_ENABLED` | 各シグナルのエクスポート有効・無効の切り替え |
 | `RUSTFS_OBS_METER_INTERVAL` | メトリクスのエクスポート間隔 |
 | `RUSTFS_OBS_SERVICE_NAME` / `RUSTFS_OBS_ENVIRONMENT` | エクスポートするテレメトリに付けるリソース属性 |
 | `RUSTFS_OBS_LOGGER_LEVEL` | ログの詳細度（例: `info`） |
@@ -75,7 +75,7 @@ Prometheus に `rustfs_*` の系列が出ない場合は、次の順で経路を
 
 ## メトリクスリファレンス
 
-以下の名前は、いずれもサーバーのソースコードに照らして確認済みです。一覧は、OTLP でエクスポートされる運用に関係するサブセットです。内部向けと実験的な計器は省略しており、新しいリリースではここにないメトリクスが追加されることがあります。ラベルセットは、メトリクスを出力する箇所で記録されるものです。Collector と Prometheus は、`service_name` や instance などのリソースラベルを追加することがあります。
+以下の名前は、いずれもサーバーのソースコードに照らして確認済みです。一覧は OTLP でエクスポートされる運用上重要なサブセットであり、内部向けおよび実験的なメトリクスは省略しています。新しいリリースでは、ここに記載のないメトリクスが追加されることがあります。ラベルセットはメトリクスを出力する箇所で記録されるものです。Collector や Prometheus によって、`service_name` や instance などのリソースラベルが追加される場合があります。
 
 ### 準備完了とプロセス
 
@@ -98,8 +98,8 @@ Prometheus に `rustfs_*` の系列が出ない場合は、次の順で経路を
 | `rustfs_scanner_leader_lock_total` | counter | `state` | スキャナーのリーダーロック取得イベント |
 | `rustfs_scanner_inline_heal_total` | counter | — | スキャナーが直接、データ修復のキューへ入れたオブジェクト数 |
 | `rustfs_scanner_cache_save_duration_seconds` | histogram | `cache` | データ使用量キャッシュの永続化にかかった時間 |
-| `rustfs_scanner_set_scan_concurrency_limit` | gauge | — | セットあたりの、現在のスキャン同時実行数の上限 |
-| `rustfs_scanner_disk_scan_concurrency_limit` | gauge | `pool`, `set` | ディスクあたりの、現在のスキャン同時実行数の上限 |
+| `rustfs_scanner_set_scan_concurrency_limit` | gauge | — | セットあたりの現在のスキャン同時実行数上限 |
+| `rustfs_scanner_disk_scan_concurrency_limit` | gauge | `pool`, `set` | ディスクあたりの現在のスキャン同時実行数上限 |
 
 ### データ修復
 
@@ -109,14 +109,14 @@ Prometheus に `rustfs_*` の系列が出ない場合は、次の順で経路を
 | `rustfs_heal_task_start_total` | counter | `type`, `set` | 開始されたデータ修復タスク |
 | `rustfs_heal_queue_delay_seconds` | histogram | `type`, `set` | データ修復タスクが開始前にキューで待機した時間 |
 | `rustfs_heal_admission_total` | counter | `source`, `result`, `reason`, `context` | データ修復の受付判定（受理または拒否と、その理由） |
-| `rustfs_heal_mainline_throttle_total` | counter | `source`, `result`, `reason` | フォアグラウンドのトラフィックを守るため抑制された、バックグラウンドのデータ修復 |
-| `rustfs_heal_scheduler_skip_total` | counter | `reason`, `set` | スキップされたデータ修復のスケジューリング（例: セットあたりの上限に到達） |
-| `rustfs_heal_page_concurrency_current` | gauge | — | 現在の、ページ単位のデータ修復の同時実行数 |
-| `rustfs_heal_candidate_enqueue_total` | counter | — | スキャナーがキューへ入れたデータ修復の候補 |
-| `rustfs_heal_candidate_merge_total` | counter | — | 既存のキュー項目へマージされた候補 |
-| `rustfs_heal_candidate_drop_total` | counter | — | 破棄された候補 |
-| `rustfs_heal_candidate_priority_reject_total` | counter | — | 優先度ポリシーによって拒否された候補 |
-| `rustfs_heal_read_repair_dedup_total` | counter | `reason` | 重複排除された、読み取りパスの修復リクエスト |
+| `rustfs_heal_mainline_throttle_total` | counter | `source`, `result`, `reason` | フォアグラウンドのトラフィック保護のため抑制されたバックグラウンドのデータ修復数 |
+| `rustfs_heal_scheduler_skip_total` | counter | `reason`, `set` | スキップされたデータ修復のスケジューリング数（例: セットあたりの上限到達） |
+| `rustfs_heal_page_concurrency_current` | gauge | — | 現在のページ単位データ修復の同時実行数 |
+| `rustfs_heal_candidate_enqueue_total` | counter | — | スキャナーがキューへ登録したデータ修復の候補数 |
+| `rustfs_heal_candidate_merge_total` | counter | — | 既存のキュー項目へマージされた候補数 |
+| `rustfs_heal_candidate_drop_total` | counter | — | 破棄された候補数 |
+| `rustfs_heal_candidate_priority_reject_total` | counter | — | 優先度ポリシーにより拒否された候補数 |
+| `rustfs_heal_read_repair_dedup_total` | counter | `reason` | 重複排除された読み取りパスの修復リクエスト数 |
 
 ### API／IO パス
 
@@ -131,11 +131,11 @@ Prometheus に `rustfs_*` の系列が出ない場合は、次の順で経路を
 | `rustfs_operation_stalled` | counter | `operation` | 停滞として検出された操作 |
 | `rustfs_operation_completions` | counter | `operation`, `status` | ステータス別の操作完了数 |
 | `rustfs_io_queue_operations` | counter | `operation`, `priority` | IO キューのエンキューとデキュー |
-| `rustfs_io_queue_size` | gauge | `priority` | 優先度ごとの、現在の IO キュー深度 |
+| `rustfs_io_queue_size` | gauge | `priority` | 優先度ごとの現在の IO キュー深度 |
 | `rustfs_io_starvation_events` | counter | `priority` | 低優先度 IO の枯渇イベント |
 | `rustfs_io_bandwidth_bps` | gauge | — | 観測された IO 帯域（バイト/秒） |
-| `rustfs_io_scheduler_decisions` | counter | — | 実行された IO スケジューラの判定 |
-| `rustfs_io_scheduler_load` | counter | `level` | 負荷レベル別のスケジューラ判定 |
+| `rustfs_io_scheduler_decisions` | counter | — | 実行された IO スケジューラーの判定数 |
+| `rustfs_io_scheduler_load` | counter | `level` | 負荷レベル別のスケジューラー判定数 |
 | `rustfs_io_load_changes` | counter | `from`, `to` | IO 負荷レベルの遷移 |
 
 ### バックプレッシャー
@@ -143,10 +143,10 @@ Prometheus に `rustfs_*` の系列が出ない場合は、次の順で経路を
 | メトリクス | タイプ | ラベル | 意味 |
 | --- | --- | --- | --- |
 | `rustfs_backpressure_state_changes` | counter | `from`, `to` | バックプレッシャー状態の遷移 |
-| `rustfs_backpressure_activations` | counter | — | バックプレッシャーが働いた回数 |
+| `rustfs_backpressure_activations` | counter | — | バックプレッシャーが作動した回数 |
 | `rustfs_backpressure_deactivations` | counter | — | バックプレッシャーが解除された回数 |
-| `rustfs_backpressure_rejections` | counter | — | バックプレッシャーにより拒否されたリクエスト |
-| `rustfs_backpressure_concurrent` | gauge | — | リミッターが追跡している、現在の同時リクエスト数 |
+| `rustfs_backpressure_rejections` | counter | — | バックプレッシャーにより拒否されたリクエスト数 |
+| `rustfs_backpressure_concurrent` | gauge | — | リミッターが追跡している現在の同時リクエスト数 |
 
 ### 容量
 
@@ -155,18 +155,18 @@ Prometheus に `rustfs_*` の系列が出ない場合は、次の順で経路を
 | `rustfs_capacity_current_bytes` | gauge | — | 現在の使用済み容量（バイト） |
 | `rustfs_capacity_update_total` | counter | `source` | 容量の再計算回数 |
 | `rustfs_capacity_update_duration_seconds` | histogram | `source` | 容量の再計算にかかった時間 |
-| `rustfs_capacity_cache_hits` | counter | — | 容量キャッシュのヒット |
-| `rustfs_capacity_cache_misses` | counter | — | 容量キャッシュのミス |
-| `rustfs_capacity_cache_served_total` | counter | `state` | キャッシュから返した容量の応答。鮮度の状態ごと |
+| `rustfs_capacity_cache_hits` | counter | — | 容量キャッシュのヒット数 |
+| `rustfs_capacity_cache_misses` | counter | — | 容量キャッシュのミス数 |
+| `rustfs_capacity_cache_served_total` | counter | `state` | キャッシュから返された容量応答数（鮮度の状態別） |
 
 ### ロック
 
 | メトリクス | タイプ | ラベル | 意味 |
 | --- | --- | --- | --- |
-| `rustfs_lock_contentions` | counter | — | ロック競合のイベント |
-| `rustfs_lock_hold_time_secs` | histogram | — | ロックを保持していた時間 |
+| `rustfs_lock_contentions` | counter | — | ロック競合イベント数 |
+| `rustfs_lock_hold_time_secs` | histogram | — | ロックの保持時間 |
 | `rustfs_lock_spin_successes` / `rustfs_lock_spin_failures` | counter | — | スピンロック取得の結果 |
-| `rustfs_lock_early_releases` | counter | — | 最適化によって早期に解放されたロック |
+| `rustfs_lock_early_releases` | counter | — | 最適化により早期解放されたロック数 |
 | `rustfs_object_lock_diag_acquire_duration_seconds` | histogram | — | オブジェクトロックの取得レイテンシ（診断モード） |
 | `rustfs_object_lock_diag_hold_duration_seconds` | histogram | — | オブジェクトロックの保持時間（診断モード） |
 | `rustfs_object_lock_diag_slow_acquire_total` / `rustfs_object_lock_diag_slow_hold_total` | counter | — | 取得または保持が遅かったロックのイベント（診断モード） |
@@ -192,15 +192,15 @@ Prometheus に `rustfs_*` の系列が出ない場合は、次の順で経路を
 
 | アラート | シグナル | 推奨ルール |
 | --- | --- | --- |
-| ノードが 2 分を超えて準備完了でない | `rustfs_runtime_readiness_ready` ゲージ、または `GET /health/ready` への外部プローブが 200 以外を返す | `2m` の間 `rustfs_runtime_readiness_ready == 0` |
+| ノードの準備未完了状態が 2 分以上継続 | `rustfs_runtime_readiness_ready` ゲージ、または `GET /health/ready` への外部プローブが 200 以外を返す | `2m` の間 `rustfs_runtime_readiness_ready == 0` |
 | 再起動ループ | `rustfs_start_total` | `increase(rustfs_start_total[10m]) > 3` |
 | データ修復のバックログが増加 | `rustfs_heal_task_running` と `rustfs_heal_queue_delay_seconds` | 実行中タスクがゼロ以外のまま続き、キュー遅延が `30m` にわたって上昇 |
 | スキャナーの停滞 | `rustfs_scanner_cycles_total` | `increase(rustfs_scanner_cycles_total[24h]) == 0` |
-| クラスター使用容量のウォーターマーク | `rustfs_capacity_current_bytes` | デプロイ済みの総容量（自ら設定する定数）と比較します。例: `rustfs_capacity_current_bytes > 0.8 * <total-bytes>` |
+| クラスター使用容量のウォーターマーク | `rustfs_capacity_current_bytes` | デプロイ済みの総物理容量（運用側で設定する定数）と比較。例: `rustfs_capacity_current_bytes > 0.8 * <total-bytes>` |
 
 :::note
 
-ディスクごとの使用量と、ディスクのオンライン／オフライン状態は、現時点では専用の OTLP メトリクスとしては出てきません。Console（管理画面）と管理 API（サーバーとストレージの情報）で確認できます。ディスクごとのウォーターマークアラートにするには、独自のエクスポーターから管理 API をポーリングするか、Console のダッシュボードを監視します。
+ディスクごとの使用量およびディスクのオンライン／オフライン状態は、現時点では専用の OTLP メトリクスとしては公開されておらず、Console（管理画面）と管理 API（サーバーおよびストレージ情報）から確認できます。ディスク単位のウォーターマークアラートを構築するには、独自のエクスポーターで管理 API をポーリングするか、Console のダッシュボードを監視してください。
 
 :::
 
@@ -208,7 +208,7 @@ Prometheus に `rustfs_*` の系列が出ない場合は、次の順で経路を
 
 ログの出力先は `RUSTFS_OBS_LOG_DIRECTORY` で制御します。
 
-- **未設定**の場合、ログは stdout に出力されます。コンテナではログドライバーを使います。systemd のホストでは、stdout と stderr を **journald** が捕捉するため、追加設定なしで `journalctl -u rustfs -f` を使えます。
+- **未設定**の場合、ログは標準出力（stdout）に出力されます。コンテナ環境ではログドライバーを使用してください。systemd ホストでは標準出力と標準エラー出力を **journald** が収集するため、追加設定なしで `journalctl -u rustfs -f` を使えます。
 - **ローカルディレクトリ**（例: `/var/log/rustfs/`）の場合、RustFS はそこにローテーションするログファイルを書き込みます。ローテーションは `RUSTFS_OBS_LOG_FILENAME`、`RUSTFS_OBS_LOG_ROTATION_SIZE_MB`、`RUSTFS_OBS_LOG_ROTATION_TIME`、`RUSTFS_OBS_LOG_KEEP_FILES` で調整します。
 - **URL**（`://` を含む）の場合、ログはリモートのエンドポイントへ送られます。
 

@@ -3,7 +3,7 @@ title: "InfluxDB"
 description: "S3 オブジェクトストアとして RustFS を使って InfluxDB 3 Core を実行します。Docker Compose でデプロイします。"
 ---
 
-このガイドでは、[InfluxDB](https://github.com/influxdata/influxdb) — 具体的には Rust 製で Parquet ストレージエンジンを採用する時系列データベース **InfluxDB 3 Core** — を、**RustFS** をオブジェクトストアとして実行します。Docker Compose で InfluxDB を起動し、HTTP API 経由でラインプロトコルを書き込み、SQL で読み戻し、RustFS 内の永続化オブジェクトを確認して、データが InfluxDB の再起動後も保持されることを確認します。この流れは `influxdb:3-core`（v3.11.5）と `rustfs/rustfs-x86-musl:v2.3.1` で検証済みです。
+このガイドでは、Rust 製で Parquet ストレージエンジンを採用する時系列データベース [InfluxDB](https://github.com/influxdata/influxdb)（具体的には **InfluxDB 3 Core**）を、**RustFS** をオブジェクトストアとして実行します。Docker Compose で InfluxDB を起動し、HTTP API 経由でラインプロトコルを書き込み、SQL で読み戻し、RustFS 内の永続化オブジェクトを確認して、データが InfluxDB の再起動後も保持されることを確認します。この流れは `influxdb:3-core`（v3.11.5）と `rustfs/rustfs-x86-musl:v2.3.1` で検証済みです。
 
 Docker と Compose プラグインが必要です。このデプロイはローカルでの統合テストを目的としており、本番環境向けではありません。
 
@@ -213,9 +213,9 @@ docker compose run --rm --entrypoint /bin/sh create-bucket -c \
 [2026-09-20 23:20:19]       31 B influxdb-demo/table-index-conversion-completed
 ```
 
-RustFS コンソールでこのプレフィックスを参照することもできます。
+RustFS Console でこのプレフィックスを参照することもできます。
 
-![RustFS コンソールに保存された InfluxDB のノードプレフィックス](./images/rustfs-influxdb-objects.png)
+![RustFS Console に保存された InfluxDB のノードプレフィックス](./images/rustfs-influxdb-objects.png)
 
 ## 7. 再起動後の永続性を確認する
 
@@ -234,7 +234,7 @@ curl -sG "http://localhost:8181/api/v3/query_sql" \
 [{"cnt":30}]
 ```
 
-カタログと WAL が RustFS からリプレイされるため、カウントは変わりません。オブジェクトストアがまさに永続層であり、本番トポロジと同じ仕組みです。
+カタログと WAL が RustFS からリプレイされるため、カウントは変わりません。オブジェクトストアがまさに永続層であり、本番トポロジーと同じ仕組みです。
 
 ## 8. スタックを停止・リセットする
 
@@ -274,6 +274,6 @@ docker compose logs create-bucket
 
 ## 次のステップ
 
-- 追加の S3 オペレーションを採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認してください。
-- [アクセスキー管理](/ja/security-compliance/iam/access-token)で本番用の専用認証情報を作成してください。
-- [InfluxDB 3 Core ドキュメント](https://docs.influxdata.com/influxdb3/core/)に従って、telegraf や書き込み API をデータプロデューサーとして接続してください。
+- 追加の S3 オペレーションを採用する前に、[S3 互換性に関する注意](/ja/administration/protocols/s3)を確認します。
+- [アクセスキー管理](/ja/security-compliance/iam/access-token)で本番用の専用認証情報を作成します。
+- [InfluxDB 3 Core ドキュメント](https://docs.influxdata.com/influxdb3/core/)を参照し、Telegraf や書き込み API をデータプロデューサーとして接続します。

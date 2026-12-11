@@ -44,7 +44,7 @@ RUSTFS_SECRET_KEY=<your-secret-key>
 
 Milvus バケットには専用の認証情報を使います。`.env` をソース管理にコミットしないでください。
 
-Milvus のストレージ上書きを作成します。
+Milvus のストレージ設定上書きファイルを作成します。
 
 ```yaml title="user.yaml"
 common:
@@ -196,7 +196,7 @@ Compose ファイルは、ローカルテストのため、RustFS の API と Co
 
 ## 2. デプロイを検証して起動する
 
-コンテナを起動する前に Compose ファイルを解決します。
+コンテナを起動する前に、Compose ファイルの構文と設定内容を検証します。
 
 ```bash
 docker compose config
@@ -280,7 +280,7 @@ python verify_milvus.py
 
 ## 4. RustFS 内の Milvus オブジェクトを確認する
 
-バケット初期化用のイメージを使い、設定した `milvus` ルートパス配下のオブジェクトを一覧します。
+バケット初期化用のイメージを使い、設定した `milvus` ルートパス配下のオブジェクトを一覧表示します。
 
 ```bash
 docker compose run --rm --entrypoint /bin/sh create-bucket -c \
@@ -299,7 +299,7 @@ Milvus は、想定するオブジェクトがすべて現れる前にデータ�
 docker compose down
 ```
 
-Milvus バケットの内容と etcd のメタデータを含むローカルのテストデータを削除するには、ボリュームを明示的に取り除きます。
+Milvus バケットの内容と etcd のメタデータを含むローカルのテストデータを削除するには、ボリュームを明示的に削除します。
 
 ```bash
 docker compose down --volumes
@@ -349,6 +349,6 @@ docker compose logs attu standalone
 
 ## 次のステップ
 
-- 追加の Milvus ストレージ機能を有効にする前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認します。
+- 追加の Milvus ストレージ機能を有効にする前に、[S3 互換性に関する注意](/ja/administration/protocols/s3)を確認します。
 - [アクセスキー管理](/ja/security-compliance/iam/access-token)で、本番用の専用認証情報を作成します。
 - このローカルのパターンをマネージドまたは分散デプロイへ合わせるときは、[Milvus ドキュメント](https://milvus.io/docs)に従います。

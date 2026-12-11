@@ -15,7 +15,7 @@ S3 互換オブジェクトストレージへのバックアップは Veeam の�
 
 ## 検証済みの構成
 
-報告されたテストでは、VBR **13.1.2.57**、RustFS **1.0.1**、Windows Agent のバックアップ、および **Direct** 接続モードのリポジトリを使用し、バックアップジョブと 1 件のファイル復元が成功しました。これは連携テストであり、Veeam の認定や、ベアメタル復元、保持期間の強制適用、すべての Veeam ワークロードの検証ではありません。観測された約 1 MiB のオブジェクトは、固定ブロックサイズを保証するものではありません。
+検証報告のテストでは、VBR **13.1.2.57**、RustFS **1.0.1**、Windows Agent のバックアップ、および **Direct** 接続モードのリポジトリを使用し、バックアップジョブと 1 件のファイル復元が成功しました。これは連携テストであり、Veeam の認定や、ベアメタル復元、保持期間の強制適用、すべての Veeam ワークロードの検証ではありません。観測された約 1 MiB のオブジェクトは、固定ブロックサイズを保証するものではありません。
 
 ## アーキテクチャ
 
@@ -41,7 +41,7 @@ rc bucket create <your-alias>/veeam-repo --with-lock
 rc bucket version info <your-alias>/veeam-repo
 ```
 
-次のバケット限定の初期ポリシーを使用し、選択した Veeam モードで検証してください。バケット操作とオブジェクト操作ではリソースの範囲が異なります。バケットが既に存在するため `s3:CreateBucket` は省略しています。これは最小権限と確認されたポリシーではありません。検証用ポリシーにはリーガルホールドの管理とガバナンスモードの保持を回避する権限が含まれます。本番利用前に必要性を確認し、不要な権限を削除してください。特に `s3:BypassGovernanceRetention` はガバナンスモードの保護を回避できるため、この認証情報では保護されたバージョンを削除できないとは限りません。
+次のバケット限定の初期ポリシーを使用し、選択した Veeam モードで検証してください。バケット操作とオブジェクト操作ではリソースの範囲が異なります。バケットが既に存在するため `s3:CreateBucket` は省略しています。これは最小権限と確認されたポリシーではありません。検証用ポリシーにはリーガルホールドの管理とガバナンスモードの保持を回避する権限が含まれます。本番利用前に必要性を確認し、不要な権限を削除してください。特に `s3:BypassGovernanceRetention` はガバナンスモードの保護を回避する権限のため、この認証情報では保護済みバージョンを削除できないと想定しないでください。
 
 ```json
 {
@@ -74,13 +74,13 @@ rc admin user add <your-alias> veeam <your-secret-key>
 rc admin policy attach <your-alias> veeam-repo-rw --user veeam
 ```
 
-Veeam は S3 互換オブジェクトストレージに HTTPS を要求します。Traefik や Nginx で RustFS の前段の TLS を終端できます。SAN はエンドポイントのホスト名を含み、VBR サーバーおよび転送を行う Agent またはゲートウェイが証明書チェーンを信頼する必要があります。プライベート CA の場合は、そのルート CA 証明書を適切な信頼済みルートストアにインストールしてください。任意のエンドポイント証明書を信頼済み CA として扱ったり、検証を無効にしたりしないでください。
+Veeam は S3 互換オブジェクトストレージに HTTPS を要求します。Traefik や Nginx で RustFS の前段で TLS を終端できます。SAN はエンドポイントのホスト名を含み、VBR サーバーおよび転送を行う Agent またはゲートウェイが証明書チェーンを信頼する必要があります。プライベート CA の場合は、そのルート CA 証明書を適切な信頼済みルートストアにインストールしてください。任意のエンドポイント証明書を信頼済み CA として扱ったり、検証を無効にしたりしないでください。
 
 この専用バックアップバケットにはライフサイクルの有効期限や移行ルールを設定せず、Veeam に保持期間を管理させてください。[Veeam Agent のオブジェクトストレージ制限](https://helpcenter.veeam.com/docs/agentforwindows/userguide/backup_to_object_storage.html)を参照してください。
 
 ## 2. VBR に RustFS リポジトリを追加する
 
-VBR コンソールで **Backup Infrastructure → Backup Repositories → Add Repository → Object storage → S3 Compatible** に進みます:
+VBR コンソールで **Backup Infrastructure → Backup Repositories → Add Repository → Object storage → S3 Compatible** に進みます。
 
 1. Service point: RustFS の HTTPS エンドポイント、Region: `us-east-1`。
 2. Credentials: `veeam` のアクセスキーとシークレットキー。図のデータ経路には **Direct** を選択します。直接アクセスが適さない場合はゲートウェイを選択してください。
@@ -102,7 +102,7 @@ Agent バックアップでは、[Veeam の S3 互換リポジトリのアクセ
 
 ## 3. 保護対象コンピューターを登録する
 
-バックアップジョブだけでは Veeam Agent はインストールされません。プロテクショングループを使用します:
+バックアップジョブだけでは Veeam Agent はインストールされません。プロテクショングループを使用します。
 
 1. **Inventory → Physical and Cloud Infrastructure → Add protection group…**
 2. タイプは **Individual computers** を選び、実際のホスト名と `HOSTNAME\user` 形式のローカル管理者認証情報でマシンを追加します。
@@ -118,14 +118,14 @@ Agent バックアップでは、[Veeam の S3 互換リポジトリのアクセ
 
 1. **Home → Backup Job → Windows computer…**
 2. Computers: **From protection group**、Backup Mode: **Entire computer**。
-3. Storage: Backup repository = **RustFS**、保持期間は必要に応じて設定。
+3. Storage: Backup repository = **RustFS**、保持期間は必要に応じて設定します。
 4. Finish の後、ジョブを右クリックして **Start** を選択します。
 
-ジョブ完了後、ジョブ一覧には **Last Result: Success** が表示され、復元ポイントは **Home → Backups → Object Storage → RustFS Veeam Backup** の下に現れます。
+ジョブ完了後、ジョブ一覧には **Last Result: Success** が表示され、復元ポイントは **Home → Backups → Object Storage → RustFS Veeam Backup** の配下に表示されます。
 
 ![Windows Agent バックアップジョブの Last Result が Success と表示](./images/veeam-backup-job-success.webp)
 
-RustFS 内のオブジェクトを確認します:
+RustFS 内のオブジェクトを確認します。
 
 ```bash
 rc object find <your-alias>/veeam-repo/ | tail -1
@@ -148,7 +148,7 @@ rc object find <your-alias>/veeam-repo/ | tail -1
 | 症状 | 対処 |
 |---|---|
 | "Backup to object storage requires a valid Enterprise edition license" | オブジェクトストレージバックアップを含むライセンス（試用または有料）をインストールしてください。Community Edition では実行できません |
-| ジョブ中に "backup agent is missing" | プロテクショングループでマシンを登録してください（ステップ 3）。ジョブウィザードはエージェントをプッシュインストールしません |
+| ジョブ中に "backup agent is missing" | プロテクショングループでマシンを登録してください（手順 3）。ジョブウィザードはエージェントをプッシュインストールしません |
 | エージェントのプッシュがアクセス拒否で失敗する | まず認証情報、ホスト名、ファイアウォールを確認し、リモートフィルタリングが確認された場合のみ上記の UAC 警告を参照してください |
 | Backup agent 列に "Reboot required" と表示される | エージェントのインストールを完了するためにマシンを再起動します |
 | 起動直後にコンソールが HTTP 502 を表示 | Veeam サービスがまだ起動中です。`VeeamBackupSvc` と PostgreSQL サービスが Running になってから再試行します |

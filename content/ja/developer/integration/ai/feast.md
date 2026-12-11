@@ -1,9 +1,9 @@
 ---
 title: "Feast"
-description: "Feast のフィーチャーレジストリとオフライン Parquet ソースを RustFS バケットに保持する。"
+description: "Feast のフィーチャーレジストリとオフライン Parquet ソースを RustFS バケットに保存します。"
 ---
 
-このガイドは、オープンソースのフィーチャーストア [Feast](https://github.com/feast-dev/feast) を **RustFS** に接続し、2 つのストレージ役割を同時に担わせます。フィーチャーレジストリ（`registry.db`）をバケットに置き、オフラインのフィーチャーソースを同じバケット内の Parquet ファイルにします。フィーチャーリポジトリを適用し、RustFS からフィーチャーをオンラインストアへマテリアライズして読み戻します。このワークフローは Feast `0.67.0` で検証しました。
+このガイドでは、オープンソースのフィーチャーストアである [Feast](https://github.com/feast-dev/feast) を **RustFS** に接続し、2 つのストレージ役割を同時に担わせます。フィーチャーレジストリ（`registry.db`）をバケット上に配置し、オフラインのフィーチャーソースも同じバケット内の Parquet ファイルとして管理します。フィーチャーリポジトリを適用し、RustFS からオンラインストアへフィーチャーをマテリアライズして読み戻します。この手順は Feast `0.67.0` で検証済みです。
 
 Python 3.10 以上が必要です。このデプロイはローカルでの統合テスト用であり、本番環境向けではありません。
 
@@ -17,18 +17,18 @@ flowchart LR
 	Query["get_online_features"] --> Online
 ```
 
-レジストリストアは boto3 でバケット内の `registry.db` を読み書きし、ファイルオフラインストアは s3fs で Parquet を読みます。どちらもカスタムエンドポイントを扱えるため、フィーチャー履歴レイヤー全体がバケット上にあり、オンラインストアだけがローカルに残ります。
+レジストリストアは boto3 でバケット内の `registry.db` を読み書きし、ファイルオフラインストアは s3fs で Parquet を読み取ります。どちらもカスタムエンドポイントに対応しているため、フィーチャー履歴レイヤー全体をバケット上に配置し、オンラインストアのみをローカルに残せます。
 
 ## 1. S3 サポート付きの Feast をインストールする
 
-ベースパッケージには S3 クライアントが含まれないため、明示的にインストールします：
+ベースパッケージには S3 クライアントが含まれないため、明示的にインストールします。
 
 ```bash
 python3 -m venv .venv
 ./.venv/bin/pip install feast boto3 s3fs
 ```
 
-オフラインのフィーチャーデータをアップロードします。接続プレースホルダーをすべて置き換えてください：
+接続プレースホルダーをすべて置き換えたうえで、オフラインのフィーチャーデータをアップロードします。
 
 ```bash
 aws s3 cp driver_stats.parquet s3://my-bucket/feast/driver_stats.parquet \
@@ -37,7 +37,7 @@ aws s3 cp driver_stats.parquet s3://my-bucket/feast/driver_stats.parquet \
 
 ## 2. リポジトリを設定する
 
-リポジトリのファイルを作成します。レジストリは素の `s3://` URI で、エンドポイントの上書きは環境変数 `FEAST_S3_ENDPOINT_URL` から取得します。データソースは自身の `s3_endpoint_override` を持ちます：
+リポジトリ設定ファイルを作成します。レジストリには通常の `s3://` URI を指定し、エンドポイントの上書きは環境変数 `FEAST_S3_ENDPOINT_URL` で行います。一方、データソース側では `s3_endpoint_override` でエンドポイントを個別に指定します。
 
 ```yaml title="feature_store.yaml"
 project: rustfs_demo
@@ -69,7 +69,7 @@ driver_stats = FeatureView(
 )
 ```
 
-レジストリクライアントのためにエンドポイントと認証情報をエクスポートします：
+レジストリクライアント向けにエンドポイントと認証情報をエクスポートします。
 
 ```bash
 export FEAST_S3_ENDPOINT_URL=http://<your-rustfs-endpoint>:9000
@@ -80,7 +80,7 @@ export AWS_DEFAULT_REGION=us-east-1
 
 ## 3. リポジトリを適用してマテリアライズする
 
-`feast apply` が `registry.db` をバケットへ書き込み、`materialize-incremental` が RustFS の Parquet フィーチャーをローカルのオンラインストアへ読み込みます：
+`feast apply` が `registry.db` をバケットへ書き込み、`materialize-incremental` が RustFS 上の Parquet フィーチャーをローカルのオンラインストアへ読み込みます。
 
 ```bash
 ./.venv/bin/feast apply
@@ -94,7 +94,7 @@ Created feature view driver_stats
 driver_stats from 2026-10-31 ... to 2026-11-02 00:00:00+00:00:
 ```
 
-レジストリのオブジェクトが RustFS にあることを確認します：
+レジストリのオブジェクトが RustFS に保存されていることを確認します。
 
 ```bash
 aws s3 ls s3://my-bucket/feast/ \
@@ -106,7 +106,7 @@ aws s3 ls s3://my-bucket/feast/ \
 2026-11-01 13:56:43       3680 driver_stats.parquet
 ```
 
-![RustFS コンソール上の Feast レジストリとフィーチャーデータ](./images/rustfs-feast-registry.png)
+![RustFS Console 上の Feast レジストリとフィーチャーデータ](./images/rustfs-feast-registry.png)
 
 ## 4. フィーチャーを読み戻す
 
@@ -128,11 +128,11 @@ conv_rate: 0.699999988079071
 avg_daily_trips: 130
 ```
 
-提供されたフィーチャーは、RustFS が保存する Parquet ファイルからマテリアライズされたものです。
+返却されたフィーチャーは、RustFS に保存されている Parquet ファイルからマテリアライズされたデータです。
 
 ## 5. 停止またはリセット
 
-リポジトリのオブジェクトを削除するには：
+リポジトリのオブジェクトを削除するには、次を実行します。
 
 ```bash
 aws s3 rm s3://my-bucket/feast --recursive \
@@ -143,22 +143,22 @@ aws s3 rm s3://my-bucket/feast --recursive \
 
 ### `Could not import module 'feast.infra.registry.s3'`
 
-S3 レジストリストアには `boto3` が必要で、Feast のベースパッケージには含まれません。手順 1 のとおり `pip install boto3`（オフラインストアには `s3fs` も）で解決します。
+S3 レジストリストアには `boto3` が必要ですが、Feast のベースパッケージには含まれていません。`pip install boto3`（オフラインストアを使う場合は `s3fs` も併せて）を実行すると解決します。
 
 ### マテリアライズ時に `Install s3fs to access S3`
 
-ファイルオフラインストアは `s3fs` 経由で Parquet を読みます。`boto3` とともにインストールしてください。
+ファイルオフラインストアは `s3fs` 経由で Parquet を読み取ります。手順 1 のとおり、`boto3` と一緒にインストールしてください。
 
 ### レジストリの S3 ストアがエンドポイントを無視する
 
-レジストリはエンドポイントを環境変数 `FEAST_S3_ENDPOINT_URL` からのみ読みます。素の `AWS_ENDPOINT_URL` はそこでは扱われません。`FileSource` は自身の `s3_endpoint_override` を持ちます。両方の設定が必要です。
+レジストリは環境変数 `FEAST_S3_ENDPOINT_URL` のみをエンドポイントとして参照し、標準の `AWS_ENDPOINT_URL` は認識しません。また、`FileSource` には個別に `s3_endpoint_override` を指定する必要があります。両方を設定してください。
 
-### エンティティキー シリアライゼーションの非推奨警告
+### エンティティキーのシリアライズに関する非推奨警告
 
-`feature_store.yaml` で `entity_key_serialization_version: 3` を設定してください。3 未満のバージョンは新しいオンラインストアでは受け付けられません。
+`feature_store.yaml` で `entity_key_serialization_version: 3` を設定してください。3 未満のバージョンは新規のオンラインストアでは拒否されます。
 
 ## 次のステップ
 
-- 本番のレジストリをバケットに向ける前に [S3 互換性についての注意](/administration/protocols/s3) を確認してください。
-- [アクセスキー管理](/security-compliance/iam/access-token) で本番用の専用認証情報を作成してください。
-- [Feast ドキュメント](https://docs.feast.dev/) に従い、同じバケットでストリーミングソース・フィーチャーサービング・レジストリ代替を活用してください。
+- 本番用のレジストリをバケットに接続する前に、[S3 互換性に関する注意](/administration/protocols/s3)を確認します。
+- [アクセスキー管理](/security-compliance/iam/access-token)で、本番環境向けの専用認証情報を作成します。
+- [Feast ドキュメント](https://docs.feast.dev/)を参照し、同じバケットでストリーミングソース、フィーチャーサービング、および代替レジストリの構成を確認します。

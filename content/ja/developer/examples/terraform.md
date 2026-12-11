@@ -3,11 +3,11 @@ title: "Terraform の使用例"
 description: "カスタムエンドポイントを指定した AWS プロバイダーを使い、Terraform で RustFS のバケットとオブジェクトを管理します。"
 ---
 
-[Terraform の AWS プロバイダー](https://registry.terraform.io/providers/hashicorp/aws/latest)は、S3 エンドポイントをサーバーに向け、パススタイルアクセスを有効にすると、RustFS に対して動作します。
+[Terraform の AWS プロバイダー](https://registry.terraform.io/providers/hashicorp/aws/latest)は、S3 エンドポイントを RustFS サーバーに設定し、パススタイルアクセスを有効にすると RustFS に対して動作します。
 
 ## 設定
 
-`http://localhost:9000` を実際のサーバーアドレスに置き換え、独自の[アクセスキー](../../security-compliance/iam/access-token.md)を使います。skip フラグにより、プロバイダーは AWS 専用のメタデータエンドポイントと STS エンドポイントを呼び出しません。
+`http://localhost:9000` を実際のサーバーアドレスに置き換え、作成した[アクセスキー](../../security-compliance/iam/access-token.md)を使います。skip フラグにより、プロバイダーは AWS 専用のメタデータエンドポイントと STS エンドポイントを呼び出しません。
 
 ```hcl title="main.tf"
 provider "aws" {
@@ -53,4 +53,4 @@ Apply complete! Resources: 2 added, 0 changed, 0 destroyed.
 
 ## 次のステップ
 
-アプリケーションを接続するには [SDK の概要](../sdk/index.md)を参照するか、都度実行するコマンドについては [AWS CLI の例](aws-cli.md)を参照します。
+アプリケーションを接続するには [SDK の概要](../sdk/index.md)を参照するか、単発のコマンド操作については [AWS CLI の使用例](aws-cli.md)を参照してください。

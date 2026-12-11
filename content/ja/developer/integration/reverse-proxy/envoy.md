@@ -1,6 +1,6 @@
 ---
 title: "Envoy"
-description: "S3 API と Console 向けに TLS を終端するルートを備え、Envoy の背後に RustFS をデプロイします。"
+description: "Envoy をリバースプロキシとして TLS を終端し、S3 API と Console を別々のルートで公開する RustFS をデプロイします。"
 ---
 
 **Envoy** で TLS を終端し、別々のホスト名を RustFS の S3 API と Console へ振り分けます。このデプロイでは、同一の Docker ネットワーク上で Envoy とシングルノードの RustFS を動かします。Docker Engine、DNS レコード 2 件、および両方のホスト名をカバーする TLS 証明書が必要です（このガイドでは検証用に自己署名証明書を使います）。
@@ -10,7 +10,7 @@ description: "S3 API と Console 向けに TLS を終端するルートを備え
 - S3 API 用の `s3.example.com`
 - Console 用の `console.example.com`
 
-Docker ホストへ解決するホスト名に置き換えます。
+Docker ホストに解決されるホスト名に置き換えます。
 
 :::warning[S3 はルートパスから公開する]
 
@@ -37,7 +37,7 @@ openssl req -x509 -newkey rsa:2048 -nodes \
 chmod 644 certs/privkey.pem
 ```
 
-Envoy イメージが実行される root 以外のユーザーから、証明書を読めるようにします。`600` の秘密鍵は、誤解を招く `Failed to load incomplete private key` エラーになります。
+Envoy イメージの実行ユーザー（非 root ユーザー）から証明書を読み取れるようにします。パーミッション `600` の秘密鍵では、誤解を招きやすい `Failed to load incomplete private key` エラーが発生します。
 
 ## 2. Envoy を設定する
 
@@ -99,7 +99,7 @@ static_resources:
         - endpoint: {address: {socket_address: {address: rustfs, port_value: 9001}}}
 ```
 
-`host:*` のドメイン指定は重要です。標準外のポートではクライアントが `Host: s3.example.com:8443` を送り、Envoy はポートを含めた authority で照合します。
+`host:*` のドメイン指定は重要です。非標準ポートではクライアントが `Host: s3.example.com:8443` を送信し、Envoy はポートを含めた authority で照合します。
 
 ## 3. Envoy を起動する
 
@@ -114,7 +114,7 @@ docker run -d --name envoy --network oo-rustfs_default -p 8443:8443 \
 
 ## 4. 両方のエンドポイントを確認する
 
-`curl --resolve` で例示ホスト名をプロキシへ向けます（本番では DNS がこれを行います）。
+`curl --resolve` で例示ホスト名をプロキシへ向けます（本番環境では DNS で名前解決します）。
 
 ```bash
 curl -sk --resolve s3.example.com:8443:127.0.0.1 \
@@ -145,7 +145,7 @@ rc ls rustfs-envoy/rclone-demo/
 [2026-09-29 11:12:41]        5 B write-test.txt
 ```
 
-Envoy が元の `Host` ヘッダーを RustFS へ転送するため、署名は検証に通ります。
+Envoy が元の `Host` ヘッダーを RustFS へ転送するため、署名の検証に成功します。
 
 ## マルチノードのバックエンド
 
@@ -175,13 +175,13 @@ Console 用クラスターも、ポート `9001` で同じ形にします。
 
 ### `Failed to load incomplete private key from path`
 
-Envoy コンテナは root 以外のユーザーで動作し、root 所有かつ `600` の鍵を読めません。鍵ファイルに `chmod 644` を行うか、コンテナユーザー（公式イメージでは UID `1001`）へ chown します。
+Envoy コンテナは非 root ユーザーで実行されるため、root 所有かつパーミッション `600` の鍵を読み取れません。鍵ファイルに `chmod 644` を実行するか、コンテナユーザー（公式イメージでは UID `1001`）へ所有者を変更（chown）します。
 
 ### 正しいホスト名でもルートが `404` を返す
 
-Envoy はポートを含めた authority で照合します。上の設定のとおり、各仮想ホストの `domains` リストに `host:*` のバリエーションを追加します。
+Envoy はポートを含めた authority で照合します。上記の設定のとおり、各仮想ホストの `domains` リストに `host:*` のバリエーションを追加します。
 
-### プロキシしたリクエストで RustFS が `Access Denied` を返す
+### プロキシ経由のリクエストで RustFS が `Access Denied` を返す
 
 プロキシがパスまたは `Host` ヘッダーを書き換えていないことを確認します。署名済みリクエストは、クライアントが署名したホストのまま RustFS に届く必要があります。
 
@@ -189,4 +189,4 @@ Envoy はポートを含めた authority で照合します。上の設定のと
 
 - [S3 クライアントを設定する](/ja/developer/examples/aws-cli)
 - [仮想ホスト形式のバケット URL を有効にする](/ja/integration/virtual)
-- [ヘルスと準備完了のエンドポイントを確認する](/ja/operations/status-check)
+- [ヘルスチェックと Readiness エンドポイントを確認する](/ja/operations/status-check)

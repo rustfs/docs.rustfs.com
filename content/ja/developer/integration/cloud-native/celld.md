@@ -3,7 +3,7 @@ title: "celld"
 description: "フリートの状態を RustFS に置き、セルフホストの Durable Objects である denoland celld を実行します。"
 ---
 
-このガイドでは、Denoland のセルフホスト型で分散した Durable Objects ランタイムである [celld](https://github.com/denoland/celld) を、フリートバケットとして **RustFS** に接続します。RustFS のバケットに対して `celld diagnose` を実行し（条件付き書き込みのプローブを含む）、Counter ワーカーをデプロイし、HTTP 経由で Durable Object の状態を変更し、celld を再起動して状態が残ることを確認します。この流れは celld v0.6.2 を `rustfs/rustfs-x86-musl:v2.3.1` に対して検証済みです。
+このガイドでは、Denoland のセルフホスト型で分散した Durable Objects ランタイムである [celld](https://github.com/denoland/celld) を、フリートバケットとして **RustFS** に接続します。RustFS のバケットに対して `celld diagnose` を実行し（条件付き書き込みのプローブを含む）、Counter ワーカーをデプロイし、HTTP 経由で Durable Object の状態を変更し、celld を再起動して状態が残ることを確認します。この手順は celld v0.6.2 と `rustfs/rustfs-x86-musl:v2.3.1` の組み合わせで検証済みです。
 
 `celld` バイナリ、バンドル用の `esbuild`、デプロイしたワーカーを操作するための Node.js が必要です。
 
@@ -126,7 +126,7 @@ curl -s "http://127.0.0.1:18080/?name=rustfs"
 {"n":4,"url":"http://127.0.0.1:18080/?name=rustfs"}
 ```
 
-バケットを一覧します。フリートの状態がすべて入っています。
+バケットを一覧表示します。フリートの状態がすべて格納されています。
 
 ```bash
 rc ls rustfs/celld-demo/ -r | head -5
@@ -152,7 +152,7 @@ rc rm rustfs/celld-demo/ --recursive --force
 
 ### `bind --listen 127.0.0.1:8080 ... Address already in use`
 
-ポート 8080 はよく使われています（ローカルの GitLab レジストリや開発サーバーなど）。Worker のリスナーを移します。`--listen 0.0.0.0:18080` です。
+ポート 8080 はよく使われています（ローカルの GitLab レジストリや開発サーバーなど）。Worker のリスナーを別のポート（`--listen 0.0.0.0:18080`）へ変更します。
 
 ### `a non-loopback --listen requires an explicit --internal-listen`
 
@@ -168,6 +168,6 @@ executor のコンテナまたは Pod が argoexec ではなく `argo` CLI の�
 
 ## 次のステップ
 
-- [Cloudflare Durable Objects のドキュメント](https://developers.cloudflare.com/durable-objects/)と比較してください。celld は同じプログラミングモデルを、自前のバケット上で実行します。
-- [アクセスキー管理](/ja/security-compliance/iam/access-token)で本番用の専用認証情報を作成してください。
+- [Cloudflare Durable Objects のドキュメント](https://developers.cloudflare.com/durable-objects/)と比較します。celld は同じプログラミングモデルを、自前のバケット上で実行します。
+- [アクセスキー管理](/ja/security-compliance/iam/access-token)で本番用の専用認証情報を作成します。
 - [celld の README](https://github.com/denoland/celld)に従い、マルチノードのフリートを構成します。2 台目のノードを同じバケットに向け、条件付き書き込みで所有者を選出します。

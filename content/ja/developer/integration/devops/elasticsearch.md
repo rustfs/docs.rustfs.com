@@ -3,7 +3,7 @@ title: "Elasticsearch"
 description: "Docker Compose でデプロイし、Elasticsearch インデックスの S3 スナップショットリポジトリとして RustFS を使用します。"
 ---
 
-このガイドでは、分散検索・分析エンジンである [Elasticsearch](https://github.com/elastic/elasticsearch) を、インデックスの S3 スナップショットリポジトリとして **RustFS** に接続します。`repository-s3` プラグインを有効にして Elasticsearch を起動し、RustFS をバックエンドとするスナップショットリポジトリを登録し、ドキュメントをインデックスに投入してスナップショットを取得します。その後インデックスを削除し、RustFS から復元して一連の流れを確認します。この流れは `docker.elastic.co/elasticsearch/elasticsearch:8.18.0` と `rustfs/rustfs-x86-musl:v2.3.1` で検証済みです。
+このガイドでは、分散検索・分析エンジンの [Elasticsearch](https://github.com/elastic/elasticsearch) を **RustFS** に接続し、インデックスの S3 スナップショットリポジトリとして使用します。`repository-s3` プラグインを有効にして Elasticsearch を起動し、RustFS をバックエンドとするスナップショットリポジトリを登録したあと、ドキュメントをインデックスに投入してスナップショットを取得します。その後インデックスを削除し、RustFS から復元して一連の流れを確認します。この手順は `docker.elastic.co/elasticsearch/elasticsearch:8.18.0` と `rustfs/rustfs-x86-musl:v2.3.1` で検証済みです。
 
 Docker と Compose プラグインが必要です。このデプロイはローカルでの統合テストを目的としており、本番環境向けではありません。
 
@@ -16,7 +16,7 @@ flowchart LR
 	Init["init-bucket job"] -->|"create my-bucket"| RustFS
 ```
 
-Elasticsearch は主データをローカルディスクに保持し、インデックスのバックアップをスナップショットリポジトリへ退避します。`repository-s3` プラグインは、平文 HTTP 上のパススタイルアクセスで S3 API を使い、スナップショットのメタデータとシャードデータのブロブを RustFS に書き込みます。
+Elasticsearch はプライマリデータをローカルディスクに保持し、インデックスのバックアップをスナップショットリポジトリへ保存します。`repository-s3` プラグインは、平文 HTTP によるパススタイルアクセスで S3 API を介して、スナップショットのメタデータとシャードデータのブロブを RustFS に書き込みます。
 
 ## 1. プロジェクトファイルを作成する
 
@@ -27,14 +27,14 @@ mkdir rustfs-elasticsearch
 cd rustfs-elasticsearch
 ```
 
-環境変数ファイルを作成し、2 つの認証情報プレースホルダーを置き換えます。
+環境変数ファイルを作成し、認証情報のプレースホルダーを両方とも置き換えます。
 
 ```ini title=".env"
 RUSTFS_ACCESS_KEY=<your-access-key>
 RUSTFS_SECRET_KEY=<your-secret-key>
 ```
 
-バケットには専用の認証情報を使用してください。`.env` をバージョン管理にコミットしないでください。
+バケットには専用の認証情報を使用し、`.env` はバージョン管理にコミットしないでください。
 
 Elasticsearch は S3 設定を `elasticsearch.yml`（機密でない値）とキーストア（認証情報）に分けます。設定ファイルを作成します。
 
@@ -121,11 +121,11 @@ volumes:
   rustfs-data:
 ```
 
-`repository-s3` は同梱プラグインであり、ネットワークなしでインストールできます。キーストアに入れるのはアクセスキーとシークレットキーだけです。エンドポイントなどの非セキュア設定は `elasticsearch.yml` に置く必要があります。そうしないとノードは起動を拒否します。
+`repository-s3` は同梱プラグインであり、ネットワークなしでインストールできます。キーストアに登録するのはアクセスキーとシークレットキーのみです。エンドポイントなどの非セキュア設定は `elasticsearch.yml` に記述する必要があり、そうしないとノードは起動を拒否します。
 
 ## 2. デプロイを開始する
 
-コンテナを起動する前に Compose ファイルを解決します。
+コンテナを起動する前に、Compose ファイルの設定を展開・検証します。
 
 ```bash
 docker compose config
@@ -178,7 +178,7 @@ curl -s -X PUT "http://localhost:9200/_snapshot/rustfs_repo/snap1?wait_for_compl
 
 ## 5. RustFS 内のオブジェクトを確認する
 
-バケット初期化用イメージを使ってスナップショットのオブジェクトを一覧します。
+バケット初期化用イメージを使って、スナップショットのオブジェクトを一覧表示します。
 
 ```bash
 docker compose run --rm --entrypoint /bin/sh create-bucket -c \
@@ -211,7 +211,7 @@ curl -s "http://localhost:9200/rustfs_index/_count"
 {"count":5,...}
 ```
 
-スナップショットのブロブが RustFS から読み戻されるため、ドキュメントが戻ります。
+RustFS からスナップショットのブロブが読み込まれるため、ドキュメントが復元されます。
 
 ## 7. スタックを停止・リセットする
 
@@ -235,7 +235,7 @@ docker compose down --volumes
 
 ### 復元したシャードや新しいシャードが未割り当てのままになる
 
-ディスク使用率がローウォーターマーク（low watermark、デフォルト 85%）を超えると、Elasticsearch はシャードの割り当てを停止します。ディスクの空きを確保するか、ローカルテストでは次のチェックを無効にします。
+ディスク使用率がローウォーターマーク（low watermark、デフォルト 85%）を超えると、Elasticsearch はシャードの割り当てを停止します。ディスクの空き容量を確保するか、ローカルテストではこのチェックを無効にします。
 
 ```bash
 curl -s -X PUT "http://localhost:9200/_cluster/settings" \
@@ -257,6 +257,6 @@ docker compose logs create-bucket
 
 ## 次のステップ
 
-- 追加の S3 オペレーションを採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認してください。
-- [アクセスキー管理](/ja/security-compliance/iam/access-token)で本番用の専用認証情報を作成してください。
-- [Elasticsearch のスナップショットドキュメント](https://www.elastic.co/guide/en/elasticsearch/reference/current/snapshot-restore.html)に従い、スナップショットライフサイクル管理（SLM）を設定してください。
+- 追加の S3 オペレーションを採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認します。
+- 本番環境向けの専用認証情報は、[アクセスキー管理](/ja/security-compliance/iam/access-token)で作成します。
+- スナップショットライフサイクル管理（SLM）の設定方法は、[Elasticsearch のスナップショットドキュメント](https://www.elastic.co/docs/deploy-manage/tools/snapshot-and-restore)を参照してください。

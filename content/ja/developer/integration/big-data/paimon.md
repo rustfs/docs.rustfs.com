@@ -74,7 +74,7 @@ warehouse/default.db/events/bucket-0/data-...
 warehouse/default.db/events/manifest/...
 ```
 
-S3 バケットには、スキーマ、スナップショット、マニフェスト、Paimon バケットごとのデータファイルを含むレイクハウスのレイアウト全体が入ります。
+S3 バケットには、スキーマ、スナップショット、マニフェスト、Paimon バケットごとのデータファイルを含むレイクハウスのレイアウト全体が格納されます。
 
 ![RustFS Console に保存された Paimon ウェアハウス](./images/rustfs-paimon-warehouse.png)
 

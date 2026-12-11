@@ -3,7 +3,7 @@ title: "s3cmd"
 description: "s3cmd を RustFS に接続し、コマンドラインから基本的なオブジェクト操作を行います。"
 ---
 
-[s3cmd](https://s3tools.org/s3cmd) は、S3 互換ストレージ向けのコマンドラインクライアントです。小さな設定ファイルで、RustFS のエンドポイントを指定します。
+[s3cmd](https://s3tools.org/s3cmd) は、S3 互換ストレージ向けのコマンドラインクライアントです。簡潔な設定ファイルで RustFS のエンドポイントを指定します。
 
 ## インストール
 
@@ -18,7 +18,7 @@ pip install s3cmd
 
 ## 設定
 
-`~/.s3cfg` を作成します。`localhost:9000` を実際のサーバーアドレスに置き換え、独自の[アクセスキー](../../security-compliance/iam/access-token.md)を使います。RustFS はパススタイルアクセスを使うため、バケットのホストを同じエンドポイントに設定します。
+`~/.s3cfg` を作成します。`localhost:9000` を実際のサーバーアドレスに置き換え、作成した[アクセスキー](../../security-compliance/iam/access-token.md)を使います。RustFS はパススタイルアクセスを使うため、バケットのホストを同じエンドポイントに設定します。
 
 ```ini title="~/.s3cfg"
 [default]
@@ -53,4 +53,4 @@ upload: '/path/to/hello.txt' -> 's3://my-bucket/hello.txt'  [1 of 1]
 
 ## 次のステップ
 
-アプリケーションを接続するには [SDK の概要](../sdk/index.md)を参照するか、[`rc`](/ja/operations/rc) でオブジェクトを管理します。
+アプリケーションを接続するには [SDK の概要](../sdk/index.md)を参照するか、[`rc`](/ja/operations/rc) でオブジェクトを管理できます。

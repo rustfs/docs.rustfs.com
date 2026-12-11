@@ -3,7 +3,7 @@ title: "WebDAV"
 description: "RustFS の WebDAV ゲートウェイを設定し、WebDAV クライアントでバケットとオブジェクトへアクセスする方法を説明します。"
 ---
 
-RustFS には、HTTP または HTTPS でバケットとオブジェクトを WebDAV クライアントへ公開する Web Distributed Authoring and Versioning（WebDAV）ゲートウェイが含まれます。バケットの参照、コレクションの作成、オブジェクトのアップロード、ダウンロード、名前変更、削除ができます。RustFS は、認証されたアイデンティティとアクセス管理（IAM）ユーザーの権限を各操作に適用します。
+RustFS には、HTTP または HTTPS でバケットとオブジェクトを WebDAV クライアントへ公開する Web Distributed Authoring and Versioning（WebDAV）ゲートウェイが含まれています。バケットの参照、コレクションの作成、オブジェクトのアップロード・ダウンロード・名前変更・削除が行えます。RustFS は、認証済み IAM ユーザーの権限を各操作に適用します。
 
 WebDAV のサポートは標準の RustFS バイナリにコンパイルされていますが、ゲートウェイは実行時に既定で無効です。クライアントを接続する前に、有効にして設定する必要があります。
 
@@ -13,7 +13,7 @@ WebDAV のサポートは標準の RustFS バイナリにコンパイルされ�
 
 | WebDAV パス | RustFS のリソース |
 | --- | --- |
-| `/` | 認証されたユーザーから見えるすべてのバケット |
+| `/` | 認証済みユーザーがアクセス可能なすべてのバケット |
 | `/my-bucket/` | `my-bucket` バケット |
 | `/my-bucket/hello.txt` | `my-bucket` 内の `hello.txt` オブジェクト |
 | `/my-bucket/docs/hello.txt` | `my-bucket` 内の `docs/hello.txt` オブジェクト |
@@ -22,7 +22,7 @@ RustFS は、ゲートウェイ経由で次の操作に対応しています。
 
 | メソッド | 操作 |
 | --- | --- |
-| `PROPFIND` | バケットまたはオブジェクトを一覧し、メタデータを読み取ります |
+| `PROPFIND` | バケットまたはオブジェクトを一覧表示し、メタデータを読み取ります |
 | `MKCOL` | バケット、またはディレクトリのプレフィックスを作成します |
 | `PUT` | オブジェクトをアップロードします |
 | `GET` | オブジェクトをダウンロードします |
@@ -36,7 +36,7 @@ WebDAV は HTTP Basic 認証を使います。ユーザー名には RustFS の�
 
 :::warning[認証情報を保護する]
 
-Basic 認証は、認証情報を暗号化しません。TLS を無効にするのは、隔離したローカルテストだけにします。リモート接続と本番接続では、すべて HTTPS を使います。
+Basic 認証は認証情報を暗号化しません。TLS の無効化は隔離されたローカルテストのみにとどめてください。リモート接続および本番環境では、必ず HTTPS を使用します。
 
 :::
 
@@ -50,9 +50,9 @@ RustFS を起動する前に、環境変数でゲートウェイを設定しま�
 | `RUSTFS_WEBDAV_ADDRESS` | WebDAV 接続のバインドアドレスです。 | `0.0.0.0:8080` |
 | `RUSTFS_WEBDAV_TLS_ENABLED` | WebDAV リスナーの TLS を有効にします。 | `true` |
 | `RUSTFS_WEBDAV_CERTS_DIR` | RustFS の TLS ランタイムが使う証明書ディレクトリです。TLS を有効にする場合は必須です。 | 未設定 |
-| `RUSTFS_WEBDAV_MAX_BODY_SIZE` | リクエスト本文の最大サイズ（バイト）です。ゼロより大きい必要があります。 | `5368709120`（5 GiB） |
+| `RUSTFS_WEBDAV_MAX_BODY_SIZE` | リクエスト本文の最大サイズ（バイト）です。0 より大きい値を指定する必要があります。 | `5368709120`（5 GiB） |
 
-標準の RustFS ビルドでは、WebDAV のコンパイル時機能が有効です。`--no-default-features` で RustFS をビルドする場合は、この機能を明示的に含めます。
+標準の RustFS ビルドでは、WebDAV のコンパイル時機能（feature）が有効になっています。`--no-default-features` で RustFS をビルドする場合は、この機能を明示的に含めます。
 
 ```bash
 cargo build --release --features webdav
@@ -60,7 +60,7 @@ cargo build --release --features webdav
 
 ### TLS なしのローカルテスト
 
-次の例は、ポート `8080` で HTTP の WebDAV リスナーを付けて RustFS を起動します。
+次の例では、ポート `8080` で HTTP の WebDAV リスナーを有効にして RustFS を起動します。
 
 ```bash
 export RUSTFS_WEBDAV_ENABLE=true
@@ -87,15 +87,15 @@ export RUSTFS_WEBDAV_CERTS_DIR=/path/to/certs
 rustfs /path/to/data
 ```
 
-TLS を有効にしているのに `RUSTFS_WEBDAV_CERTS_DIR` がない場合、またはディレクトリが存在しない場合、WebDAV の初期化は失敗します。証明書の準備は、[TLS を設定する](/ja/integration/tls-configured)を参照します。
+TLS を有効にしているにもかかわらず `RUSTFS_WEBDAV_CERTS_DIR` が未設定の場合、またはディレクトリが存在しない場合、WebDAV の初期化は失敗します。証明書の準備については、[TLS を設定する](/ja/integration/tls-configured) を参照してください。
 
 設定した WebDAV ポートへの受信 TCP トラフィックを許可します。このリスナーは、S3 API と Console のリスナーとは別です。
 
 ## 使い方
 
-次のコマンドは、ローカルテスト用の HTTP エンドポイントを使います。エンドポイントと認証情報は、自分の HTTPS WebDAV エンドポイントと、必要なバケットおよびオブジェクトの権限を持つ IAM ユーザーに置き換えます。
+次のコマンドは、ローカルテスト用の HTTP エンドポイントを使います。エンドポイントと認証情報は、使用環境の HTTPS WebDAV エンドポイントと、必要なバケットおよびオブジェクトの権限を持つ IAM ユーザーに置き換えます。
 
-シークレットを各コマンドへ直接書かずに、再利用できるシェル変数を設定します。
+各コマンドにシークレットを直接記述する代わりに、再利用可能なシェル変数を設定します。
 
 ```bash
 export WEBDAV_URL=http://127.0.0.1:8080
@@ -104,9 +104,9 @@ read -s WEBDAV_PASSWORD
 export WEBDAV_PASSWORD
 ```
 
-### バケットを一覧する
+### バケットを一覧表示する
 
-ユーザーから見えるバケットを一覧するには、`Depth: 1` を付けた `PROPFIND` を送ります。
+ユーザーがアクセス可能なバケットを一覧表示するには、`Depth: 1` を付けた `PROPFIND` を送信します。
 
 ```bash
 curl --user "$WEBDAV_USER:$WEBDAV_PASSWORD" \
@@ -143,9 +143,9 @@ curl --user "$WEBDAV_USER:$WEBDAV_PASSWORD" \
 	"$WEBDAV_URL/my-bucket/hello.txt"
 ```
 
-### ディレクトリを作成して一覧する
+### ディレクトリを作成して一覧表示する
 
-バケットより下の WebDAV ディレクトリは、オブジェクトキーのプレフィックスに対応します。
+バケット配下の WebDAV ディレクトリは、オブジェクトキーのプレフィックスに対応します。
 
 ```bash
 curl --user "$WEBDAV_USER:$WEBDAV_PASSWORD" \
@@ -169,7 +169,7 @@ curl --user "$WEBDAV_USER:$WEBDAV_PASSWORD" \
 	"$WEBDAV_URL/my-bucket/hello.txt"
 ```
 
-IAM ユーザーには、ソースの読み取りと削除、および宛先への書き込みの権限が必要です。認可に失敗した場合、RustFS はソースを変更せずに残します。
+IAM ユーザーには、移動元の読み取り・削除権限と、移動先への書き込み権限が必要です。認可に失敗した場合、RustFS は移動元のオブジェクトを変更せずに残します。
 
 ### オブジェクトまたはバケットを削除する
 

@@ -5,7 +5,7 @@ description: "Kafka Connect の S3 シンクコネクタを使い、Kafka トピ
 
 このガイドでは、分散イベントストリーミング基盤である [Apache Kafka](https://github.com/apache/kafka) を、Kafka Connect の S3 シンクコネクタを通じて **RustFS** に接続します。KRaft ブローカーと Connect ワーカーを実行し、トピック向けに S3 シンクをデプロイして、レコードを生成し RustFS バケット内のオブジェクトとして書き込みます。この流れは `apache/kafka:4.0.0`、`confluentinc/kafka-connect-s3` v10.5.25、`rustfs/rustfs-x86-musl:v2.3.1` で検証済みです。
 
-Kafka の KIP-405 ティアードストレージには `RemoteLogStorageManager` プラグインが必要で、エコシステムにある S3 実装はベンダー独自です。Connect の S3 シンクは、トピックデータを S3 互換ストレージへ移すオープンでセルフホストの方法であり、このガイドで説明する方式です。
+Kafka の KIP-405 ティアードストレージには `RemoteLogStorageManager` プラグインが必要で、エコシステムにある S3 実装はベンダー固有のものです。Connect の S3 シンクは、トピックデータを S3 互換ストレージへ移すオープンかつセルフホスト可能な方法であり、このガイドで説明する方式です。
 
 Docker が必要です。このデプロイはローカルでの統合テストを目的としており、本番環境向けではありません。
 
@@ -141,7 +141,7 @@ msg-three
 
 ## 6. 停止またはリセットする
 
-バケット内のオブジェクトを残したままデモを撤去します。
+バケット内のオブジェクトを残したままデモ環境を削除します。
 
 ```bash
 docker rm -f kafka-connect kafka
@@ -173,6 +173,6 @@ Maven のコネクタ JAR 単体には依存関係が含まれません。手順
 
 ## 次のステップ
 
-- 追加のコネクタを採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認します。
+- 追加のコネクタを採用する前に、[S3 互換性に関する注意](/ja/administration/protocols/s3)を確認します。
 - [アクセスキー管理](/ja/security-compliance/iam/access-token)で、本番用の専用認証情報を作成します。
 - Parquet と Avro のフォーマット、時刻によるパーティショニング、IAM ベースの認証情報チェーンについては、[Kafka Connect S3 シンクのドキュメント](https://docs.confluent.io/kafka-connect-s3/current/index.html)に従います。

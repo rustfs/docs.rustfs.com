@@ -1,6 +1,6 @@
 ---
-title: "RustFS ドキュメント"
-description: "Linux、コンテナ、Kubernetes、macOS、Windows に RustFS をインストールする方法を説明します。"
+title: "RustFS ドキュメント | S3 互換オブジェクトストレージ"
+description: "S3 互換の分散オブジェクトストレージシステムである RustFS のインストールと運用を解説します。S3 API、Kubernetes、イレイジャーコーディング、MinIO 互換の移行、クラスター運用などを網羅しています。"
 ---
 
 <div className="rustfs-install-home">
@@ -40,7 +40,7 @@ description: "Linux、コンテナ、Kubernetes、macOS、Windows に RustFS を
       <span className="rustfs-install-icon rustfs-install-icon--podman"><BrandLogo name="podman" /></span>
       <span className="rustfs-install-copy">
         <strong>Podman でインストール</strong>
-        <span>Podman を使用して、rootless またはデーモンレスの RustFS コンテナをデプロイします。</span>
+        <span>Podman で、root 権限なしまたはデーモンレスの RustFS コンテナをデプロイします。</span>
       </span>
       <ArrowRight className="rustfs-install-arrow" aria-hidden="true" />
     </a>
@@ -76,7 +76,7 @@ description: "Linux、コンテナ、Kubernetes、macOS、Windows に RustFS を
       <span className="rustfs-install-icon rustfs-install-icon--windows"><BrandLogo name="windows" /></span>
       <span className="rustfs-install-copy">
         <strong>Windows にインストール</strong>
-        <span>Windows 版の RustFS はローカルでの開発とデバッグ専用です。</span>
+        <span>ローカルでの開発・デバッグ専用として、Windows で RustFS を実行します。</span>
       </span>
       <ArrowRight className="rustfs-install-arrow" aria-hidden="true" />
     </a>
@@ -103,7 +103,7 @@ description: "Linux、コンテナ、Kubernetes、macOS、Windows に RustFS を
       <span className="rustfs-install-icon rustfs-install-icon--sealos"><BrandLogo name="sealos" /></span>
       <span className="rustfs-install-copy">
         <strong>Sealos にデプロイ</strong>
-        <span>Sealos アプリストアからワンクリックで RustFS をデプロイ。HTTPS と永続ストレージを管理対象に含みます。</span>
+        <span>Sealos アプリストアからワンクリックで RustFS をデプロイします。マネージド HTTPS と永続ストレージが付属します。</span>
       </span>
       <ArrowUpRight className="rustfs-install-arrow" aria-hidden="true" />
     </a>
@@ -117,7 +117,21 @@ description: "Linux、コンテナ、Kubernetes、macOS、Windows に RustFS を
       <span className="rustfs-install-icon rustfs-install-icon--elestio"><BrandLogo name="elestio" /></span>
       <span className="rustfs-install-copy">
         <strong>Elestio にデプロイ</strong>
-        <span>専用 VM 上のフルマネージド RustFS。自動バックアップ、SSL、監視を提供します。</span>
+        <span>専用 VM 上で動作するフルマネージド RustFS です。自動バックアップ、SSL、監視機能を備えています。</span>
+      </span>
+      <ArrowUpRight className="rustfs-install-arrow" aria-hidden="true" />
+    </a>
+
+    <a
+      className="rustfs-install-card rustfs-install-card--external"
+      href="https://weeny.cloud/deploy/rustfs"
+      target="_blank"
+      rel="noreferrer"
+    >
+      <span className="rustfs-install-icon rustfs-install-icon--docker"><BrandLogo name="docker" /></span>
+      <span className="rustfs-install-copy">
+        <strong>Weeny Cloud にデプロイ</strong>
+        <span>永続ストレージを備えた独自の Weeny Cloud サーバー上で、シングルノードの S3 エンドポイントを実行します。</span>
       </span>
       <ArrowUpRight className="rustfs-install-arrow" aria-hidden="true" />
     </a>
@@ -131,7 +145,7 @@ description: "Linux、コンテナ、Kubernetes、macOS、Windows に RustFS を
       <span className="rustfs-install-icon rustfs-install-icon--stackhero"><BrandLogo name="stackhero" /></span>
       <span className="rustfs-install-copy">
         <strong>Stackhero にデプロイ</strong>
-        <span>マネージド RustFS。転送量とリクエストは無制限です。ヨーロッパと USA の専用のプライベートインスタンスで動作します。</span>
+        <span>転送量・リクエスト無制限のマネージド RustFS です。ヨーロッパおよび米国の専用プライベートインスタンスで稼働します。</span>
       </span>
       <ArrowUpRight className="rustfs-install-arrow" aria-hidden="true" />
     </a>

@@ -48,7 +48,7 @@ rc bucket lifecycle rule add local/my-bucket \
 
 ## ルールの確認と更新
 
-現在のルールを一覧し、変更するルールの ID を控えます。
+現在のルールを一覧表示し、変更対象のルール ID を控えます。
 
 ```bash
 rc bucket lifecycle rule list local/my-bucket
@@ -80,7 +80,7 @@ rc bucket lifecycle rule remove local/my-bucket --all
 rc bucket lifecycle rule export local/my-bucket > lifecycle.json
 ```
 
-ファイルをインポートすると、バケットへ送信するライフサイクル設定が置き換わります。適用する前に JSON を確認します。
+ファイルをインポートすると、バケットに設定されているライフサイクルルール全体が置き換わります。適用する前に JSON を確認します。
 
 ```bash
 rc bucket lifecycle rule import local/my-bucket lifecycle.json
@@ -88,7 +88,7 @@ rc bucket lifecycle rule import local/my-bucket lifecycle.json
 
 ## ライフサイクル移行を確認する
 
-オブジェクトがライフサイクルルールの対象になったあと、ソースクラスター上でそのオブジェクトを調べます。
+オブジェクトがライフサイクルルールの対象になったあと、ソースクラスター上でそのオブジェクトを確認します。
 
 ```bash
 aws s3api head-object \
@@ -97,7 +97,7 @@ aws s3api head-object \
 	--endpoint-url http://localhost:9000
 ```
 
-移行が完了すると、応答は登録済みの階層名をストレージクラスとして報告します。
+移行が完了すると、レスポンスのストレージクラスとして登録済みの階層名が返されます。
 
 ```json
 {
@@ -105,9 +105,9 @@ aws s3api head-object \
 }
 ```
 
-応答には、追加のオブジェクトメタデータが含まれることがあります。移行が完了する前は、`StorageClass` が存在しないことや、まだ `COLDTIER` を報告しないことがあります。
+レスポンスには、追加のオブジェクトメタデータが含まれることがあります。移行が完了する前は、`StorageClass` が存在しないか、まだ `COLDTIER` になっていないことがあります。
 
-通常どおり、ソースの RustFS エンドポイントを通してオブジェクトを読み取ります。
+通常どおり、ソースの RustFS エンドポイント経由でオブジェクトを読み取ります。
 
 ```bash
 aws s3 cp \
@@ -116,7 +116,7 @@ aws s3 cp \
 	--endpoint-url http://localhost:9000
 ```
 
-RustFS は、ソースのバケットとオブジェクトキーを通して、移行済みのデータを読み取ります。アプリケーションが、ターゲットバケットを直接指定する必要はありません。
+RustFS は、元のバケットとオブジェクトキー経由で移行済みデータを読み取ります。アプリケーションがターゲットバケットを直接指定する必要はありません。
 
 ## ローカルコピーを復元する
 
@@ -126,7 +126,7 @@ RustFS は、ソースのバケットとオブジェクトキーを通して、�
 rc bucket lifecycle restore local/my-bucket/hello.txt --days 7
 ```
 
-ローカルへの書き戻しの実行中、`HEAD` は `x-amz-restore: ongoing-request="true"` を報告します。完了後は、`ongoing-request="false"` と有効期限を報告します。実行中にもう一度復元を要求すると、`RestoreAlreadyInProgress` が返されます。
+ローカルへの書き戻しの実行中、`HEAD` リクエストは `x-amz-restore: ongoing-request="true"` を返します。完了後は、`ongoing-request="false"` と有効期限が返されます。実行中にもう一度復元を要求すると、`RestoreAlreadyInProgress` が返されます。
 
 復元期間が終了すると、RustFS は復元されたローカルコピーと、その復元メタデータを削除します。移行済みオブジェクトは、リモート階層から引き続き利用できます。
 
@@ -142,4 +142,4 @@ rc bucket lifecycle tier --help
 
 ## 次のステップ
 
-リモート階層の監視と保守は [階層化ストレージ](/ja/administration/data/tiered-storage) を参照します。ライフサイクルルールのテスト用オブジェクトを作るには、[オブジェクトの作成](/ja/administration/data/object/creation) を使います。
+リモート階層の監視と保守については [階層化ストレージ](/ja/administration/data/tiered-storage) を参照してください。ライフサイクルルールのテスト用オブジェクトを作成するには、[オブジェクトの作成](/ja/administration/data/object/creation) を参照してください。

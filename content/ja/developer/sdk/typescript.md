@@ -3,7 +3,7 @@ title: "TypeScript"
 description: "AWS SDK for JavaScript v3 を使い、TypeScript から RustFS のバケットとオブジェクトを作成および削除します。"
 ---
 
-RustFS は独自の TypeScript SDK を提供していません。S3 互換であるため、公式の AWS SDK for JavaScript v3（TypeScript の型定義を含みます）を、RustFS サーバーを指すように設定して使います。この SDK で、バケットの作成と削除、およびオブジェクトのアップロード、ダウンロード、削除ができます。
+RustFS は独自の TypeScript SDK を提供していません。S3 互換であるため、公式の AWS SDK for JavaScript v3（TypeScript の型定義を含みます）の接続先として RustFS サーバーを指定して使用します。この SDK を使って、バケットの作成・削除や、オブジェクトのアップロード・ダウンロード・削除を行えます。
 
 ## 前提条件
 
@@ -26,7 +26,7 @@ npm install --save-dev typescript tsx @types/node
 
 ## クライアントの初期化
 
-次の例は、そのまま実行できます。RustFS が別のマシンで動作している場合は `localhost` をサーバーの IP アドレスに置き換え、アクセスキーも自分の値にします。
+次の例は、そのまま実行できます。RustFS が別のマシンで動作している場合は `localhost` をサーバーの IP アドレスに置き換え、アクセスキーも環境に合わせて設定してください。
 
 ```typescript title="main.ts"
 import {
@@ -201,4 +201,4 @@ async function getObject() {
 Object content: hello rustfs
 ```
 
-署名付き URL、マルチパートアップロードなどの操作については、[AWS SDK for JavaScript v3 のドキュメント](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/)を参照します。ほとんどの S3 操作は、RustFS に対しても同じように動作します。例外は [S3 互換性](/ja/reference/s3-compatibility) を参照します。
+署名付き URL、マルチパートアップロードなどの操作については、[AWS SDK for JavaScript v3 のドキュメント](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/)を参照してください。ほとんどの S3 操作は RustFS に対しても同様に動作します。例外については [S3 互換性](/ja/reference/s3-compatibility) を参照してください。

@@ -3,7 +3,7 @@ title: "OpenDAL"
 description: "Apache OpenDAL のデータアクセス層を通じて、アプリケーションから RustFS のオブジェクトにアクセスします。"
 ---
 
-このガイドでは、統一データアクセス層である [Apache OpenDAL](https://github.com/apache/opendal) を、`s3` サービス経由で **RustFS** に接続します。OpenDAL の Python バインディングを RustFS に対して実行し、オブジェクトの書き込みと読み取り、プレフィックスの一覧、削除を行います。手順は `python:3.12-slim` 上の `opendal` Python パッケージ 0.46 と `rustfs/rustfs-x86-musl:v2.3.1` の組み合わせで確認済みです。
+このガイドでは、統一データアクセス層である [Apache OpenDAL](https://github.com/apache/opendal) を、`s3` サービス経由で **RustFS** に接続します。OpenDAL の Python バインディングを RustFS に対して実行し、オブジェクトの書き込みと読み取り、プレフィックス配下の一覧表示、削除を行います。この手順は `python:3.12-slim` 上の `opendal` Python パッケージ 0.46 と `rustfs/rustfs-x86-musl:v2.3.1` で検証済みです。
 
 Docker と Python 3.9 以降が必要です。OpenDAL は、同等の設定であれば、Rust、Java、Node.js、Go のバインディングからも同じ `s3` サービスを使えます。
 
@@ -47,7 +47,7 @@ op.delete("opendal-demo/hello.txt")
 print("deleted:", not op.exists("opendal-demo/hello.txt"))
 ```
 
-認証情報のオプション名は `access_key_id` と `secret_access_key` です。短い `access_key` という名前は存在せず、署名エラーで失敗します。AWS 以外のエンドポイントでは、パススタイルアクセスが既定です。
+認証情報のオプション名は `access_key_id` と `secret_access_key` です。短い `access_key` という名前は存在せず、署名エラーで失敗します。AWS 以外のエンドポイントでは、パススタイルアクセスがデフォルトです。
 
 ## 2. デモを実行する
 
@@ -64,11 +64,11 @@ listed: opendal-demo/hello.txt
 deleted: True
 ```
 
-往復検証では、オブジェクトのライフサイクル全体を確認します。write がバイト列をアップロードし、`read` が読み戻し、`stat` がオブジェクトサイズを返し、`list` がプレフィックスを列挙し、`delete` がオブジェクトを削除します。
+往復検証では、オブジェクトのライフサイクル全体を確認します。write がバイト列をアップロードし、`read` が読み込み、`stat` がオブジェクトサイズを返し、`list` がプレフィックスを列挙し、`delete` がオブジェクトを削除します。
 
 ## 3. RustFS でオブジェクトを確認する
 
-最後の `op.delete` 行をコメントアウトし、スクリプトを再実行して、RustFS のプレフィックスを一覧します。
+最後の `op.delete` 行をコメントアウトし、スクリプトを再実行して、RustFS のプレフィックス配下を一覧表示します。
 
 ```bash
 rc ls rustfs/my-bucket/opendal-demo/ -r
@@ -95,7 +95,7 @@ rc rm rustfs/my-bucket/opendal-demo/ --recursive --force
 
 ### `failed to load signing credential`
 
-オペレーターに使える認証情報が渡されていません。オプション名は `access_key_id` と `secret_access_key` をそのまま使います。ほかの綴りは黙って無視され、その後の署名が失敗します。
+オペレーターに有効な認証情報が渡されていません。オプション名は `access_key_id` と `secret_access_key` をそのまま使います。これ以外の表記は警告なしに無視され、その後の署名処理が失敗します。
 
 ### 書き込み時の接続エラーまたは DNS エラー
 
@@ -103,6 +103,6 @@ rc rm rustfs/my-bucket/opendal-demo/ --recursive --force
 
 ## 次のステップ
 
-- ほかの OpenDAL 操作を採用する前に、[S3 互換性に関する注意](/ja/administration/protocols/s3)を確認します。
-- [アクセスキーの管理](/ja/security-compliance/iam/access-token)で、本番用の専用認証情報を作成します。
-- Rust、Java、Node.js から同じオペレーターを使うには、[OpenDAL のドキュメント](https://opendal.apache.org/docs/)に従います。
+- ほかの OpenDAL 操作を採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認します。
+- 本番環境向けの専用認証情報は、[アクセスキー管理](/ja/security-compliance/iam/access-token)で作成します。
+- Rust、Java、Node.js から同じオペレーターを使用する方法は、[OpenDAL のドキュメント](https://opendal.apache.org/docs/)を参照してください。

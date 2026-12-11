@@ -7,7 +7,7 @@ description: "Linux のデプロイ方式である SNSD、SNMD、MNMD から選�
 
 :::warning[既定の認証情報は直ちに変更する]
 
-インストール後、`/etc/default/rustfs` に一意の `RUSTFS_ACCESS_KEY` と `RUSTFS_SECRET_KEY` を設定します。よく知られた `rustfsadmin` をいずれの認証情報にも使わないでください。ファイルを変更したら、`sudo systemctl restart rustfs` でサービスを再起動します。
+インストール後、`/etc/default/rustfs` に一意の `RUSTFS_ACCESS_KEY` と `RUSTFS_SECRET_KEY` を設定します。広く知られている既定値 `rustfsadmin` は、いずれの認証情報にも使用しないでください。ファイルを変更したら、`sudo systemctl restart rustfs` でサービスを再起動します。
 
 :::
 

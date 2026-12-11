@@ -5,7 +5,7 @@ description: "Nextcloud のファイル向け S3 外部ストレージとして 
 
 このガイドでは、セルフホスト型のコンテンツ共同作業プラットフォームである [Nextcloud](https://github.com/nextcloud/server) を、External Storage アプリの S3 バックエンド経由で **RustFS** に接続します。`files_external` を有効にし、各ユーザーのファイルビューに RustFS のバケットをマウントして、WebDAV 経由でアップロードしたファイルがバケットへ直接保存されることを確認します。手順は `nextcloud:32.0.15`（SQLite、単一コンテナ）と `rustfs/rustfs-x86-musl:v2.3.1` の組み合わせで確認済みです。
 
-Docker、または `occ` にアクセスできる既存の Nextcloud インスタンスが必要です。このデプロイはローカルでの連携テスト用であり、本番向けではありません。
+Docker、または `occ` にアクセスできる既存の Nextcloud インスタンスが必要です。このデプロイはローカルでの統合テストを目的としており、本番環境向けではありません。
 
 ## アーキテクチャ
 
@@ -19,7 +19,7 @@ Nextcloud は、マウントポイント上のファイル操作を S3 バック
 
 ## 1. Nextcloud をインストールする
 
-接続用のプレースホルダーをすべて置き換えて、管理者アカウント付きで Nextcloud を実行します。SQLite にすると、テストを自己完結にできます。本番では MariaDB または PostgreSQL を使います。
+接続用のプレースホルダーをすべて置き換えて、管理者アカウント付きで Nextcloud を起動します。SQLite を使用することで、外部データベースなしでテスト環境を完結できます。本番環境では MariaDB または PostgreSQL を使用します。
 
 ```bash
 docker run -d --name nextcloud --network oo-rustfs_default -p 8080:80 \
@@ -37,7 +37,7 @@ docker exec -u www-data nextcloud php occ maintenance:install \
 
 ## 2. External Storage アプリを有効にする
 
-`files_external` アプリは Nextcloud に同梱されていますが、初期状態では無効です。このアプリの `occ` コマンドは、有効にした後にだけ存在します。
+`files_external` アプリは Nextcloud に同梱されていますが、初期状態では無効です。このアプリの `occ` コマンドは、有効にした後にのみ利用可能になります。
 
 ```bash
 docker exec -u www-data nextcloud php occ app:enable files_external
@@ -96,7 +96,7 @@ curl -u <admin-user>:<admin-password> \
 201
 ```
 
-同じパスから読み戻し、RustFS でオブジェクトを確認します。
+同じパスから読み込んで確認し、RustFS 側でもオブジェクトを確認します。
 
 ```bash
 rc ls rustfs/<your-bucket>/ -r
@@ -132,14 +132,14 @@ rc rm rustfs/<your-bucket>/ --recursive --force
 
 ### `Not enough arguments (missing: "authentication_backend")`
 
-`files_external:create` は、ストレージバックエンドと認証バックエンドを別々の引数として受け取ります。指定する値は `amazons3 amazons3::accesskey` です。バックエンド識別子は `occ files_external:backends` で一覧できます。
+`files_external:create` は、ストレージバックエンドと認証バックエンドを別々の引数として受け取ります。指定する値は `amazons3 amazons3::accesskey` です。バックエンド識別子は `occ files_external:backends` で一覧表示できます。
 
 ### マウントは表示されるが空である、またはアップロードが失敗する
 
-`hostname` が Nextcloud コンテナから到達できること（`localhost` ではなくコンテナのネットワーク名を使います）、`use_path_style` が `true` であること、バケットが存在することを確認します。`occ files_external:verify <id>` が、具体的な接続エラーを報告します。
+`hostname` が Nextcloud コンテナから到達できること（`localhost` ではなくコンテナのネットワーク名を使います）、`use_path_style` が `true` であること、バケットが存在することを確認します。`occ files_external:verify <id>` を実行すると、具体的な接続エラーが出力されます。
 
 ## 次のステップ
 
-- ほかの外部ストレージバックエンドを採用する前に、[S3 互換性に関する注意](/ja/administration/protocols/s3)を確認します。
-- [アクセスキーの管理](/ja/security-compliance/iam/access-token)で、本番用の専用認証情報を作成します。
-- マウントをグループと共有し、バージョニングを有効にするには、[Nextcloud の外部ストレージのドキュメント](https://docs.nextcloud.com/server/latest/admin_manual/configuration_files/external_storage_configuration_gui.html)に従います。
+- ほかの外部ストレージバックエンドを採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認します。
+- 本番環境向けの専用認証情報は、[アクセスキー管理](/ja/security-compliance/iam/access-token)で作成します。
+- マウントをグループと共有してバージョニングを有効にする方法は、[Nextcloud の外部ストレージのドキュメント](https://docs.nextcloud.com/server/latest/admin_manual/configuration_files/external_storage_configuration_gui.html)を参照してください。

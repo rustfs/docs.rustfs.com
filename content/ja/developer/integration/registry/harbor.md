@@ -1,9 +1,9 @@
 ---
 title: "Harbor"
-description: "Harbor への push でコンテナイメージを registry の S3 ストレージドライバー経由で RustFS オブジェクトストレージに保存します。Docker Compose でデプロイします。"
+description: "Docker Compose を使用して、Harbor にプッシュされたコンテナイメージをレジストリの S3 ストレージドライバー経由で RustFS オブジェクトストレージに保存します。"
 ---
 
-このガイドでは、CNCF を卒業したクラウドネイティブレジストリである [Harbor](https://github.com/goharbor/harbor) を **RustFS** に接続します。Harbor は、[distribution](https://distribution.github.io/distribution/) プロジェクトの S3 ストレージドライバーを実装する組み込み registry コンポーネントを通じて、イメージレイヤー・マニフェスト・その他の OCI アーティファクトを永続化します。Docker Compose でその registry コンポーネントを RustFS に対して実行し、イメージを push して pull で戻し、RustFS 内のオブジェクトを確認します。同じストレージ設定は完全な Harbor デプロイにも適用できます。この流れは `goharbor/registry-photon:v2.12.2` と `rustfs/rustfs-x86-musl:v2.3.1` で検証済みです。
+このガイドでは、CNCF の卒業（Graduated）プロジェクトであるクラウドネイティブレジストリ [Harbor](https://github.com/goharbor/harbor) を **RustFS** に接続します。Harbor は、[distribution](https://distribution.github.io/distribution/) プロジェクトの S3 ストレージドライバーを実装する組み込みの registry コンポーネントを通じて、イメージレイヤー、マニフェスト、その他の OCI アーティファクトを永続化します。Docker Compose でその registry コンポーネントを RustFS に対して起動し、イメージをプッシュして再プルし、RustFS 内のオブジェクトを確認します。同じストレージ設定は完全な Harbor デプロイにも適用できます。この手順は `goharbor/registry-photon:v2.12.2` と `rustfs/rustfs-x86-musl:v2.3.1` で検証済みです。
 
 Docker と Compose プラグインが必要です。このデプロイはローカルでの統合テストを目的としており、本番環境向けではありません。
 
@@ -16,7 +16,7 @@ flowchart LR
 	Init["init-bucket job"] -->|"create my-bucket"| RustFS
 ```
 
-registry は、S3 ストレージドライバーを通じて、すべての blob・マニフェスト・リポジトリリンクをバケット内の `docker/registry/v2/` の下に保存します。ドライバー設定の `regionendpoint`、`secure: false`、`skipverify: true` により、ドライバーが使用する AWS S3 クライアントが、平文 HTTP 上のパススタイルアクセスで RustFS エンドポイントに向くようになります。
+registry は、S3 ストレージドライバーを通じて、すべての blob、マニフェスト、リポジトリリンクをバケット内の `docker/registry/v2/` の下に保存します。ドライバー設定の `regionendpoint`、`secure: false`、`skipverify: true` により、ドライバーが使用する AWS S3 クライアントが平文 HTTP によるパススタイルアクセスで RustFS エンドポイントへ接続するようになります。
 
 ## 1. プロジェクトファイルを作成する
 
@@ -27,16 +27,16 @@ mkdir rustfs-harbor
 cd rustfs-harbor
 ```
 
-環境変数ファイルを作成し、2 つの認証情報プレースホルダーを置き換えます。
+環境変数ファイルを作成し、認証情報のプレースホルダーを両方とも置き換えます。
 
 ```ini title=".env"
 RUSTFS_ACCESS_KEY=<your-access-key>
 RUSTFS_SECRET_KEY=<your-secret-key>
 ```
 
-バケットには専用の認証情報を使用してください。`.env` をバージョン管理にコミットしないでください。
+バケットには専用の認証情報を使用し、`.env` はバージョン管理にコミットしないでください。
 
-Harbor が registry コンポーネントに使う registry 設定を作成します。
+Harbor が registry コンポーネントで使用する設定ファイルを作成します。
 
 ```yaml title="config.yml"
 version: 0.1
@@ -64,7 +64,7 @@ health:
     threshold: 3
 ```
 
-`regionendpoint` はドライバーを AWS ではなく RustFS へ向けます。`secure: false` は Compose ネットワーク内での平文 HTTP を選択し、`redirect.disable: true` は registry 自身が blob を提供するようにします。Harbor はリダイレクト非対応のバックエンドに対して同じオプションを設定します。
+`regionendpoint` はドライバーの接続先を AWS ではなく RustFS に指定します。`secure: false` は Compose ネットワーク内での平文 HTTP を有効にし、`redirect.disable: true` は registry 自身が blob を直接配信するようにします。Harbor はリダイレクト非対応のバックエンドに対して同じオプションを設定します。
 
 Compose ファイルを作成します。
 
@@ -149,7 +149,7 @@ docker compose up -d
 docker compose ps -a
 ```
 
-registry API は空のカタログで応答するはずです。
+registry API は空のカタログを返します。
 
 ```bash
 curl -s http://localhost:5000/v2/_catalog
@@ -159,9 +159,9 @@ curl -s http://localhost:5000/v2/_catalog
 {"repositories":[]}
 ```
 
-## 3. イメージを push する
+## 3. イメージをプッシュする
 
-小さなイメージを pull し、ローカルのレジストリ向けにタグを付け直して push します。
+軽量なイメージをプルし、ローカルのレジストリ向けにタグを付け直してプッシュします。
 
 ```bash
 docker pull busybox:latest
@@ -173,9 +173,9 @@ docker push localhost:5000/demo/app:v1
 v1: digest: sha256:1cfa4e2b09e127b9c4ed43578d3f3c18e7d44ea47b9ea98475c0cbe9086525f8 size: 527
 ```
 
-## 4. イメージを pull で戻す
+## 4. イメージを再プルする
 
-ローカルのタグを削除してから、registry からイメージを pull します。レイヤーは今や RustFS から提供されます。
+ローカルのタグを削除してから、registry からイメージをプルします。レイヤーは RustFS から取得されます。
 
 ```bash
 docker rmi localhost:5000/demo/app:v1
@@ -203,13 +203,13 @@ docker compose run --rm --entrypoint /bin/sh create-bucket -c \
 [2026-09-20 12:11:25]       71 B docker/registry/v2/repositories/demo/app/_manifests/tags/v1/index/sha256/1cfa4e2b09e127b9c4ed43578d3f3c18e7d44ea47b9ea98475c0cbe9086525f8/link
 ```
 
-blob の実体は `docker/registry/v2/blobs/` の下に保存されます。RustFS コンソール (`http://localhost:9001/rustfs/console/`) でこのプレフィックスを参照することもできます。
+blob の実体は `docker/registry/v2/blobs/` の下に保存されます。RustFS Console の `http://localhost:9001/rustfs/console/` でこのプレフィックスを参照することもできます。
 
-![RustFS コンソールに表示された push したイメージのリポジトリメタデータ](./images/rustfs-harbor-objects.png)
+![RustFS Console に表示されたプッシュ済みイメージのリポジトリメタデータ](./images/rustfs-harbor-objects.png)
 
 ## 6. 完全な Harbor デプロイで RustFS を使用する
 
-上で検証した registry コンポーネントは、完全な Harbor デプロイが実行するものと同じコンポーネントです。そのためストレージ設定はそのまま引き継げます。
+ここまで検証した registry コンポーネントは、完全な Harbor デプロイが実行するものと同じコンポーネントです。そのためストレージ設定はそのまま引き継げます。
 
 Helm チャートでは `persistence.imageChartStorage` の下に S3 オプションを設定します。
 
@@ -228,7 +228,7 @@ persistence:
       skipverify: true
 ```
 
-`harbor.yml` ファイルを使う Harbor インストーラーでは、同じドライバーキーを `storage_service.s3` の下に置きます。どちらのファイルも、[distribution プロジェクト](https://distribution.github.io/distribution/about/configuration/)でドキュメント化されているストレージドライバーのオプションを受け付けます。このガイドで検証したのはまさにその設定面です。
+`harbor.yml` ファイルを使う Harbor インストーラーでは、同じドライバーキーを `storage_service.s3` の下に配置します。どちらのファイルも、[distribution プロジェクト](https://distribution.github.io/distribution/about/configuration/)でドキュメント化されているストレージドライバーのオプションを受け付けます。このガイドで検証したのは、まさにこれらのストレージ設定項目です。
 
 ## 7. スタックを停止・リセットする
 
@@ -246,7 +246,7 @@ docker compose down --volumes
 
 ## トラブルシューティング
 
-### registry が起動しない、またはストレージエラーが出る
+### registry が起動しない、またはストレージエラーが発生する
 
 S3 ドライバーのメッセージを確認するために registry のログを確認します。
 
@@ -254,26 +254,26 @@ S3 ドライバーのメッセージを確認するために registry のログ�
 docker compose logs registry
 ```
 
-`regionendpoint` は registry コンテナから到達可能である必要があります。Compose ネットワーク内では `http://rustfs:9000` を、ホスト上のプロセスからは `http://localhost:9000` を使用してください。
+`regionendpoint` は registry コンテナから到達可能である必要があります。Compose ネットワーク内では `http://rustfs:9000` を、ホスト上のプロセスからは `http://localhost:9000` を使用します。
 
 ### 平文 HTTP エンドポイントでの SSL エラーや証明書エラー
 
-`secure: false` は RustFS エンドポイントで平文 HTTP を選択します。設定しないとドライバーは HTTPS を試みて接続エラーや証明書エラーになります。自己署名証明書の TLS エンドポイントでは、`secure: true` を維持し、`skipverify: true` を設定した上で、Harbor が `harbor.yml` で公開している `ca_bundle` オプションで CA バンドルを提供してください。
+`secure: false` は RustFS エンドポイントに対して平文 HTTP を使用します。設定しないとドライバーは HTTPS で接続を試み、接続エラーや証明書エラーになります。自己署名証明書の TLS エンドポイントでは、`secure: true` を維持して `skipverify: true` を設定したうえで、Harbor が `harbor.yml` で提供している `ca_bundle` オプションに CA バンドルを指定します。
 
 ### AccessDenied や 403 レスポンス
 
-`config.yml` の認証情報が RustFS の認証情報と一致しているか、`create-bucket` ジョブが正常に完了しているかを確認してください。
+`config.yml` の認証情報が RustFS の認証情報と一致しているか、`create-bucket` ジョブが正常に完了しているかを確認します。
 
 ```bash
 docker compose logs create-bucket
 ```
 
-### push は成功するがオブジェクトが期待のプレフィックスに現れない
+### プッシュは成功するがオブジェクトが期待のプレフィックスに表示されない
 
-ドライバーはバケット内の `docker/registry/v2/` の下に書き込みます。設定問題と判断する前に、バケット全体を再帰的に一覧表示してリポジトリツリーの場所を確認してください。
+ドライバーはバケット内の `docker/registry/v2/` の下に書き込みます。設定の問題と判断する前に、バケット全体を再帰的に一覧表示してリポジトリツリーの配置を確認します。
 
 ## 次のステップ
 
-- 追加の S3 オペレーションを採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認してください。
-- [アクセスキー管理](/ja/security-compliance/iam/access-token)で本番用の専用認証情報を作成してください。
-- [Harbor ドキュメント](https://goharbor.io/docs/)に従って、レプリケーション・脆弱性スキャン・RBAC を備えた完全な Harbor デプロイを構成してください。
+- 追加の S3 オペレーションを採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認します。
+- 本番環境向けの専用認証情報は、[アクセスキー管理](/ja/security-compliance/iam/access-token)で作成します。
+- レプリケーション、脆弱性スキャン、RBAC を備えた完全な Harbor デプロイの構成方法は、[Harbor ドキュメント](https://goharbor.io/docs/)を参照してください。

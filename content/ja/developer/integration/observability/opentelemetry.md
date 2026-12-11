@@ -3,7 +3,7 @@ title: "OpenTelemetry"
 description: "AWS S3 exporter で OpenTelemetry Collector のログを RustFS へエクスポートします。"
 ---
 
-このガイドでは、CNCF のテレメトリパイプラインである [OpenTelemetry Collector](https://opentelemetry.io/docs/collector/) を、Collector の `awss3` exporter 経由で **RustFS** に接続します。`filelog` レシーバーを持つ contrib 版 Collector を実行し、ファイルのログ行を `otel-data` バケットへ送り、RustFS 内のパーティション分割されたオブジェクトを確認します。この流れは `otel/opentelemetry-collector-contrib:0.138.0` と `rustfs/rustfs-x86-musl:v2.3.1` で検証済みです。
+このガイドでは、CNCF のテレメトリパイプラインである [OpenTelemetry Collector](https://opentelemetry.io/docs/collector/) を、Collector の `awss3` exporter 経由で **RustFS** に接続します。`filelog` レシーバーを持つ contrib 版 Collector を実行し、ファイルのログ行を `otel-data` バケットへ送り、RustFS 内のパーティション分割されたオブジェクトを確認します。この手順は `otel/opentelemetry-collector-contrib:0.138.0` と `rustfs/rustfs-x86-musl:v2.3.1` で検証済みです。
 
 Docker が必要です。このデプロイはローカルでの統合テストを目的としており、本番環境向けではありません。
 
@@ -26,7 +26,7 @@ rc alias set rustfs http://<your-rustfs-endpoint>:9000 <your-access-key> <your-s
 rc mb rustfs/otel-data
 ```
 
-2 つの認証情報プレースホルダーを置き換えて、Collector の設定を作成します。
+認証情報のプレースホルダーを両方とも置き換えて、Collector の設定ファイルを作成します。
 
 ```yaml title="config.yaml"
 receivers:
@@ -52,7 +52,7 @@ service:
       exporters: [awss3]
 ```
 
-exporter は標準の環境変数 `AWS_ACCESS_KEY_ID`、`AWS_SECRET_ACCESS_KEY`、`AWS_REGION` から認証情報を読みます。`marshaler: body` は各ログ行をプレーンテキストとして書き込みます。省略すると OTLP JSON として保存されます。平文 HTTP の非 AWS エンドポイントでは `s3_force_path_style` と `disable_ssl` が必要です。
+exporter は標準の環境変数 `AWS_ACCESS_KEY_ID`、`AWS_SECRET_ACCESS_KEY`、`AWS_REGION` から認証情報を読み込みます。`marshaler: body` は各ログ行をプレーンテキストとして書き込みます。省略すると OTLP JSON として保存されます。平文 HTTP の非 AWS エンドポイントでは `s3_force_path_style` と `disable_ssl` が必要です。
 
 Compose ファイルを作成します。
 
@@ -85,11 +85,11 @@ docker compose up -d
 echo "second line after start" >> app.log
 ```
 
-Collector はファイルを先頭から tail し、パーティションが切り替わるときに各バッファをアップロードします。最後の行のあと、確認まで 1 分ほど見てください。
+Collector はファイルを先頭から tail し、パーティションが切り替わるタイミングで各バッファをアップロードします。最後の行を追記したあと、確認まで 1 分ほど待ちます。
 
 ## 3. RustFS 内のオブジェクトを確認する
 
-バケットを一覧します。
+バケット内のオブジェクトを一覧表示します。
 
 ```bash
 rc ls rustfs/otel-data/ -r
@@ -101,7 +101,7 @@ rc ls rustfs/otel-data/ -r
 year=2026/month=09/day=21/hour=15/minute=53/logs/applogs_288361608.txt
 ```
 
-オブジェクトを 1 つ読み戻し、行が欠落せず届いていることを確認します。
+オブジェクトを 1 つ読み込み、すべての行が欠落なく保存されていることを確認します。
 
 ```bash
 rc cat rustfs/otel-data/year=2026/month=09/day=21/hour=15/minute=53/logs/applogs_288361608.txt
@@ -130,16 +130,16 @@ rc rb rustfs/otel-data --force
 
 ## トラブルシューティング
 
-### Collector の起動時に `has invalid keys` が出る
+### Collector の起動時に `has invalid keys` が発生する
 
-`awss3` exporter のスキーマは Collector のリリースによって異なります。バージョン 0.138 では、上記のとおりアップロード設定が `s3uploader` 配下に入り、エンドポイントのキーは `endpoint` です（`s3_endpoint` ではありません）。新しいリリースではこれらのキーがトップレベルに移っています。使用する Collector のバージョンの README を確認してください。
+`awss3` exporter のスキーマは Collector のリリースによって異なります。バージョン 0.138 では、上記のとおりアップロード設定が `s3uploader` 配下に入り、エンドポイントのキーは `endpoint` です（`s3_endpoint` ではありません）。新しいリリースではこれらのキーがトップレベルに移っています。使用する Collector のバージョンの README を確認します。
 
-### バケットに何も現れない
+### バケットにオブジェクトが作成されない
 
 Collector コンテナに認証情報の環境変数が設定されていること、`s3_force_path_style` が `true` であること、exporter が Compose ネットワーク内から `http://rustfs:9000` に到達できることを確認します。同じパイプラインで `debug` exporter を有効にすると、レコードが流れているかを確認できます。
 
 ## 次のステップ
 
-- 追加の Collector 操作を採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認してください。
-- [アクセスキー管理](/ja/security-compliance/iam/access-token)で本番用の専用認証情報を作成してください。
-- [AWS S3 exporter のドキュメント](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/exporter/awss3exporter)に従い、メトリクスとトレースのパイプラインを追加してください。
+- 追加の Collector 操作を採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認します。
+- 本番環境向けの専用認証情報は、[アクセスキー管理](/ja/security-compliance/iam/access-token)で作成します。
+- メトリクスとトレースのパイプラインを追加する方法は、[AWS S3 exporter のドキュメント](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/exporter/awss3exporter)を参照してください。

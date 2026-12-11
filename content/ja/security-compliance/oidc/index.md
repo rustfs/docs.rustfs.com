@@ -3,7 +3,7 @@ title: "OIDC"
 description: "RustFS が Console のシングルサインオンに OpenID Connect プロバイダーを使う仕組みを説明します。"
 ---
 
-RustFS は、Console のシングルサインオンで OpenID Connect（OIDC）に対応しています。この概要では、認証の流れを理解し、アイデンティティプロバイダーを準備し、プロバイダー別の設定ガイドを選びます。
+RustFS は、Console のシングルサインオンで OpenID Connect（OIDC）に対応しています。この概要では、認証フローの仕組みとアイデンティティプロバイダーの要件を解説し、プロバイダー別の設定ガイドを紹介します。
 
 ## OIDC の仕組み
 
@@ -31,10 +31,10 @@ RustFS 専用のクライアントを使い、各アイデンティティには�
 
 ## プロバイダー別のガイド
 
-- [Keycloak の設定](/ja/security-compliance/oidc/keycloak)では、RustFS Console の OIDC プロバイダーとして Keycloak を設定します。
-- [GitLab の設定](/ja/security-compliance/oidc/gitlab)では、RustFS Console の OIDC プロバイダーとして GitLab を設定します。
+- [Keycloak の設定](/ja/security-compliance/oidc/keycloak): RustFS Console の OIDC プロバイダーとして Keycloak を設定する手順
+- [GitLab の設定](/ja/security-compliance/oidc/gitlab): RustFS Console の OIDC プロバイダーとして GitLab を設定する手順
 
 ## 次のステップ
 
-- アイデンティティプロバイダーのクレームを対応付ける前に、[ユーザー、グループ、ポリシー](/ja/security-compliance/iam/policies)を確認します。
-- ログインエンドポイントを公開する前に、[Console のセキュリティに関する注意](/ja/administration/console)を確認します。
+- アイデンティティプロバイダーのクレームを対応付ける前に、[ユーザー、グループ、ポリシー](/ja/security-compliance/iam/policies)を確認してください。
+- ログインエンドポイントを公開する前に、[Console のセキュリティに関する注意](/ja/administration/console)を確認してください。

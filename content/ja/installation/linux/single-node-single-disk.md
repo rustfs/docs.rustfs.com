@@ -80,11 +80,11 @@ netstat -ntpl
 tail -f /var/log/rustfs/rustfs*.log
 ```
 
-5. Console を開きます。ブラウザーで `http://<server-ip>:9001` にアクセスすると、次のように表示されます。
+5. Console を開きます。ブラウザで `http://<server-ip>:9001` にアクセスすると、次のように表示されます。
 
 ![Console の画面](./images/console.jpg)
 
 ## 次のステップ
 
-- 1 台のサーバーでディスク単位の冗長性が必要な場合は、[シングルノード・マルチディスク（SNMD）](./single-node-multiple-disk.md) を参照します。
-- 本番クラスターが必要な場合は、[マルチノード・マルチディスク（MNMD）](./multiple-node-multiple-disk.md) を参照します。
+- 1 台のサーバーでディスク単位の冗長性が必要な場合は、[シングルノード・マルチディスク（SNMD）](./single-node-multiple-disk.md) を参照してください。
+- 本番クラスターが必要な場合は、[マルチノード・マルチディスク（MNMD）](./multiple-node-multiple-disk.md) を参照してください。

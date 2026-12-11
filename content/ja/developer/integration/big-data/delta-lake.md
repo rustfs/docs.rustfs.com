@@ -3,7 +3,7 @@ title: "Delta Lake"
 description: "delta-rs を使い、RustFS 上の Delta テーブルを書き込み、読み取ります。"
 ---
 
-このガイドでは、オープンソースのレイクハウステーブル形式である [Delta Lake](https://github.com/delta-io/delta) を、Rust ネイティブの Delta 実装である delta-rs を通じて **RustFS** に接続します。Python から RustFS のバケットへ Delta テーブルを書き込み、ACID のトランザクション履歴付きで読み戻し、バケット内の `_delta_log` と Parquet ファイルを確認します。この流れは、`deltalake` Python パッケージ（delta-rs）と pandas を `rustfs/rustfs-x86-musl:v2.3.1` に対して検証済みです。
+このガイドでは、オープンソースのレイクハウステーブル形式である [Delta Lake](https://github.com/delta-io/delta) を、Rust ネイティブの Delta 実装である delta-rs を通じて **RustFS** に接続します。Python から RustFS のバケットへ Delta テーブルを書き込み、ACID のトランザクション履歴付きで読み戻し、バケット内の `_delta_log` と Parquet ファイルを確認します。この手順は、`deltalake` Python パッケージ（delta-rs）、pandas、および `rustfs/rustfs-x86-musl:v2.3.1` の組み合わせで検証済みです。
 
 Python 3.9 以降が必要です。このデプロイはローカルでの統合テストを目的としており、本番向けではありません。
 
@@ -28,7 +28,7 @@ pandas のフレームを Delta 互換のレコードバッチへ変換するに
 
 ## 2. Delta テーブルを書き込む
 
-接続用のプレースホルダーをすべて置き換え、バケットを作成してテーブルを書き込みます。`AWS_S3_ALLOW_UNSAFE_RENAME` が必要なのは、RustFS が copy-if-not-exists（存在しないときだけコピーする操作）を提供せず、delta-rs がコミット競合の処理にそれを使うためです。
+接続用のプレースホルダーをすべて置き換え、バケットを作成してテーブルを書き込みます。`AWS_S3_ALLOW_UNSAFE_RENAME` が必要なのは、RustFS が copy-if-not-exists（存在しないときだけコピーする操作）を提供せず、delta-rs がコミット競合の処理にこの操作を使用するためです。
 
 ```python title="delta_s3.py"
 import pandas as pd
@@ -112,7 +112,7 @@ rc rm rustfs/<your-bucket>/events/ --recursive --force
 
 ### コミット時の `Generic DeltaTable error: commit conflict` またはリネームエラー
 
-delta-rs は一時オブジェクトのコピーとリネームでコミットするため、バックエンドにアトミックなリネームが必要です。copy-if-not-exists を持たない S3 互換ストアでは、`storage_options` に `AWS_S3_ALLOW_UNSAFE_RENAME: "true"` を設定します。単一ライターでは許容できます。同時ライターには向きません。
+delta-rs は一時オブジェクトのコピーとリネームでコミットするため、バックエンドにアトミックなリネームが必要です。copy-if-not-exists を持たない S3 互換ストアでは、`storage_options` に `AWS_S3_ALLOW_UNSAFE_RENAME: "true"` を設定します。単一ライターであれば問題ありませんが、複数の同時ライターには向きません。
 
 ### `Unknown lengthy error: AWS connectivity or endpoint errors`
 

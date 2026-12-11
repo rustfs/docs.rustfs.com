@@ -3,7 +3,7 @@ title: "s3fs"
 description: "s3fs-fuse で RustFS のバケットをローカルファイルシステムとしてマウントします。"
 ---
 
-このガイドでは、FUSE ベースの S3 ファイルシステムである [s3fs-fuse](https://github.com/s3fs-fuse/s3fs-fuse) を **RustFS** に接続します。バケットをローカルディレクトリとしてマウントし、マウント経由でファイルを書き込み、アンマウントしたうえで、オブジェクトがバケットに残ることを確認します。手順は Ubuntu 24.04 上の s3fs v1.93 と `rustfs/rustfs-x86-musl:v2.3.1` の組み合わせで確認済みです。
+このガイドでは、FUSE ベースの S3 ファイルシステムである [s3fs-fuse](https://github.com/s3fs-fuse/s3fs-fuse) を **RustFS** に接続します。バケットをローカルディレクトリとしてマウントし、マウント経由でファイルを書き込み、アンマウントしたうえで、オブジェクトがバケットに残ることを確認します。この手順は Ubuntu 24.04 上の s3fs v1.93 と `rustfs/rustfs-x86-musl:v2.3.1` で検証済みです。
 
 FUSE（`fuse3` パッケージ）と `s3fs` バイナリを備えた Linux ホストが必要です。
 
@@ -49,7 +49,7 @@ s3fs s3fs-demo /mnt/s3fs-demo \
   -o allow_other -o umask=000
 ```
 
-`use_path_request_style` は、RustFS が提供するパススタイルアクセスを選択します。`allow_other` を付けると、root 以外のユーザーもマウントを読み取れます。
+`use_path_request_style` は、RustFS が提供するパススタイルアクセスを有効にします。`allow_other` を付けると、非 root ユーザーもマウントを読み取れます。
 
 ## 4. ファイルを書き込み、読み取る
 
@@ -79,7 +79,7 @@ ls /mnt/s3fs-demo/
 blob.bin  s3fs-test.txt
 ```
 
-バケットを一覧し、S3 側から同じオブジェクトを確認します。
+バケット内のオブジェクトを一覧表示し、S3 側から同じオブジェクトを確認します。
 
 ```bash
 rc ls rustfs/s3fs-demo/
@@ -105,9 +105,9 @@ rc rm rustfs/s3fs-demo/ --recursive --force
 
 `docker run` に `--device /dev/fuse --cap-add SYS_ADMIN` を渡します。マウントヘルパーがそれでも失敗する場合は、`--privileged` を使います。
 
-### 別のユーザーがマウントを読むと `Permission denied` になる
+### 別のユーザーがマウントにアクセスすると `Permission denied` になる
 
-s3fs のマウントは、既定ではマウントしたユーザー専用です。マウント時に `-o allow_other -o umask=000`（またはより厳しい umask）を追加します。
+s3fs のマウントは、デフォルトではマウントしたユーザー専用です。マウント時に `-o allow_other -o umask=000`（またはより厳しい umask）を追加します。
 
 ### マウントは成功するが、別のクライアントでは一覧が空になる
 
@@ -115,6 +115,6 @@ s3fs には、マウント間で共有されるメタデータキャッシュは
 
 ## 次のステップ
 
-- ほかの FUSE オプションを採用する前に、[S3 互換性に関する注意](/ja/administration/protocols/s3)を確認します。
-- [アクセスキーの管理](/ja/security-compliance/iam/access-token)で、本番用の専用認証情報を作成します。
-- `-o multipart` や `-o parallel_count` などの性能調整オプションについては、[s3fs-fuse のドキュメント](https://github.com/s3fs-fuse/s3fs-fuse/wiki/Fuse-Over-https)に従います。
+- ほかの FUSE オプションを採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認します。
+- 本番環境向けの専用認証情報は、[アクセスキー管理](/ja/security-compliance/iam/access-token)で作成します。
+- `-o multipart` や `-o parallel_count` などのパフォーマンス調整オプションについては、[s3fs-fuse のドキュメント](https://github.com/s3fs-fuse/s3fs-fuse/wiki/Fuse-Over-https)を参照してください。

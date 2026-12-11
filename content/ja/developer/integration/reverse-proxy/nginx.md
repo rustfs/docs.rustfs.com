@@ -1,6 +1,6 @@
 ---
 title: "Nginx"
-description: "S3 API と Console を別々の HTTPS エンドポイントで公開する Nginx の背後に RustFS をデプロイします。"
+description: "Nginx をリバースプロキシとして構成し、S3 API と Console を別々の HTTPS エンドポイントで公開する RustFS をデプロイします。"
 ---
 
 **Nginx** で TLS を終端し、別々のホスト名を RustFS の S3 API と Console へ振り分けます。このデプロイでは、Docker Compose で Nginx とシングルノードの RustFS を動かします。Docker Engine、Docker Compose、DNS レコード 2 件、および両方のホスト名をカバーする TLS 証明書が必要です。
@@ -10,7 +10,7 @@ description: "S3 API と Console を別々の HTTPS エンドポイントで公�
 - S3 API 用の `s3.example.com`
 - Console 用の `console.example.com`
 
-Docker ホストへ解決するホスト名に置き換えます。
+Docker ホストに解決されるホスト名に置き換えます。
 
 :::warning[S3 はルートパスから公開する]
 
@@ -45,14 +45,14 @@ chmod 600 certs/privkey.pem
 
 ## 2. RustFS の認証情報を設定する
 
-環境ファイルを作成し、認証情報のプレースホルダーを両方とも置き換えます。
+環境変数ファイルを作成し、認証情報のプレースホルダーを両方とも置き換えます。
 
 ```ini title=".env"
 RUSTFS_ACCESS_KEY=<your-access-key>
 RUSTFS_SECRET_KEY=<your-secret-key>
 ```
 
-このファイルはソース管理にコミットしないでください。
+このファイルはバージョン管理にコミットしないでください。
 
 ## 3. Nginx を設定する
 
@@ -215,7 +215,7 @@ docker compose up -d nginx
 docker compose ps
 ```
 
-サービスが正常にならない場合は、ログを確認します。
+サービスが正常に起動しない場合は、ログを確認します。
 
 ```bash
 docker compose logs nginx
@@ -264,10 +264,10 @@ upstream rustfs_console {
 }
 ```
 
-Console のアップストリームがクライアントアフィニティを使うのは、進行中の OpenID Connect ログインが `state` を 1 台の RustFS ノードに保存するためです。ノード間の内部 RPC は同じリスナーを使うため、RustFS ノード間ではポート `9000` を開けたままにします。ここでも `proxy_connect_timeout` は短く保ってください。接続タイムアウトが長いと、障害ノードに到達したリクエストは Nginx が TCP ハンドシェイクを待つ間ずっと数分間ブロックされ、Nginx が次のノードを試す前にクライアント側がタイムアウトしてしまいます。
+Console のアップストリームでクライアントアフィニティを使用するのは、進行中の OpenID Connect ログインが `state` を 1 台の RustFS ノードに保存するためです。ノード間の内部 RPC は同じリスナーを使うため、RustFS ノード間ではポート `9000` を開けたままにします。ここでも `proxy_connect_timeout` は短く保ちます。接続タイムアウトが長いと、障害ノードに到達したリクエストは TCP ハンドシェイクの完了待ちで数分間ブロックされ、Nginx が次のノードを試す前にクライアント側がタイムアウトしてしまいます。
 
 ## 次のステップ
 
 - [S3 クライアントを設定する](/ja/developer/examples/aws-cli)
 - [仮想ホスト形式のバケット URL を有効にする](/ja/integration/virtual)
-- [ヘルスと準備完了のエンドポイントを確認する](/ja/operations/status-check)
+- [ヘルスチェックと Readiness エンドポイントを確認する](/ja/operations/status-check)

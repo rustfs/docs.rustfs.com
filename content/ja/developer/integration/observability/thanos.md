@@ -1,9 +1,9 @@
 ---
 title: "Thanos"
-description: "Docker Compose でデプロイし、Prometheus ブロックの S3 オブジェクトストレージバックエンドとして RustFS を使って Thanos を実行します。"
+description: "Docker Compose を使用して、Prometheus ブロックの S3 オブジェクトストレージバックエンドに RustFS を指定した Thanos を実行します。"
 ---
 
-このガイドでは、長期保存を備えた高可用性 Prometheus 構成である [Thanos](https://github.com/thanos-io/thanos) を、オブジェクトストアとして **RustFS** に接続します。TSDB ブロックを RustFS へアップロードする Thanos サイドカー付きの Prometheus を実行し、Store Gateway と Query フロントエンドを通じて過去データをクエリします。この流れは `thanosio/thanos:v0.37.2`、`prom/prometheus:v2.53.1`、`rustfs/rustfs-x86-musl:v2.3.1` で検証済みです。
+このガイドでは、長期保存を備えた高可用性 Prometheus 構成である [Thanos](https://github.com/thanos-io/thanos) を、オブジェクトストアとして **RustFS** に接続します。TSDB ブロックを RustFS へアップロードする Thanos サイドカー付きの Prometheus を実行し、Store Gateway と Query フロントエンドを通じて過去データをクエリします。この手順は `thanosio/thanos:v0.37.2`、`prom/prometheus:v2.53.1`、`rustfs/rustfs-x86-musl:v2.3.1` で検証済みです。
 
 Docker と Compose プラグインが必要です。このデプロイはローカルでの統合テストを目的としており、本番環境向けではありません。
 
@@ -18,7 +18,7 @@ flowchart LR
 	Query -->|gRPC| Store
 ```
 
-サイドカーは Prometheus の TSDB ディレクトリを監視し、2 時間ごとのブロックを RustFS の `thanos-data` バケットへアップロードします。Store Gateway は同じバケットを読み、過去のブロックに関するクエリに応答します。そのため Query は、ライブデータをサイドカー経由で、古いデータを Store Gateway 経由で解決します。
+サイドカーは Prometheus の TSDB ディレクトリを監視し、2 時間ごとのブロックを RustFS の `thanos-data` バケットへアップロードします。Store Gateway は同じバケットを読み込み、過去のブロックに関するクエリに応答します。そのため Query は、ライブデータをサイドカー経由で、古いデータを Store Gateway 経由で解決します。
 
 ## 1. プロジェクトファイルを作成する
 
@@ -29,14 +29,14 @@ mkdir rustfs-thanos
 cd rustfs-thanos
 ```
 
-環境変数ファイルを作成し、2 つの認証情報プレースホルダーを置き換えます。
+環境変数ファイルを作成し、認証情報のプレースホルダーを両方とも置き換えます。
 
 ```ini title=".env"
 RUSTFS_ACCESS_KEY=<your-access-key>
 RUSTFS_SECRET_KEY=<your-secret-key>
 ```
 
-`thanos-data` バケットには専用の認証情報を使用してください。`.env` をバージョン管理にコミットしないでください。
+`thanos-data` バケットには専用の認証情報を使用し、`.env` はバージョン管理にコミットしないでください。
 
 外部ラベル付きの Prometheus 設定を作成します。Thanos はブロックの重複排除に外部ラベルを必要とします。
 
@@ -193,13 +193,13 @@ volumes:
 
 ## 2. デプロイを検証して開始する
 
-コンテナを起動する前に Compose ファイルを解決します。
+コンテナを起動する前に、Compose ファイルの設定を展開・検証します。
 
 ```bash
 docker compose config
 ```
 
-スタックを起動し、サイドカーが ready を報告するまで待ちます。
+スタックを起動し、サイドカーが準備完了（ready）を出力するまで待ちます。
 
 ```bash
 docker compose up -d
@@ -216,7 +216,7 @@ Thanos Query の UI は `http://localhost:9091` で応答し、RustFS Console（
 
 ## 3. ブロックを RustFS へアップロードする
 
-サイドカーは Prometheus がブロックをコンパクトしたときにアップロードします。これは 2 時間のブロック境界で起きます。すぐにブロックを作るには、管理 API で TSDB のスナップショットを取得します。コンパクションが無効な場合、サイドカーはヘッドブロックのスナップショットをそのまま送出します。
+サイドカーは、Prometheus が 2 時間ごとのブロック境界でブロックをコンパクションしたタイミングでアップロードします。すぐにブロックを作成するには、管理 API で TSDB のスナップショットを取得します。コンパクションが無効な場合、サイドカーはヘッドブロックのスナップショットをそのまま送出します。
 
 ```bash
 curl -s -XPOST http://localhost:9090/api/v1/admin/tsdb/snapshot | head -c 200
@@ -229,7 +229,7 @@ sleep 60
 docker compose exec prometheus cat /prometheus/thanos.shipper.json
 ```
 
-`uploaded` の一覧にブロック ID が入るはずです。
+`uploaded` の一覧にブロック ID が表示されます。
 
 ```json
 {
@@ -248,7 +248,7 @@ Store Gateway はバケットを定期的に同期します。アップロード
 docker compose logs store | grep "loaded new block"
 ```
 
-ブロックの時間範囲について、Query フロントエンド経由で系列をクエリします。
+ブロックの時間範囲を対象に、Query フロントエンド経由でメトリクス系列をクエリします。
 
 ```bash
 START=$(date -u -d '2 hours ago' +%s)
@@ -260,13 +260,13 @@ Store Gateway は RustFS からダウンロードしたブロックで応答し�
 
 ## 5. RustFS 内のオブジェクトを確認する
 
-バケットを一覧します。
+バケット内のオブジェクトを一覧表示します。
 
 ```bash
 docker compose exec rustfs /usr/bin/rc ls local/thanos-data/ -r
 ```
 
-各ブロックは 3 つのオブジェクトとして保存されます。チャンクファイル、インデックス、`meta.json` です。
+各ブロックは、チャンクファイル、インデックス、`meta.json` の 3 つのオブジェクトとして保存されます。
 
 ```text
 01M31EPTZC5E0SETZTP0SPFY79/chunks/000001
@@ -306,6 +306,6 @@ Store Gateway が少なくとも 1 つのブロックを読み込んでいるこ
 
 ## 次のステップ
 
-- 追加の Thanos コンポーネントを採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認してください。
-- [アクセスキー管理](/ja/security-compliance/iam/access-token)で本番用の専用認証情報を作成してください。
-- [Thanos のドキュメント](https://thanos.io/tip/thanos/getting-started.md)に従い、本番トポロジ向けに Compactor、Ruler、Receive を追加してください。
+- 追加の Thanos コンポーネントを採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認します。
+- 本番環境向けの専用認証情報は、[アクセスキー管理](/ja/security-compliance/iam/access-token)で作成します。
+- 本番トポロジ向けに Compactor、Ruler、Receive を追加する方法は、[Thanos のドキュメント](https://thanos.io/tip/thanos/getting-started.md)を参照してください。

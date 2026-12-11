@@ -26,7 +26,7 @@ rc bucket encryption set rustfs/my-bucket --mode sse-s3
 rc bucket encryption info rustfs/my-bucket
 ```
 
-報告されるモードは `SSE-S3` になるはずです。
+出力されるモードが `SSE-S3` であることを確認します。
 
 テストオブジェクトをアップロードして読み取ります。
 
@@ -74,4 +74,4 @@ x-amz-server-side-encryption: AES256
 
 ## 次のステップ
 
-明示的な KMS 鍵 ID が必要な場合は [SSE-KMS](./kms.md#verify-kms-backed-encryption) を使います。クライアントが保持する鍵については [SSE-C](./sse-c.md) と比較します。
+明示的な KMS 鍵 ID が必要な場合は [SSE-KMS](./kms.md#verify-kms-backed-encryption) を使用してください。クライアントが保持する鍵については [SSE-C](./sse-c.md) も参照してください。

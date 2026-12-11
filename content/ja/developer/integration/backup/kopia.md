@@ -16,7 +16,7 @@ flowchart LR
 	Kopia -->|restore| Restore["Restored files"]
 ```
 
-Kopia は、リポジトリ形式のファイルと、重複排除され暗号化されたコンテンツブロックをバケットに保存します。復元ではブロックを読み戻して元のファイルを再構成するため、復元した各ファイルのチェックサムはソースと一致する必要があります。
+Kopia は、リポジトリフォーマットファイルと、重複排除され暗号化されたコンテンツブロックをバケットに保存します。復元ではブロックを読み戻して元のファイルを再構成するため、復元した各ファイルのチェックサムはソースと一致する必要があります。
 
 ## 1. リポジトリを作成する
 
@@ -37,7 +37,7 @@ docker run --rm --network oo-rustfs_default kopia/kopia:0.18.1 repository create
   --override-username demo --override-hostname workstation
 ```
 
-Kopia は成功を報告する前に、S3 API 経由の読み書きでプロバイダーを検証します。
+Kopia は完了を返す前に、S3 API 経由で読み書きテストを行いストレージプロバイダーを検証します。
 
 ## 2. 接続、スナップショット、復元
 
@@ -86,7 +86,7 @@ bec4530e2798465b...  restore/blob.bin
 rc ls rustfs/kopia-backups/ -r
 ```
 
-出力には、リポジトリ形式のファイルと、スナップショットが書き込んだパック済みコンテンツブロックが表示されます。
+出力には、リポジトリフォーマットファイルと、スナップショットが書き込んだパック済みコンテンツブロックが表示されます。
 
 ```text
 kopia.blobcfg
@@ -112,7 +112,7 @@ rc rb rustfs/kopia-backups --force
 
 ### `server gave HTTP response to HTTPS client`
 
-`--disable-tls` がないと、Kopia は HTTPS で通信します。TLS のない RustFS では、`repository create s3` と `repository connect s3` の両方に `--disable-tls` フラグが必要です。
+`--disable-tls` を指定しない場合、Kopia は HTTPS で通信します。TLS を構成していない RustFS に対しては、`repository create s3` と `repository connect s3` の両方に `--disable-tls` フラグが必要です。
 
 ### DNS エラーを伴う `can't connect to storage`
 

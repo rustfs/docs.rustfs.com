@@ -1,9 +1,9 @@
 ---
-title: "AWS SDK for JavaScript"
+title: "AWS SDK for JavaScript の使用例"
 description: "AWS SDK for JavaScript v3 を RustFS に接続し、Node.js から基本的なオブジェクト操作を行います。"
 ---
 
-[AWS SDK for JavaScript v3](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/) は、カスタムエンドポイントを通じて RustFS に接続します。これは接続に必要な最小限の手順です。完全なプログラムについては、[JavaScript SDK ガイド](../sdk/javascript.md)を参照します。
+[AWS SDK for JavaScript v3](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/) は、カスタムエンドポイントを通じて RustFS に接続します。ここでは接続に必要な最小限の手順を示します。完全なプログラムについては、[JavaScript SDK ガイド](../sdk/javascript.md)を参照してください。
 
 ## インストール
 
@@ -13,7 +13,7 @@ npm install @aws-sdk/client-s3
 
 ## 設定
 
-`http://localhost:9000` を実際のサーバーアドレスに置き換え、独自の[アクセスキー](../../security-compliance/iam/access-token.md)を使います。RustFS ではパススタイルアクセス（`forcePathStyle: true`）が必要です。
+`http://localhost:9000` を実際のサーバーアドレスに置き換え、作成した[アクセスキー](../../security-compliance/iam/access-token.md)を使います。RustFS ではパススタイルアクセス（`forcePathStyle: true`）が必要です。
 
 ```javascript title="index.mjs" {8}
 import { S3Client, CreateBucketCommand, PutObjectCommand, ListObjectsV2Command } from "@aws-sdk/client-s3";
@@ -43,4 +43,4 @@ hello.txt 12
 
 ## 次のステップ
 
-完全な [JavaScript SDK ガイド](../sdk/javascript.md)を参照するか、[`rc`](/ja/operations/rc) でオブジェクトを管理します。
+完全な [JavaScript SDK ガイド](../sdk/javascript.md)を参照するか、[`rc`](/ja/operations/rc) でオブジェクトを管理してください。

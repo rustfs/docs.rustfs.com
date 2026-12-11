@@ -1,9 +1,9 @@
 ---
-title: "Golang"
-description: "AWS SDK for Go v2 で RustFS インスタンスを操作し、バケットとオブジェクトの作成および削除を行います。"
+title: "Go"
+description: "AWS SDK for Go v2 で RustFS インスタンスを操作し、バケットとオブジェクトの作成および削除を行う方法を説明します。"
 ---
 
-RustFS は独自の Go SDK を提供していません。S3 互換であるため、公式の AWS SDK for Go v2 を、RustFS サーバーを指すように設定して使います。この SDK で、バケットの作成と削除、およびオブジェクトのアップロード、ダウンロード、削除ができます。
+RustFS は独自の Go SDK を提供していません。S3 互換であるため、公式の AWS SDK for Go v2 の接続先として RustFS サーバーを指定して使用します。この SDK を使って、バケットの作成・削除や、オブジェクトのアップロード・ダウンロード・削除を行えます。
 
 ## 前提条件
 
@@ -219,4 +219,4 @@ fmt.Println("content is :", string(data))
 content is : hello rustfs
 ```
 
-署名付き URL、マルチパートアップロードなどの操作については、[AWS SDK for Go v2 のドキュメント](https://aws.github.io/aws-sdk-go-v2/docs/)を参照します。ほとんどの S3 操作は、RustFS に対しても同じように動作します。例外は [S3 互換性](/ja/reference/s3-compatibility) を参照します。
+署名付き URL、マルチパートアップロードなどの操作については、[AWS SDK for Go v2 のドキュメント](https://aws.github.io/aws-sdk-go-v2/docs/)を参照してください。ほとんどの S3 操作は RustFS に対しても同様に動作します。例外については [S3 互換性](/ja/reference/s3-compatibility) を参照してください。

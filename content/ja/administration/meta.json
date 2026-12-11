@@ -3,7 +3,7 @@
   "icon": "Settings",
   "defaultOpen": true,
   "pages": [
-    "[コンソール](/ja/administration/console)",
+    "[RustFS Console](/ja/administration/console)",
     "data",
     "protocols",
     "cors",

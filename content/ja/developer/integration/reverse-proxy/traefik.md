@@ -1,9 +1,9 @@
 ---
 title: "Traefik"
-description: "S3 API と Console を別々のホスト名で公開し、TLS を自動取得する Traefik の背後に RustFS をデプロイします。"
+description: "TLS 証明書を自動取得する Traefik をリバースプロキシとして構成し、S3 API と Console を別々のホスト名で公開する RustFS をデプロイします。"
 ---
 
-**Traefik** とその Docker プロバイダーで RustFS を検出し、Let's Encrypt から TLS 証明書を取得し、別々のホスト名を S3 API と Console へ振り分けます。Docker Engine、Docker Compose、公開サーバー、およびそのサーバーへ解決する DNS レコードが 2 件必要です。
+**Traefik** とその Docker プロバイダーで RustFS を検出し、Let's Encrypt から TLS 証明書を取得し、別々のホスト名を S3 API と Console へ振り分けます。Docker Engine、Docker Compose、公開サーバー、およびそのサーバーに解決される DNS レコードが 2 件必要です。
 
 このガイドでは、次のホスト名を例に使います。
 
@@ -31,7 +31,7 @@ chmod 600 acme.json
 
 ## 2. デプロイ変数を設定する
 
-環境ファイルを作成し、各値を置き換えます。
+環境変数ファイルを作成し、各値を置き換えます。
 
 ```ini title=".env"
 S3_HOSTNAME=s3.example.com
@@ -41,7 +41,7 @@ RUSTFS_ACCESS_KEY=<your-access-key>
 RUSTFS_SECRET_KEY=<your-secret-key>
 ```
 
-証明書の有効期限通知を受け取るメールアドレスを使います。`.env` と `acme.json` はソース管理にコミットしないでください。
+証明書の有効期限通知を受け取るメールアドレスを使用します。`.env` と `acme.json` はバージョン管理にコミットしないでください。
 
 ## 3. Compose ファイルを作成する
 
@@ -130,13 +130,13 @@ networks:
 
 :::note[Docker ソケットへのアクセス]
 
-Traefik は、読み取り専用でマウントした Docker ソケット経由でコンテナラベルを読み取ります。Docker のワークロードを変更できる人は、Docker プロバイダーが検出するルートに影響を与えられます。プロキシホストでは、Docker へのアクセスを制限します。
+Traefik は、読み取り専用でマウントした Docker ソケット経由でコンテナラベルを読み取ります。Docker のワークロードを変更できるユーザーは、Docker プロバイダーが検出するルーティングを変更できます。プロキシホストでは、Docker へのアクセスを制限します。
 
 :::
 
 ## 4. デプロイを検証して起動する
 
-Compose の設定を展開し、すべての変数が解決することを確認します。
+Compose の設定を展開し、すべての変数が正しく展開されることを確認します。
 
 ```bash
 docker compose config
@@ -155,11 +155,11 @@ ACME チャレンジが完了し、両方の証明書が作成されるまで、
 docker compose logs --follow traefik
 ```
 
-証明書の発行に失敗した場合は、両方の DNS レコードがこのホストへ解決すること、およびポート `80` と `443` がインターネットから到達できることを確認します。Let's Encrypt にはレート制限があるため、DNS とファイアウォールの問題を直してから、デプロイの再作成を繰り返します。
+証明書の発行に失敗した場合は、両方の DNS レコードがこのホストに解決されること、およびポート `80` と `443` がインターネットから到達できることを確認します。Let's Encrypt にはレート制限があるため、デプロイの再作成を繰り返す前に DNS やファイアウォールの問題を修正してください。
 
 ## 5. 両方のエンドポイントを確認する
 
-Traefik 経由で、S3 API の準備完了エンドポイントと Console のヘルスエンドポイントを確認します。
+Traefik 経由で、S3 API の Readiness エンドポイントと Console のヘルスチェックエンドポイントを確認します。
 
 ```bash
 curl --fail https://s3.example.com/health/ready
@@ -240,4 +240,4 @@ OpenID Connect を使う場合は、Console サービスにスティッキーセ
 
 - [S3 クライアントを設定する](/ja/developer/examples/aws-cli)
 - [仮想ホスト形式のバケット URL を有効にする](/ja/integration/virtual)
-- [ヘルスと準備完了のエンドポイントを確認する](/ja/operations/status-check)
+- [ヘルスチェックと Readiness エンドポイントを確認する](/ja/operations/status-check)

@@ -16,11 +16,11 @@ flowchart LR
 	Backup -->|"blocks + config"| RustFS["RustFS :9000"]
 ```
 
-Longhorn は、ターゲットバケットの `backupstore/volumes/` プレフィックスに、コンテンツアドレス指定のブロックと小さなボリューム設定ファイルとしてバックアップを保存します。復元では、RustFS に到達できる任意のノード上の新しいボリュームへ、それらのオブジェクトを読み戻します。
+Longhorn は、ターゲットバケットの `backupstore/volumes/` プレフィックスに、コンテンツアドレス方式のブロックと小さなボリューム設定ファイルとしてバックアップを保存します。復元では、RustFS に到達できる任意のノード上の新しいボリュームへ、それらのオブジェクトを読み戻します。
 
 ## 1. バックアップバケットを作成する
 
-独自のエンドポイントと認証情報を使い、[`rc` クライアント](https://github.com/rustfs/cli) で専用バケットを作成します。
+環境に合わせたエンドポイントと認証情報を使い、[`rc` クライアント](https://github.com/rustfs/cli) で専用バケットを作成します。
 
 ```bash
 rc alias set rustfs http://<your-rustfs-endpoint>:9000 <your-access-key> <your-secret-key>
@@ -40,7 +40,7 @@ kubectl -n longhorn-system create secret generic rustfs-s3-secret \
   --from-literal=AWS_ENDPOINTS=http://<your-rustfs-endpoint>:9000
 ```
 
-Longhorn 1.9 は `BackupTarget` リソースでバックアップターゲットを管理します。`default` ターゲットを RustFS のバケットでパッチします。
+Longhorn 1.9 は `BackupTarget` リソースでバックアップターゲットを管理します。`default` ターゲットにパッチを適用して RustFS のバケットを設定します。
 
 ```bash
 kubectl -n longhorn-system patch backupTarget default --type merge -p '
@@ -97,7 +97,7 @@ spec:
       mountPath: /data
 ```
 
-適用し、Pod が実行状態になるまで待ちます。
+マニフェストを適用し、Pod が実行状態になるまで待ちます。
 
 ```bash
 kubectl apply -f demo.yaml
@@ -148,7 +148,7 @@ kubectl -n longhorn-system get backup demo-backup -o jsonpath='{.status.backupUR
 rc ls rustfs/longhorn-backups/ -r
 ```
 
-出力には、ボリューム設定とコンテンツアドレス指定のブロックが含まれます。
+出力には、ボリューム設定とコンテンツアドレス方式のブロックが含まれます。
 
 ```text
 backupstore/volumes/08/62/pvc-b73aeb3a-1482-4146-a8c9-749954c5dd7d/backups/backup_backup-f52accbdf3984e3d.cfg
@@ -175,7 +175,7 @@ spec:
 EOF
 ```
 
-復元は、ボリュームが最初にアタッチされたときに実行されます。静的な PV を通じて復元ボリュームにバインドした PVC を作成し、マウントします。
+復元は、ボリュームが最初にアタッチされたときに実行されます。静的 PV 経由で復元ボリュームにバインドした PVC を作成してマウントします。
 
 ```bash
 kubectl apply -f - <<EOF
@@ -280,7 +280,7 @@ spec:
 
 ### バックアップターゲットが利用可能にならない
 
-ターゲットが同期する前に Secret が存在する必要があり、`AWS_ENDPOINTS` はノード自身から到達できる必要があります。S3 エラーがないか、`longhorn-manager` のログを確認します。
+ターゲットが同期する前に Secret が存在する必要があり、`AWS_ENDPOINTS` はノードから直接到達できる必要があります。S3 エラーがないか、`longhorn-manager` のログを確認します。
 
 ```bash
 kubectl -n longhorn-system logs -l app=longhorn-manager | grep -i s3 | tail

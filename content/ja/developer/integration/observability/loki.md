@@ -1,9 +1,9 @@
 ---
 title: "Loki"
-description: "S3 オブジェクトストレージバックエンドとして RustFS を使って Grafana Loki を実行します。Docker Compose でデプロイします。"
+description: "Docker Compose を使用して、RustFS を S3 オブジェクトストレージバックエンドとした Grafana Loki を実行します。"
 ---
 
-このガイドでは、Grafana Labs のログ集約システムである [Grafana Loki](https://github.com/grafana/loki) を、**RustFS** をオブジェクトストレージバックエンドとして実行します。Docker Compose でシングルバイナリの Loki を起動し、HTTP API 経由でログストリームを push し、クエリで読み戻し、ログチャンクがオブジェクトとして RustFS 内に保存されることを確認します。この流れは `grafana/loki:latest`（v3.7.8）と `rustfs/rustfs-x86-musl:v2.3.1` で検証済みです。
+このガイドでは、Grafana Labs のログ集約システムである [Grafana Loki](https://github.com/grafana/loki) を、**RustFS** をオブジェクトストレージバックエンドとして実行します。Docker Compose でシングルバイナリの Loki を起動し、HTTP API 経由でログストリームをプッシュしてクエリで取得し、ログチャンクがオブジェクトとして RustFS 内に保存されることを確認します。この手順は `grafana/loki:latest`（v3.7.8）と `rustfs/rustfs-x86-musl:v2.3.1` で検証済みです。
 
 Docker と Compose プラグインが必要です。このデプロイはローカルでの統合テストを目的としており、本番環境向けではありません。
 
@@ -27,16 +27,16 @@ mkdir rustfs-loki
 cd rustfs-loki
 ```
 
-環境変数ファイルを作成し、2 つの認証情報プレースホルダーを置き換えます。
+環境変数ファイルを作成し、認証情報のプレースホルダーを両方とも置き換えます。
 
 ```ini title=".env"
 RUSTFS_ACCESS_KEY=<your-access-key>
 RUSTFS_SECRET_KEY=<your-secret-key>
 ```
 
-バケットには専用の認証情報を使用してください。`.env` をバージョン管理にコミットしないでください。
+バケットには専用の認証情報を使用し、`.env` はバージョン管理にコミットしないでください。
 
-Loki 設定を作成します。TSDB スキーマと、RustFS に向いた S3 バックエンドを使うシングルバイナリ構成です。
+Loki の設定ファイルを作成します。TSDB スキーマと、RustFS を接続先とする S3 バックエンドを使ったシングルバイナリ構成です。
 
 ```yaml title="loki.yml"
 auth_enabled: false
@@ -78,7 +78,7 @@ ruler:
   alertmanager_url: http://localhost:9093
 ```
 
-`s3forcepathstyle: true` と `insecure: true` は、コンテナネットワークのエンドポイントに対して RustFS が期待する、平文 HTTP 上のパススタイルアクセスを選択します。`chunk_idle_period` と `max_chunk_age` は短縮しており、検証時にデフォルトの 30 分間チャンクのフラッシュを待つ必要がありません。
+`s3forcepathstyle: true` と `insecure: true` を設定することで、コンテナネットワークのエンドポイントに対して RustFS が必要とする平文 HTTP によるパススタイルアクセスを有効にします。`chunk_idle_period` と `max_chunk_age` は短縮しており、検証時にデフォルトの 30 分間チャンクのフラッシュを待つ必要がありません。
 
 Compose ファイルを作成します。
 
@@ -162,7 +162,7 @@ docker compose up -d
 docker compose ps -a
 ```
 
-readiness エンドポイントが成功を返せば Loki の準備ができています。
+Readiness エンドポイントが正常に応答すれば、Loki の準備は完了です。
 
 ```bash
 curl -s http://localhost:3100/ready
@@ -172,7 +172,7 @@ curl -s http://localhost:3100/ready
 ready
 ```
 
-## 3. ログストリームを push する
+## 3. ログストリームをプッシュする
 
 push API にログエントリのバッチを送信します。
 
@@ -222,7 +222,7 @@ curl -sG "http://localhost:3100/loki/api/v1/query_range" \
   | python3 -m json.tool | head -20
 ```
 
-レスポンスには push した行が含まれます。
+レスポンスにはプッシュした行が含まれます。
 
 ```text
 "values": [
@@ -248,9 +248,9 @@ docker compose run --rm --entrypoint /bin/sh create-bucket -c \
 [2026-09-20 14:49:33]      670 B fake/cd916b27d004a688/1a0bf4a03ca:1a0bf4a4e03:1376b308
 ```
 
-RustFS コンソールでこのプレフィックスを参照することもできます。
+RustFS Console（管理画面）でこのプレフィックスを参照することもできます。
 
-![RustFS コンソールに保存された Loki のログチャンク](./images/rustfs-loki-chunks.png)
+![RustFS Console に保存された Loki のログチャンク](./images/rustfs-loki-chunks.png)
 
 ## 6. スタックを停止・リセットする
 
@@ -270,19 +270,19 @@ docker compose down --volumes
 
 ### Loki が書き込みをスロットリングし "disk usage exceeded threshold" を報告する
 
-Loki は WAL を保持するディスクを監視し、使用率が 90% を超えると ingester をスロットリングします。`path_prefix` の背後にあるボリュームに十分な空きがあることを確認してください。マシン自体が健全であれば、このガイドの Compose ファイルのように WAL 用に tmpfs を使う方法もあります。
+Loki は WAL を保持するディスクを監視し、使用率が 90% を超えると ingester をスロットリングします。`path_prefix` が配置されるボリュームに十分な空き容量があることを確認します。マシン自体が健全であれば、このガイドの Compose ファイルのように WAL 用に tmpfs を使う方法もあります。
 
-### ring がポート 8500 への接続エラーを報告する
+### ring でポート 8500 への接続エラーが発生する
 
-ring のデフォルト KV ストアは Consul です。シングルバイナリでは、上記の設定どおり `common.ring.kvstore.store: inmemory` を設定してください。
+ring のデフォルト KV ストアは Consul です。シングルバイナリ構成では、上記の設定どおり `common.ring.kvstore.store: inmemory` を設定します。
 
 ### push リクエストが "Ingester is shutting down" で失敗する
 
-ingester が実行状態に到達していません。多くの場合、以前の失敗した起動で残ったコンテナが原因です。`docker compose down` でコンテナを取り除いて再起動するか、ログで根本のストレージエラーを確認してください。
+ingester が実行状態に到達していません。多くの場合、以前の失敗した起動で残ったコンテナが原因です。`docker compose down` でコンテナを削除して再起動するか、ログで根本のストレージエラーを確認します。
 
 ### AccessDenied や 403 レスポンス
 
-`loki.yml` の認証情報が RustFS の認証情報と一致しているか、`create-bucket` ジョブが正常に完了しているかを確認してください。
+`loki.yml` の認証情報が RustFS の認証情報と一致しているか、`create-bucket` ジョブが正常に完了しているかを確認します。
 
 ```bash
 docker compose logs create-bucket
@@ -290,6 +290,6 @@ docker compose logs create-bucket
 
 ## 次のステップ
 
-- 追加の S3 オペレーションを採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認してください。
-- [アクセスキー管理](/ja/security-compliance/iam/access-token)で本番用の専用認証情報を作成してください。
-- [Grafana Loki ドキュメント](https://grafana.com/docs/loki/latest/)に従って、Promtail、Alloy、OpenTelemetry Collector をログプロデューサーとして接続してください。
+- 追加の S3 オペレーションを採用する前に、[S3 互換性ノート](/ja/administration/protocols/s3)を確認します。
+- 本番環境向けの専用認証情報は、[アクセスキー管理](/ja/security-compliance/iam/access-token)で作成します。
+- Promtail、Alloy、OpenTelemetry Collector をログプロデューサーとして接続する方法は、[Grafana Loki ドキュメント](https://grafana.com/docs/loki/latest/)を参照してください。

@@ -10,7 +10,7 @@ description: 公式の Helm チャートを使い、Kubernetes 上にスタン�
 | コンポーネント | 要件 |
 |-----------|-------------|
 | Helm | バージョン 3 |
-| Kubernetes | `kubectl` で到達できるクラスター |
+| Kubernetes | `kubectl` でアクセス可能なクラスター |
 | StorageClass | RustFS データ向けの動的な PVC プロビジョニング |
 | RustFS | `1.0.0-alpha.69` 以降 |
 
@@ -151,7 +151,7 @@ kubectl -n rustfs port-forward svc/rustfs 9000:9000 9001:9001
 
 S3 エンドポイントには `http://localhost:9000` を使い、Console は `http://localhost:9001` を開きます。
 
-## 主要な値
+## 主な設定値
 
 | 値 | 目的 | チャートのデフォルト |
 |-------|---------|---------------|
