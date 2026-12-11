@@ -53,7 +53,7 @@ Use an empty directory on a disk with enough free space. Do not store unrelated 
 | Method | Use it when | Architecture note |
 | --- | --- | --- |
 | RustFS Launcher | You want a graphical setup and built-in log viewer. | Download a Launcher package that matches Apple silicon or Intel. |
-| Standalone binary | You want explicit Terminal commands or scripting. | Current releases provide Apple silicon binaries; Intel Macs require building releases after `v1.0.0-beta.9` from source. |
+| Standalone binary | You want explicit Terminal commands or scripting. | Current releases provide Apple silicon binaries; Intel Macs require building releases after v1.0.0-beta.9 from source. |
 
 ## Install with RustFS Launcher
 

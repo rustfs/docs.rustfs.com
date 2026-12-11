@@ -3,7 +3,7 @@ title: "Delete an object"
 description: "Delete an object in the Console, with rc, or with the S3 API."
 ---
 
-This guide explains how to delete an object in the Console, with `rc`, or using the S3 API.
+This guide explains how to delete an object in the Console, with the RustFS CLI, or using the S3 API.
 
 ## Requirements
 

@@ -177,7 +177,7 @@ Add these entries to `/etc/hosts` on **every** node:
 
 ## TLS configuration
 
-To [enable TLS](../../integration/tls-configured.md), mount the certificate directory and set `RUSTFS_TLS_PATH`:
+To [enable TLS](../../integration/tls-configured.md), mount the certificate directory and set the TLS path environment variable:
 
 ```bash
 -v /path/to/certs:/certs \

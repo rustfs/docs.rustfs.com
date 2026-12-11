@@ -129,7 +129,7 @@ s3 api: 200
 console: 200
 ```
 
-`-k` skips certificate validation because the certificate is self-signed; with a trusted certificate, omit `-k`.
+`-k` skips certificate validation because the certificate is self-signed; with a trusted certificate, omit that flag.
 
 ## 5. Send signed S3 requests through Envoy
 

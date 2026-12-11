@@ -35,7 +35,7 @@ Verify your network topology, switching infrastructure, firewall rules, and thro
 ### Cabling
 
 - [ ] Run a fiber attenuation test (single-mode ≤ 0.35 dB/km).
-- [ ] Verify port mapping (Node A `eth0` ↔ Node B `eth0`).
+- [ ] Verify port mapping (Node A eth0 ↔ Node B eth0).
 - [ ] Label every cable with the source and destination IP addresses and port numbers.
 
 ---

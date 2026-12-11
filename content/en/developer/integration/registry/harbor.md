@@ -188,7 +188,7 @@ localhost:5000/demo/app:v1
 
 ## 5. Verify objects in RustFS
 
-List the repository prefix using the `create-bucket` service:
+List the repository prefix using the bucket-initializer service:
 
 ```bash
 docker compose run --rm --entrypoint /bin/sh create-bucket -c \

@@ -16,7 +16,7 @@ Bucket policies and IAM policies serve different purposes:
 | Bucket policy | A bucket | Grant public access, add resource-level restrictions, or authorize access to one bucket. |
 | IAM policy | A user or group | Define what an authenticated identity can do across one or more resources. |
 
-An explicit `Deny` takes precedence over an `Allow`. Bucket owners can still read, replace, or delete the bucket policy so that a `Deny` statement cannot permanently lock out policy administration.
+An explicit `Deny` takes precedence over an `Allow`. Bucket owners can still read, replace, or delete the bucket policy so that a deny statement cannot permanently lock out policy administration.
 
 RustFS implements the standard S3 operations `PutBucketPolicy`, `GetBucketPolicy`, `GetBucketPolicyStatus`, and `DeleteBucketPolicy`.
 

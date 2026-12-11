@@ -254,7 +254,7 @@ Formatting options:
 
 - `-L <label>`: Set a label for the file system for easier identification and mounting.
 - `-i size=512`: We recommend an inode size of 512 bytes, which helps workloads that store many small objects.
-- `-n ftype=1`: Enable `ftype` so the file system records file types in directory entries, improving operations such as `readdir` and `unlink`.
+- `-n ftype=1`: Enable ftype so the file system records file types in directory entries, improving operations such as readdir and unlink.
 
 Mount the formatted disk:
 
@@ -286,14 +286,14 @@ chown rustfs-user:rustfs-user  /data/rustfs*
 
 :::note[Custom service user]
 
-- If you created the `rustfs-user` account, update `User` and `Group` in `/etc/systemd/system/rustfs.service` to `rustfs-user`.
+- If you created the rustfs-user account, update `User` and `Group` in `/etc/systemd/system/rustfs.service` to `rustfs-user`.
 - Adjust `/data/rustfs*` to your actual mount directories.
 
 :::
 
 ## Download the installation package
 
-Install `wget` or `curl` first, then download and install the RustFS binary:
+Install wget or curl first, then download and install the RustFS binary:
 
 ```bash
 # Download address

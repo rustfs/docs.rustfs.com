@@ -178,7 +178,7 @@ curl -s -X PUT "http://localhost:9200/_snapshot/rustfs_repo/snap1?wait_for_compl
 
 ## 5. Verify objects in RustFS
 
-List the snapshot objects using the `create-bucket` service:
+List the snapshot objects using the bucket-initializer service:
 
 ```bash
 docker compose run --rm --entrypoint /bin/sh create-bucket -c \

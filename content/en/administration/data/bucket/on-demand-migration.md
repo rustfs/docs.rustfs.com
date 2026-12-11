@@ -143,7 +143,7 @@ rc cp rustfs/migration/artifacts/rustfs/packages/nightly/rustfs-nightly-2026-11-
 rustfs/migration/artifacts/rustfs/packages/nightly/rustfs-nightly-2026-11-02.deb -> /tmp/rustfs-nightly-2026-11-02.deb (71.34 MiB)
 ```
 
-Use another key if your source bucket does not contain this object. The terminal screenshot below shows the 71.34 MiB `rc cp` pull followed by `rc ls` listings of the local nightly prefix.
+Use another key if your source bucket does not contain this object. The terminal screenshot below shows the `rc cp` pull followed by `rc ls` listings of the local nightly prefix. The single `rc cp` command above pulls the 71.34 MiB object.
 
 ![Terminal showing rc cp pulling one 71.34 MiB object through the local migration bucket during on-demand migration](./images/rustfs-rc-cp-on-demand-migration-single-object.png)
 

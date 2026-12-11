@@ -36,7 +36,7 @@ RUSTFS_SECRET_KEY=<your-secret-key>
 
 Use dedicated credentials for the bucket. Do not commit `.env` to source control.
 
-Create the Tempo configuration and replace both credential placeholders with the values from `.env`. This single-binary setup points the S3 backend at RustFS and uses a short block duration so verification does not wait the default 30 minutes:
+Create the Tempo configuration and replace both credential placeholders with the values from your environment file. This single-binary setup points the S3 backend at RustFS and uses a short block duration so verification does not wait the default 30 minutes:
 
 ```yaml title="tempo.yml"
 server:
@@ -227,7 +227,7 @@ curl -s "http://localhost:3200/api/traces/<your-trace-id>" -o /dev/null -w "%{ht
 
 ## 5. Verify the trace block in RustFS
 
-List the tenant prefix using the `create-bucket` service:
+List the tenant prefix using the bucket-initializer service:
 
 ```bash
 docker compose run --rm --entrypoint /bin/sh create-bucket -c \

@@ -214,7 +214,7 @@ The ingester converts the WAL records into a Parquet file and uploads it to Rust
 
 ### Verify objects in RustFS
 
-List the bucket using the `init-bucket` service:
+List the bucket using the bucket-initializer service:
 
 ```bash
 docker compose run --rm --entrypoint /bin/sh init-bucket -c \

@@ -3,7 +3,7 @@ title: "Pool Expansion"
 description: "Add a storage pool to a RustFS cluster and verify the expanded topology through the Console or rc."
 ---
 
-Expand a RustFS cluster's storage capacity by appending a new server pool to the cluster topology and verifying the updated layout in the Console or with `rc`.
+Expand a RustFS cluster's storage capacity by appending a new server pool to the cluster topology and verifying the updated layout in the Console or with the RustFS CLI.
 
 ## Overview
 

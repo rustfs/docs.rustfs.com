@@ -234,7 +234,7 @@ The response contains the pushed lines:
 
 ## 5. Verify chunks in RustFS
 
-With `chunk_idle_period: 30s`, the ingester flushes the stream to object storage roughly one minute after the last line. List the tenant prefix using the `create-bucket` service:
+With `chunk_idle_period: 30s`, the ingester flushes the stream to object storage roughly one minute after the last line. List the tenant prefix using the bucket-initializer service:
 
 ```bash
 docker compose run --rm --entrypoint /bin/sh create-bucket -c \
