@@ -180,7 +180,7 @@ Après la synchronisation de tous les nœuds, vérifiez que les horloges sont co
 date -u '+%Y-%m-%d %H:%M:%S'
 ```
 
-Pour une comparaison plus précise, installez `sshpass` et exécutez :
+Pour une comparaison plus précise entre les nœuds via SSH (avec une authentification par clé configurée), exécutez :
 
 ```bash
 for host in node1 node2 node3 node4; do
