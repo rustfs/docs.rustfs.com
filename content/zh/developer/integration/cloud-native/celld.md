@@ -150,7 +150,7 @@ rc rm rustfs/celld-demo/ --recursive --force
 
 ## 故障排查
 
-### `bind --listen 127.0.0.0.1:8080 ... Address already in use`
+### `bind --listen 127.0.0.1:8080 ... Address already in use`
 
 8080 端口很常见被占（本地 GitLab registry 或 dev server）。把 Worker 监听挪走：`--listen 0.0.0.0:18080`。
 

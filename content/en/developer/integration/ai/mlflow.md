@@ -146,7 +146,7 @@ Open the RustFS Console at `http://localhost:9001` to watch artifacts land in `m
 
 Create the client script — it runs inside the MLflow image, which ships every dependency:
 
-```bash title="train_demo.py" {12}
+```python title="train_demo.py" {12}
 import mlflow
 
 mlflow.set_tracking_uri("http://localhost:5000")
@@ -176,7 +176,7 @@ The `artifact_uri` prints as `s3://my-bucket/mlflow-artifacts/<experiment-id>/<r
 
 Read the artifact back through the tracking server, then list the same object in RustFS. Save the following as `verify.py`, replace `<your-run-id>` with the identifier printed in step 3, and run it the same way:
 
-```bash title="verify.py" {5}
+```python title="verify.py" {5}
 import mlflow
 
 mlflow.set_tracking_uri("http://localhost:5000")

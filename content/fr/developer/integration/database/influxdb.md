@@ -137,7 +137,7 @@ docker compose ps -a
 InfluxDB 3 Core protège chaque requête API avec un token porteur. Créez le token d’administration une fois après le premier démarrage et conservez la valeur affichée :
 
 ```bash
-docker compose exec influxdb3 influxdb3 create token --admin
+docker compose exec influxdb influxdb3 create token --admin
 ```
 
 ```text

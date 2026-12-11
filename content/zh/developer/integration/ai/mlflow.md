@@ -146,7 +146,7 @@ curl -sf http://localhost:5000/ >/dev/null && echo ready
 
 创建客户端脚本——它在 MLflow 镜像内运行，镜像自带全部依赖：
 
-```bash title="train_demo.py" {12}
+```python title="train_demo.py" {12}
 import mlflow
 
 mlflow.set_tracking_uri("http://localhost:5000")
@@ -176,7 +176,7 @@ docker compose exec -w /tmp mlflow python train_demo.py
 
 通过跟踪服务器读回制品，然后列出 RustFS 中的同一对象。将以下内容保存为 `verify.py`，把 `<your-run-id>` 替换为第 3 步输出的标识符，并以相同方式运行：
 
-```bash title="verify.py" {5}
+```python title="verify.py" {5}
 import mlflow
 
 mlflow.set_tracking_uri("http://localhost:5000")

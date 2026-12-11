@@ -5,7 +5,7 @@ description: "Verbinden Sie KI-Assistenten über den RustFS-MCP-Server mit dem R
 
 Der **RustFS MCP Server** ist ein [Model Context Protocol (MCP)](https://www.anthropic.com/news/model-context-protocol)-Server, der KI-Assistenten wie Claude Desktop Zugriff auf S3-kompatiblen Objektspeicher gibt.
 
-### Was ist MCP?
+## Was ist MCP?
 
 Das Model Context Protocol ist ein offener Standard, mit dem KI-Anwendungen sichere, kontrollierte Verbindungen zu externen Systemen aufbauen. Dieser Server verbindet KI-Werkzeuge mit S3-kompatiblen Speicherdiensten. Er bietet strukturierten Zugriff auf Objektoperationen und wahrt dabei Sicherheit und Observability.
 

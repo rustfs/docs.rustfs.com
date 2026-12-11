@@ -24,7 +24,7 @@ Einmal gelesene Objekte werden in der Ramdisk des Workers gecacht. Wiederholte L
 Das Standalone-Image startet einen Prozess je Aufruf. Starten Sie zuerst den Master, dann den Worker:
 
 ```bash
-docker run -d --name alluxio-master --hostname alluxio --network oo-rustfs_default \
+docker run -d --name alluxio --hostname alluxio --network oo-rustfs_default \
   -p 19998:19998 -p 19999:19999 --shm-size 2g \
   -e ALLUXIO_JAVA_OPTS="-Dalluxio.master.hostname=alluxio -Dalluxio.worker.ramdisk.size=1G" \
   alluxio/alluxio:2.9.4 master

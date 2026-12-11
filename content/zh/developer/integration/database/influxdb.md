@@ -137,7 +137,7 @@ docker compose ps -a
 InfluxDB 3 Core 的每个 API 请求都需要持有者令牌（bearer token）。首次启动后创建一次管理员令牌，并保存打印出的值：
 
 ```bash
-docker compose exec influxdb3 influxdb3 create token --admin
+docker compose exec influxdb influxdb3 create token --admin
 ```
 
 ```text

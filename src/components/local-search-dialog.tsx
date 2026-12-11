@@ -18,11 +18,11 @@ import {
 import { useI18n } from "fumadocs-ui/contexts/i18n";
 
 const errorLabels = {
-  en: { error: "Search could not load.", retry: "Try again" },
+  en: { error: "Could not load search.", retry: "Try again" },
   zh: { error: "搜索加载失败。", retry: "重试" },
   de: { error: "Die Suche konnte nicht geladen werden.", retry: "Erneut versuchen" },
   fr: { error: "Impossible de charger la recherche.", retry: "Réessayer" },
-  ja: { error: "検索を読み込めませんでした。", retry: "再試行" },
+  ja: { error: "検索機能の読み込みに失敗しました。", retry: "再試行" },
 };
 
 export default function LocalSearchDialog(props: SharedProps) {

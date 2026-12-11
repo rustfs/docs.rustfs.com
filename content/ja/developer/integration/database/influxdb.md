@@ -137,7 +137,7 @@ docker compose ps -a
 InfluxDB 3 Core はすべての API リクエストにベアラートークンを要求します。初回起動後に管理者トークンを一度作成し、表示された値を保存してください。
 
 ```bash
-docker compose exec influxdb3 influxdb3 create token --admin
+docker compose exec influxdb influxdb3 create token --admin
 ```
 
 ```text

@@ -5,7 +5,7 @@ description: "RustFS MCP 使用指南。"
 
 **RustFS MCP Server** 是一个高性能 [Model Context Protocol (MCP)](https://www.anthropic.com/news/model-context-protocol) 服务器，可让 AI/LLM 工具无缝访问兼容 S3 的对象存储操作。它使用 Rust 构建以实现高性能和安全性，使 Claude Desktop 等 AI 助手能够通过标准化协议与云存储交互。
 
-### 什么是 MCP？
+## 什么是 MCP？
 
 Model Context Protocol 是一项开放标准，使 AI 应用程序能够与外部系统建立安全、可控的连接。此服务器充当 AI 工具与兼容 S3 的存储服务之间的桥梁，在保持安全性和可观测性的同时，提供对文件操作的结构化访问。
 
