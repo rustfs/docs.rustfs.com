@@ -3,7 +3,7 @@ title: "Airflow"
 description: "Déplacez des données entre les DAG Airflow et RustFS avec le fournisseur Amazon S3."
 ---
 
-Ce guide connecte [Apache Airflow](https://github.com/apache/airflow) — la plateforme d’orchestration de workflows — à **RustFS** via les hooks, les opérateurs et les sensors du fournisseur Amazon S3. Vous allez enregistrer une connexion avec un point de terminaison personnalisé, exécuter un DAG qui écrit un objet dans un compartiment (bucket) RustFS, attendre une clé avec `S3KeySensor`, puis relire l’objet avec `S3Hook`. Le flux a été validé avec `apache/airflow:3.3.2` (autonome, SequentialExecutor) et le fournisseur `apache-airflow-providers-amazon` face à `rustfs/rustfs-x86-musl:v2.3.1`.
+Ce guide connecte [Apache Airflow](https://github.com/apache/airflow) — la plateforme d’orchestration de workflows — à **RustFS** via les hooks, les opérateurs et les sensors du fournisseur Amazon S3. Vous allez enregistrer une connexion avec un point de terminaison personnalisé, exécuter un DAG qui écrit un objet dans un compartiment (bucket) RustFS, attendre une clé avec `S3KeySensor`, puis relire l’objet avec `S3Hook`. Le flux a été validé avec `apache/airflow:3.3.2` (autonome, SequentialExecutor), le fournisseur `apache-airflow-providers-amazon` et `rustfs/rustfs-x86-musl:v2.3.1`.
 
 Vous avez besoin de Docker, ou d’une installation Airflow existante. Ce déploiement est destiné aux tests d’intégration locaux, pas à la production.
 
@@ -31,7 +31,7 @@ docker run -d --name airflow --network oo-rustfs_default -p 8080:8080 \
 rc mb rustfs/airflow-demo
 ```
 
-L’image est livrée avec tous les fournisseurs préinstallés, y compris `apache-airflow-providers-amazon`.
+L’image embarque tous les fournisseurs préinstallés, y compris `apache-airflow-providers-amazon`.
 
 ## 2. Enregistrer la connexion RustFS
 
@@ -137,7 +137,7 @@ written by airflow to rustfs
 
 ## 6. Arrêter ou réinitialiser
 
-Pour démonter la démonstration tout en conservant les objets du compartiment :
+Pour arrêter la démonstration tout en conservant les objets du compartiment :
 
 ```bash
 docker rm -f airflow

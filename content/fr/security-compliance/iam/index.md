@@ -14,9 +14,9 @@ RustFS distingue les types d’identité suivants :
 | Identifiants racine | Variables d’environnement `RUSTFS_ACCESS_KEY` / `RUSTFS_SECRET_KEY` au démarrage du serveur | Configuration initiale et administration d’urgence (break-glass). Le compte racine contourne l’évaluation des politiques d’identité IAM (sémantique de propriétaire). |
 | Utilisateurs IAM | Console ou API d’administration (`add-user`) | Comptes nommés de longue durée pour des personnes ou des applications. |
 | Groupes | Console ou API d’administration (`update-group-members`) | Associer un même ensemble de politiques à plusieurs utilisateurs à la fois. Les utilisateurs héritent des politiques de chaque groupe auquel ils appartiennent. |
-| Comptes de service (clés d’accès) | Console ou API d’administration (`add-service-account`) | Identifiants dérivés qui appartiennent à un utilisateur parent. Ils héritent des autorisations du parent, facultativement restreintes encore par une politique de session intégrée, et peuvent comporter une expiration. |
+| Comptes de service (clés d’accès) | Console ou API d’administration (`add-service-account`) | Identifiants dérivés qui appartiennent à un utilisateur parent. Ils héritent des autorisations du parent, éventuellement restreintes davantage par une politique de session intégrée, et peuvent comporter une expiration. |
 | Identifiants temporaires STS | Appels STS `AssumeRole` / `AssumeRoleWithWebIdentity` | Identifiants de courte durée (15 minutes à 12 heures), avec une clé d’accès, une clé secrète et un jeton de session. |
-| Identités OIDC externes | Fournisseurs OpenID Connect (Keycloak, Authing et d’autres IdP OIDC standards) | Authentification unique de la Console. Les claims du jeton d’identité sont associés aux noms de politiques RustFS, et RustFS émet des identifiants STS. |
+| Identités OIDC externes | Fournisseurs OpenID Connect (Keycloak, Authing et d’autres IdP OIDC standards) | Authentification unique de la Console. Les revendications (claims) du jeton d’identité sont associées aux noms de politiques RustFS, et RustFS émet des identifiants STS. |
 
 :::warning
 
@@ -31,8 +31,8 @@ Les politiques sont des documents JSON nommés, stockés dans RustFS. L’associ
 - **Association à un utilisateur** — un ou plusieurs noms de politiques sont associés à un utilisateur IAM (`set-user-or-group-policy`, ou le point de terminaison `idp/builtin/policy/attach` qui accepte une liste de politiques).
 - **Association à un groupe** — le même mécanisme avec `isGroup=true` ; chaque membre du groupe reçoit les politiques du groupe en plus des siennes.
 - **Comptes de service** — ils n’ont pas leurs propres associations de politiques. Ils sont évalués selon les politiques combinées de l’utilisateur parent. Si le compte de service a été créé avec un document de politique explicite, cette politique de session s’applique comme restriction supplémentaire (les deux doivent autoriser).
-- **Sessions STS** — elles héritent des politiques de l’identité parente. Le paramètre de requête `Policy` de `AssumeRole` peut intégrer une politique de session supplémentaire qui restreint encore les identifiants temporaires.
-- **Identités OIDC** — les valeurs des claims `groups`/`roles` du jeton d’identité sont comparées aux noms de politiques RustFS ; les politiques correspondantes régissent les identifiants STS émis.
+- **Sessions STS** — elles héritent des politiques de l’identité parente. Le paramètre de requête `Policy` de `AssumeRole` peut intégrer une politique de session supplémentaire qui restreint davantage les identifiants temporaires.
+- **Identités OIDC** — les valeurs des revendications `groups`/`roles` du jeton d’identité sont comparées aux noms de politiques RustFS ; les politiques correspondantes régissent les identifiants STS émis.
 
 RustFS fournit ces politiques intégrées (prédéfinies) : `readwrite`, `readonly`, `writeonly`, `diagnostics` et `consoleAdmin`. Consultez [Utilisateurs, groupes et politiques](./policies.md) pour leur contenu et pour rédiger des politiques personnalisées.
 

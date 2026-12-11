@@ -11,7 +11,7 @@ Ce sont des indications générales. Adaptez-les à votre architecture et à vos
 
 :::
 
-Pour une assistance professionnelle, contactez-nous à hello@rustfs.com.
+Pour une assistance professionnelle, contactez-nous à l’adresse hello@rustfs.com.
 
 Pour une assistance communautaire, ouvrez un ticket sur GitHub.
 

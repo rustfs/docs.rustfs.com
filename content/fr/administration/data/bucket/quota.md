@@ -3,7 +3,7 @@ title: "Quota de compartiment"
 description: "Configurez, inspectez et vérifiez les quotas de stockage stricts des compartiments RustFS individuels."
 ---
 
-Les quotas de compartiment (bucket) RustFS limitent le volume total de données d’objets stocké dans un compartiment individuel. Utilisez un quota pour empêcher une charge de travail de consommer davantage que la capacité qui lui est attribuée, tout en permettant aux autres compartiments d’utiliser le stockage restant.
+Les quotas de compartiment (bucket) RustFS limitent le volume total de données objet stocké dans un compartiment individuel. Utilisez un quota pour empêcher une charge de travail de consommer davantage que la capacité qui lui est attribuée, tout en permettant aux autres compartiments d’utiliser le stockage restant.
 
 ## Vue d’ensemble
 
@@ -18,7 +18,7 @@ Les contrôles de quota couvrent ces opérations :
 | Copier un objet dans le compartiment | Compare la taille de l’objet source au quota du compartiment de destination. |
 | Supprimer un objet | Toujours autorisé, afin que vous puissiez récupérer de la capacité. |
 
-Le quota s’applique aux données d’objets, et non au nombre d’objets ni au débit des requêtes. Un compartiment sans limite configurée est illimité.
+Le quota s’applique aux données objet, et non au nombre d’objets ni au débit des requêtes. Un compartiment sans limite configurée est illimité.
 
 :::note[Chargements de remplacement]
 
@@ -28,7 +28,7 @@ Le contrôle de quota réserve la taille complète de l’objet entrant, qu’il
 
 ## Configurer dans la Console
 
-1. Connectez-vous à la Console RustFS et ouvrez **Browser** (navigateur).
+1. Connectez-vous à la Console RustFS et ouvrez **Browser** (explorateur).
 2. Recherchez le compartiment et sélectionnez **Settings** (paramètres).
 3. Sous **Capacity & Metadata** (capacité et métadonnées), recherchez **Bucket Quota** (quota de compartiment) et sélectionnez **Edit** (modifier).
 4. Activez **Bucket Quota**.
@@ -59,9 +59,9 @@ Les opérations de quota exigent ces actions de politique :
 | --- | --- |
 | Définir ou effacer un quota | `admin:SetBucketQuota` |
 | Lire la configuration ou les statistiques de quota | `s3:GetBucketQuota` |
-| Vérifier si une opération envisagée tient dans le quota | `s3:GetBucketQuota` |
+| Vérifier si une opération envisagée respecte le quota | `s3:GetBucketQuota` |
 
-L’identifiant racine dispose de ces autorisations. Pour une administration déléguée, n’attachez que les actions nécessaires au flux.
+Les identifiants racine disposent de ces autorisations. Pour une administration déléguée, n’attachez que les actions nécessaires au flux.
 
 ### Définir un quota
 
@@ -113,9 +113,9 @@ Le compartiment devient illimité une fois la modification de configuration appl
 
 ## Contrôles de quota avancés
 
-`rc 0.1.29` n’expose aucune commande pour les statistiques d’utilisation détaillées ni pour les contrôles indicatifs d’écritures envisagées. Utilisez l’API d’administration RustFS pour ces opérations. Les requêtes doivent utiliser AWS Signature Version 4 avec un identifiant RustFS actif.
+`rc 0.1.29` n’expose aucune commande pour les statistiques d’utilisation détaillées ni pour les contrôles indicatifs d’écritures envisagées. Utilisez l’API d’administration RustFS pour ces opérations. Les requêtes doivent utiliser AWS Signature Version 4 avec des identifiants RustFS actifs.
 
-Les exemples utilisent ces variables de shell :
+Les exemples utilisent ces variables shell :
 
 ```bash
 export RUSTFS_ENDPOINT=http://localhost:9000
@@ -151,11 +151,11 @@ curl --fail-with-body \
 }
 ```
 
-Les valeurs d’utilisation proviennent de la comptabilité d’usage des données de RustFS. Laissez à cette vue le temps de refléter les changements très récents avant d’utiliser la réponse de statistiques pour une facturation ou une orchestration externe.
+Les valeurs d’utilisation proviennent du suivi de la consommation des données de RustFS. Laissez à cette vue le temps de refléter les changements très récents avant d’utiliser la réponse de statistiques pour une facturation ou une orchestration externe.
 
 ### Vérifier un chargement envisagé
 
-Vérifiez si un chargement de 64 MiB tiendrait, sans écrire d’objet :
+Vérifiez si un chargement de 64 MiB respecterait le quota, sans écrire d’objet :
 
 ```bash
 curl --fail-with-body \
@@ -171,7 +171,7 @@ Le champ `allowed` indique la décision. Ce contrôle est indicatif : une autr
 
 ## Vérification
 
-Définissez un petit quota de test, chargez un objet qui tient dans le quota, puis tentez de charger un objet qui dépasse la capacité restante :
+Définissez un petit quota de test, chargez un objet qui respecte le quota, puis tentez de charger un objet qui dépasse la capacité restante :
 
 ```bash
 rc bucket quota set rustfs/my-bucket 1M
@@ -193,7 +193,7 @@ rc bucket quota clear rustfs/my-bucket
 rc bucket quota info rustfs/my-bucket
 ```
 
-Confirmez que la dernière requête indique `Quota: unlimited`.
+Vérifiez que la dernière requête indique `Quota: unlimited`.
 
 Si l’application du quota ne parvient pas à lire ou à analyser sa configuration interne, RustFS journalise `Bucket quota check degraded to allow` et autorise l’écriture. Surveillez cet avertissement, car il signifie que l’application du quota est temporairement indisponible.
 

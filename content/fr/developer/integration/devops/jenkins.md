@@ -35,7 +35,7 @@ RUN jenkins-plugin-cli --plugins artifact-manager-s3 aws-credentials
 USER jenkins
 ```
 
-Le plugin `artifact-manager-s3` apporte la prise en charge des identifiants AWS dont il a besoin ; indiquer `aws-credentials` explicitement conserve le type d’identifiant disponible.
+Le plugin `artifact-manager-s3` installe automatiquement la dépendance nécessaire aux identifiants AWS ; indiquer explicitement `aws-credentials` garantit que ce type d’identifiant reste disponible.
 
 Construisez l’image et démarrez Jenkins sur le même réseau Docker que RustFS :
 
@@ -61,7 +61,7 @@ Ouvrez **Manage Jenkins → System** (Système) et repérez la section **Artifac
 - **Base Prefix** (préfixe de base) : `artifacts/`
 - **Custom Endpoint** (point de terminaison personnalisé) : `<your-rustfs-endpoint>:9000` (par exemple `rustfs:9000` à l’intérieur du réseau Compose)
 - **Custom Signing Region** (région de signature personnalisée) : `us-east-1`
-- **Use Path Style URL** (utiliser une URL en adressage de type chemin (path-style)) : activé
+- **Use Path Style URL** (utiliser une URL en adressage de type chemin, ou path-style) : activé
 - **Use Insecure HTTP** (utiliser HTTP non chiffré) : activé
 - **Disable Session Token** (désactiver le jeton de session) : activé
 
@@ -89,7 +89,7 @@ pipeline {
 }
 ```
 
-Exécutez le build et attendez qu’il se termine. Le chargement de l’artefact part vers RustFS de façon transparente — la configuration du job ne mentionne pas S3 du tout.
+Exécutez le build et attendez qu’il se termine. L’artefact est chargé automatiquement dans RustFS — la configuration du job ne mentionne pas S3 du tout.
 
 ## 4. Vérifier les objets dans RustFS
 
@@ -107,7 +107,7 @@ artifacts/s3-artifacts-demo/3/artifacts/report.txt
 
 ![Artefacts Jenkins stockés dans la Console RustFS](./images/rustfs-jenkins-artifacts.png)
 
-Le téléchargement de l’artefact depuis la page du build le relit depuis RustFS.
+Télécharger l’artefact depuis la page du build permet de le récupérer directement depuis RustFS.
 
 ## 5. Arrêter ou réinitialiser le déploiement
 
@@ -135,7 +135,7 @@ Le plugin utilise l’adressage de type hôte virtuel. Activez **Use Path Style 
 
 ### `No valid session credentials` ou erreurs d’identifiant vide
 
-Vérifiez que la page AWS Configuration a l’identifiant sélectionné et enregistré **avant** que les réglages du compartiment S3 ne soient utilisés, et que l’ID d’identifiant correspond à celui que vous avez créé.
+Vérifiez que l’identifiant est bien sélectionné et enregistré sur la page **AWS Configuration** **avant** d’utiliser les réglages du compartiment S3, et que son ID correspond à celui que vous avez créé.
 
 ## Étapes suivantes
 

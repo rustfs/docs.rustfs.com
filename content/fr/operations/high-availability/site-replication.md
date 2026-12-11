@@ -39,7 +39,7 @@ Utilisez des sites de test vides lors de la première validation du flux. Avant 
 
 :::warning[Protégez les identifiants d’administration]
 
-L’opération `add` résout chaque point de terminaison pair et chaque identifiant racine à partir de votre magasin local d’alias `rc`. Ne l’exécutez que depuis un hôte d’administration de confiance, limitez l’accès à la configuration locale de `rc` et ne placez pas les identifiants dans l’historique du shell, les journaux ou les captures d’écran.
+L’opération `add` résout chaque point de terminaison pair et ses identifiants racine à partir de votre magasin local d’alias `rc`. Ne l’exécutez que depuis un hôte d’administration de confiance, limitez l’accès à la configuration locale de `rc` et ne placez pas les identifiants dans l’historique du shell, les journaux ou les captures d’écran.
 
 :::
 
@@ -57,7 +57,7 @@ rc alias set site2 https://site2.example.com:9000 \
 	--region us-east-1 --bucket-lookup path
 ```
 
-Vérifiez que les deux sites sont joignables et à l’état de préparation :
+Vérifiez que les deux sites sont joignables et prêts :
 
 ```bash
 rc ready site1
@@ -68,9 +68,9 @@ rc admin info cluster site2
 
 Utilisez des points de terminaison HTTPS en production. Si un site utilise une autorité de certification privée, installez cette autorité dans le magasin de confiance de l’hôte d’administration avant de continuer.
 
-:::warning[Les points de terminaison de bouclage sont réservés aux tests]
+:::warning[Les points de terminaison de boucle locale sont réservés aux tests]
 
-RustFS rejette par défaut les cibles de réplication en bouclage, comme contrôle de sécurité des requêtes sortantes. L’option serveur `RUSTFS_REPLICATION_ALLOW_LOOPBACK_TARGET=true` n’existe que pour le développement sur un seul hôte et les tests automatisés. Ne l’activez jamais en production.
+RustFS rejette par défaut les cibles de réplication en boucle locale (loopback), comme contrôle de sécurité des requêtes sortantes. L’option serveur `RUSTFS_REPLICATION_ALLOW_LOOPBACK_TARGET=true` n’existe que pour le développement sur un seul hôte et les tests automatisés. Ne l’activez jamais en production.
 
 :::
 
@@ -181,7 +181,7 @@ rc admin replicate edit site1 \
 	--yes
 ```
 
-Pour une autorité de certification privée, fournissez un lot PEM contenant seulement des certificats :
+Pour une autorité de certification privée, fournissez un fichier PEM (bundle) contenant uniquement des certificats :
 
 ```bash
 rc admin replicate edit site1 \
@@ -229,13 +229,13 @@ rc admin replicate resync cancel site1 \
 
 :::warning[L’état de resynchronisation n’est pas une progression en direct]
 
-Le point de terminaison actuel d’état de resynchronisation RustFS renvoie le résultat persisté de la requête de démarrage ou d’annulation la plus récente. Il n’inspecte pas les workers en cours, et son état de cycle de vie est signalé comme inconnu. Les opérations de démarrage peuvent se chevaucher, l’annulation n’est pas idempotente, et un délai réseau peut laisser le résultat de la mutation inconnu. Après un résultat ambigu, inspectez `replicate info`, `replicate status` et les données cibles avant d’émettre une autre mutation.
+Le point de terminaison actuel d’état de resynchronisation RustFS renvoie le résultat persisté de la requête de démarrage ou d’annulation la plus récente. Il n’inspecte pas les workers en cours, et son état de cycle de vie est signalé comme inconnu. Les opérations de démarrage peuvent se chevaucher, l’annulation n’est pas idempotente, et un délai d’expiration réseau peut laisser le résultat de la mutation inconnu. Après un résultat ambigu, inspectez `replicate info`, `replicate status` et les données cibles avant d’émettre une autre mutation.
 
 :::
 
 ## 7. Retirer la réplication de site
 
-Retirer un site modifie la relation de réplication. Cela ne fournit pas de bascule applicative et ne prouve pas que chaque objet en file est arrivé. Vérifiez l’état et préservez les données requises avant de continuer.
+Retirer un site modifie la relation de réplication. Cela ne fournit pas de bascule applicative et ne prouve pas que chaque objet en file d’attente est arrivé. Vérifiez l’état et préservez les données requises avant de continuer.
 
 Retirez un site nommé :
 
@@ -268,13 +268,13 @@ rc admin replicate status site1
 
 ### Un point de terminaison pair est rejeté
 
-Vérifiez que le point de terminaison est une origine HTTP ou HTTPS joignable et qu’il ne se résout pas en bouclage. En production, rendez chaque site joignable par son adresse réseau stable et laissez le contournement de bouclage désactivé.
+Vérifiez que le point de terminaison est une origine HTTP ou HTTPS joignable et qu’il ne se résout pas vers la boucle locale (loopback). En production, rendez chaque site joignable par son adresse réseau stable et laissez le contournement de boucle locale désactivé.
 
 ### La validation TLS échoue
 
-Vérifiez que le certificat du point de terminaison contient le nom d’hôte du pair et que l’autorité de certification émettrice est approuvée. Utilisez `replicate edit --ca-cert` pour un lot d’AC privée. Ne faites pas de `--skip-tls-verify` le correctif permanent.
+Vérifiez que le certificat du point de terminaison contient le nom d’hôte du pair et que l’autorité de certification émettrice est approuvée. Utilisez `replicate edit --ca-cert` pour un fichier PEM d’AC privée. Ne faites pas de `--skip-tls-verify` un correctif permanent.
 
-### Une mutation expire
+### Une mutation atteint son délai d’expiration
 
 Ne répétez pas immédiatement `add`, `edit`, `resync start`, `resync cancel` ou `remove`. Le serveur peut avoir appliqué le changement avant que le client ne perde la réponse. Inspectez d’abord la relation et les données :
 
@@ -293,7 +293,7 @@ rc ready site1
 rc ready site2
 ```
 
-Les écritures applicatives peuvent aller plus vite que la réplication asynchrone. N’inférez pas un objectif de point de reprise à partir d’un seul échantillon d’état ; mesurez le retard sous votre charge et alertez en cas d’arriéré prolongé.
+Les écritures applicatives peuvent aller plus vite que la réplication asynchrone. N’inférez pas un objectif de point de récupération (RPO) à partir d’un seul échantillon d’état ; mesurez le retard sous votre charge et configurez une alerte en cas d’accumulation prolongée.
 
 ## Étapes suivantes
 

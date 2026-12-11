@@ -3,13 +3,13 @@ title: cert-manager
 description: Utilisez cert-manager pour émettre et renouveler les certificats TLS d’un déploiement Helm de RustFS.
 ---
 
-Utilisez **cert-manager** pour émettre le certificat référencé par l’Ingress RustFS. Cela fournit le HTTPS du point de terminaison public de l’API S3 et de la Console, et permet à cert-manager de renouveler le certificat.
+Utilisez **cert-manager** pour émettre le certificat référencé par l’Ingress RustFS. Cela active HTTPS sur le point de terminaison public de l’API S3 et de la Console, et permet à cert-manager de renouveler automatiquement le certificat.
 
 ## Prérequis
 
 - cert-manager est installé et les pods de son contrôleur sont prêts.
 - Un `Issuer` ou un `ClusterIssuer` est prêt.
-- Le nom d’hôte RustFS se résout vers le contrôleur Ingress.
+- Le nom d’hôte RustFS pointe vers le contrôleur Ingress.
 
 Vérifiez l’émetteur avant d’installer RustFS :
 

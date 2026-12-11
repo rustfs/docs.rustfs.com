@@ -3,7 +3,7 @@ title: mTLS
 description: Configurez le TLS mutuel entre les pods RustFS déployés par le chart Helm.
 ---
 
-Le chart peut activer le TLS mutuel (mTLS) pour la communication entre les pods RustFS. Lorsque le mTLS est activé, RustFS exige des certificats client, utilise HTTPS pour les URL de pairs générées et monte dans chaque pod le matériel du serveur, du client et de l’autorité de certification.
+Le chart peut activer le TLS mutuel (mTLS) pour la communication entre les pods RustFS. Lorsque le mTLS est activé, RustFS exige des certificats client, utilise HTTPS pour les URL de pairs générées et monte dans chaque pod les certificats et clés du serveur, du client et de l’autorité de certification.
 
 ## Prérequis
 
@@ -30,7 +30,7 @@ helm upgrade rustfs ./helm/rustfs \
   -f values.yaml
 ```
 
-Le chart crée une autorité de certification racine auto-signée, un Issuer d’espace de noms, ainsi que des Certificates serveur et client. Il monte les Secrets obtenus et configure RustFS avec `RUSTFS_SERVER_MTLS_ENABLE=1` et `RUSTFS_TLS_PATH=/opt/tls`. Les sondes d’intégrité utilisent aussi le certificat client généré.
+Le chart crée une autorité de certification racine auto-signée, un Issuer propre à l’espace de noms, ainsi que des Certificates serveur et client. Il monte les Secrets générés et configure RustFS avec `RUSTFS_SERVER_MTLS_ENABLE=1` et `RUSTFS_TLS_PATH=/opt/tls`. Les sondes d’intégrité utilisent aussi le certificat client généré.
 
 ## 2. Utiliser un Issuer existant
 

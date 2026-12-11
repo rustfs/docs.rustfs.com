@@ -142,7 +142,7 @@ Si vous avez démarré RustFS avec le profil `observability`, le service RustFS 
 
 ## Mettre à niveau un déploiement à plusieurs nœuds
 
-Remplacez un nœud RustFS à la fois. Attendez que le point de terminaison d’état de préparation du nœud mis à niveau réussisse, et confirmez l’état du cluster avant de passer au nœud suivant. Ne recréez pas tous les nœuds en même temps.
+Remplacez un nœud RustFS à la fois. Attendez que la sonde d’état de préparation du nœud mis à niveau réponde avec succès, et confirmez l’état du cluster avant de passer au nœud suivant. Ne recréez pas tous les nœuds en même temps.
 
 Utilisez le même flux Docker, Podman ou Compose sur chaque nœud, en préservant les montages et la configuration déjà en place sur ce nœud.
 
@@ -162,4 +162,4 @@ Dans un déploiement à plusieurs nœuds, revenez en arrière un nœud à la foi
 
 ## Étapes suivantes
 
-Consultez [Contrôle de l’état](/fr/operations/status-check) pour une validation supplémentaire après la mise à niveau.
+Consultez [Contrôle d’état](/fr/operations/status-check) pour une validation supplémentaire après la mise à niveau.

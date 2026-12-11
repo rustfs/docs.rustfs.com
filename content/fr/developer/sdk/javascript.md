@@ -15,7 +15,7 @@ RustFS ne fournit pas de SDK JavaScript propre. Il est compatible avec S3 : vo
 
 :::tip[Essai local]
 
-Si vous n’avez pas défini d’identifiants à l’installation, le serveur utilise par défaut `rustfsadmin` / `rustfsadmin`. Cela convient à un essai local jetable, jamais à une instance accessible à d’autres personnes.
+Si vous n’avez pas défini d’identifiants à l’installation, le serveur utilise par défaut `rustfsadmin` / `rustfsadmin`. Cela convient à un essai local temporaire, jamais à une instance accessible à d’autres personnes.
 
 :::
 
@@ -69,7 +69,7 @@ Tous les extraits ci-dessous réutilisent ce client `s3`.
 
 ## Opérations de base
 
-### 4.1 Créer un compartiment
+### Créer un compartiment
 
 ```js
 import { CreateBucketCommand } from "@aws-sdk/client-s3";
@@ -84,7 +84,7 @@ Bucket created
 
 ---
 
-### 4.2 Charger un objet
+### Charger un objet
 
 ```js
 import { PutObjectCommand } from "@aws-sdk/client-s3";
@@ -109,7 +109,7 @@ File uploaded
 
 ---
 
-### 4.3 Télécharger un objet
+### Télécharger un objet
 
 ```js
 import { GetObjectCommand } from "@aws-sdk/client-s3";
@@ -137,7 +137,7 @@ File downloaded
 
 ---
 
-### 4.4 Lister les objets
+### Lister les objets
 
 ```js
 import { ListObjectsV2Command } from "@aws-sdk/client-s3";
@@ -152,7 +152,7 @@ hello.txt (12 bytes)
 
 ---
 
-### 4.5 Supprimer un objet
+### Supprimer un objet
 
 ```js
 import { DeleteObjectCommand } from "@aws-sdk/client-s3";
@@ -169,9 +169,9 @@ File deleted
 
 ## Fonctionnalités avancées
 
-### 5.1 Générer des URL présignées
+### Générer des URL présignées
 
-Les URL présignées permettent à des clients navigateur ou à des tiers de charger ou de télécharger des objets au moyen de liens temporaires.
+Les URL présignées permettent à des navigateurs ou à des tiers de charger ou de télécharger des objets au moyen de liens temporaires.
 
 #### Téléchargement (GET)
 
@@ -209,7 +209,7 @@ console.log("Presigned PUT URL:", url);
 
 ---
 
-### 5.2 Chargement partitionné
+### Charger un objet par parties (chargement partitionné)
 
 ```js
 import {
@@ -281,7 +281,7 @@ Multipart upload completed
 | --------------------------- | -------------------- | --------------------------------------- |
 | SignatureDoesNotMatch | Incohérence de signature | Le SDK v3 signe par défaut avec SigV4 ; vérifiez les identifiants, la région et le point de terminaison |
 | EndpointConnectionError | Adresse du point de terminaison mal configurée, ou service non démarré | Vérifiez que l’adresse RustFS est accessible |
-| NoSuchKey | L’objet n’existe pas | Vérifiez l’orthographe de `Key` |
+| NoSuchKey | L’objet n’existe pas | Vérifiez la clé d’objet |
 | InvalidAccessKeyId / Secret | Identifiants mal configurés | Vérifiez la configuration de `accessKeyId` et de `secretAccessKey` |
 | Échec de chargement (problème de chemin) | Adressage de type chemin (path-style) non activé | Définissez `forcePathStyle: true` |
 
@@ -291,7 +291,7 @@ Multipart upload completed
 
 Avec les URL présignées, les navigateurs peuvent charger des objets directement, sans accès à vos identifiants.
 
-Exemple de chargement côté frontal (HTML+JS) :
+Exemple de chargement côté client (HTML+JS) :
 
 ```html
 <input type="file" id="fileInput" />

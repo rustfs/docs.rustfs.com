@@ -3,7 +3,7 @@ title: "LanceDB"
 description: "Stockez et interrogez des tables vectorielles LanceDB directement sur RustFS."
 ---
 
-Ce guide connecte [LanceDB](https://github.com/lancedb/lancedb) — la base de données vectorielle open source fondée sur le format en colonnes Lance — à **RustFS** comme backend de stockage. Vous allez créer une table vectorielle directement à un emplacement `s3://`, ajouter des lignes, exécuter une recherche vectorielle et confirmer les fichiers de table Lance dans le compartiment (bucket). Le flux a été validé avec le paquet Python `lancedb` face à `rustfs/rustfs-x86-musl:v2.3.1`.
+Ce guide connecte [LanceDB](https://github.com/lancedb/lancedb) — la base de données vectorielle open source fondée sur le format en colonnes Lance — à **RustFS** comme backend de stockage. Vous allez créer une table vectorielle directement à un emplacement `s3://`, ajouter des lignes, exécuter une recherche vectorielle et confirmer les fichiers de table Lance dans le compartiment (bucket). Le flux a été validé avec le paquet Python `lancedb` et `rustfs/rustfs-x86-musl:v2.3.1`.
 
 Vous avez besoin de Python 3.9 ou d’une version plus récente. Ce déploiement est destiné aux tests d’intégration locaux, pas à la production.
 
@@ -15,7 +15,7 @@ flowchart LR
 	LanceDB -->|"Lance fragments + manifests"| RustFS["RustFS :9000"]
 ```
 
-LanceDB est embarqué : il n’y a pas de serveur à exécuter. Le client Python (ou Rust, ou JavaScript) parle directement au compartiment et stocke chaque table dans un répertoire `*.lance` avec des fragments de données, des manifestes de version et des journaux de transactions.
+LanceDB est embarqué : il n’y a pas de serveur à exécuter. Le client Python (ou Rust, ou JavaScript) communique directement avec le compartiment et stocke chaque table dans un répertoire `*.lance` avec des fragments de données, des manifestes de version et des journaux de transactions.
 
 ## 1. Installer le client
 
@@ -108,7 +108,7 @@ rc rm rustfs/<your-bucket>/tables/ --recursive --force
 
 ### Erreurs de connexion ou de signature à la première utilisation
 
-Vérifiez que `endpoint` inclut le schéma, que `allow_http` vaut `"true"` pour les points de terminaison en HTTP non chiffré, et que le compartiment existe. La valeur `region` est exigée par le signataire S3, même si RustFS l’ignore.
+Vérifiez que `endpoint` inclut le schéma, que `allow_http` vaut `"true"` pour les points de terminaison en HTTP non chiffré, et que le compartiment existe. La valeur `region` est exigée par le module de signature S3, même si RustFS l’ignore.
 
 ### `Table not found` après la création
 
@@ -122,4 +122,4 @@ Lance écrit un fragment par commit. Pour les imports volumineux, regroupez les 
 
 - Consultez les [notes de compatibilité S3](/fr/administration/protocols/s3) avant d’adopter d’autres options de stockage LanceDB.
 - Créez des identifiants de production dédiés avec la [gestion des clés d’accès](/fr/security-compliance/iam/access-token).
-- Suivez la [documentation LanceDB](https://lancedb.github.io/lancedb/) pour les index ANN, la recherche hybride et les dispositions de compartiments multi-locataires au-dessus du même backend.
+- Suivez la [documentation LanceDB](https://lancedb.github.io/lancedb/) pour les index ANN, la recherche hybride et les dispositions de compartiments multi-locataires sur le même backend.

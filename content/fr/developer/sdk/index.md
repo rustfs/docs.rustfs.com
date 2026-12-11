@@ -1,6 +1,6 @@
 ---
 title: "SDK"
-description: "Cette page présente les SDK S3 pris en charge pour RustFS."
+description: "Présentation des SDK S3 pris en charge pour RustFS."
 ---
 
 RustFS est un système de stockage objet distribué doté d’une API compatible avec S3. Vous pouvez :
@@ -11,12 +11,12 @@ RustFS est un système de stockage objet distribué doté d’une API compatible
 
 Les guides suivants expliquent comment utiliser les SDK S3 avec RustFS :
 
-- [Java SDK](./java.md)
-- [JavaScript SDK](./javascript.md)
-- [Python SDK](./python.md)
-- [Rust SDK](./rust.md)
-- [TypeScript SDK](./typescript.md)
-- [Go SDK](./go.md)
+- [SDK Java](./java.md)
+- [SDK JavaScript](./javascript.md)
+- [SDK Python](./python.md)
+- [SDK Rust](./rust.md)
+- [SDK TypeScript](./typescript.md)
+- [SDK Go](./go.md)
 
 ## Terminologie
 

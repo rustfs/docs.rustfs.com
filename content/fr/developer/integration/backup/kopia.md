@@ -112,7 +112,7 @@ Le point de terminaison doit être une valeur `host:port` nue, sans schéma ni c
 
 ### `server gave HTTP response to HTTPS client`
 
-Sans `--disable-tls`, Kopia parle HTTPS. RustFS sans TLS a besoin de l’indicateur `--disable-tls` à la fois sur `repository create s3` et sur `repository connect s3`.
+Sans `--disable-tls`, Kopia utilise HTTPS. RustFS sans TLS a besoin de l’indicateur `--disable-tls` à la fois sur `repository create s3` et sur `repository connect s3`.
 
 ### `can't connect to storage` avec une erreur DNS
 

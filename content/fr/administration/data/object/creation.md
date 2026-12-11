@@ -17,14 +17,14 @@ Les objets sont les unités fondamentales de stockage dans RustFS : ils contie
 
 1. Connectez-vous à la Console RustFS.
 2. Sélectionnez le compartiment cible.
-3. Sur la page du compartiment, dans le coin supérieur droit, sélectionnez **New Directory**, **New File** ou **Upload File/Folder**.
-4. Pour charger depuis votre machine locale, cliquez sur **Upload File/Folder**, sélectionnez les fichiers, puis cliquez sur **Start Upload**.
+3. Sur la page du compartiment, dans le coin supérieur droit, sélectionnez **New Directory** (nouveau répertoire), **New File** (nouveau fichier) ou **Upload File/Folder** (charger un fichier ou un dossier).
+4. Pour charger depuis votre machine locale, cliquez sur **Upload File/Folder**, sélectionnez les fichiers, puis cliquez sur **Start Upload** (démarrer le chargement).
 
-![création d’un objet depuis la Console](images/upload_file_from_ui.png)
+![Création d’un objet depuis la Console](images/upload_file_from_ui.png)
 
 Sélectionnez un objet pour afficher ses détails.
 
-![informations de détail de l’objet](images/object_details_info.png)
+![Détails de l’objet](images/object_details_info.png)
 
 ### Avec `rc`
 
@@ -41,13 +41,13 @@ Vérifiez le chargement dans la Console RustFS.
 
 ### Avec l’API
 
-Chargez un fichier via l’API :
+Chargez un objet via l’API :
 
 ```http
 PUT /{bucketName}/{objectName} HTTP/1.1
 ```
 
-Les requêtes S3 doivent être signées avec AWS Signature V4 ; utilisez donc un client S3 plutôt que de composer les en-têtes à la main. Avec l’[AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) configurée pour vos clés d’accès :
+Les requêtes S3 doivent être signées avec AWS Signature V4 ; utilisez donc un client S3 plutôt que de composer les en-têtes à la main. Avec [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) configuré pour vos clés d’accès :
 
 ```bash
 aws s3api put-object \
@@ -78,4 +78,4 @@ aws s3api delete-object \
   --endpoint-url http://localhost:9000
 ```
 
-Confirmez dans la Console RustFS que l’objet n’apparaît plus.
+Vérifiez dans la Console RustFS que l’objet n’apparaît plus.

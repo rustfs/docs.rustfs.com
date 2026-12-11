@@ -69,7 +69,7 @@ Lorsque le cluster est de nouveau disponible, listez encore les pools :
 rc admin pool list rustfs
 ```
 
-Utilisez un ID de pool à base zéro pour inspecter le nouveau pool en détail :
+Utilisez un identifiant de pool indexé à partir de zéro pour inspecter le nouveau pool en détail :
 
 ```bash
 rc admin pool status rustfs 1 --by-id
@@ -90,7 +90,7 @@ Confirmez que :
 - La liste des pools affiche le pool d’origine et le nouveau pool.
 - Chaque nœud et chaque disque attendu est en ligne.
 - Le nouveau pool indique la capacité totale et la capacité disponible attendues.
-- Le cluster ne signale aucun nœud dégradé avant que vous repreniez le trafic normal.
+- Le cluster ne signale aucun nœud dégradé avant la reprise du trafic normal.
 
 ### Vérifier l’extension avec rc
 
@@ -101,4 +101,4 @@ rc admin pool list rustfs
 rc admin pool status rustfs 1 --by-id
 ```
 
-Vérifiez que le nouveau pool possède l’expression de ligne de commande attendue et un état actif. Écrivez puis lisez un objet de test par le point de terminaison S3 habituel avant de démarrer un rééquilibrage.
+Vérifiez que le nouveau pool possède l’expression de ligne de commande attendue et un état actif. Écrivez puis lisez un objet de test via le point de terminaison S3 habituel avant de démarrer un rééquilibrage.

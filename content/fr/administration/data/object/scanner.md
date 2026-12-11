@@ -1,32 +1,44 @@
 ---
-title: "Scanner d’objets"
-description: "Ce guide présente le scanner d’objets RustFS, sa conception, son implémentation et sa surveillance."
+title: "Analyse d’objets"
+description: "Contrôlez le scanner en arrière-plan de RustFS, son cycle de détection de corruption silencieuse (bit rot) et les métriques qui confirment la poursuite des analyses."
 ---
 
-Ce guide décrit la conception et l’implémentation du scanner d’objets RustFS, notamment son fonctionnement avec le codage d’effacement, le nettoyage et la réparation, la planification, les métriques et le dépannage.
+Le scanner en arrière-plan parcourt les compartiments (buckets) et les disques, enregistre l’utilisation du stockage et peut placer des objets en file d’attente pour la réparation des données. Un cycle distinct exécute des vérifications approfondies de corruption silencieuse (bit rot). Cette page explique le rôle du scanner, la manière de réduire sa cadence et les métriques permettant de vérifier qu’il reste actif.
 
-## Vue d’ensemble
+## Rôle du scanner
 
-Le scanner d’objets RustFS est intégré au moteur de stockage. Il vérifie périodiquement l’intégrité des objets et exécute les opérations planifiées.
-Le scanner collecte les statistiques d’utilisation des disques, évalue les règles de gestion du cycle de vie, exécute la réplication des objets et déclenche la réparation des données pour les objets corrompus.
+À chaque cycle, le scanner parcourt les objets et les répertoires, puis met à jour les données d’utilisation. Lorsqu’il détecte un élément de stockage nécessitant une réparation, il peut placer l’objet concerné en file d’attente pour la réparation des données. Celle-ci s’exécute selon sa propre planification. Consultez [Réparation des nœuds](/fr/operations/high-availability/node-healing) pour savoir comment les données reconstruites sont réécrites.
 
-## Architecture et principes de conception
+Les analyses approfondies de corruption silencieuse utilisent un intervalle distinct. `RUSTFS_SCANNER_BITROT_CYCLE_SECS` vaut par défaut `2592000` (30 jours). Définissez-la sur `0`, `true` ou `on` pour faire de chaque cycle une analyse approfondie, ou sur `false` ou `off` pour désactiver les analyses approfondies.
 
-### Architecture du scanner
+Les lectures peuvent également détecter une altération et soumettre une tâche de réparation. Ce chemin est distinct du cycle d’arrière-plan.
 
-Le scanner RustFS utilise un échantillonnage par hachage : il sélectionne un objet sur 1024 pour inspection, d’après le hachage du nom d’objet, afin de limiter l’impact sur les performances.
-Le scanner travaille avec la couche de codage d’effacement : lorsqu’il détecte un fragment (shard) manquant ou corrompu, il reconstruit ce fragment en ligne à partir des fragments redondants restants.
+## Contrôler la cadence d’analyse
 
-## Vérification et récupération des données
+`RUSTFS_SCANNER_SPEED` sélectionne un profil prédéfini : `fastest`, `fast`, `default`, `slow` ou `slowest`. Ce profil définit le temps de pause du scanner entre deux objets, la durée de pause maximale et l’intervalle entre deux cycles. Surchargez les valeurs une par une si nécessaire :
 
-Le mécanisme de vérification des données de RustFS contrôle la cohérence des métadonnées, puis lit et vérifie les données afin de détecter les secteurs défectueux latents. Le scanner d’objets détecte des problèmes tels que la corruption silencieuse (bit rot) et déclenche les processus de réparation lorsque c’est nécessaire.
+| Variable | Valeur par défaut | Rôle |
+| --- | --- | --- |
+| `RUSTFS_SCANNER_DELAY` | profil prédéfini | Multiplicateur de pause, par exemple `30.0` |
+| `RUSTFS_SCANNER_MAX_WAIT_SECS` | profil prédéfini | Durée de pause maximale, en secondes |
+| `RUSTFS_SCANNER_CYCLE` | profil prédéfini | Intervalle entre deux cycles, en secondes. Exemple de surcharge : `3600` |
+| `RUSTFS_SCANNER_IDLE_MODE` | `true` | Lorsqu’elle vaut `true`, le scanner limite automatiquement sa propre cadence |
 
-## Modes d’analyse et planification
+Les budgets de cycle, le délai de démarrage et les plafonds de concurrence sont répertoriés dans la [référence des variables d’environnement](/fr/reference/environment-variables).
 
-RustFS prend en charge trois modes d’analyse qui équilibrent performances et fiabilité : contrôles pendant les lectures, analyses périodiques en arrière-plan et analyses complètes manuelles.
-Comme pour le paramètre `osd_scrub_begin_hour` de Ceph, les administrateurs peuvent définir l’heure de début et la fréquence des analyses. Par exemple, un contrôle léger s’exécute une fois par jour par défaut.
+## Surveiller les analyses
 
-## Surveillance et métriques
+Lorsque l’export OpenTelemetry est activé, utilisez les séries de métriques du scanner documentées dans [Observabilité](/fr/operations/observability) :
 
-Le scanner indique le nombre total de tâches, le nombre d’échecs et la répartition des durées sous forme de métriques Prometheus, notamment `rustfs_scanner_jobs_total`, `rustfs_scanner_failures_total` et `rustfs_scanner_duration_seconds`.
-Configurez des alertes sur le taux d’échec et la durée des analyses, afin de détecter et de diagnostiquer tôt les problèmes de stockage ou de réseau.
+- `rustfs_scanner_cycles_total` compte les cycles terminés et comporte une étiquette indiquant le résultat.
+- `rustfs_scanner_objects_scanned_total` compte les objets parcourus.
+- `rustfs_scanner_inline_heal_total` compte les objets que le scanner a placés en file d’attente pour réparation.
+- `rustfs_scanner_cycle_duration_seconds` indique la durée du dernier cycle terminé.
+
+Si `rustfs_scanner_cycles_total` n’augmente plus, considérez le scanner comme bloqué et suivez la recommandation d’alerte figurant sur cette page. L’état en ligne de chaque disque est affiché dans la Console et via l’API d’administration, et non sous forme de métrique dédiée au scanner.
+
+## Étapes suivantes
+
+- [Remplacer un disque défaillant](/fr/troubleshooting/driver)
+- [Récupérer un nœud défaillant](/fr/troubleshooting/node)
+- [Surveiller la réparation des données](/fr/operations/high-availability/node-healing)

@@ -1,6 +1,6 @@
 ---
 title: "Bases de données"
-description: "Connectez des bases de données à RustFS par des interfaces de stockage objet compatibles avec S3."
+description: "Connectez des bases de données à RustFS via des interfaces de stockage objet compatibles avec S3."
 ---
 
 Utilisez **RustFS** comme couche de stockage objet pour les bases de données qui prennent en charge un point de terminaison compatible avec S3.

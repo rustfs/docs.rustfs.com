@@ -49,7 +49,7 @@ Tous les nœuds d’un déploiement distribué RustFS **doivent** maintenir des 
 
 :::warning
 
-La dérive d’horloge entre deux nœuds ne doit pas dépasser **15 minutes**. Pour les environnements de production, nous recommandons de maintenir la dérive en dessous d'**1 seconde**.
+La dérive d’horloge entre deux nœuds ne doit pas dépasser **15 minutes**. Pour les environnements de production, nous recommandons de maintenir la dérive inférieure à **1 seconde**.
 
 :::
 
@@ -59,7 +59,7 @@ Utilisez l’un des services de synchronisation temporelle suivants sur **chaque
 
 #### chrony (recommandé)
 
-`chrony` est l’implémentation NTP préférée pour les distributions Linux modernes. Il synchronise plus rapidement et gère mieux la connectivité réseau intermittente que l’ancien `ntpd`.
+`chrony` est l’implémentation NTP recommandée pour les distributions Linux modernes. Il synchronise plus rapidement et gère mieux la connectivité réseau intermittente que l’ancien `ntpd`.
 
 Installez chrony :
 
@@ -71,7 +71,7 @@ sudo dnf install chrony -y
 sudo apt install chrony -y
 ```
 
-Modifiez le fichier de configuration `/etc/chrony.conf` (RHEL) ou `/etc/chrony/chrony.conf` (Debian/Ubuntu) pour pointer vers vos serveurs NTP préférés :
+Modifiez le fichier de configuration `/etc/chrony.conf` (RHEL) ou `/etc/chrony/chrony.conf` (Debian/Ubuntu) pour pointer vers vos serveurs NTP de référence :
 
 ```ini
 server time1.google.com iburst
@@ -109,9 +109,9 @@ sudo systemctl enable systemd-timesyncd
 sudo systemctl start systemd-timesyncd
 ```
 
-#### ntpd (ancien)
+#### ntpd (hérité)
 
-Le classique `ntpd` de l’implémentation de référence NTP est toujours largement disponible. Utilisez `chrony` à la place, sauf si votre environnement nécessite spécifiquement `ntpd`.
+L’implémentation NTP de référence classique `ntpd` reste largement disponible. Utilisez `chrony` à la place, sauf si votre environnement impose spécifiquement `ntpd`.
 
 ```bash
 # RHEL / CentOS / Rocky Linux
@@ -180,7 +180,7 @@ Après la synchronisation de tous les nœuds, vérifiez que les horloges sont co
 date -u '+%Y-%m-%d %H:%M:%S'
 ```
 
-Pour une comparaison plus précise, installez `sshpass` et exécutez :
+Pour une comparaison plus précise entre les nœuds via SSH (avec une authentification par clé configurée), exécutez :
 
 ```bash
 for host in node1 node2 node3 node4; do
@@ -210,7 +210,7 @@ Les raisons sont les suivantes :
 
 - **Performances.** Le moteur de codage d’effacement de RustFS est fortement optimisé et lit ou écrit plusieurs disques en parallèle, avec un débit supérieur à celui des contrôleurs RAID matériels. Le RAID matériel devient un goulet d’étranglement.
 - **Coût.** Aucune carte RAID coûteuse n’est nécessaire, ce qui réduit le coût d’acquisition.
-- **Exploitation.** RustFS gère les disques de façon uniforme, ce qui simplifie l’exploitation de la couche de stockage.
+- **Exploitation.** RustFS gère directement les disques à l’aide des points de montage définis dans `RUSTFS_VOLUMES`.
 - **Reprise après incident.** Le processus de réparation des données (healing) de RustFS est plus rapide qu’une reconstruction RAID classique et affecte moins les performances du cluster.
 
 Nous recommandons des SSD NVMe comme support de stockage, pour de meilleures performances et un meilleur débit.
@@ -368,5 +368,5 @@ sudo systemctl daemon-reload
 Revenez à la page de votre mode de déploiement pour configurer le fichier d’environnement et démarrer le service :
 
 - [Mode nœud unique, disque unique (SNSD)](./single-node-single-disk.md)
-- [Mode nœud unique, disques multiples (SNMD)](./single-node-multiple-disk.md)
-- [Mode nœuds multiples, disques multiples (MNMD)](./multiple-node-multiple-disk.md)
+- [Mode nœud unique, plusieurs disques (SNMD)](./single-node-multiple-disk.md)
+- [Mode plusieurs nœuds, plusieurs disques (MNMD)](./multiple-node-multiple-disk.md)

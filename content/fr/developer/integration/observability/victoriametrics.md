@@ -3,7 +3,7 @@ title: "VictoriaMetrics"
 description: "Sauvegardez les instantanés VictoriaMetrics vers RustFS avec vmbackup."
 ---
 
-Ce guide connecte [VictoriaMetrics](https://github.com/VictoriaMetrics/VictoriaMetrics) — la base de données de séries temporelles compatible avec Prometheus — à **RustFS** via `vmbackup` et `vmrestore`. Vous allez exécuter une instance à nœud unique, importer des métriques, créer un instantané immédiat, le sauvegarder vers un compartiment (bucket) RustFS, puis restaurer les données dans un répertoire neuf. Le flux a été validé avec les images `victoria-metrics`, `vmbackup` et `vmrestore` v1.x face à `rustfs/rustfs-x86-musl:v2.3.1`.
+Ce guide connecte [VictoriaMetrics](https://github.com/VictoriaMetrics/VictoriaMetrics) — la base de données de séries temporelles compatible avec Prometheus — à **RustFS** via `vmbackup` et `vmrestore`. Vous allez exécuter une instance à nœud unique, importer des métriques, créer un instantané immédiat, le sauvegarder vers un compartiment (bucket) RustFS, puis restaurer les données dans un nouveau répertoire. Le flux a été validé avec les images `victoria-metrics`, `vmbackup` et `vmrestore` v1.x sur `rustfs/rustfs-x86-musl:v2.3.1`.
 
 Vous avez besoin de Docker. Ce déploiement est destiné aux tests d’intégration locaux, pas à la production.
 
@@ -41,7 +41,7 @@ echo "vm_demo_metric 123" | curl -s --data-binary @- http://localhost:8428/api/v
 echo "vm_demo_metric 456" | curl -s --data-binary @- http://localhost:8428/api/v1/import/prometheus
 ```
 
-Le point de terminaison répond `204 No Content`. Confirmez que les données sont interrogeables :
+Le point de terminaison répond `204 No Content`. Vérifiez que les données peuvent être interrogées :
 
 ```bash
 curl -s "http://localhost:8428/api/v1/export?match[]=vm_demo_metric"
@@ -65,7 +65,7 @@ curl -s http://localhost:8428/snapshot/create
 
 ## 4. Sauvegarder l’instantané vers RustFS
 
-Exécutez `vmbackup` sur le même volume de stockage, en remplaçant les valeurs d’identifiants indicatives. Le nom de l’instantané provient de l’étape 3 :
+Exécutez `vmbackup` sur le même volume de stockage en remplaçant les valeurs d’exemple par vos identifiants. Le nom de l’instantané provient de l’étape 3 :
 
 ```bash
 docker run --rm --network oo-rustfs_default \
@@ -83,7 +83,7 @@ docker run --rm --network oo-rustfs_default \
 backup ... to S3{bucket: "vm-backups", dir: "demo/"} is complete; uploaded 760 bytes
 ```
 
-`-customS3Endpoint` redirige le SDK AWS vers RustFS ; les points de terminaison personnalisés sont adressés automatiquement par des requêtes en adressage de type chemin (path-style). Définissez `AWS_EC2_METADATA_DISABLED=true` sur les hôtes sans service de métadonnées EC2 afin d’éviter les délais de recherche d’identifiants.
+`-customS3Endpoint` redirige le SDK AWS vers RustFS ; les points de terminaison personnalisés sont adressés automatiquement par des requêtes en adressage de type chemin (path-style). Définissez `AWS_EC2_METADATA_DISABLED=true` sur les hôtes sans service de métadonnées EC2 afin d’éviter les délais d’attente lors de la recherche d’identifiants.
 
 ## 5. Vérifier et restaurer
 
@@ -100,7 +100,7 @@ data/
 metadata/
 ```
 
-`backup_complete.ignore` marque une sauvegarde complète. Restaurez-la dans un répertoire neuf :
+`backup_complete.ignore` marque une sauvegarde complète. Restaurez-la dans un nouveau répertoire :
 
 ```bash
 docker run --rm --network oo-rustfs_default \
@@ -140,11 +140,11 @@ rc rm rustfs/vm-backups/ --recursive --force
 
 ### `vmbackup` reste bloqué au démarrage ou ne trouve pas les identifiants
 
-Le SDK AWS interroge le service de métadonnées EC2 lorsque les identifiants d’environnement sont absents. Sur les machines sans IMDS, exportez `AWS_EC2_METADATA_DISABLED=true` à côté des variables de clé.
+Le SDK AWS interroge le service de métadonnées EC2 lorsque les identifiants d’environnement sont absents. Sur les machines sans IMDS, exportez `AWS_EC2_METADATA_DISABLED=true` en plus des variables de clés d’accès.
 
 ### Les parties de la sauvegarde sont de nouveau chargées à chaque exécution
 
-`vmbackup` effectue des sauvegardes incrémentales en comparant les hachages des fichiers locaux et distants. Restaurer vers un répertoire neuf, puis exécuter `vmbackup` depuis celui-ci, charge de nouveau l’ensemble des fichiers ; conservez le répertoire de données d’origine pour les exécutions incrémentales.
+`vmbackup` effectue des sauvegardes incrémentales en comparant les hachages des fichiers locaux et distants. Restaurer vers un nouveau répertoire, puis exécuter `vmbackup` depuis celui-ci, entraîne un nouveau chargement de l’ensemble des fichiers ; conservez le répertoire de données d’origine pour les exécutions incrémentales.
 
 ### La requête ne renvoie rien juste après l’import
 

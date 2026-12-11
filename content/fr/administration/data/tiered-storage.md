@@ -5,7 +5,7 @@ description: "Configurez les transitions d’objets pilotées par le cycle de vi
 
 Le stockage hiérarchisé de RustFS déplace les objets du stockage local vers un backend distant configuré. Cette page explique les cibles prises en charge et montre comment ajouter et maintenir un niveau RustFS dans la Console.
 
-La hiérarchisation est asynchrone. RustFS conserve localement les métadonnées de l’objet, transfère les données de l’objet vers le niveau distant et continue de servir les lectures S3 via le compartiment (bucket) d’origine et la clé d’objet.
+La hiérarchisation est asynchrone. RustFS conserve localement les métadonnées de l’objet, transfère les données de l’objet vers le niveau distant et continue de traiter les lectures S3 via le compartiment (bucket) d’origine et la clé d’objet.
 
 ```mermaid
 flowchart LR
@@ -22,7 +22,7 @@ Les règles de cycle de vie désignent un niveau enregistré par son nom en maju
 
 ## Backends pris en charge
 
-Le code source de RustFS définit des implémentations de backend warm pour ces types de cibles :
+Le code source de RustFS définit des implémentations de backend distant (warm) pour ces types de cibles :
 
 | Type | Clé de configuration | Cible typique |
 | --- | --- | --- |
@@ -37,7 +37,7 @@ Le code source de RustFS définit des implémentations de backend warm pour ces 
 | GCS | `gcs` | Google Cloud Storage |
 | R2 | `r2` | Cloudflare R2 |
 
-Les charges utiles et les exigences d’identifiants varient selon le fournisseur. Le flux complet ci-dessous utilise le backend RustFS, car le code source de RustFS contient un test de bout en bout, du cluster chaud vers le cluster froid, pour ce chemin.
+Les charges utiles et les exigences d’identifiants varient selon le fournisseur. Le flux complet ci-dessous utilise le backend RustFS, car le code source de RustFS inclut un test de bout en bout entre cluster chaud et cluster froid pour ce scénario.
 
 ## Avant de commencer
 
@@ -70,7 +70,7 @@ Remplissez le formulaire :
 | **Secret Key** (clé secrète) | Saisissez la clé secrète du déploiement cible. |
 | **Bucket** (compartiment) | Saisissez le nom du compartiment cible existant, par exemple `my-bucket`. |
 | **Prefix (Optional)** (préfixe, facultatif) | Saisissez éventuellement un préfixe dédié aux objets hiérarchisés. |
-| **Region** (région) | Saisissez éventuellement la région cible, par exemple `us-east-1`. |
+| **Region** (Région) | Saisissez éventuellement la Région cible, par exemple `us-east-1`. |
 
 Laissez **Storage Class** (classe de stockage) à sa valeur par défaut, sauf si le backend cible exige une autre classe de stockage prise en charge.
 
@@ -82,7 +82,7 @@ Le formulaire contient une clé secrète. Utilisez des identifiants limités au 
 
 ## 4. Enregistrer le niveau
 
-Sélectionnez **Save** (enregistrer). RustFS valide le backend et le sonde en écrivant, en lisant puis en supprimant un petit objet. L’enregistrement échoue lorsque le point de terminaison, les identifiants, les autorisations du compartiment ou la configuration du backend ne peuvent pas achever cette sonde.
+Sélectionnez **Save** (enregistrer). RustFS valide le backend et le vérifie en écrivant, en lisant puis en supprimant un petit objet. L’enregistrement échoue lorsque le point de terminaison, les identifiants, les autorisations du compartiment ou la configuration du backend ne permettent pas d’achever cette vérification.
 
 Lorsque le niveau apparaît dans la liste **Tiers** (niveaux), configurez une règle de transition dans [Gestion du cycle de vie](/fr/administration/data/lifecycle-management). Un niveau enregistré ne déplace aucun objet tant qu’une règle de cycle de vie ne référence pas son nom.
 
@@ -135,7 +135,7 @@ Surveillez les échecs de transition en même temps que la capacité du cluster 
 
 ## Modifier ou supprimer un niveau
 
-L’API d’administration expose ces routes de mutation, qui exigent toutes `admin:SetTier` :
+L’API d’administration expose ces routes de modification, qui exigent toutes `admin:SetTier` :
 
 | Opération | Route |
 | --- | --- |
@@ -146,11 +146,11 @@ L’API d’administration expose ces routes de mutation, qui exigent toutes `ad
 Avant de modifier ou de supprimer un niveau :
 
 1. Désactivez les règles de cycle de vie qui référencent le niveau.
-2. Confirmez qu’aucune tâche de transition ne l’utilise encore.
-3. Confirmez qu’aucun objet source ne dépend des données stockées dans son compartiment ou son préfixe cible.
+2. Vérifiez qu’aucune tâche de transition ne l’utilise encore.
+3. Vérifiez qu’aucun objet source ne dépend des données stockées dans son compartiment ou son préfixe cible.
 4. Sauvegardez la configuration du niveau et notez l’emplacement cible.
 
-Les mutations de niveau ordinaires vérifient l’utilisation du backend et protègent les cibles non vides. N’utilisez pas d’option `force` pour contourner ces contrôles, sauf si vous avez démontré de façon indépendante que chaque objet transféré reste récupérable. La suppression de la configuration d’un niveau actif peut rendre les objets transférés illisibles depuis le cluster source.
+Les modifications de niveau ordinaires vérifient l’utilisation du backend et protègent les cibles non vides. N’utilisez pas d’option `force` pour contourner ces contrôles, sauf si vous avez démontré de façon indépendante que chaque objet transféré reste récupérable. La suppression de la configuration d’un niveau actif peut rendre les objets transférés illisibles depuis le cluster source.
 
 :::warning[Ne modifiez pas directement les objets du niveau]
 

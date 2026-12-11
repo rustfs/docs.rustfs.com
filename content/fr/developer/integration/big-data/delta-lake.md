@@ -3,7 +3,7 @@ title: "Delta Lake"
 description: "Écrivez et lisez des tables Delta sur RustFS avec delta-rs."
 ---
 
-Ce guide connecte [Delta Lake](https://github.com/delta-io/delta) — le format de table lakehouse open source — à **RustFS** via delta-rs, l’implémentation Delta native en Rust. Vous allez écrire une table Delta dans un compartiment (bucket) RustFS depuis Python, la relire avec l’historique des transactions ACID, et confirmer les fichiers `_delta_log` et Parquet dans le compartiment. Le flux a été validé avec le paquet Python `deltalake` (delta-rs) et pandas face à `rustfs/rustfs-x86-musl:v2.3.1`.
+Ce guide connecte [Delta Lake](https://github.com/delta-io/delta) — le format de table lakehouse open source — à **RustFS** via delta-rs, l’implémentation Delta native en Rust. Vous allez écrire une table Delta dans un compartiment (bucket) RustFS depuis Python, la relire avec l’historique des transactions ACID, et confirmer les fichiers `_delta_log` et Parquet dans le compartiment. Le flux a été validé avec le paquet Python `deltalake` (delta-rs), pandas et `rustfs/rustfs-x86-musl:v2.3.1`.
 
 Vous avez besoin de Python 3.9 ou plus récent. Ce déploiement est destiné aux tests d’intégration locaux, pas à la production.
 
@@ -24,7 +24,7 @@ delta-rs stocke chaque table sous forme de fichiers Parquet plus un journal de t
 pip install deltalake pandas pyarrow
 ```
 
-`pyarrow` est requis pour convertir les cadres pandas en lots d’enregistrements compatibles avec Delta.
+`pyarrow` est requis pour convertir les DataFrames pandas en lots d’enregistrements compatibles avec Delta.
 
 ## 2. Écrire une table Delta
 
@@ -108,18 +108,18 @@ rc rm rustfs/<your-bucket>/events/ --recursive --force
 
 ### `Import pyarrow failed` lors de l’écriture d’un DataFrame pandas
 
-`write_deltalake` convertit les cadres via Arrow. Installez `pyarrow` en plus de `deltalake` et de `pandas`.
+`write_deltalake` convertit les DataFrames via Arrow. Installez `pyarrow` en plus de `deltalake` et de `pandas`.
 
 ### `Generic DeltaTable error: commit conflict` ou erreurs de renommage au commit
 
-delta-rs valide les commits en copiant et en renommant des objets temporaires, ce qui exige un renommage atomique sur le backend. Pour les magasins compatibles avec S3 sans copy-if-not-exists, définissez `AWS_S3_ALLOW_UNSAFE_RENAME: "true"` dans `storage_options` — acceptable pour un seul rédacteur, pas pour des rédacteurs concurrents.
+delta-rs valide les commits en copiant et en renommant des objets temporaires, ce qui exige un renommage atomique sur le backend. Pour les magasins compatibles avec S3 sans copy-if-not-exists, définissez `AWS_S3_ALLOW_UNSAFE_RENAME: "true"` dans `storage_options` — acceptable pour un seul client en écriture, et non pour des écritures concurrentes.
 
 ### `Unknown lengthy error: AWS connectivity or endpoint errors`
 
-Vérifiez que `AWS_ENDPOINT_URL` inclut le schéma et que `AWS_ALLOW_HTTP` vaut `"true"` pour les points de terminaison en HTTP simple ; sans cela, le client S3 ne parle que HTTPS.
+Vérifiez que `AWS_ENDPOINT_URL` inclut le schéma et que `AWS_ALLOW_HTTP` vaut `"true"` pour les points de terminaison en HTTP simple ; sans cela, le client S3 n’utilise que HTTPS.
 
 ## Étapes suivantes
 
 - Consultez les [notes de compatibilité S3](/fr/administration/protocols/s3) avant d’adopter d’autres clients Delta.
 - Créez des identifiants de production dédiés avec la [gestion des clés d’accès](/fr/security-compliance/iam/access-token).
-- Suivez la [documentation d’utilisation de delta-rs](https://delta-io.github.io/delta-rs/usage/writing/writing-to-s3/) pour les configurations à rédacteurs concurrents avec une coordination de commit adossée à DynamoDB.
+- Suivez la [documentation d’utilisation de delta-rs](https://delta-io.github.io/delta-rs/usage/writing/writing-to-s3/) pour les configurations à écritures concurrentes avec une coordination de commit adossée à DynamoDB.

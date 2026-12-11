@@ -3,7 +3,7 @@ title: "Configuration CORS"
 description: "Configurez les origines de navigateur autorisées pour l’API S3 et la Console RustFS."
 ---
 
-Le partage de ressources entre origines (Cross-Origin Resource Sharing, CORS) détermine quelles origines de navigateur peuvent accéder à l’API S3 et à la Console de RustFS. Configurez chaque écouteur séparément, puis redémarrez RustFS pour appliquer les changements d’environnement.
+Le partage de ressources entre origines (Cross-Origin Resource Sharing, CORS) détermine quelles origines de navigateur peuvent accéder à l’API S3 et à la Console de RustFS. Configurez chaque point d’écoute séparément, puis redémarrez RustFS pour appliquer les changements d’environnement.
 
 ## Origines de l’API S3
 
@@ -13,13 +13,13 @@ Définissez `RUSTFS_CORS_ALLOWED_ORIGINS` avec une liste d’origines de confian
 RUSTFS_CORS_ALLOWED_ORIGINS="https://app.example.com,https://admin.example.com"
 ```
 
-Lorsque cette variable n’est pas définie ou qu’elle est vide, le point de terminaison S3 n’ajoute pas d’en-têtes de réponse CORS génériques. Une liste d’origines explicites autorise les requêtes de navigateur avec identifiants en provenance des origines correspondantes.
+Lorsque cette variable n’est pas définie ou qu’elle est vide, le point de terminaison S3 n’ajoute pas d’en-têtes de réponse CORS génériques. Une liste d’origines explicites autorise les requêtes de navigateur authentifiées (incluant des identifiants) en provenance des origines correspondantes.
 
-Vous pouvez définir la valeur sur `*` pour autoriser les requêtes depuis n’importe quelle origine. Le mode caractère générique n’autorise pas les identifiants de navigateur.
+Vous pouvez définir la valeur sur `*` pour autoriser les requêtes depuis n’importe quelle origine. L’utilisation du caractère générique n’autorise pas les requêtes de navigateur authentifiées.
 
 :::warning[Utilisez des origines explicites en production]
 
-Utilisez une liste d’autorisation séparée par des virgules pour les applications qui envoient des identifiants. Réservez `*` aux ressources publiques qui n’exigent pas de requêtes de navigateur avec identifiants.
+Utilisez une liste d’autorisation séparée par des virgules pour les applications qui envoient des identifiants d’authentification. Réservez `*` aux ressources publiques qui n’exigent pas de requêtes de navigateur authentifiées.
 
 :::
 
@@ -43,7 +43,7 @@ curl -i \
   http://localhost:9000/
 ```
 
-Confirmez que `Access-Control-Allow-Origin` contient l’origine attendue. Répétez la vérification avec une origine absente de la liste et confirmez qu’elle n’est pas autorisée.
+Vérifiez que `Access-Control-Allow-Origin` contient l’origine attendue. Répétez la vérification avec une origine absente de la liste et vérifiez qu’elle n’est pas autorisée.
 
 ## Étapes suivantes
 

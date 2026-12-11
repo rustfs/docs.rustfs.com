@@ -35,7 +35,7 @@ La réplication de compartiment est directionnelle. Configurez une cible et une 
 
 - Un déploiement RustFS source et un déploiement cible joignable, compatible avec S3.
 - Un compartiment source et un compartiment cible avec la gestion des versions activée.
-- Un identifiant cible dédié qui peut inspecter la gestion des versions du compartiment cible et écrire les versions d’objets répliquées ainsi que les marqueurs de suppression.
+- Des identifiants cibles dédiés autorisés à inspecter la gestion des versions du compartiment cible et à écrire les versions d’objets répliquées ainsi que les marqueurs de suppression.
 - Un administrateur source autorisé à gérer les cibles distantes et la configuration de réplication.
 - Un accès réseau vers le point de terminaison cible, depuis chaque nœud source qui peut exécuter le travail de réplication.
 - Le client RustFS [`rc`](/fr/operations/rc) installé sur un hôte d’administration.
@@ -58,7 +58,7 @@ Le déploiement source utilise les identifiants de l’alias cible lorsqu’il e
 
 :::warning[Protégez les identifiants cibles]
 
-RustFS stocke l’identifiant cible dans la configuration de cible distante du compartiment source. Utilisez un identifiant dédié dont l’accès est limité au compartiment cible, et ne réutilisez pas un identifiant racine.
+RustFS stocke les identifiants cibles dans la configuration de cible distante du compartiment source. Utilisez des identifiants dédiés dont l’accès est limité au compartiment cible, et ne réutilisez pas les identifiants racine.
 
 :::
 
@@ -74,7 +74,7 @@ L’administration côté source utilise ces actions de politique :
 | Appliquer ou supprimer la configuration de réplication | `s3:PutReplicationConfiguration` |
 | Lire la configuration de réplication | `s3:GetReplicationConfiguration` |
 
-L’identifiant cible doit réussir la validation de cible de RustFS, qui vérifie l’accès au compartiment, la gestion des versions, les écritures d’objets répliqués, les marqueurs de suppression répliqués et la suppression de versions d’objet. Lorsque le verrouillage d’objet (Object Lock) est activé sur le compartiment source, la cible doit offrir une prise en charge compatible du verrouillage d’objet.
+Les identifiants cibles doivent réussir la validation de cible de RustFS, qui vérifie l’accès au compartiment, la gestion des versions, les écritures d’objets répliqués, les marqueurs de suppression répliqués et la suppression de versions d’objet. Lorsque le verrouillage d’objet (Object Lock) est activé sur le compartiment source, la cible doit offrir une prise en charge compatible du verrouillage d’objet.
 
 ### Créer les compartiments et activer la gestion des versions
 
@@ -110,7 +110,7 @@ La Console RustFS regroupe l’enregistrement de la cible distante et la configu
 
 1. Connectez-vous à la Console du déploiement source.
 2. Ouvrez **Buckets** (compartiments), localisez le compartiment source et sélectionnez **Settings** (paramètres).
-3. Sous **Data Protection** (protection des données), activez **Versioning** (gestion des versions) s’il est désactivé.
+3. Sous **Data Protection** (protection des données), activez **Versioning** (gestion des versions) si cette option est désactivée.
 4. Sous **Automation** (automatisation), sélectionnez **Open Bucket Replication** (ouvrir la réplication de compartiment).
 5. Sélectionnez **Add Replication Rule** (ajouter une règle de réplication).
 6. Configurez la destination et la règle :
@@ -122,7 +122,7 @@ La Console RustFS regroupe l’enregistrement de la cible distante et la configu
 | **Endpoint** (point de terminaison) | Adresse de l’API S3 cible sous la forme `host:port`, sans schéma d’URL. |
 | **Bucket** (compartiment) | Nom du compartiment de destination avec gestion des versions. |
 | **Access Key** (clé d’accès) et **Secret Key** (clé secrète) | Identifiants dédiés autorisés à répliquer vers le compartiment de destination. |
-| **Region** (région) | Région cible. La valeur initiale est `us-east-1`. |
+| **Region** (Région) | Région cible. La valeur initiale est `us-east-1`. |
 | **Storage Class** (classe de stockage) | Classe de stockage appliquée à la destination. La valeur initiale est `STANDARD`. |
 | **Prefix** (préfixe) | Préfixe de clé facultatif qui limite les objets correspondants. |
 | **Tags** (étiquettes) | Filtres facultatifs sur le nom et la valeur d’une étiquette d’objet. Sélectionnez **Add Tag** (ajouter une étiquette) pour des filtres supplémentaires. |
@@ -229,7 +229,7 @@ Après que RustFS a supprimé la configuration de réplication et ses cibles, `r
 
 ### Vérifier l’état de préparation de la cible
 
-`rc bucket replication add` vérifie l’accès à la source, la connectivité de la cible, les identifiants cibles et la gestion des versions des compartiments avant de créer la règle. Confirmez la destination obtenue et les réglages de la règle :
+`rc bucket replication add` vérifie l’accès à la source, la connectivité de la cible, les identifiants cibles et la gestion des versions des compartiments avant de créer la règle. Vérifiez la destination enregistrée et les réglages de la règle :
 
 ```bash
 rc bucket replication list source/my-bucket --json
@@ -286,8 +286,8 @@ La commande renvoie les statistiques de réplication en mémoire actuelles du n�
 | `bucket versioning must be enabled` | Activez la gestion des versions sur le compartiment source. |
 | L’enregistrement de la cible indique `not versioned` | Activez la gestion des versions sur le compartiment cible. |
 | `replication target configuration not found` | Vérifiez de nouveau l’alias cible, les identifiants et le compartiment de destination, puis relancez `replication add`. |
-| La règle signale une cible obsolète | Actualisez la liste des règles et réessayez `replication add` ; s’il persiste, supprimez la configuration en échec et recréez la cible. |
-| L’objet cible n’apparaît pas | Vérifiez la joignabilité de la cible, les identifiants, le quota cible et `rc bucket replication status`. |
+| La règle signale une cible obsolète | Actualisez la liste des règles et réessayez `replication add` ; si le problème persiste, supprimez la configuration en échec et recréez la cible. |
+| L’objet cible n’apparaît pas | Vérifiez l’accessibilité de la cible, les identifiants, le quota cible et `rc bucket replication status`. |
 | La réplication échoue | Examinez les journaux du nœud source pour y trouver l’ARN de cible et la clé d’objet. |
 | La suppression de la cible n’est pas autorisée | Supprimez ou remplacez la configuration de réplication avant de supprimer une cible référencée. |
 

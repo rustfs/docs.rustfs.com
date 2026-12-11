@@ -30,7 +30,7 @@ Le comptage ignore les lignes vides et les commentaires. Les tests changent de l
 
 | Fonctionnalité | État | Portée |
 | --- | --- | --- |
-| Créer, supprimer, répertorier et inspecter des compartiments | ✅ Testé | Opérations courantes du cycle de vie d’un compartiment |
+| Créer, supprimer, répertorier et inspecter des compartiments (buckets) | ✅ Testé | Opérations courantes du cycle de vie d’un compartiment |
 | Étiquettes de compartiment | ✅ Testé | Ajouter, obtenir et supprimer des étiquettes |
 | Politiques de compartiment | ✅ Testé | Ajouter, obtenir et supprimer des politiques |
 | Blocage de l’accès public | ✅ Testé | Ajouter, obtenir et supprimer la configuration |
@@ -63,4 +63,4 @@ Les formats d’objets chiffrés ne sont pas portables entre RustFS et les autre
 
 ## Sources de référence
 
-La [matrice de compatibilité S3](https://github.com/rustfs/rustfs/blob/main/docs/architecture/s3-compatibility-matrix.md) du dépôt décrit le contrôle et sa règle de mise à jour. Les fichiers exécutables sous [`scripts/s3-tests`](https://github.com/rustfs/rustfs/tree/main/scripts/s3-tests) déterminent le résultat actuel. Lorsqu’une fonctionnalité évolue, mettez à jour ensemble les listes de tests et les deux matrices publiées.
+La [matrice de compatibilité S3](https://github.com/rustfs/rustfs/blob/main/docs/architecture/s3-compatibility-matrix.md) du dépôt décrit le contrôle et sa règle de mise à jour. Les fichiers exécutables sous [`scripts/s3-tests`](https://github.com/rustfs/rustfs/tree/main/scripts/s3-tests) déterminent le résultat actuel. Lorsqu’une fonctionnalité évolue, mettez à jour simultanément les listes de tests et les deux matrices publiées.

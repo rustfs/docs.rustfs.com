@@ -3,13 +3,13 @@ title: "Installer et configurer RustFS avec Docker"
 description: "Exécutez RustFS avec Docker : instance à nœud unique, droits des répertoires de l’hôte, Docker Compose, TLS et déploiement multi-nœuds."
 ---
 
-Cette page décrit l’exécution de l’image officielle de RustFS avec Docker : une instance à nœud unique avec stockage persistant, les droits des répertoires de l’hôte pour l’utilisateur non root du conteneur, Docker Compose avec des services d’observabilité facultatifs, TLS et un déploiement multi-nœuds. Vous avez besoin d’un moteur Docker opérationnel et du droit d’exécuter des conteneurs.
+Cette page décrit l’exécution de l’image officielle de RustFS avec Docker : une instance à nœud unique avec stockage persistant, les droits des répertoires de l’hôte pour l’utilisateur sans privilèges root du conteneur, Docker Compose avec des services d’observabilité facultatifs, TLS et un déploiement multi-nœuds. Vous avez besoin d’un moteur Docker opérationnel et du droit d’exécuter des conteneurs.
 
 ## 1. Prérequis
 
-* Moteur Docker (≥ 20.10) installé, avec la possibilité de tirer des images et d’exécuter des conteneurs
+* Docker Engine (≥ 20.10) installé, avec la possibilité de tirer des images et d’exécuter des conteneurs
 * Ports de l’hôte 9000 (API S3) et 9001 (Console) disponibles, ou les ports personnalisés que vous prévoyez d’utiliser
-* Si vous montez un répertoire de l’hôte en bind mount, son propriétaire doit correspondre à l’utilisateur du conteneur — voir [Monter un répertoire de l’hôte](#bind-mount-a-host-directory)
+* Si vous montez directement un répertoire de l’hôte (bind mount), son propriétaire doit correspondre à l’utilisateur du conteneur — voir [Monter un répertoire de l’hôte](#bind-mount-a-host-directory)
 
 ## 2. Récupérer l’image
 
@@ -19,7 +19,7 @@ docker pull rustfs/rustfs:latest
 
 ## 3. Créer un stockage persistant
 
-Créez un volume nommé pour que les données d’objets restent disponibles lorsque vous remplacez le conteneur :
+Créez un volume nommé pour que les données objet restent disponibles lorsque vous remplacez le conteneur :
 
 ```bash
 docker volume create rustfs-data
@@ -27,7 +27,7 @@ docker volume create rustfs-data
 
 ## 4. Démarrer RustFS
 
-Remplacez les identifiants indicatifs avant d’exécuter le conteneur :
+Remplacez les identifiants d’exemple avant d’exécuter le conteneur :
 
 ```bash
 docker run -d \
@@ -49,13 +49,13 @@ docker run -d \
 
 :::warning[Définir les identifiants à la création du conteneur]
 
-Définissez des variables d’environnement `RUSTFS_ACCESS_KEY` et `RUSTFS_SECRET_KEY` uniques avant d’exposer RustFS sur un réseau. N’utilisez pas la valeur bien connue `rustfsadmin` pour l’un ou l’autre des identifiants. Si le conteneur a été démarré sans identifiants personnalisés, arrêtez-le et recréez-le avec les deux options `-e` indiquées ci-dessus. Le volume `rustfs-data` reste intact.
+Définissez des variables d’environnement `RUSTFS_ACCESS_KEY` et `RUSTFS_SECRET_KEY` uniques avant d’exposer RustFS sur un réseau. N’utilisez pas la valeur par défaut connue `rustfsadmin` pour l’un ou l’autre de ces identifiants. Si le conteneur a été démarré sans identifiants personnalisés, arrêtez-le et recréez-le avec les deux options `-e` indiquées ci-dessus. Le volume `rustfs-data` reste intact.
 
 :::
 
-### Variables d’environnement ou indicateurs de ligne de commande
+### Variables d’environnement ou options de ligne de commande
 
-L’exemple ci-dessus configure RustFS avec des variables d’environnement. Vous pouvez transmettre les mêmes réglages sous forme d’indicateurs de ligne de commande. Lorsque les deux sont présents, les indicateurs de ligne de commande l’emportent :
+L’exemple ci-dessus configure RustFS avec des variables d’environnement. Vous pouvez transmettre les mêmes réglages sous forme d’options de ligne de commande. Lorsque les deux sont présents, les options de ligne de commande l’emportent :
 
 ```bash
 docker run -d \
@@ -73,7 +73,7 @@ docker run -d \
 
 ## 5. Monter un répertoire de l’hôte [#bind-mount-a-host-directory]
 
-Le volume nommé ci-dessus ne demande aucune préparation supplémentaire. Si vous montez plutôt un répertoire de l’hôte (`-v /path/on/host:/data`), gardez à l’esprit que le conteneur s’exécute sous l’utilisateur non root `rustfs`, d’identifiant `10001`. Le répertoire de l’hôte doit appartenir à `10001`, sinon vous rencontrerez des erreurs « permission denied » :
+Le volume nommé ci-dessus ne demande aucune préparation supplémentaire. Si vous montez plutôt un répertoire de l’hôte (`-v /path/on/host:/data`), gardez à l’esprit que le conteneur s’exécute sous l’utilisateur sans privilèges root `rustfs`, d’identifiant `10001`. Le répertoire de l’hôte doit appartenir à `10001`, sinon vous rencontrerez des erreurs « permission denied » :
 
 ```bash
 chown -R 10001:10001 /path/to/host_directory
@@ -104,7 +104,7 @@ Exécutez la commande depuis la racine du dépôt :
 docker compose --profile observability up -d
 ```
 
-Le fichier Compose utilise un conteneur d’initialisation pour accorder les droits d’accès corrects à `rustfs` : le service `rustfs_perms` ci-dessous attribue la propriété des volumes montés à `10001` avant le démarrage de `rustfs`, et `depends_on` attend la fin de cette opération. Pour conserver des journaux persistants et accessibles, le répertoire de journaux de l’hôte est mappé sur le chemin `/var/log/rustfs/` du conteneur :
+Le fichier Compose utilise un conteneur d’initialisation pour accorder les droits d’accès corrects à `rustfs` : le service `rustfs_perms` ci-dessous attribue la propriété des volumes montés à `10001` avant le démarrage de `rustfs`, et `depends_on` attend la fin de cette opération. Pour conserver des journaux persistants et accessibles, le répertoire de journaux de l’hôte est monté sur le chemin `/var/log/rustfs/` du conteneur :
 
 ```yaml title="docker-compose.yml"
   services:
@@ -140,7 +140,7 @@ Si vous ne voulez que RustFS, sans Grafana, Prometheus ni les autres services d�
 docker compose -f docker-compose.yml up -d rustfs
 ```
 
-Cela ne démarre que le conteneur `rustfs-server`. Que vous démarriez uniquement `rustfs-server` ou la pile complète, l’API S3 est servie à l’adresse `http://localhost:9000` et la Console RustFS à l’adresse `http://localhost:9001`. Ouvrez la Console dans un navigateur et connectez-vous avec la clé d’accès et la clé secrète configurées ci-dessus. Générez une clé secrète robuste, par exemple avec `openssl rand -base64 24`, et n’utilisez jamais les valeurs indicatives en production.
+Cela ne démarre que le conteneur `rustfs-server`. Que vous démarriez uniquement `rustfs-server` ou la pile complète, l’API S3 est accessible à l’adresse `http://localhost:9000` et la Console RustFS à l’adresse `http://localhost:9001`. Ouvrez la Console dans un navigateur et connectez-vous avec la clé d’accès et la clé secrète configurées ci-dessus. Générez une clé secrète robuste, par exemple avec `openssl rand -base64 24`, et n’utilisez jamais les valeurs d’exemple en production.
 
 Pour Docker Compose, définissez des valeurs uniques de `RUSTFS_ACCESS_KEY` et `RUSTFS_SECRET_KEY` dans l’environnement du service `rustfs`, ou dans le fichier d’environnement utilisé pour la substitution de variables, puis recréez le service avec `docker compose up -d rustfs`.
 
@@ -166,7 +166,7 @@ docker run -d \
   rustfs/rustfs:latest
 ```
 
-Ajoutez les entrées à `/etc/hosts` sur **chaque** nœud :
+Ajoutez les entrées suivantes dans `/etc/hosts` sur **chaque** nœud :
 
 ```ini title="/etc/hosts"
 192.168.1.1 node1

@@ -1,6 +1,6 @@
 ---
 title: "Intégrations"
-description: "Intégrez RustFS à des reverse proxies, des outils de sauvegarde, des systèmes d’analyse de données, des plateformes d’IA et cloud native, des plateformes d’observabilité, des registres de conteneurs et des outils DevOps."
+description: "Intégrez RustFS à des proxys inverses, des outils de sauvegarde, des systèmes d’analyse de données, des plateformes d’IA et cloud native, des plateformes d’observabilité, des registres de conteneurs et des outils DevOps."
 ---
 
 Utilisez cette section pour connecter **RustFS** à des plateformes d’infrastructure et d’applications via son API compatible avec S3.

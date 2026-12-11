@@ -38,4 +38,4 @@ La version Windows de RustFS est destinée uniquement au développement et au d�
 
 ## Services professionnels
 
-Pour les déploiements complexes, contactez l’assistance à hello@rustfs.com.
+Pour les déploiements complexes, contactez l’assistance à l’adresse hello@rustfs.com.

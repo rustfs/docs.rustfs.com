@@ -14,7 +14,7 @@ Chaque pool de stockage est divisé en un ou plusieurs ensembles d’effacement.
 - nombre maximal de shards indisponibles pouvant être reconstruits : `M`
 - efficacité de capacité approximative : `(N - M) / N`
 
-Par exemple, un ensemble de 16 disques avec `EC:4` stocke 12 shards de données et 4 shards de parité. Son efficacité de capacité approximative est de 75 % avant la surcharge du système de fichiers, des métadonnées et de l’exploitation.
+Par exemple, un ensemble de 16 disques avec `EC:4` stocke 12 shards de données et 4 shards de parité. Son efficacité de capacité approximative est de 75 % avant le surcoût lié au système de fichiers, aux métadonnées et à l’exploitation.
 
 :::note[Domaines de défaillance]
 
@@ -28,11 +28,11 @@ Nous recommandons de ne pas définir `RUSTFS_STORAGE_CLASS_STANDARD`, sauf si vo
 
 | Disques par ensemble d’effacement (`N`) | Parité STANDARD automatique | Shards de données | Efficacité approximative |
 | --- | --- | --- | --- |
-| 1 | `EC:0` | 1 | 100% |
-| 2–3 | `EC:1` | `N - 1` | 50%–67% |
-| 4–5 | `EC:2` | `N - 2` | 50%–60% |
-| 6–7 | `EC:3` | `N - 3` | 50%–57% |
-| 8–16 | `EC:4` | `N - 4` | 50%–75% |
+| 1 | `EC:0` | 1 | 100 % |
+| 2–3 | `EC:1` | `N - 1` | 50 %–67 % |
+| 4–5 | `EC:2` | `N - 2` | 50 %–60 % |
+| 6–7 | `EC:3` | `N - 3` | 50 %–57 % |
+| 8–16 | `EC:4` | `N - 4` | 50 %–75 % |
 
 Les ensembles d’effacement à plusieurs disques contiennent entre 2 et 16 disques. Un déploiement à un seul disque est une disposition distincte, avec une parité nulle.
 
@@ -56,7 +56,7 @@ $$
 160\ \text{TiB} \times \frac{16-4}{16} = 120\ \text{TiB}
 $$
 
-Réservez une capacité supplémentaire pour XFS, les métadonnées d’objets, la gestion des versions, les chargements incomplets, la réparation des données et une marge d’exploitation normale. Considérez le résultat comme une estimation de planification, et non comme un espace disponible garanti.
+Réservez une capacité supplémentaire pour XFS, les métadonnées des objets, la gestion des versions, les chargements incomplets, la réparation des données et une marge d’exploitation normale. Considérez le résultat comme une estimation de planification, et non comme un espace disponible garanti.
 
 ## Configurer la parité
 
@@ -81,7 +81,7 @@ Les réglages explicites doivent respecter toutes les règles suivantes :
 
 - la parité ne doit pas dépasser la moitié des disques de chaque ensemble cible : `M <= N / 2`
 - la parité STANDARD doit être supérieure ou égale à la parité REDUCED_REDUNDANCY lorsque les deux sont différentes de zéro
-- la parité configurée doit être valide pour chaque pool, y compris le pool le plus étroit
+- la parité configurée doit être valide pour chaque pool, y compris celui dont les ensembles sont les plus étroits
 
 Au démarrage, RustFS valide les classes de stockage explicites pour chaque pool. Une valeur non valide fait échouer le démarrage, au lieu de réduire la parité silencieusement. Retirez la valeur STANDARD explicite pour revenir à la parité automatique par pool, ou choisissez une valeur que chaque pool peut satisfaire.
 
@@ -106,7 +106,7 @@ Avant de démarrer ou de redémarrer RustFS :
 3. Estimez la capacité utile et réservez une marge d’exploitation.
 4. Conservez la même configuration d’environnement du service sur chaque nœud.
 
-Après le démarrage, utilisez la page **Status** de la Console ou `rc admin info cluster` pour confirmer la disposition du backend, la parité du codage d’effacement, la disponibilité des disques et l’appartenance aux pools. Consultez [Vérification de l’état](/fr/operations/status-check) pour la procédure complète.
+Après le démarrage, utilisez la page **Status** (État) de la Console ou `rc admin info cluster` pour confirmer la disposition du backend de stockage, la parité du codage d’effacement, la disponibilité des disques et l’appartenance aux pools. Consultez [Vérification de l’état](/fr/operations/status-check) pour la procédure complète.
 
 ## Étapes suivantes
 

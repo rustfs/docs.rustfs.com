@@ -47,4 +47,4 @@ curl -fsS http://<node-hostname>:9000/health/ready
 
 ## Étapes suivantes
 
-Consultez [Contrôle de l’état](/fr/operations/status-check) pour une validation supplémentaire après la mise à niveau.
+Consultez [Contrôle d’état](/fr/operations/status-check) pour une validation supplémentaire après la mise à niveau.

@@ -3,7 +3,7 @@ title: "GreptimeDB"
 description: "Exécutez GreptimeDB avec RustFS comme backend de stockage objet compatible avec S3."
 ---
 
-Ce guide connecte [GreptimeDB](https://github.com/GreptimeTeam/greptimedb) — la base de données de séries temporelles open source et cloud native — à **RustFS** comme backend de stockage objet. Vous allez démarrer une instance autonome dont la section `[storage]` pointe vers un compartiment (bucket) RustFS, écrire des lignes de séries temporelles via l’API SQL, puis confirmer les fichiers Parquet et les manifestes dans le compartiment. Le flux a été validé avec `greptime/greptimedb` (branche main, commit `179ff8e5`) face à `rustfs/rustfs-x86-musl:v2.3.1`.
+Ce guide connecte [GreptimeDB](https://github.com/GreptimeTeam/greptimedb) — la base de données de séries temporelles open source et cloud native — à **RustFS** comme backend de stockage objet. Vous allez démarrer une instance autonome dont la section `[storage]` pointe vers un compartiment (bucket) RustFS, écrire des lignes de séries temporelles via l’API SQL, puis vérifier la présence des fichiers Parquet et des manifestes dans le compartiment. Le flux a été validé avec `greptime/greptimedb` (branche main, commit `179ff8e5`) sur `rustfs/rustfs-x86-musl:v2.3.1`.
 
 Vous avez besoin de Docker, ou d’un binaire GreptimeDB local. Ce déploiement est destiné aux tests d’intégration locaux, pas à la production.
 
@@ -15,11 +15,11 @@ flowchart LR
 	DB -->|"SST + manifests"| RustFS["RustFS :9000"]
 ```
 
-GreptimeDB conserve localement son journal d’écriture anticipée et les données récentes, puis persiste les SSTables (Parquet) et les manifestes de table vers le stockage objet. Pointer le backend de stockage vers RustFS fait du compartiment l’emplacement durable de toutes les données de tables.
+GreptimeDB conserve localement son journal d’écriture anticipée (WAL) et les données récentes, puis enregistre les SSTables (Parquet) et les manifestes de table dans le stockage objet. Pointer le backend de stockage vers RustFS fait du compartiment l’emplacement durable de toutes les données de tables.
 
 ## 1. Configurer le backend de stockage
 
-Créez le compartiment et un fichier de configuration avec une section de stockage S3, en remplaçant toutes les valeurs de connexion indicatives :
+Créez le compartiment et un fichier de configuration avec une section de stockage S3, en remplaçant les valeurs de connexion d’exemple :
 
 ```toml title="greptimedb.toml"
 [storage]
@@ -90,7 +90,7 @@ greptimedb/data/greptime/greptime_private/1025/1025_0000000000/b11e8b25-5763-4f0
 greptimedb/data/greptime/greptime_private/1025/1025_0000000000/manifest/00000000000000000001.json
 ```
 
-Chaque base de données obtient un répertoire sous `data/`, et les fichiers `manifest/*.json` de chaque région décrivent les SSTables que GreptimeDB relit pendant les requêtes.
+Chaque base de données dispose d’un répertoire sous `data/`, et les fichiers `manifest/*.json` de chaque région décrivent les SSTables que GreptimeDB lit pendant les requêtes.
 
 ![Données GreptimeDB stockées dans la Console RustFS](./images/rustfs-greptimedb-data.png)
 
@@ -116,11 +116,11 @@ Le point de terminaison HTTP `/v1/sql` n’accepte que les corps encodés en for
 
 ### Le compartiment reste vide
 
-GreptimeDB vide les memtables vers le stockage objet de façon asynchrone. Exécutez quelques insertions supplémentaires et attendez quelques secondes, ou déclenchez un vidage manuel, puis listez de nouveau le compartiment.
+GreptimeDB transfère les memtables vers le stockage objet de façon asynchrone. Exécutez quelques insertions supplémentaires et attendez quelques secondes, ou déclenchez un vidage manuel, puis listez de nouveau le compartiment.
 
 ### Le démarrage échoue avec une erreur S3
 
-Vérifiez que `endpoint` inclut le schéma, que le compartiment existe, et que `access_key_id`/`secret_access_key` correspondent à une clé d’accès RustFS. La valeur `root` est facultative, mais elle conserve l’arborescence des tables sous un préfixe connu.
+Vérifiez que `endpoint` inclut le schéma, que le compartiment existe, et que `access_key_id`/`secret_access_key` correspondent à une clé d’accès RustFS. La valeur `root` est facultative, mais elle regroupe l’arborescence des tables sous un préfixe dédié.
 
 ## Étapes suivantes
 

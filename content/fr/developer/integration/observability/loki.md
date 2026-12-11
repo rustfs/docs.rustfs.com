@@ -16,7 +16,7 @@ flowchart LR
 	Init["init-bucket job"] -->|"create my-bucket"| RustFS
 ```
 
-Loki ingère les flux de journaux dans un chunk en mémoire et un journal d’écriture anticipée, transfère les chunks compressés vers le stockage objet dès qu’un flux devient inactif, et envoie les fichiers d’index TSDB vers le même compartiment. Les requêtes localisent les chunks via l’index et les lisent depuis le stockage objet.
+Loki ingère les flux de journaux dans un chunk en mémoire et un journal d’écriture anticipée (WAL), transfère les chunks compressés vers le stockage objet dès qu’un flux devient inactif, et envoie les fichiers d’index TSDB dans le même compartiment (bucket). Les requêtes localisent les chunks via l’index et les lisent depuis le stockage objet.
 
 ## 1. Créer les fichiers du projet
 
@@ -27,7 +27,7 @@ mkdir rustfs-loki
 cd rustfs-loki
 ```
 
-Créez un fichier d’environnement et remplacez les deux valeurs d’identifiants indicatives :
+Créez un fichier d’environnement et remplacez les deux valeurs d’exemple par vos identifiants :
 
 ```ini title=".env"
 RUSTFS_ACCESS_KEY=<your-access-key>
@@ -162,7 +162,7 @@ docker compose up -d
 docker compose ps -a
 ```
 
-Loki est prêt quand le point de terminaison de readiness répond :
+Loki est prêt lorsque le point de terminaison d’état de préparation répond :
 
 ```bash
 curl -s http://localhost:3100/ready
@@ -270,7 +270,7 @@ docker compose down --volumes
 
 ### Loki bride les écritures et signale « disk usage exceeded threshold »
 
-Loki surveille le disque qui héberge son journal d’écriture anticipée et bride l’ingester lorsque l’utilisation dépasse 90 pour cent. Assurez-vous que le volume derrière `path_prefix` dispose de suffisamment d’espace libre, ou exécutez le conteneur avec un tmpfs pour le WAL lorsque la machine est par ailleurs saine.
+Loki surveille le disque qui héberge son journal d’écriture anticipée et bride l’ingester lorsque l’utilisation dépasse 90 %. Assurez-vous que le volume derrière `path_prefix` dispose de suffisamment d’espace libre, ou exécutez le conteneur avec un tmpfs pour le WAL lorsque la machine fonctionne normalement par ailleurs.
 
 ### L’anneau signale des erreurs de connexion au port 8500
 
@@ -278,7 +278,7 @@ Le magasin clé-valeur par défaut de l’anneau est Consul. Pour un déploiemen
 
 ### Les requêtes de push échouent avec « Ingester is shutting down »
 
-L’ingester n’a jamais atteint un état en cours d’exécution — généralement un conteneur restant d’un démarrage antérieur en échec. Supprimez le conteneur avec `docker compose down` et redémarrez-le, ou consultez les journaux pour identifier l’erreur de stockage sous-jacente.
+L’ingester n’a jamais atteint l’état actif — généralement à cause d’un conteneur résiduel issu d’un démarrage précédent ayant échoué. Supprimez le conteneur avec `docker compose down` et redémarrez-le, ou consultez les journaux pour identifier l’erreur de stockage sous-jacente.
 
 ### Réponses AccessDenied ou 403
 

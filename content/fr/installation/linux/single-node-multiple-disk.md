@@ -1,9 +1,9 @@
 ---
-title: "Installation de RustFS en mode nœud unique, disques multiples"
+title: "Installation de RustFS en mode nœud unique, plusieurs disques"
 description: "Installez RustFS sur un seul serveur et répartissez les données sur plusieurs disques."
 ---
 
-En mode nœud unique, disques multiples (SNMD), un serveur répartit les données en fragments sur plusieurs disques de données. Chaque objet est découpé en K fragments de données et M fragments de parité (codage d’effacement) : la perte d’au plus M disques n’entraîne pas de perte de données.
+En mode nœud unique, plusieurs disques (SNMD), un serveur répartit les données en fragments sur plusieurs disques de données. Chaque objet est découpé en K fragments de données et M fragments de parité (codage d’effacement) : la perte d’au plus M disques n’entraîne pas de perte de données.
 
 :::warning
 
@@ -81,11 +81,11 @@ netstat -ntpl
 tail -f /var/log/rustfs/rustfs*.log
 ```
 
-5. Accédez à la Console : saisissez l’adresse IP du serveur et le port de la Console (9001 par défaut) dans un navigateur. Vous devriez voir :
+5. Ouvrez la Console : dans un navigateur, accédez à `http://<server-ip>:9001`. Vous devriez voir :
 
 ![Console](./images/console.jpg)
 
 ## Étapes suivantes
 
-- Vous avez besoin d’une tolérance aux pannes au niveau du nœud et d’une évolutivité horizontale ? Consultez le [mode nœuds multiples, disques multiples (MNMD)](./multiple-node-multiple-disk.md).
+- Vous avez besoin d’une tolérance aux pannes au niveau du nœud et d’une évolutivité horizontale ? Consultez le [mode plusieurs nœuds, plusieurs disques (MNMD)](./multiple-node-multiple-disk.md).
 - Vous ne faites qu’expérimenter ? Le [mode nœud unique, disque unique (SNSD)](./single-node-single-disk.md) est plus simple à mettre en place.

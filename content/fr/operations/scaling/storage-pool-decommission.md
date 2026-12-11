@@ -17,9 +17,9 @@ La mise hors service diffère du [rééquilibrage](./data-rebalancing.md) : le
 Avant de commencer :
 
 - Conservez au moins un pool actif après l’opération.
-- Vérifiez que les pools restants disposent d’assez de capacité libre. RustFS exige que leur espace libre couvre les octets utilisés en cours de vidage, plus une marge de 30 %.
+- Vérifiez que les pools restants disposent d’assez de capacité libre. RustFS exige que leur espace libre couvre les octets utilisés en cours de vidage, plus une marge de 30 %.
 - Confirmez que chaque nœud et chaque disque est sain, et qu’aucun rééquilibrage n’est en cours.
-- Sauvegardez les données critiques et planifiez l’opération pendant une période de plus faible trafic.
+- Sauvegardez les données critiques et planifiez l’opération pendant une période de faible trafic.
 - Notez l’ID exact du pool et l’expression de volumes avant de sélectionner la cible.
 
 L’annulation d’une mise hors service n’annule pas les déplacements déjà effectués. Les objets déjà relocalisés restent dans les pools de destination.
@@ -56,7 +56,7 @@ rc alias set rustfs http://<server-ip>:9000 <your-access-key> <your-secret-key>
 rc admin pool list rustfs
 ```
 
-Démarrez la mise hors service du pool `0` à l’aide de son ID à base zéro :
+Démarrez la mise hors service du pool `0` à l’aide de son identifiant indexé à partir de zéro :
 
 ```bash
 rc admin decommission start rustfs 0 --by-id
@@ -116,4 +116,4 @@ Confirmez que le statut est `complete` et que les compteurs d’objets et d’oc
 rc admin pool list rustfs
 ```
 
-Vérifiez que seuls les pools actifs prévus subsistent. Lisez des objets qui résidaient auparavant sur le pool mis hors service, puis écrivez un nouvel objet de test par le point de terminaison S3.
+Vérifiez que seuls les pools actifs prévus subsistent. Lisez des objets qui résidaient auparavant sur le pool mis hors service, puis écrivez un nouvel objet de test via le point de terminaison S3.

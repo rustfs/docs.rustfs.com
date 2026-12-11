@@ -12,7 +12,7 @@ RustFS utilise deux écouteurs par défaut. Vous pouvez modifier les deux adress
 | Port | Écouteur | Configuré par | Trafic |
 | --- | --- | --- | --- |
 | `9000` | API S3 | `RUSTFS_ADDRESS` / `--address` | API objet S3, API d’administration et RPC interne de nœud à nœud sous `/rustfs/rpc/` et `/rustfs/peer/` |
-| `9001` | Console | `RUSTFS_CONSOLE_ADDRESS` / `--console-address` | Console web intégrée sous `/rustfs/console/` ; désactivez-la avec `RUSTFS_CONSOLE_ENABLE=false` |
+| `9001` | Console | `RUSTFS_CONSOLE_ADDRESS` / `--console-address` | Console intégrée (interface web) sous `/rustfs/console/` ; désactivez-la avec `RUSTFS_CONSOLE_ENABLE=false` |
 
 :::note[Connectivité entre nœuds]
 
@@ -40,13 +40,13 @@ L’écouteur S3 sur le port **9000** sert des points de terminaison de sonde no
 
 | Point de terminaison | Port | Signification |
 | --- | --- | --- |
-| `GET /health`, `HEAD /health`, `GET /health/live`, `GET /minio/health/live` | 9000 | Vivacité — renvoie `200` tant que le processus est actif |
+| `GET /health`, `HEAD /health`, `GET /health/live`, `GET /minio/health/live` | 9000 | Vivacité (liveness) — renvoie `200` tant que le processus est actif |
 | `GET /health/ready` | 9000 | État de préparation — `200` seulement lorsque le stockage, l’IAM et l’intégrité des pairs sont prêts ; `503` sinon |
 | `GET /minio/health/ready` | 9000 | Alias compatible avec MinIO de la sonde d’état de préparation |
 | `GET /minio/health/cluster`, `GET /minio/health/cluster/read` | 9000 | Intégrité d’écriture et de lecture du cluster (exige en plus le quorum de verrouillage) |
 | `GET /rustfs/console/health` | 9001 | Intégrité du processus Console |
 
-Un nœud à l’état de préparation répond `200` avec `"ready": true`. Un nœud dégradé répond `503` avec le détail par dépendance :
+Un nœud prêt répond `200` avec `"ready": true`. Un nœud dégradé répond `503` avec le détail par dépendance :
 
 ```bash title="Probe examples"
 curl -fsS http://localhost:9000/health
@@ -54,7 +54,7 @@ curl -s http://<node>:9000/health/ready | jq
 curl -fsS http://localhost:9001/rustfs/console/health
 ```
 
-L’objet `details` indique `storage` / `iam` / `lock` (et `kms` lorsqu’il est configuré), et `degradedReasons` liste des causes lisibles par une machine telles que `storage_quorum_unavailable`, `iam_not_ready` ou `lock_quorum_unavailable`.
+L’objet `details` indique `storage` / `iam` / `lock` (et `kms` lorsqu’il est configuré), et `degradedReasons` liste des causes lisibles par machine telles que `storage_quorum_unavailable`, `iam_not_ready` ou `lock_quorum_unavailable`.
 
 ## État du cluster
 
@@ -75,7 +75,7 @@ rc admin info cluster rustfs
 
 La vue d’ensemble indique l’état du cluster, la version de RustFS, le nombre de serveurs et de disques, le type de backend et la parité du codage d’effacement. La liste des nœuds montre la durée de fonctionnement, la connectivité réseau, la disponibilité des disques et l’appartenance aux pools. La liste des disques montre l’état de chaque disque ainsi que l’emplacement du pool, de l’ensemble et du disque.
 
-Pour une sortie lisible par une machine, demandez le JSON :
+Pour une sortie lisible par machine, demandez le JSON :
 
 ```bash
 rc admin info cluster rustfs --json
@@ -106,7 +106,7 @@ Utilisez la sortie JSON lorsque vous collectez les valeurs dans un script ou une
 rc admin info cluster rustfs --json
 ```
 
-Les commandes d’information d’administration exigent des identifiants disposant des permissions correspondantes de l’API d’administration RustFS.
+Les commandes d’information d’administration exigent des identifiants disposant des autorisations correspondantes de l’API d’administration RustFS.
 
 ## Étapes suivantes
 

@@ -25,7 +25,7 @@ Vérifiez que les exigences suivantes sont satisfaites avant le déploiement.
 ## Système de fichiers et disques
 
 - **Disques de données dédiés** : utilisez des disques dédiés pour les données RustFS. Ne les partagez pas avec le système d’exploitation.
-- **Système de fichiers** : utilisez XFS ou ext4 avec des options de montage orientées performances, telles que `noatime`.
+- **Système de fichiers** : utilisez XFS ou ext4 avec des options de montage optimisées pour les performances, telles que `noatime`.
 - **Configuration des disques** : utilisez le JBOD (volumes indépendants). N’utilisez pas le RAID matériel.
 - **Permissions** : assurez-vous que l’utilisateur RustFS dispose d’un accès en lecture et en écriture aux répertoires de données.
 
@@ -41,7 +41,7 @@ Vérifiez que les exigences suivantes sont satisfaites avant le déploiement.
 
 - **Utilisateur dédié** : exécutez RustFS sous un utilisateur dédié (par exemple, `rustfs-user`).
 - **Permissions des fichiers** : restreignez l’accès aux binaires et aux fichiers de configuration.
-- **SELinux/AppArmor** : configurez des politiques qui autorisent les opérations RustFS, ou désactivez SELinux ou AppArmor si c’est approprié.
+- **SELinux/AppArmor** : configurez des politiques qui autorisent les opérations RustFS, ou désactivez-les le cas échéant.
 - **systemd** : configurez correctement le fichier de service systemd (`User=`, `ExecStart=`, variables d’environnement).
 
 ## Autres points

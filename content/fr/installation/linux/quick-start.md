@@ -32,7 +32,7 @@ Service port: 9000,  Console port: 9001,  Data directory: /data/rustfs0
 
 ## 2. Définir vos identifiants
 
-Le fichier de configuration généré contient des identifiants indicatifs. Définissez votre propre clé d’accès et votre propre clé secrète, puis redémarrez le service :
+Le fichier de configuration généré contient des identifiants d’exemple. Définissez votre propre clé d’accès et votre propre clé secrète, puis redémarrez le service :
 
 ```ini title="/etc/default/rustfs" {1,2}
 RUSTFS_ACCESS_KEY=<your-access-key>
@@ -48,7 +48,7 @@ sudo systemctl status rustfs --no-pager   # should report: active (running)
 
 :::warning[Ne conservez pas les identifiants par défaut]
 
-Si `RUSTFS_ACCESS_KEY` et `RUSTFS_SECRET_KEY` ne sont pas définis, le serveur revient à la valeur intégrée par défaut `rustfsadmin` / `rustfsadmin`. C’est acceptable pour un test local éphémère, jamais pour une instance accessible à d’autres personnes.
+Si `RUSTFS_ACCESS_KEY` et `RUSTFS_SECRET_KEY` ne sont pas définis, le serveur utilise par défaut la paire intégrée `rustfsadmin` / `rustfsadmin`. C’est acceptable pour un test local éphémère, mais jamais pour une instance accessible à d’autres personnes.
 
 :::
 
@@ -86,7 +86,7 @@ L’installation rapide exécute RustFS en mode **nœud unique, disque unique (S
 
 - **Planifier un déploiement de production** — choisissez une topologie, puis suivez le guide correspondant :
   - [Nœud unique, disque unique (SNSD)](./single-node-single-disk.md) — développement et petites charges
-  - [Nœud unique, disques multiples (SNMD)](./single-node-multiple-disk.md) — tolérance aux pannes de disque sur une seule machine
-  - [Nœuds multiples, disques multiples (MNMD)](./multiple-node-multiple-disk.md) — disponibilité et montée en charge de niveau production, avec les [listes de contrôle préalables à l’installation](../requirement/checklists/index.md)
+  - [Nœud unique, plusieurs disques (SNMD)](./single-node-multiple-disk.md) — tolérance aux pannes de disque sur une seule machine
+  - [Plusieurs nœuds, plusieurs disques (MNMD)](./multiple-node-multiple-disk.md) — disponibilité et montée en charge de niveau production, avec les [listes de contrôle préalables à l’installation](../requirement/checklists/index.md)
 - **Vous préférez les conteneurs ?** — [Installer avec un conteneur](../container/index.md)
 - **Connecter votre application** — [SDK et exemples](../../developer/sdk/index.md)

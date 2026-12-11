@@ -89,7 +89,7 @@ RUSTFS_KMS_VAULT_MOUNT_PATH=transit
 
 Vault Transit conserve les versions historiques des clés : la rotation d’une clé Transit ne rend donc pas, à elle seule, illisibles les objets enveloppés avec une version antérieure. Laissez les anciennes versions activées tant que des objets en dépendent.
 
-Pour un guide de déploiement OpenBao complet — configuration TLS, engines de secrets, politique à privilèges minimaux et vérification SSE-KMS de bout en bout — voir [OpenBao](./openbao.md). OpenBao conserve la surface d'API de Vault, donc le même backend `vault-transit` s'applique.
+Pour un guide de déploiement OpenBao complet — configuration TLS, moteurs de secrets, politique de moindre privilège et vérification SSE-KMS de bout en bout — consultez [OpenBao](./openbao.md). OpenBao conserve la surface d’API de Vault, si bien que le même backend `vault-transit` s’applique.
 
 
 ## Créer et sélectionner la clé par défaut

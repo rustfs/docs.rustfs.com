@@ -16,7 +16,7 @@ Les politiques de compartiment et les politiques IAM ont des rôles distincts 
 | Politique de compartiment | Un compartiment | Accorder un accès public, ajouter des restrictions au niveau de la ressource ou autoriser l’accès à un seul compartiment. |
 | Politique IAM | Un utilisateur ou un groupe | Définir ce qu’une identité authentifiée peut faire sur une ou plusieurs ressources. |
 
-Un `Deny` explicite l’emporte sur un `Allow`. Les propriétaires du compartiment peuvent toujours lire, remplacer ou supprimer la politique de compartiment, afin qu’une instruction de refus ne puisse pas verrouiller définitivement l’administration des politiques.
+Un `Deny` explicite l’emporte sur un `Allow`. Les propriétaires du compartiment peuvent toujours lire, remplacer ou supprimer la politique de compartiment, afin qu’une instruction de refus ne puisse pas bloquer définitivement l’administration des politiques.
 
 RustFS implémente les opérations S3 standard `PutBucketPolicy`, `GetBucketPolicy`, `GetBucketPolicyStatus` et `DeleteBucketPolicy`.
 
@@ -31,8 +31,8 @@ Une instruction avec `"Principal": "*"` peut accorder un accès sans authentific
 ### Prérequis
 
 - Créez le compartiment cible avant d’appliquer une politique.
-- Configurez l’AWS CLI avec un identifiant RustFS et la région `us-east-1`.
-- Utilisez un identifiant autorisé à effectuer l’action de gestion de politique requise.
+- Configurez AWS CLI avec des identifiants RustFS et la Région `us-east-1`.
+- Utilisez des identifiants autorisés à effectuer l’action de gestion de politique requise.
 
 Définissez des variables réutilisables :
 
@@ -164,7 +164,7 @@ La suppression d’une politique de compartiment ne supprime que cette politique
 
 ## Vérification
 
-Chargez un objet de test avec un identifiant authentifié :
+Chargez un objet de test avec des identifiants authentifiés :
 
 ```bash
 printf 'hello from RustFS\n' > /tmp/hello.txt

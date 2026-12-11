@@ -5,7 +5,7 @@ description: "Compilez, configurez et utilisez la passerelle SFTP de RustFS pour
 
 RustFS inclut une passerelle SSH File Transfer Protocol (SFTP) qui expose les compartiments (buckets) et les objets aux clients SFTP sur une connexion SSH chiffrée. Vous pouvez répertorier et créer des compartiments, puis charger, télécharger, renommer ou supprimer des objets, tandis que RustFS applique les autorisations de l’utilisateur authentifié de la gestion des identités et des accès (IAM).
 
-SFTP est une fonctionnalité de compilation facultative et n’est pas incluse dans la compilation RustFS par défaut. Compilez RustFS avec la fonctionnalité `sftp` ou `full` avant d’activer l’écouteur. L’écouteur est désactivé par défaut à l’exécution.
+SFTP est une option de compilation facultative qui n’est pas incluse dans le binaire RustFS par défaut. Compilez RustFS avec la fonctionnalité `sftp` ou `full` avant d’activer le point d’écoute. Celui-ci est désactivé par défaut à l’exécution.
 
 ## Vue d’ensemble
 
@@ -57,7 +57,7 @@ Pour activer toutes les fonctionnalités facultatives de RustFS, y compris SFTP,
 
 | Variable | Description | Valeur par défaut |
 | --- | --- | --- |
-| `RUSTFS_SFTP_ENABLE` | Active l’écouteur SFTP. | `false` |
+| `RUSTFS_SFTP_ENABLE` | Active le point d’écoute SFTP. | `false` |
 | `RUSTFS_SFTP_ADDRESS` | Adresse d’écoute des connexions SFTP. | `0.0.0.0:2222` |
 | `RUSTFS_SFTP_HOST_KEY_DIR` | Répertoire contenant au moins une clé d’hôte privée SSH non chiffrée. Obligatoire lorsque SFTP est activé. | Non définie |
 | `RUSTFS_SFTP_READ_ONLY` | Rejette les opérations qui modifient les compartiments ou les objets. | `false` |
@@ -80,7 +80,7 @@ chmod 600 /path/to/sftp-keys/ssh_host_ed25519_key*
 
 La clé d’hôte ne doit pas avoir de phrase secrète. RustFS accepte aussi les clés d’hôte privées ECDSA et RSA décodables.
 
-Sous Unix, chaque fichier ordinaire du répertoire de clés d’hôte ne doit être accessible que par son propriétaire. La commande `ssh-keygen` crée aussi un fichier `.pub` ; conservez-le avec des droits limités au propriétaire, comme indiqué, ou retirez-le, car RustFS ne le lit pas. RustFS refuse de démarrer si le répertoire est absent, s’il ne contient aucune clé privée utilisable, ou s’il contient un fichier ordinaire dont des bits de permission de groupe ou des autres sont positionnés.
+Sous Unix, chaque fichier ordinaire du répertoire de clés d’hôte ne doit être accessible que par son propriétaire. La commande `ssh-keygen` crée aussi un fichier `.pub` ; conservez-le avec des droits limités au propriétaire, comme indiqué, ou supprimez-le, car RustFS ne le lit pas. RustFS refuse de démarrer si le répertoire est absent, s’il ne contient aucune clé privée utilisable, ou s’il contient un fichier ordinaire accordant des droits au groupe ou aux autres utilisateurs.
 
 :::warning[Protégez la clé d’hôte]
 
@@ -88,7 +88,7 @@ Conservez la même clé d’hôte d’un redémarrage à l’autre, afin que les
 
 :::
 
-### Démarrer l’écouteur SFTP
+### Démarrer le point d’écoute SFTP
 
 L’exemple suivant démarre SFTP sur l’interface de bouclage pour un test local :
 
@@ -102,11 +102,11 @@ export RUSTFS_SECRET_KEY=<your-secret-key>
 rustfs /path/to/data
 ```
 
-Pour les connexions distantes, liez l’écouteur à une interface réseau appropriée et autorisez le trafic TCP entrant vers le port SFTP configuré. Cet écouteur est distinct de ceux de l’API S3 et de la Console.
+Pour les connexions distantes, configurez l’écoute sur une interface réseau appropriée et autorisez le trafic TCP entrant vers le port SFTP configuré. Ce point d’écoute est distinct de ceux de l’API S3 et de la Console.
 
 ## Utilisation
 
-Les exemples suivants utilisent le client `sftp` d’OpenSSH, les noms canoniques `my-bucket` et `hello.txt`, ainsi qu’un écouteur local sur le port `2222`.
+Les exemples suivants utilisent le client `sftp` d’OpenSSH, les noms canoniques `my-bucket` et `hello.txt`, ainsi qu’un point d’écoute local sur le port `2222`.
 
 ### Connexion
 
@@ -150,7 +150,7 @@ RustFS implémente le renommage comme une copie côté serveur suivie de la supp
 
 ### Supprimer un objet et un compartiment
 
-Supprimez l’objet, puis retirez le compartiment vide :
+Supprimez l’objet, puis supprimez le compartiment vide :
 
 ```text
 sftp> rm /my-bucket/greeting.txt

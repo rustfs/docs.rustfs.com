@@ -3,7 +3,7 @@ title: "Thanos"
 description: "Exécutez Thanos avec RustFS comme backend de stockage objet S3 pour les blocs Prometheus, déployé avec Docker Compose."
 ---
 
-Ce guide connecte [Thanos](https://github.com/thanos-io/thanos) — l’architecture Prometheus hautement disponible, avec stockage à long terme — à **RustFS** comme stockage objet. Vous allez exécuter Prometheus avec un sidecar Thanos qui charge (upload) les blocs TSDB vers RustFS, puis interroger de nouveau les données historiques via une Store Gateway et un frontal Query. Le flux a été validé avec `thanosio/thanos:v0.37.2`, `prom/prometheus:v2.53.1` et `rustfs/rustfs-x86-musl:v2.3.1`.
+Ce guide connecte [Thanos](https://github.com/thanos-io/thanos) — l’architecture Prometheus hautement disponible, avec stockage à long terme — à **RustFS** comme stockage objet. Vous allez exécuter Prometheus avec un sidecar Thanos qui charge (upload) les blocs TSDB vers RustFS, puis interroger les données historiques via une Store Gateway et un frontal Query. Le flux a été validé avec `thanosio/thanos:v0.37.2`, `prom/prometheus:v2.53.1` et `rustfs/rustfs-x86-musl:v2.3.1`.
 
 Vous avez besoin de Docker avec le plugin Compose. Ce déploiement est destiné aux tests d’intégration locaux, pas à la production.
 
@@ -29,7 +29,7 @@ mkdir rustfs-thanos
 cd rustfs-thanos
 ```
 
-Créez un fichier d’environnement et remplacez les deux valeurs d’identifiants indicatives :
+Créez un fichier d’environnement et remplacez les deux valeurs d’exemple par vos identifiants :
 
 ```ini title=".env"
 RUSTFS_ACCESS_KEY=<your-access-key>
@@ -68,7 +68,7 @@ config:
   insecure: true
 ```
 
-Thanos n’interpole pas lui-même les fichiers `.env`. Avant de démarrer la pile, remplacez les valeurs indicatives par les mêmes valeurs que dans `.env` :
+Thanos n’interpole pas lui-même les fichiers `.env`. Avant de démarrer la pile, remplacez les valeurs d’exemple par celles de `.env` :
 
 ```bash
 sed -i.bak "s|\${RUSTFS_ACCESS_KEY}|$(grep RUSTFS_ACCESS_KEY .env | cut -d= -f2)|;s|\${RUSTFS_SECRET_KEY}|$(grep RUSTFS_SECRET_KEY .env | cut -d= -f2)|" bucket.yml
@@ -189,7 +189,7 @@ volumes:
   store-data:
 ```
 
-Les indicateurs `--storage.tsdb.min-block-duration` et `--storage.tsdb.max-block-duration` désactivent la compaction Prometheus. Le sidecar refuse d’expédier les blocs d’un TSDB en cours de compaction, car les blocs locaux ne correspondraient plus à ceux qui ont été chargés.
+Les indicateurs `--storage.tsdb.min-block-duration` et `--storage.tsdb.max-block-duration` désactivent la compaction Prometheus. Le sidecar refuse de transférer les blocs d’un TSDB en cours de compaction, car les blocs locaux ne correspondraient plus à ceux qui ont été chargés.
 
 ## 2. Valider et démarrer le déploiement
 
@@ -212,11 +212,11 @@ Vérifiez que le sidecar a pris en compte les labels externes de Prometheus :
 docker compose logs sidecar | grep "external labels"
 ```
 
-L’interface Thanos Query répond sur `http://localhost:9091`, et la Console RustFS tourne à l’adresse `http://localhost:9001`.
+L’interface Thanos Query répond sur `http://localhost:9091`, et la Console RustFS est accessible à l’adresse `http://localhost:9001`.
 
 ## 3. Charger un bloc vers RustFS
 
-Le sidecar charge un bloc lorsque Prometheus en compacte un, ce qui se produit à la frontière d’un bloc de deux heures. Pour produire un bloc immédiatement, prenez un instantané du TSDB via l’API d’administration — avec la compaction désactivée, le sidecar expédie directement l’instantané du bloc de tête :
+Le sidecar charge un bloc lorsque Prometheus en compacte un, ce qui se produit à la frontière d’un bloc de deux heures. Pour produire un bloc immédiatement, créez un instantané du TSDB via l’API d’administration — avec la compaction désactivée, le sidecar transfère directement l’instantané du bloc de tête :
 
 ```bash
 curl -s -XPOST http://localhost:9090/api/v1/admin/tsdb/snapshot | head -c 200
@@ -242,7 +242,7 @@ La liste `uploaded` devrait contenir un ID de bloc :
 
 ## 4. Interroger les données historiques depuis RustFS
 
-La Store Gateway synchronise périodiquement le compartiment. Confirmez qu’elle a téléchargé le bloc chargé :
+La Store Gateway synchronise périodiquement le compartiment. Vérifiez qu’elle a téléchargé le bloc envoyé :
 
 ```bash
 docker compose logs store | grep "loaded new block"
@@ -256,7 +256,7 @@ END=$(date -u +%s)
 curl -s "http://localhost:9091/api/v1/query_range?query=up%7Bjob%3D%22prometheus%22%7D&start=$START&end=$END&step=30" | head -c 300
 ```
 
-La Store Gateway sert la réponse à partir des blocs qu’elle a téléchargés depuis RustFS, tandis que le sidecar répond pour la tête active — les deux chemins aboutissent au même point de terminaison Query.
+La Store Gateway sert la réponse à partir des blocs qu’elle a téléchargés depuis RustFS, tandis que le sidecar répond pour le bloc de tête actif — les deux chemins aboutissent au même point de terminaison Query.
 
 ## 5. Vérifier les objets dans RustFS
 

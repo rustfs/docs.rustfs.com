@@ -15,7 +15,7 @@ flowchart LR
 	Cortex -->|"blocks, rules, configs"| RustFS["RustFS :9000"]
 ```
 
-Cortex stocke chaque bloc TSDB, chaque groupe de règles du ruler et chaque configuration d’alertmanager dans le stockage objet. Diriger le backend `s3` vers RustFS fait du compartiment la source de vérité unique pour toutes les données de tenant.
+Cortex stocke chaque bloc TSDB, chaque groupe de règles du ruler et chaque configuration d’alertmanager dans le stockage objet. Diriger le backend `s3` vers RustFS fait du compartiment la source de vérité unique pour toutes les données des locataires (tenants).
 
 ## 1. Créer la configuration Cortex
 
@@ -109,7 +109,7 @@ ts=... caller=cortex.go:469 level=info msg="Cortex started"
 
 ## 3. Envoyer des métriques et des règles
 
-Démarrez un Prometheus qui se collecte lui-même et envoie les métriques en remote write vers Cortex :
+Démarrez un Prometheus qui collecte ses propres métriques et les envoie en remote write vers Cortex :
 
 ```yaml title="prometheus.yml"
 global:
@@ -169,7 +169,7 @@ Listez les préfixes du compartiment :
 rc ls rustfs/cortex/ -r
 ```
 
-La configuration du ruler est arrivée immédiatement, et l’ingester a expédié deux blocs TSDB (chacun avec `chunks`, `index` et `meta.json`) :
+La configuration du ruler est arrivée immédiatement, et l’ingester a transféré deux blocs TSDB (chacun avec `chunks`, `index` et `meta.json`) :
 
 ```text
 fake/01M35WE4B1G6RRKHRV0HSGADY1/chunks/000001
@@ -205,7 +205,7 @@ Cortex utilise `bucket_name`, et non `bucket`. L’adressage de type chemin (pat
 
 ### Les blocs n’apparaissent jamais dans le compartiment
 
-L’ingester n’expédie un bloc qu’après compactage du head à une frontière de `block_ranges_period` (2 h par défaut). Pour les tests, définissez une petite plage telle que `[15m]` avec `ship_interval: 30s` et attendez une période.
+L’ingester ne transfère un bloc qu’après compaction du bloc head à une frontière de `block_ranges_period` (2 h par défaut). Pour les tests, définissez une petite plage telle que `[15m]` avec `ship_interval: 30s` et attendez une période.
 
 ### `Unauthorized` ou listes de compartiment vides
 

@@ -3,7 +3,7 @@ title: "Elasticsearch"
 description: "Utilisez RustFS comme dépôt d’instantanés S3 pour les index Elasticsearch, déployé avec Docker Compose."
 ---
 
-Ce guide connecte [Elasticsearch](https://github.com/elastic/elasticsearch) — le moteur distribué de recherche et d’analyse — à **RustFS** comme dépôt d’instantanés S3 pour ses index. Vous allez démarrer Elasticsearch avec le plugin `repository-s3`, enregistrer un dépôt d’instantanés adossé à RustFS, indexer des documents, prendre un instantané, puis démontrer le cycle complet en supprimant l’index et en le restaurant depuis RustFS. Le flux a été validé avec `docker.elastic.co/elasticsearch/elasticsearch:8.18.0` et `rustfs/rustfs-x86-musl:v2.3.1`.
+Ce guide connecte [Elasticsearch](https://github.com/elastic/elasticsearch) — le moteur de recherche et d’analyse distribué — à **RustFS** comme dépôt d’instantanés S3 pour ses index. Vous allez démarrer Elasticsearch avec le plugin `repository-s3`, enregistrer un dépôt d’instantanés adossé à RustFS, indexer des documents, créer un instantané, puis démontrer le cycle complet en supprimant l’index et en le restaurant depuis RustFS. Le flux a été validé avec `docker.elastic.co/elasticsearch/elasticsearch:8.18.0` et `rustfs/rustfs-x86-musl:v2.3.1`.
 
 Vous avez besoin de Docker avec le plugin Compose. Ce déploiement est destiné aux tests d’intégration locaux, pas à la production.
 
@@ -27,7 +27,7 @@ mkdir rustfs-elasticsearch
 cd rustfs-elasticsearch
 ```
 
-Créez un fichier d’environnement et remplacez les deux valeurs d’identifiants indicatives :
+Créez un fichier d’environnement et remplacez les deux valeurs d’exemple par vos identifiants :
 
 ```ini title=".env"
 RUSTFS_ACCESS_KEY=<your-access-key>
@@ -121,7 +121,7 @@ volumes:
   rustfs-data:
 ```
 
-`repository-s3` est un plugin fourni avec la distribution et s’installe sans accès réseau. Seules la clé d’accès et la clé secrète appartiennent au keystore — les réglages non sécurisés, comme le point de terminaison, doivent figurer dans `elasticsearch.yml`, sinon le nœud refuse de démarrer.
+`repository-s3` est un plugin fourni avec la distribution et s’installe sans accès réseau. Seules la clé d’accès et la clé secrète doivent être stockées dans le keystore — les réglages non sécurisés, comme le point de terminaison, doivent figurer dans `elasticsearch.yml`, sinon le nœud refuse de démarrer.
 
 ## 2. Démarrer le déploiement
 
@@ -164,7 +164,7 @@ curl -s "http://localhost:9200/rustfs_index/_count"
 {"count":5,...}
 ```
 
-## 4. Prendre un instantané
+## 4. Créer un instantané
 
 Créez un instantané avec `wait_for_completion` afin que le résultat soit connu immédiatement :
 
@@ -231,11 +231,11 @@ docker compose down --volumes
 
 ### Le nœud refuse de démarrer avec « non-secure setting ... must be stored inside elasticsearch.yml »
 
-Seuls `s3.client.default.access_key` et `s3.client.default.secret_key` appartiennent au keystore. Le point de terminaison, le protocole, l’accès en adressage de type chemin et la région sont des réglages non sécurisés et doivent être définis dans `elasticsearch.yml`.
+Seuls `s3.client.default.access_key` et `s3.client.default.secret_key` doivent être stockés dans le keystore. Le point de terminaison, le protocole, l’accès en adressage de type chemin et la région sont des réglages non sécurisés et doivent être définis dans `elasticsearch.yml`.
 
 ### Les shards restaurés ou nouveaux restent non assignés
 
-Elasticsearch cesse d’allouer des shards lorsque l’utilisation du disque dépasse le seuil bas (low watermark, 85 pour cent par défaut). Libérez de l’espace disque, ou désactivez le contrôle pour un test local :
+Elasticsearch cesse d’allouer des shards lorsque l’utilisation du disque dépasse le seuil bas (low watermark, 85 % par défaut). Libérez de l’espace disque, ou désactivez le contrôle pour un test local :
 
 ```bash
 curl -s -X PUT "http://localhost:9200/_cluster/settings" \
@@ -245,7 +245,7 @@ curl -s -X PUT "http://localhost:9200/_cluster/settings" \
 
 ### La restauration échoue parce que l’index existe déjà
 
-Une restauration précédente en échec laisse l’index en place. Supprimez-le avec `DELETE /rustfs_index` et relancez la restauration.
+Une tentative de restauration précédente ayant échoué laisse l’index en place. Supprimez-le avec `DELETE /rustfs_index` et relancez la restauration.
 
 ### Réponses AccessDenied ou 403
 

@@ -168,7 +168,7 @@ rc rm rustfs/vitess-backups/ --recursive --force
 
 ### `cannot perform backup without my.cnf`
 
-Si vous transmettez des paramètres de connexion tels que `--db-socket` ou `--db-host`, `vttablet` n’charge pas `my.cnf` et les sauvegardes refusent de s’exécuter. Démarrez `vttablet` avec `--mycnf-file` pointant vers la configuration de l’instance et laissez-le découvrir le socket à partir de là — c’est pourquoi l’instance MySQL se trouve dans le répertoire `vt_0000000100` depuis l’étape 2.
+Si vous transmettez des paramètres de connexion tels que `--db-socket` ou `--db-host`, `vttablet` ne charge pas `my.cnf` et les sauvegardes ne peuvent pas s’exécuter. Démarrez `vttablet` avec `--mycnf-file` pointant vers la configuration de l’instance et laissez-le découvrir le socket à partir de là — c’est pourquoi l’instance MySQL se trouve dans le répertoire `vt_0000000100` depuis l’étape 2.
 
 ### `unknown service vtctlservice.Vtctld`
 
@@ -180,7 +180,7 @@ La cell doit exister avant l’enregistrement des tablets. Exécutez `vtctldclie
 
 ### Erreurs d’analyse d’options telles que `unknown shorthand flag`
 
-Vitess 20 et les versions suivantes normalisent les tirets bas en tirets, donc écrivez les options avec des tirets (`--tablet-path`). Une option longue à un seul tiret, comme `-tablet_dir`, est analysée comme des options abrégées et échoue.
+Vitess 20 et les versions suivantes normalisent les traits de soulignement en tirets ; écrivez donc les options avec des tirets (`--tablet-path`). Une option longue à un seul tiret, comme `-tablet_dir`, est analysée comme des options abrégées et échoue.
 
 ## Étapes suivantes
 

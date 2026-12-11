@@ -144,7 +144,7 @@ Ouvrez la Console RustFS à l’adresse `http://localhost:9001` pour voir les ar
 
 ## 3. Journaliser une exécution d’entraînement
 
-Créez le script client — il s’exécute dans l’image MLflow, qui livre toutes les dépendances :
+Créez le script client — il s’exécute dans l’image MLflow, qui embarque toutes les dépendances :
 
 ```python title="train_demo.py" {12}
 import mlflow
@@ -207,7 +207,7 @@ docker compose restart mlflow
 docker compose exec -w /tmp mlflow python verify.py
 ```
 
-L’appel `list_artifacts` réussit de nouveau face au serveur redémarré, en lisant les mêmes objets dans RustFS.
+L’appel `list_artifacts` réussit de nouveau auprès du serveur redémarré, en lisant les mêmes objets dans RustFS.
 
 ## 5. Arrêter ou réinitialiser le déploiement
 

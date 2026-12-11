@@ -1,15 +1,15 @@
 ---
 title: "Restic"
-description: "Sauvegardez des données locales vers RustFS avec Restic et restaurez des snapshots depuis un dépôt compatible S3."
+description: "Sauvegardez des données locales vers RustFS avec Restic et restaurez des instantanés depuis un dépôt compatible avec S3."
 ---
 
-Restic est un outil de sauvegarde en ligne de commande qui stocke les snapshots dans un dépôt. Cette page montre comment pointer Restic vers RustFS, sauvegarder un répertoire local, restaurer un snapshot et vérifier les objets stockés dans RustFS.
+Restic est un outil de sauvegarde en ligne de commande qui stocke des instantanés (snapshots) dans un dépôt. Cette page montre comment faire pointer Restic vers RustFS, sauvegarder un répertoire local, restaurer un instantané et vérifier les objets stockés dans RustFS.
 
-Vous avez besoin d’une instance RustFS en cours d’exécution, d’un compartiment comme `my-bucket`, de Restic installé, de clés d’accès pour le compartiment et d’un mot de passe pour le dépôt Restic.
+Vous avez besoin d’une instance RustFS en cours d’exécution, d’un compartiment (bucket) tel que `my-bucket`, de Restic installé, de clés d’accès pour le compartiment et d’un mot de passe pour le dépôt Restic.
 
-:::note[Adressage de type chemin]
+:::note[Adressage de type chemin (path-style)]
 
-Le backend S3 de Restic doit utiliser l’adressage de type chemin avec RustFS. Cette page définit `-o s3.bucket-lookup=path` et utilise le nom du compartiment dans l’URL du dépôt.
+Le backend S3 de Restic doit utiliser l’adressage de type chemin (path-style) avec RustFS. Cette page définit `-o s3.bucket-lookup=path` et utilise le nom du compartiment dans l’URL du dépôt.
 
 :::
 
@@ -22,7 +22,7 @@ flowchart LR
 	RustFS --> Bucket["my-bucket/restic"]
 ```
 
-Restic écrit les métadonnées du dépôt et les snapshots de sauvegarde dans RustFS via l’API S3. Le préfixe du dépôt dans cette page est `restic`, et le compartiment est `my-bucket`.
+Restic écrit les métadonnées du dépôt et les instantanés de sauvegarde dans RustFS via l’API S3. Le préfixe du dépôt dans cette page est `restic`, et le compartiment est `my-bucket`.
 
 ## 1. Préparer le compartiment
 
@@ -50,7 +50,7 @@ Exécutez `restic init` avec la sélection de compartiment en mode chemin :
 restic -o s3.bucket-lookup=path init
 ```
 
-Le mot de passe du dépôt protège les données des snapshots. Conservez-le séparément des clés d’accès RustFS.
+Le mot de passe du dépôt protège les données des instantanés. Conservez-le séparément des clés d’accès RustFS.
 
 ## 3. Sauvegarder des données
 
@@ -62,18 +62,18 @@ printf 'hello from RustFS\n' > ~/Documents/restic-demo/hello.txt
 restic -o s3.bucket-lookup=path backup ~/Documents/restic-demo
 ```
 
-Restic affiche l’ID du snapshot une fois la sauvegarde terminée. Relancez la commande après avoir modifié un fichier pour créer un second snapshot.
+Restic affiche l’ID de l’instantané une fois la sauvegarde terminée. Relancez la commande après avoir modifié un fichier pour créer un second instantané.
 
-## 4. Restaurer un snapshot
+## 4. Restaurer un instantané
 
-Restaurez le snapshot le plus récent dans un répertoire séparé :
+Restaurez l’instantané le plus récent dans un répertoire séparé :
 
 ```bash
 mkdir -p ~/Documents/restic-restore
 restic -o s3.bucket-lookup=path restore latest --target ~/Documents/restic-restore
 ```
 
-Vous pouvez aussi restaurer un ID de snapshot précis si vous devez récupérer une version antérieure.
+Vous pouvez aussi restaurer un ID d’instantané précis si vous devez récupérer une version antérieure.
 
 ## 5. Vérifier le dépôt dans RustFS
 

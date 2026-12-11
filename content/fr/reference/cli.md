@@ -47,7 +47,7 @@ Chaque indicateur du serveur possède une variable d’environnement équivalent
 | `--access-key-file` | `RUSTFS_ACCESS_KEY_FILE` | non définie | Fichier contenant la clé d’accès racine. |
 | `--secret-key` | `RUSTFS_SECRET_KEY` | non définie | Clé secrète racine (incompatible avec `--secret-key-file`). |
 | `--secret-key-file` | `RUSTFS_SECRET_KEY_FILE` | non définie | Fichier contenant la clé secrète racine. |
-| `--console-enable` | `RUSTFS_CONSOLE_ENABLE` | `true` | Active la console web intégrée. |
+| `--console-enable` | `RUSTFS_CONSOLE_ENABLE` | `true` | Active la Console intégrée (interface web). |
 | `--console-address` | `RUSTFS_CONSOLE_ADDRESS` | `:9001` | Adresse d’écoute de la Console. |
 | `--obs-endpoint` | `RUSTFS_OBS_ENDPOINT` | vide | URL de base OTLP/HTTP pour les traces, les métriques et les journaux. |
 | `--tls-path` | `RUSTFS_TLS_PATH` | non définie | Répertoire de certificats TLS pour l’API et la Console. |
@@ -67,7 +67,7 @@ Chaque indicateur du serveur possède une variable d’environnement équivalent
 
 :::note
 
-Si ni `--access-key`/`--secret-key` ni leurs variantes fichier ne sont fournis, le serveur revient aux identifiants par défaut intégrés (`rustfsadmin`/`rustfsadmin`) et journalise un avertissement. Définissez de véritables identifiants pour tout déploiement qui n’est pas à usage jetable.
+Si ni `--access-key`/`--secret-key` ni leurs variantes fichier ne sont fournis, le serveur revient aux identifiants par défaut intégrés (`rustfsadmin`/`rustfsadmin`) et journalise un avertissement. Définissez de véritables identifiants pour tout déploiement non éphémère.
 
 :::
 
@@ -95,7 +95,7 @@ Règles vérifiées dans l’analyseur :
 
 ### Plusieurs pools
 
-Des pools de serveurs distincts s’expriment comme des groupes de points de terminaison séparés par des espaces. Chaque argument (un par espace) forme son propre groupe d’expansion :
+Des pools de serveurs distincts s’expriment sous la forme de groupes de points de terminaison séparés par des espaces. Chaque argument (séparé par un espace) forme son propre groupe d’expansion :
 
 ```bash title="Two pools"
 rustfs server http://node{1...4}:9000/data/rustfs{0...3} http://node{5...8}:9000/data/rustfs{0...3}

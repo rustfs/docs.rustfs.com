@@ -1,9 +1,9 @@
 ---
-title: "RustFS MCP"
+title: "Serveur MCP RustFS"
 description: "Connectez des assistants d’IA au stockage objet RustFS avec le serveur MCP RustFS."
 ---
 
-Le **RustFS MCP Server** est un serveur [Model Context Protocol (MCP)](https://www.anthropic.com/news/model-context-protocol) qui donne aux assistants d’IA, tels que Claude Desktop, un accès à un stockage objet compatible avec S3.
+Le **serveur MCP RustFS** est un serveur [Model Context Protocol (MCP)](https://www.anthropic.com/news/model-context-protocol) qui donne aux assistants d’IA, tels que Claude Desktop, un accès à un stockage objet compatible avec S3.
 
 ## Qu’est-ce que MCP ?
 
@@ -72,8 +72,8 @@ rustfs-mcp --help
 Le serveur propose plusieurs options de ligne de commande pour adapter son comportement :
 
 - `--access-key-id` : ID de clé d’accès AWS pour l’authentification S3
-- `--secret-access-key` : clé secrète AWS pour l’authentification S3
-- `--region` : région AWS pour les opérations S3 (valeur par défaut : us-east-1)
+- `--secret-access-key` : clé d’accès secrète AWS pour l’authentification S3
+- `--region` : Région AWS pour les opérations S3 (valeur par défaut : us-east-1)
 - `--endpoint-url` : URL de point de terminaison S3 personnalisée (pour MinIO, LocalStack, etc.)
 - `--log-level` : niveau de journalisation (valeur par défaut : rustfs_mcp_server=info)
 
@@ -91,7 +91,7 @@ rustfs-mcp --log-level debug --region us-east-1
 
 ### Intégration avec les clients de discussion
 
-#### Option 1 : arguments de ligne de commande
+#### Transmettre des arguments de ligne de commande
 
 ```json
 {
@@ -109,7 +109,7 @@ rustfs-mcp --log-level debug --region us-east-1
 }
 ```
 
-#### Option 2 : variables d’environnement
+#### Transmettre des variables d’environnement
 
 ```json
 {
@@ -174,7 +174,11 @@ De nombreux IDE d’IA, tels que Cursor, Windsurf et Trae, prennent en charge MC
 }
 ```
 
-> `AWS_ACCESS_KEY_ID` et `AWS_SECRET_ACCESS_KEY` sont des clés d’accès RustFS. Pour les créer, consultez la [gestion des clés d’accès](../security-compliance/iam/access-token.md).
+:::note[Clés d’accès]
+
+`AWS_ACCESS_KEY_ID` et `AWS_SECRET_ACCESS_KEY` sont des clés d’accès RustFS. Pour les créer, consultez la [gestion des clés d’accès](../security-compliance/iam/access-token.md).
+
+:::
 
 Si le serveur est ajouté avec succès, la page de configuration MCP liste ses [outils disponibles](#outils-disponibles).
 
@@ -192,7 +196,7 @@ Trae renvoie la réponse suivante :
 
 Trae utilise le mode **Builder with MCP** (générateur avec MCP) et appelle l’outil `list_buckets` pour lister tous les compartiments de l’instance RustFS configurée. Les autres outils fonctionnent de la même manière.
 
-Pour exposer ce serveur à distance au lieu de l'exécuter localement, [agentgateway](integration/ai/agentgateway.md) fédère le serveur MCP RustFS comme cible stdio et le sert en HTTP avec authentification et télémétrie.
+Pour exposer ce serveur à distance au lieu de l’exécuter localement, [agentgateway](integration/ai/agentgateway.md) fédère le serveur MCP RustFS comme cible stdio et le sert en HTTP avec authentification et télémétrie.
 
 ## Outils disponibles
 
@@ -235,9 +239,9 @@ Récupère des objets depuis S3 selon deux modes : lecture directe du contenu,
 - `bucket_name` (chaîne) : compartiment S3 source
 - `object_key` (chaîne) : clé d’objet S3
 - `version_id` (chaîne, facultatif) : ID de version pour les objets versionnés
-- `mode` (chaîne, facultatif) : mode d’opération. « read » (valeur par défaut) renvoie le contenu directement ; « download » l’enregistre dans un fichier local
-- `local_path` (chaîne, facultatif) : chemin du fichier local (obligatoire lorsque le mode est « download »)
-- `max_content_size` (nombre, facultatif) : taille maximale du contenu en mode lecture, en octets (valeur par défaut : 1MB)
+- `mode` (chaîne, facultatif) : mode d’opération. « read » (valeur par défaut) renvoie le contenu directement ; « download » l’enregistre dans un fichier local
+- `local_path` (chaîne, facultatif) : chemin du fichier local (obligatoire lorsque le mode est « download »)
+- `max_content_size` (nombre, facultatif) : taille maximale du contenu en mode lecture, en octets (valeur par défaut : 1 Mo)
 
 ### `create_bucket`
 

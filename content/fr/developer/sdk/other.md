@@ -63,7 +63,7 @@ Les SDK communautaires varient fortement en stabilité. Vous devriez donc évalu
 
 Par exemple :
 
-* Utilisez des URL présignées pour charger directement depuis un navigateur ou une application mobile.
+* Utilisez des URL présignées pour charger des objets directement depuis un navigateur ou une application mobile.
 * Implémentez la logique de chargement dans un service côté serveur (par exemple Node.js, Python ou Go)
 
 ---

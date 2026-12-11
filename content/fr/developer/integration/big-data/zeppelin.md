@@ -15,7 +15,7 @@ flowchart LR
 	Z -->|".zpln files"| RustFS["RustFS :9000"]
 ```
 
-Avec la classe de stockage `S3NotebookRepo`, chaque note est persistée sous la forme d’un fichier JSON `.zpln` sous le préfixe `user/notebook/` du compartiment. Zeppelin lit et écrit directement dans le compartiment, si bien que les notes survivent aux redémarrages de conteneur et peuvent être partagées entre les instances.
+Avec la classe de stockage `S3NotebookRepo`, chaque note est enregistrée sous la forme d’un fichier JSON `.zpln` sous le préfixe `user/notebook/` du compartiment. Zeppelin lit et écrit directement dans le compartiment, si bien que les notes survivent aux redémarrages de conteneur et peuvent être partagées entre les instances.
 
 ## 1. Démarrer Zeppelin
 
@@ -40,11 +40,11 @@ docker run -d --name zeppelin --network oo-rustfs_default \
   apache/zeppelin:0.12.0
 ```
 
-Zeppelin lit les variables d’environnement `ZEPPELIN_*` comme des propriétés de configuration, si bien qu’aucune modification de `zeppelin-site.xml` n’est nécessaire. Ce guide utilise le `my-bucket` existant ; les notes arrivent sous son préfixe `user/notebook/`, que le stockage S3 crée à la demande.
+Zeppelin lit les variables d’environnement `ZEPPELIN_*` comme des propriétés de configuration, si bien qu’aucune modification de `zeppelin-site.xml` n’est nécessaire. Ce guide utilise le compartiment `my-bucket` existant ; les notes arrivent sous son préfixe `user/notebook/`, que le stockage S3 crée à la demande.
 
 ## 2. Créer une note
 
-Attendez l’interface sur `http://localhost:8080`, puis créez une note nommée `rustfs-demo` dans la liste des notebooks et ajoutez un paragraphe, ou utilisez l’API REST :
+Attendez que l’interface soit accessible à l’adresse `http://localhost:8080`, puis créez une note nommée `rustfs-demo` dans la liste des notebooks et ajoutez un paragraphe, ou utilisez l’API REST :
 
 ```bash
 NOTE=$(curl -s -X POST "http://localhost:8080/api/notebook" \

@@ -7,7 +7,7 @@ Le [fournisseur AWS de Terraform](https://registry.terraform.io/providers/hashic
 
 ## Configuration
 
-Remplacez `http://localhost:9000` par l’adresse de votre serveur et utilisez vos propres [clés d’accès](../../security-compliance/iam/access-token.md). Les options d’omission empêchent le fournisseur d’appeler les points de terminaison de métadonnées et STS propres à AWS :
+Remplacez `http://localhost:9000` par l’adresse de votre serveur et utilisez vos propres [clés d’accès](../../security-compliance/iam/access-token.md). Les options permettant d’ignorer les vérifications AWS empêchent le fournisseur d’appeler les points de terminaison de métadonnées et STS propres à AWS :
 
 ```hcl title="main.tf"
 provider "aws" {

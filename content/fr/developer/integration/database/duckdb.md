@@ -3,7 +3,7 @@ title: "DuckDB"
 description: "Interrogez et écrivez des fichiers Parquet stockés dans le stockage objet RustFS avec DuckDB et son extension httpfs, le tout déployé avec Docker Compose."
 ---
 
-Ce guide exécute **DuckDB** avec **RustFS** comme stockage compatible S3. Vous allez démarrer les deux services avec Docker Compose, configurer l’extension `httpfs` de DuckDB pour le point de terminaison RustFS, écrire des résultats de requête dans le compartiment au format Parquet, les relire, puis vérifier les objets dans RustFS. Le flux a été validé avec l’image `duckdb/duckdb:latest` (v1.5.5) et `rustfs/rustfs-x86-musl:v2.3.1`.
+Ce guide exécute **DuckDB** avec **RustFS** comme stockage compatible avec S3. Vous allez démarrer les deux services avec Docker Compose, configurer l’extension `httpfs` de DuckDB pour le point de terminaison RustFS, écrire des résultats de requête dans le compartiment (bucket) au format Parquet, les relire, puis vérifier les objets dans RustFS. Le flux a été validé avec l’image `duckdb/duckdb:latest` (v1.5.5) et `rustfs/rustfs-x86-musl:v2.3.1`.
 
 Vous avez besoin de Docker avec le plugin Compose. Ce déploiement est destiné aux tests d’intégration locaux, pas à la production.
 
@@ -16,7 +16,7 @@ flowchart LR
 	Init["init-bucket job"] -->|"create my-bucket"| RustFS
 ```
 
-DuckDB lit et écrit les objets via son [extension `httpfs`](https://duckdb.org/docs/stable/extensions/httpfs/overview), qui implémente l’API S3. Un secret S3 contient le point de terminaison RustFS, les identifiants, l’adressage de type chemin (path-style) et le réglage HTTP non chiffré ; les fichiers Parquet se chargent alors depuis et vers des chemins `s3://my-bucket/...` comme des fichiers locaux.
+DuckDB lit et écrit les objets via son [extension `httpfs`](https://duckdb.org/docs/stable/extensions/httpfs/overview), qui implémente l’API S3. Un secret S3 contient le point de terminaison RustFS, les identifiants, l’adressage de type chemin (path-style) et le réglage HTTP non chiffré ; les fichiers Parquet sont alors lus et écrits via des chemins `s3://my-bucket/...` comme des fichiers locaux.
 
 ## 1. Créer les fichiers du projet
 
@@ -142,7 +142,7 @@ CREATE SECRET rustfs (
 );
 ```
 
-Le point de terminaison est donné sous la forme `host:port` sans schéma. `USE_SSL FALSE` sélectionne HTTP non chiffré à l’intérieur du réseau Compose, et `URL_STYLE 'path'` sélectionne l’adressage de type chemin (path-style), attendu par RustFS. Les secrets ne vivent que le temps de la session — recréez le secret à chaque nouvelle session.
+Le point de terminaison est donné sous la forme `host:port` sans schéma. `USE_SSL FALSE` sélectionne HTTP non chiffré à l’intérieur du réseau Compose, et `URL_STYLE 'path'` sélectionne l’adressage de type chemin (path-style), attendu par RustFS. Les secrets ne sont conservés que le temps de la session — recréez le secret à chaque nouvelle session.
 
 ## 4. Écrire des résultats de requête dans RustFS
 

@@ -1,9 +1,9 @@
 ---
 title: "tusd"
-description: "Recevez des chargements reprisables dans RustFS avec le backend S3 du serveur tusd."
+description: "Recevez des chargements reprenables dans RustFS avec le backend S3 du serveur tusd."
 ---
 
-Ce guide connecte [tusd](https://github.com/tus/tusd) — l’implémentation de référence officielle du protocole de chargement reprisable tus — à **RustFS** comme backend de stockage S3. Vous allez exécuter tusd face à un compartiment (bucket) RustFS, créer un chargement (upload) avec le protocole tus, envoyer le fichier en deux fragments avec une interruption entre les deux, reprendre à partir de l’offset indiqué, puis vérifier l’objet assemblé dans le compartiment. Le flux a été validé avec `tusproject/tusd:v2.10.1` et `rustfs/rustfs-x86-musl:v2.3.1`.
+Ce guide connecte [tusd](https://github.com/tus/tusd) — l’implémentation de référence officielle du protocole de chargement reprenable tus — à **RustFS** comme backend de stockage S3. Vous allez exécuter tusd avec un compartiment (bucket) RustFS, créer un chargement (upload) avec le protocole tus, envoyer le fichier en deux fragments avec une interruption entre les deux, reprendre à partir de l’offset indiqué, puis vérifier l’objet assemblé dans le compartiment. Le flux a été validé avec `tusproject/tusd:v2.10.1` et `rustfs/rustfs-x86-musl:v2.3.1`.
 
 Vous avez besoin de Docker, ou d’un binaire tusd local. Ce déploiement est destiné aux tests d’intégration locaux, pas à la production.
 
@@ -19,7 +19,7 @@ tusd stocke chaque chargement en cours sous forme de parties de chargement parti
 
 ## 1. Exécuter tusd
 
-Créez le compartiment et démarrez tusd avec le backend S3, en remplaçant toutes les valeurs indicatives de connexion. La région AWS doit être définie, même si RustFS l’ignore :
+Créez le compartiment et démarrez tusd avec le backend S3, en remplaçant les valeurs de connexion d’exemple. La région AWS doit être définie, même si RustFS l’ignore :
 
 ```bash
 rc mb rustfs/tus-uploads
@@ -57,7 +57,7 @@ curl -s -D - -o /dev/null -X POST http://localhost:8080/files/ \
 Location: http://localhost:8080/files/b7338250daa9...+NGVmNDRhZjEt...
 ```
 
-L’URL de chargement contient l’identifiant de fichier et une étiquette d’authentification de message. Supprimez le schéma et l’hôte avant de la renvoyer (le serveur renvoie tel quel l’en-tête `Host` qu’il a reçu, qui peut ne pas être joignable depuis le client suivant).
+L’URL de chargement contient l’identifiant de fichier et un code d’authentification de message. Supprimez le schéma et l’hôte avant de la renvoyer (le serveur renvoie tel quel l’en-tête `Host` qu’il a reçu, qui peut ne pas être joignable depuis le client suivant).
 
 ## 3. Charger par fragments, avec une interruption
 
@@ -76,7 +76,7 @@ curl -s -o /dev/null -w "%{http_code}\n" -X PATCH "http://localhost:8080${LOC}" 
 204
 ```
 
-Demandez au serveur la quantité réellement reçue — c’est le cœur du chargement reprisable :
+Demandez au serveur la quantité réellement reçue — c’est le cœur du chargement reprenable :
 
 ```bash
 curl -s -X HEAD "http://localhost:8080${LOC}" \
@@ -104,7 +104,7 @@ curl -s -o /dev/null -w "%{http_code}\n" -X PATCH "http://localhost:8080${LOC}" 
 204
 ```
 
-Téléchargez le chargement terminé via tusd et comparez les sommes de contrôle avec la source :
+Téléchargez le fichier une fois le chargement terminé via tusd et comparez les sommes de contrôle avec la source :
 
 ```bash
 curl -s -o download.bin "http://localhost:8080${LOC}"
@@ -131,7 +131,7 @@ b7338250daa9a1a79c1343502b57b28f       6 MiB
 b7338250daa9a1a79c1343502b57b28f.info  378 B
 ```
 
-La clé d’objet est l’identifiant de chargement, et le corps de l’objet est le fichier chargé octet pour octet. N’importe quel client S3 peut donc lire les chargements terminés directement depuis le compartiment.
+La clé d’objet est l’identifiant de chargement, et le corps de l’objet est le fichier chargé octet pour octet. N’importe quel client S3 peut donc lire les objets chargés directement depuis le compartiment.
 
 ![Chargements tus stockés dans la Console RustFS](./images/rustfs-tus-uploads.png)
 
@@ -153,7 +153,7 @@ rc rm rustfs/tus-uploads/ --recursive --force
 
 ### `CreateMultipartUpload ... A region must be set when sending requests to S3`
 
-tusd construit son client S3 à partir de l’environnement AWS, et la région est obligatoire pour la résolution du point de terminaison. Exportez `AWS_REGION=us-east-1` à côté des identifiants, comme à l’étape 1.
+tusd construit son client S3 à partir de l’environnement AWS, et la région est obligatoire pour la résolution du point de terminaison. Exportez `AWS_REGION=us-east-1` en plus des identifiants, comme à l’étape 1.
 
 ### `PATCH` renvoie `404` ou se connecte au mauvais hôte
 
@@ -167,4 +167,4 @@ Le backend S3 conserve les fichiers `.info` dans le compartiment, les chargement
 
 - Consultez les [notes de compatibilité S3](/fr/administration/protocols/s3) avant d’adopter d’autres backends tusd.
 - Créez des identifiants de production dédiés avec la [gestion des clés d’accès](/fr/security-compliance/iam/access-token).
-- Suivez la [documentation du protocole tus](https://tus.io/protocols/resumable-upload) pour la création avec chargement, la terminaison et les extensions de somme de contrôle que tusd prend en charge en plus du protocole de base.
+- Suivez la [documentation du protocole tus](https://tus.io/protocols/resumable-upload) pour les extensions de création avec chargement, de terminaison et de somme de contrôle que tusd prend en charge en plus du protocole de base.

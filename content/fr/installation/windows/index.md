@@ -1,9 +1,9 @@
 ---
-title: "Installer RustFS sur Windows"
-description: "Installez une instance RustFS locale sur Windows avec RustFS Launcher ou le binaire serveur autonome."
+title: "Installer RustFS sous Windows"
+description: "Installez une instance RustFS locale sous Windows avec RustFS Launcher ou le binaire serveur autonome."
 ---
 
-Ce guide présente deux façons d’exécuter **RustFS** sur Windows : utiliser **RustFS Launcher** graphique, ou télécharger et exécuter le binaire serveur autonome depuis PowerShell. Les deux méthodes créent une instance locale à nœud unique, adaptée à l’évaluation, au développement et aux tests.
+Ce guide présente deux façons d’exécuter **RustFS** sous Windows : utiliser l’application graphique **RustFS Launcher**, ou télécharger et exécuter le binaire serveur autonome depuis PowerShell. Les deux méthodes créent une instance locale à nœud unique, adaptée à l’évaluation, au développement et aux tests.
 
 :::warning[Développement et débogage uniquement]
 
@@ -30,21 +30,21 @@ Utilisez un répertoire vide sur un disque disposant de suffisamment d’espace 
 
 ## 2. Choisir une méthode d’installation
 
-| Méthode | Utilisez-la lorsque | Modèle de gestion |
+| Méthode | Quand l’utiliser | Modèle de gestion |
 | --- | --- | --- |
 | RustFS Launcher | Vous souhaitez une configuration graphique et une visionneuse de journaux intégrée. | Launcher démarre et arrête le processus RustFS embarqué. |
-| Binaire autonome | Vous souhaitez des commandes PowerShell explicites ou des scripts. | La session PowerShell possède le processus RustFS. |
+| Binaire autonome | Vous souhaitez des commandes PowerShell explicites ou des scripts. | Le processus RustFS est rattaché à la session PowerShell. |
 
 ## Installer avec RustFS Launcher
 
 ### 3. Télécharger et installer Launcher
 
 1. Ouvrez la [page des versions de RustFS Launcher](https://github.com/rustfs/launcher/releases).
-2. Sélectionnez la dernière version et téléchargez son installateur Windows x86-64 depuis **Assets** (fichiers de la version). Ne téléchargez pas **Source code** (code source), qui sert à compiler Launcher à partir du code source.
-3. Double-cliquez sur l’installateur et suivez les invites.
+2. Sélectionnez la dernière version et téléchargez son programme d’installation Windows x86-64 depuis **Assets** (fichiers de la version). Ne téléchargez pas **Source code** (code source), qui sert à compiler Launcher à partir du code source.
+3. Double-cliquez sur le programme d’installation et suivez les invites.
 4. Ouvrez **RustFS Launcher** depuis le menu Démarrer s’il ne s’ouvre pas automatiquement.
 
-Si Microsoft Defender SmartScreen affiche un avertissement, vérifiez que l’installateur provient de la page officielle des versions de `rustfs/launcher` avant de l’autoriser à s’exécuter. Ne désactivez pas globalement les fonctions de sécurité de Windows.
+Si Microsoft Defender SmartScreen affiche un avertissement, vérifiez que le programme d’installation provient de la page officielle des versions de `rustfs/launcher` avant de l’autoriser à s’exécuter. Ne désactivez pas globalement les fonctions de sécurité de Windows.
 
 ### 4. Configurer Launcher
 
@@ -52,17 +52,17 @@ Configurez les champs de la fenêtre Launcher :
 
 | Section | Champ | Valeur recommandée | Description |
 | --- | --- | --- | --- |
-| Dataset Mount | Data Path | `D:\rustfs\data` | Répertoire existant dans lequel RustFS stocke les données d’objets. |
+| Dataset Mount | Data Path | `D:\rustfs\data` | Répertoire existant dans lequel RustFS stocke les données objet. |
 | Ports & Access | API Port | `9000` | Port de l’API compatible avec S3. |
 | Ports & Access | Host | `127.0.0.1` | Limite l’accès à cet ordinateur. |
-| Ports & Access | Console Endpoint | Enabled | Active la Console web. Launcher la désactive par défaut. |
+| Ports & Access | Console Endpoint | Enabled | Active la Console (interface web). Launcher la désactive par défaut. |
 | Ports & Access | Console Port | `9001` | Port de la Console, qui doit être différent du port de l’API. |
-| Credentials | Access Key | `<your-access-key>` | Clé d’accès d’administrateur pour cette instance. |
-| Credentials | Secret Key | `<your-secret-key>` | Clé secrète d’administrateur pour cette instance. |
+| Credentials | Access Key | `<your-access-key>` | Clé d’accès administrateur pour cette instance. |
+| Credentials | Secret Key | `<your-secret-key>` | Clé secrète administrateur pour cette instance. |
 
 Sélectionnez le répertoire de données avec **Browse** (Parcourir), ou faites-le glisser dans Launcher. Launcher exige que le répertoire existe avant le démarrage.
 
-Remplacez les identifiants indicatifs par vos propres valeurs. Launcher affiche d’abord les identifiants par défaut d’un test local. Ne les conservez pas sur un ordinateur accessible à d’autres utilisateurs.
+Remplacez les identifiants d’exemple par vos propres valeurs. Launcher affiche initialement les identifiants par défaut pour les tests locaux. Ne les conservez pas sur un ordinateur accessible à d’autres utilisateurs.
 
 :::warning[Exposition réseau]
 
@@ -95,7 +95,7 @@ Fermer la fenêtre de Launcher la masque dans la zone de notification de Windows
 
 1. Ouvrez la [page des versions de RustFS](https://github.com/rustfs/rustfs/releases).
 2. Sélectionnez la version requise et téléchargez l’archive ZIP Windows x86-64 depuis **Assets**. Le nom du fichier commence par `rustfs-windows-x86_64`.
-3. Ouvrez PowerShell et créez les répertoires du programme et de ses données :
+3. Ouvrez PowerShell et créez les répertoires du binaire et des données :
 
 ```powershell
 New-Item -ItemType Directory -Force -Path C:\rustfs\bin
@@ -115,7 +115,7 @@ Set-Location C:\rustfs\bin
 .\rustfs.exe --help
 ```
 
-Si l’archive extrait `rustfs.exe` dans un répertoire imbriqué, placez-vous dans ce répertoire ou déplacez l’exécutable dans `C:\rustfs\bin` avant de continuer.
+Si l’archive extrait `rustfs.exe` dans un sous-répertoire, placez-vous dans ce répertoire ou déplacez l’exécutable dans `C:\rustfs\bin` avant de continuer.
 
 ### 8. Démarrer le serveur autonome
 
@@ -155,7 +155,7 @@ Que vous ayez utilisé Launcher ou le binaire autonome, une connexion réussie �
 
 ## Dépannage
 
-### Windows bloque l’installateur ou l’exécutable
+### Windows bloque le programme d’installation ou l’exécutable
 
 Confirmez que le fichier provient de l’organisation GitHub officielle de RustFS. Examinez la boîte de dialogue **Properties** (Propriétés) du fichier et, lorsque Windows propose l’option, sélectionnez **Unblock** (débloquer) seulement après avoir vérifié la source.
 

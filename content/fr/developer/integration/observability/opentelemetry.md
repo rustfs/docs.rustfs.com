@@ -26,7 +26,7 @@ rc alias set rustfs http://<your-rustfs-endpoint>:9000 <your-access-key> <your-s
 rc mb rustfs/otel-data
 ```
 
-Créez la configuration du collecteur, en remplaçant les deux valeurs d’identifiants indicatives :
+Créez la configuration du collecteur en remplaçant les deux valeurs d’exemple par vos identifiants :
 
 ```yaml title="config.yaml"
 receivers:
@@ -85,7 +85,7 @@ docker compose up -d
 echo "second line after start" >> app.log
 ```
 
-Le collecteur suit le fichier depuis le début et charge chaque tampon lorsque la partition bascule ; attendez donc environ une minute après la dernière ligne avant de vérifier.
+Le collecteur suit le fichier depuis le début et charge chaque tampon lors du changement de partition temporelle ; attendez donc environ une minute après la dernière ligne avant de vérifier.
 
 ## 3. Vérifier les objets dans RustFS
 
@@ -95,7 +95,7 @@ Listez le compartiment :
 rc ls rustfs/otel-data/ -r
 ```
 
-Les enregistrements de journal sont chargés sous des partitions temporelles, avec le préfixe de fichier configuré :
+Les enregistrements de journaux sont chargés dans des partitions temporelles, avec le préfixe de fichier configuré :
 
 ```text
 year=2026/month=09/day=21/hour=15/minute=53/logs/applogs_288361608.txt
@@ -136,7 +136,7 @@ Le schéma de l’exporteur `awss3` diffère selon les versions du collecteur. L
 
 ### Rien n’apparaît dans le compartiment
 
-Vérifiez que les variables d’environnement d’identifiants sont définies sur le conteneur du collecteur, que `s3_force_path_style` vaut `true`, et que l’exporteur peut joindre `http://rustfs:9000` depuis l’intérieur du réseau Compose. Activez l’exporteur `debug` sur le même pipeline pour voir si des enregistrements circulent.
+Vérifiez que les variables d’environnement des identifiants sont définies sur le conteneur du collecteur, que `s3_force_path_style` vaut `true`, et que l’exporteur peut joindre `http://rustfs:9000` depuis l’intérieur du réseau Compose. Activez l’exporteur `debug` sur le même pipeline pour voir si des enregistrements circulent.
 
 ## Étapes suivantes
 

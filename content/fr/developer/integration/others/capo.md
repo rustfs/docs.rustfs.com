@@ -15,7 +15,7 @@ pip install capo-s3
 
 ## Configuration
 
-Pointez le client vers votre point de terminaison RustFS. Remplacez `http://localhost:9000` par l’adresse de votre serveur et utilisez vos propres [clés d’accès](../../../security-compliance/iam/access-token.md). RustFS exige l’adressage de type chemin, que capo active nativement via `force_path_style` :
+Pointez le client vers votre point de terminaison RustFS. Remplacez `http://localhost:9000` par l’adresse de votre serveur et utilisez vos propres [clés d’accès](../../../security-compliance/iam/access-token.md). RustFS exige l’adressage de type chemin (path-style), que capo active nativement via `force_path_style` :
 
 ```python
 from capo_s3 import Credentials, S3Client
@@ -33,7 +33,7 @@ s3 = S3Client(
 
 ## Vérification
 
-Créez un compartiment, chargez (téléversez) un objet et listez le contenu du compartiment :
+Créez un compartiment (bucket), chargez (upload) un objet et listez le contenu du compartiment :
 
 ```python
 s3.create_bucket(bucket="my-bucket")
@@ -50,7 +50,7 @@ Sortie attendue :
 hello.txt 13
 ```
 
-Pour relire l’objet, `get_object` renvoie une réponse en flux, à utiliser comme gestionnaire de contexte :
+Pour relire l’objet, utilisez la réponse en flux renvoyée par `get_object` comme gestionnaire de contexte :
 
 ```python
 with s3.get_object(bucket="my-bucket", key="hello.txt") as response:
@@ -105,4 +105,4 @@ asyncio.run(main())
 
 ## Étapes suivantes
 
-Le listage paginé suit la même convention — `iter_list_objects_v2` itère sur les résultats. Pour l’alternative officielle du SDK AWS, voir [boto3 (Python)](../../examples/boto3.md) ; la [présentation des SDK S3](../../sdk/index.md) répertorie les autres langages.
+Le listage paginé suit la même convention — `iter_list_objects_v2` itère sur les résultats. Pour utiliser le SDK AWS officiel, consultez [boto3 (Python)](../../examples/boto3.md) ; la [présentation des SDK S3](../../sdk/index.md) répertorie les autres langages.

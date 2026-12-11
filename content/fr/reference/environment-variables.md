@@ -3,7 +3,7 @@ title: "Variables d’environnement"
 description: "Référence des variables d’environnement qui configurent le serveur RustFS, la Console, TLS, le KMS, l’observabilité, le scanner, la réparation des données, les classes de stockage, les identifiants et les cibles d’événements."
 ---
 
-Cette page répertorie les variables d’environnement reconnues par le binaire serveur `rustfs`. Elle couvre le sous-ensemble pertinent pour l’exploitation, vérifié par rapport au code source de RustFS ; certains réglages internes sont omis volontairement. Chaque variable peut aussi être fournie par l’indicateur de ligne de commande correspondant, lorsqu’il existe (voir la [référence CLI](./cli)).
+Cette page répertorie les variables d’environnement reconnues par le binaire serveur `rustfs`. Elle couvre le sous-ensemble pertinent pour l’exploitation, vérifié dans le code source de RustFS ; certains réglages internes sont omis volontairement. Chaque variable peut aussi être fournie par l’indicateur de ligne de commande correspondant, lorsqu’il existe (voir la [référence CLI](./cli)).
 
 :::note[Valeurs booléennes]
 
@@ -25,14 +25,14 @@ Les variables booléennes acceptent `true`/`false`. Les valeurs indiquées comme
 | `RUSTFS_HEALTH_ENDPOINT_ENABLE` | `true` | Enregistre les points de terminaison de sonde non authentifiés `/health` et `/health/ready`. |
 | `RUSTFS_HEALTH_READINESS_CACHE_TTL_MS` | `1000` | Durée de vie du cache des résultats de la sonde d’état de préparation, en millisecondes. |
 | `RUSTFS_HEALTH_CLUSTER_TIMEOUT_MS` | `2000` | Délai d’expiration des sondes d’intégrité du cluster (`/minio/health/cluster`), en millisecondes. |
-| `RUSTFS_STARTUP_READINESS_MAX_WAIT_SECS` | `120` | Durée maximale pendant laquelle la sonde d’état de préparation indique « starting » avant que le démarrage soit considéré comme échoué. |
+| `RUSTFS_STARTUP_READINESS_MAX_WAIT_SECS` | `120` | Durée maximale pendant laquelle la sonde d’état de préparation indique « starting » avant que le démarrage ne soit considéré comme en échec. |
 | `RUSTFS_CHECK_UPDATE` | `true` | Vérifie l’existence d’une version plus récente de RustFS au démarrage en envoyant une requête HTTPS vers `version.rustfs.com` ; l’agent utilisateur porte la version actuelle. Le résultat est seulement journalisé, et RustFS ne se met jamais à jour lui-même. Définissez `false` pour ignorer la requête sortante, par exemple dans les déploiements isolés (air-gapped) ; les valeurs non reconnues reviennent à `true`. |
 
 ## Console
 
 | Variable | Valeur par défaut | Description |
 | --- | --- | --- |
-| `RUSTFS_CONSOLE_ENABLE` | `true` | Active la console web intégrée (servie sur un écouteur distinct). |
+| `RUSTFS_CONSOLE_ENABLE` | `true` | Active la Console intégrée (interface web, servie sur un écouteur distinct). |
 | `RUSTFS_CONSOLE_ADDRESS` | `:9001` | Adresse et port d’écoute de la Console. |
 
 ## CORS [#cors]
@@ -74,10 +74,10 @@ Le pipeline d’observabilité exporte les traces, les métriques et les journau
 
 | Variable | Valeur par défaut | Description |
 | --- | --- | --- |
-| `RUSTFS_OBS_ENDPOINT` | vide | URL de base OTLP/HTTP racine pour les traces, les métriques et les journaux, par exemple `http://otel-collector:4318`. Lorsqu’elle est vide, les journaux vont vers stdout ou des fichiers locaux. |
-| `RUSTFS_OBS_TRACE_ENDPOINT` | non définie | Remplacement par signal pour le point de terminaison des traces. |
-| `RUSTFS_OBS_METRIC_ENDPOINT` | non définie | Remplacement par signal pour le point de terminaison des métriques. |
-| `RUSTFS_OBS_LOG_ENDPOINT` | non définie | Remplacement par signal pour le point de terminaison des journaux. |
+| `RUSTFS_OBS_ENDPOINT` | vide | URL de base OTLP/HTTP racine pour les traces, les métriques et les journaux, par exemple `http://otel-collector:4318`. Lorsqu’elle est vide, les journaux sont écrits sur la sortie standard (stdout) ou dans des fichiers locaux. |
+| `RUSTFS_OBS_TRACE_ENDPOINT` | non définie | Surcharge par signal du point de terminaison des traces. |
+| `RUSTFS_OBS_METRIC_ENDPOINT` | non définie | Surcharge par signal du point de terminaison des métriques. |
+| `RUSTFS_OBS_LOG_ENDPOINT` | non définie | Surcharge par signal du point de terminaison des journaux. |
 | `RUSTFS_OBS_TRACES_EXPORT_ENABLED` | `true` | Exporte les traces vers le point de terminaison OTLP. |
 | `RUSTFS_OBS_METRICS_EXPORT_ENABLED` | `true` | Exporte les métriques vers le point de terminaison OTLP. |
 | `RUSTFS_OBS_LOGS_EXPORT_ENABLED` | `true` | Exporte les journaux vers le point de terminaison OTLP. |
@@ -91,9 +91,9 @@ Le pipeline d’observabilité exporte les traces, les métriques et les journau
 | `RUSTFS_OBS_LOG_DIRECTORY` | non définie | Répertoire de journaux local. Lorsqu’elle n’est pas définie, les journaux vont vers stdout ; une valeur d’URL envoie les journaux vers un point de terminaison distant. |
 | `RUSTFS_OBS_LOG_FILENAME` | `rustfs.log` | Nom du fichier journal dans le répertoire de journaux. |
 | `RUSTFS_OBS_LOG_ROTATION_TIME` | `hourly` | Rotation des journaux selon le temps : `daily`, `hourly`, `minutely`. |
-| `RUSTFS_OBS_LOG_KEEP_FILES` | `30` | Nombre de fichiers journaux rotés à conserver. |
+| `RUSTFS_OBS_LOG_KEEP_FILES` | `30` | Nombre de fichiers journaux issus de la rotation à conserver. |
 | `RUSTFS_OBS_LOG_MAX_TOTAL_SIZE_BYTES` | `2147483648` | Budget de taille totale (2 GiB) du répertoire de journaux avant nettoyage. |
-| `RUSTFS_OBS_LOG_COMPRESS_OLD_FILES` | `true` | Compresse les fichiers journaux rotés (`zstd` par défaut, réglable via `RUSTFS_OBS_LOG_COMPRESSION_ALGORITHM`). |
+| `RUSTFS_OBS_LOG_COMPRESS_OLD_FILES` | `true` | Compresse les fichiers journaux issus de la rotation (`zstd` par défaut, réglable via `RUSTFS_OBS_LOG_COMPRESSION_ALGORITHM`). |
 
 Les intervalles de collecte des métriques suivent le modèle `RUSTFS_METRICS_<SCOPE>_INTERVAL_SEC`, avec les portées `DEFAULT`, `SYSTEM`, `CLUSTER`, `BUCKET`, `NODE`, `RESOURCE`, `AUDIT`, `NOTIFICATION` et `BUCKET_REPLICATION_BANDWIDTH` — par exemple `RUSTFS_METRICS_CLUSTER_INTERVAL_SEC=60`.
 
@@ -110,11 +110,11 @@ Les intervalles de collecte des métriques suivent le modèle `RUSTFS_METRICS_<S
 | `RUSTFS_SCANNER_CYCLE_MAX_OBJECTS` | `0` | Plafonne le nombre d’objets traités par cycle ; `0` désactive le budget. |
 | `RUSTFS_SCANNER_CYCLE_MAX_DIRECTORIES` | `0` | Plafonne le nombre de répertoires parcourus par cycle ; `0` désactive le budget. |
 | `RUSTFS_SCANNER_BITROT_CYCLE_SECS` | `2592000` | Cycle d’analyse approfondie (bitrot) périodique, en secondes (30 jours). `0`/`true`/`on` rend chaque cycle approfondi ; `false`/`off` désactive les analyses approfondies. |
-| `RUSTFS_SCANNER_IDLE_MODE` | `true` | Lorsque la valeur est `true`, le scanner se limite lui-même ; `false` le fait tourner à pleine vitesse. |
+| `RUSTFS_SCANNER_IDLE_MODE` | `true` | Lorsque la valeur est `true`, le scanner se limite lui-même ; `false` le laisse fonctionner à pleine vitesse. |
 | `RUSTFS_SCANNER_CACHE_SAVE_TIMEOUT_SECS` | `14` | Délai d’expiration de l’enregistrement du cache du scanner, en secondes (minimum `1`). |
 | `RUSTFS_SCANNER_MAX_CONCURRENT_SET_SCANS` | `4` | Plafonne les tâches d’analyse simultanées d’ensembles de codage d’effacement ; `0` conserve la concurrence fondée sur la topologie. |
 | `RUSTFS_SCANNER_MAX_CONCURRENT_DISK_SCANS` | `4` | Plafonne les parcours simultanés de compartiments sur disque par ensemble ; `0` conserve la concurrence fondée sur le nombre de disques. |
-| `RUSTFS_SCANNER_YIELD_EVERY_N_OBJECTS` | `128` | Fréquence à laquelle les boucles d’objets du scanner rendent la main à l’environnement d’exécution asynchrone ; `0` désactive cette cession supplémentaire. |
+| `RUSTFS_SCANNER_YIELD_EVERY_N_OBJECTS` | `128` | Fréquence à laquelle les boucles d’objets du scanner rendent la main à l’environnement d’exécution asynchrone ; `0` désactive ce relâchement supplémentaire. |
 | `RUSTFS_SCANNER_ALERT_EXCESS_VERSIONS` | `100` | Nombre de versions d’objet qui déclenche les alertes du scanner. |
 | `RUSTFS_SCANNER_ALERT_EXCESS_VERSION_SIZE` | `1099511627776` | Nombre cumulé d’octets de versions (1 TiB) qui déclenche les alertes du scanner. |
 | `RUSTFS_SCANNER_ALERT_EXCESS_FOLDERS` | `65538` | Nombre de sous-dossiers directs qui déclenche les alertes du scanner. |
@@ -170,7 +170,7 @@ Sous-clés de la cible webhook (les mêmes clés existent sous `RUSTFS_AUDIT_WEB
 | `RUSTFS_NOTIFY_WEBHOOK_ENABLE` | `false` | Active la cible webhook. |
 | `RUSTFS_NOTIFY_WEBHOOK_ENDPOINT` | non définie | URL du point de terminaison HTTP(S) du webhook. |
 | `RUSTFS_NOTIFY_WEBHOOK_AUTH_TOKEN` | non définie | Jeton Bearer envoyé avec chaque livraison. |
-| `RUSTFS_NOTIFY_WEBHOOK_QUEUE_DIR` | non définie | Répertoire de la file de livraison persistante. |
+| `RUSTFS_NOTIFY_WEBHOOK_QUEUE_DIR` | non définie | Répertoire de la file d’attente de livraison persistante. |
 | `RUSTFS_NOTIFY_WEBHOOK_QUEUE_LIMIT` | non définie | Nombre maximal d’événements en file d’attente. |
 | `RUSTFS_NOTIFY_WEBHOOK_CLIENT_CERT` | non définie | Certificat client pour le mTLS vers le point de terminaison. |
 | `RUSTFS_NOTIFY_WEBHOOK_CLIENT_KEY` | non définie | Clé privée client pour le mTLS vers le point de terminaison. |
@@ -183,7 +183,7 @@ Les autres cibles suivent la même forme avec des clés propres à chaque cible,
 
 ### Correspondance des variables MINIO_*
 
-Pour faciliter la migration, RustFS associe au démarrage une liste d’autorisation fixe de variables `MINIO_*` à leurs équivalents `RUSTFS_*` :
+Pour faciliter la migration, RustFS associe au démarrage une liste fixe de variables `MINIO_*` autorisées à leurs équivalents `RUSTFS_*` :
 
 - Si seule la variable préfixée par `MINIO_` est définie, sa valeur est utilisée et un avertissement d’obsolescence est journalisé.
 - Si `MINIO_*` et `RUSTFS_*` sont toutes deux définies avec des valeurs différentes, la valeur `RUSTFS_*` l’emporte et un conflit est enregistré.

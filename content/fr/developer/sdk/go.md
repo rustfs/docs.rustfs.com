@@ -13,7 +13,7 @@ RustFS ne fournit pas de SDK Go propre. Il est compatible avec S3 : vous utili
 
 :::tip[Essai local]
 
-Si vous n’avez pas défini d’identifiants à l’installation, le serveur utilise par défaut `rustfsadmin` / `rustfsadmin`. Cela convient à un essai local jetable, jamais à une instance accessible à d’autres personnes.
+Si vous n’avez pas défini d’identifiants à l’installation, le serveur utilise par défaut `rustfsadmin` / `rustfsadmin`. Cela convient à un essai local temporaire, jamais à une instance accessible à d’autres personnes.
 
 :::
 

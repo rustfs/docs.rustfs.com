@@ -20,7 +20,7 @@ Si aucune des deux n’est fournie, le serveur revient à la valeur intégrée p
 
 `<access-key>/<date>/<region>/<service>/aws4_request`
 
-N’incluez pas `/` dans `RUSTFS_ACCESS_KEY`, car cela fait analyser incorrectement la clé d’accès et la portée d’identifiants. Nous recommandons de n’utiliser que des lettres ASCII majuscules et des chiffres (`A-Z`, `0-9`), conformément au format généré par RustFS. N’utilisez pas une sortie Base64 non modifiée comme clé d’accès ; utilisez une valeur aléatoire forte distincte pour `RUSTFS_SECRET_KEY`.
+N’incluez pas `/` dans `RUSTFS_ACCESS_KEY`, car cela fausse l’analyse de la clé d’accès et de la portée d’identifiants. Nous recommandons de n’utiliser que des lettres ASCII majuscules et des chiffres (`A-Z`, `0-9`), conformément au format généré par RustFS. N’utilisez pas une sortie Base64 non modifiée comme clé d’accès ; utilisez une valeur aléatoire forte distincte pour `RUSTFS_SECRET_KEY`.
 
 Les identifiants par défaut `rustfsadmin` sont publics et bien connus. Le point d’entrée du conteneur affiche un avertissement, mais démarre tout de même. Définissez toujours des identifiants autres que ceux par défaut avant d’exposer les ports 9000/9001 au-delà de localhost. De plus, un cluster multi-nœuds qui s’exécute avec une paire entièrement par défaut **doit** définir `RUSTFS_RPC_SECRET` (voir ci-dessous) — le serveur refuse de dériver l’authentification RPC entre nœuds à partir de la clé secrète par défaut.
 
@@ -37,9 +37,9 @@ RUSTFS_SECRET_KEY_FILE=/run/secrets/rustfs_secret_key
 
 Des indicateurs CLI équivalents existent (`--access-key-file`, `--secret-key-file`). Règles appliquées par le point d’entrée du conteneur :
 
-- Seule la **première ligne** du fichier est lue ; les blancs environnants et les caractères CR (fichiers édités en CRLF) sont rognés. Un fichier sans saut de ligne final est valide.
+- Seule la **première ligne** du fichier est lue ; les espaces en début et en fin de ligne ainsi que les caractères CR (fichiers édités en CRLF) sont supprimés. Un fichier sans saut de ligne final est valide.
 - Définir à la fois la variable directe et la variante `_FILE` pour le même identifiant est une erreur bloquante : `Set either RUSTFS_ACCESS_KEY or RUSTFS_ACCESS_KEY_FILE, not both.`
-- Une valeur vide, un fichier vide ou un fichier illisible est une erreur bloquante (exit 1).
+- Une valeur vide, un fichier vide ou un fichier illisible est une erreur bloquante (code de sortie 1).
 - Un fichier qui contient la valeur par défaut `rustfsadmin` déclenche le même avertissement que la variable directe.
 
 ```yaml title="docker-compose example with secrets"
@@ -81,13 +81,13 @@ Les nœuds d’un cluster distribué authentifient leur trafic RPC interne avec 
 
 - Si `RUSTFS_RPC_SECRET` est défini, cette valeur est utilisée directement. Définissez la **même valeur sur chaque nœud**.
 - S’il n’est pas défini, le secret est **dérivé** (HMAC) de la paire clé d’accès / clé secrète active — c’est pourquoi tous les nœuds doivent partager les mêmes identifiants racine.
-- La dérivation **échoue en mode fermé** lorsque la clé secrète est la valeur par défaut `rustfsadmin` : un secret publiquement connu produirait un secret RPC publiquement calculable, que n’importe quel pair réseau pourrait utiliser pour forger des signatures entre nœuds. Dans cette configuration, le RPC entre nœuds ne peut pas s’authentifier tant que vous ne définissez pas `RUSTFS_RPC_SECRET` ou que vous ne configurez pas un `RUSTFS_SECRET_KEY` autre que celui par défaut.
+- La dérivation **échoue de manière sûre (fail-closed)** lorsque la clé secrète est la valeur par défaut `rustfsadmin` : un secret publiquement connu produirait un secret RPC publiquement calculable, que n’importe quel pair réseau pourrait utiliser pour forger des signatures entre nœuds. Dans cette configuration, le RPC entre nœuds ne peut pas s’authentifier tant que vous ne définissez pas `RUSTFS_RPC_SECRET` ou que vous ne configurez pas un `RUSTFS_SECRET_KEY` autre que celui par défaut.
 
 Quand le définir explicitement :
 
 - les clusters multi-nœuds qui s’exécutent (temporairement ou non) avec les identifiants racine par défaut ;
 - avant la rotation des identifiants racine, afin de garder l’authentification entre nœuds stable pendant le déploiement ;
-- les environnements où vous souhaitez une authentification entre nœuds indépendante du cycle de vie de l’identifiant racine S3.
+- les environnements où vous souhaitez une authentification entre nœuds indépendante du cycle de vie des identifiants racine S3.
 
 ```bash
 # Same value on every node
@@ -105,14 +105,14 @@ Pour une migration sans renommage, RustFS accepte les variables d’identifiants
 | `MINIO_ROOT_USER` | `RUSTFS_ROOT_USER` → `RUSTFS_ACCESS_KEY` |
 | `MINIO_ROOT_PASSWORD` | `RUSTFS_ROOT_PASSWORD` → `RUSTFS_SECRET_KEY` |
 
-La correspondance du préfixe `MINIO_` couvre une liste d’autorisation plus large de variables (adresse, adresse de la Console, paramètres de webhook d’audit, et d’autres), appliquée au démarrage sous la forme de « correspondances de compatibilité à préfixe externe ».
+La correspondance du préfixe `MINIO_` couvre une liste plus large de variables autorisées (adresse, adresse de la Console, paramètres de webhook d’audit, et d’autres), appliquée au démarrage sous la forme de « correspondances de compatibilité à préfixe externe ».
 
 :::note
 
-Les alias sont dépréciés. Lorsqu’un alias est utilisé, le serveur journalise une fois un avertissement de la forme `Environment variable MINIO_ROOT_USER is deprecated, use RUSTFS_ROOT_USER instead`. Utilisez les noms canoniques préfixés par `RUSTFS_` dans les nouveaux déploiements ; le nom canonique l’emporte toujours lorsque les deux sont définis.
+Les alias sont dépréciés. Lorsqu’un alias est utilisé, le serveur journalise un avertissement unique de la forme `Environment variable MINIO_ROOT_USER is deprecated, use RUSTFS_ROOT_USER instead`. Utilisez les noms canoniques préfixés par `RUSTFS_` dans les nouveaux déploiements ; le nom canonique l’emporte toujours lorsque les deux sont définis.
 
 :::
 
-## Au-delà de l’identifiant racine
+## Au-delà des identifiants racine
 
-L’accès quotidien ne devrait pas utiliser la paire racine. Créez des utilisateurs, des groupes, des politiques et des comptes de service au périmètre limité par la Console sur le port 9001 ou par les API d’administration IAM, et réservez l’identifiant racine aux opérations d’administration. Consultez la documentation IAM dans la section administration.
+L’accès quotidien ne devrait pas utiliser la paire racine. Créez des utilisateurs, des groupes, des politiques et des comptes de service au périmètre limité via la Console sur le port 9001 ou les API d’administration IAM, et réservez les identifiants racine aux opérations d’administration. Consultez la documentation IAM dans la section administration.

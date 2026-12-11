@@ -22,7 +22,7 @@ Un cluster RustFS distribué utilise le codage d’effacement pour rester lisibl
 
 ## 2. Mettez à jour le nom d’hôte et la résolution réseau
 
-* **Configuration du DNS et du fichier hosts**
+* **DNS ou `/etc/hosts`**
   Si l’adresse IP du nœud de remplacement diffère de celle du nœud défaillant, faites pointer le nom d’hôte de l’ancien nœud (par exemple, `rustfs-node-2.example.net`) vers l’adresse IP du nouveau nœud, afin que les nœuds du cluster puissent toujours se joindre sous le même nom.
 
  ```bash
@@ -40,7 +40,7 @@ Un cluster RustFS distribué utilise le codage d’effacement pour rester lisibl
 * **Vérification de la configuration**
 
  * Vérifiez que `RUSTFS_VOLUMES` dans `/etc/default/rustfs` est identique, octet pour octet, à la valeur des autres nœuds, et qu’il couvre le nom d’hôte et le port du nœud de remplacement.
- * Assurez-vous que tous les nœuds utilisent les mêmes clés d’accès et les mêmes réglages de permissions ; sinon, le nouveau nœud échoue à l’authentification et ne peut pas rejoindre le cluster.
+ * Assurez-vous que tous les nœuds utilisent les mêmes clés d’accès et les mêmes réglages d’autorisations ; sinon, le nouveau nœud échoue à l’authentification et ne peut pas rejoindre le cluster.
 
 ## 4. Réintégrez le cluster et déclenchez la réparation des données
 
@@ -72,11 +72,11 @@ Un cluster RustFS distribué utilise le codage d’effacement pour rester lisibl
 * **Tests de panne réguliers**
   Organisez régulièrement des exercices de panne de nœud et exercez-vous à l’ensemble de la procédure de reprise, afin que votre équipe connaisse les commandes et le processus de réponse aux incidents.
 
-* **Analyse des causes racines**
+* **Analyse des causes profondes**
   Exécutez des diagnostics matériels détaillés (par exemple, les données SMART et les journaux du BIOS) sur les nœuds ou les disques qui tombent en panne de façon répétée, et mettez en place un plan de maintenance préventive.
 
-* **Assistance professionnelle**
-  Pour obtenir de l’aide afin de diagnostiquer la cause d’une panne ou de rétablir le cluster, contactez l’équipe de développement ou la communauté RustFS.
+* **Obtenir de l’aide**
+  Pour obtenir une aide approfondie afin de diagnostiquer la cause d’une panne ou de rétablir le cluster, contactez l’équipe RustFS ou la communauté.
 
 ---
 

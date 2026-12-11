@@ -25,7 +25,7 @@ flowchart LR
 	Init["Bucket initializer"] -->|Create my-bucket| RustFS
 ```
 
-Spark utilise le service REST pour les opérations de catalogue. Spark et le catalogue REST reçoivent le point de terminaison RustFS, la région, les identifiants et le réglage d’adressage de type chemin, afin d’accéder aux fichiers de métadonnées et de données dans `s3://my-bucket/warehouse`.
+Spark utilise le service REST pour les opérations de catalogue. Spark et le catalogue REST reçoivent le point de terminaison RustFS, la région, les identifiants et le réglage d’adressage de type chemin (path-style), afin d’accéder aux fichiers de métadonnées et de données dans `s3://my-bucket/warehouse`.
 
 ## 1. Créer les fichiers du projet
 
@@ -43,7 +43,7 @@ RUSTFS_ACCESS_KEY=<your-access-key>
 RUSTFS_SECRET_KEY=<your-secret-key>
 ```
 
-Utilisez des identifiants dédiés pour le compartiment de l’entrepôt. N’ajoutez pas le fichier `.env` au dépôt (ne le versionnez pas).
+Utilisez des identifiants dédiés pour le compartiment (bucket) de l’entrepôt. N’ajoutez pas le fichier `.env` au dépôt (ne le versionnez pas).
 
 Créez la configuration du catalogue Spark :
 

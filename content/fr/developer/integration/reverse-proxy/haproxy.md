@@ -3,7 +3,7 @@ title: "HAProxy"
 description: "Déployez RustFS derrière HAProxy avec des routes HTTPS distinctes pour l’API S3 et la Console."
 ---
 
-Utilisez **HAProxy** pour terminer le TLS et acheminer des noms d’hôte distincts vers l’API S3 et la Console de RustFS. Ce déploiement exécute HAProxy et une instance RustFS à nœud unique avec Docker Compose. Vous avez besoin de Docker Engine, de Docker Compose, de deux enregistrements DNS et d’un certificat TLS qui couvre les deux noms d’hôte.
+Utilisez **HAProxy** pour assurer la terminaison TLS et acheminer des noms d’hôte distincts vers l’API S3 et la Console de RustFS. Ce déploiement exécute HAProxy et une instance RustFS à nœud unique avec Docker Compose. Vous avez besoin de Docker Engine, de Docker Compose, de deux enregistrements DNS et d’un certificat TLS qui couvre les deux noms d’hôte.
 
 Ce guide utilise ces noms d’hôte d’exemple :
 
@@ -38,7 +38,7 @@ Le certificat doit couvrir les deux noms d’hôte publics.
 
 ## 2. Définir les identifiants RustFS
 
-Créez un fichier d’environnement et remplacez les deux valeurs indicatives d’identifiants :
+Créez un fichier d’environnement et remplacez les deux valeurs d’exemple par vos identifiants :
 
 ```ini title=".env"
 RUSTFS_ACCESS_KEY=<your-access-key>
@@ -177,7 +177,7 @@ docker compose up -d haproxy
 docker compose ps
 ```
 
-Si un service n’atteint pas l’état sain, inspectez ses journaux :
+Si un service ne passe pas à l’état sain, inspectez ses journaux :
 
 ```bash
 docker compose logs haproxy
@@ -227,7 +227,7 @@ backend rustfs_console
 		server node4 node4.example.net:9001 check inter 10s fall 3 rise 2 cookie node4
 ```
 
-Le cookie de la Console maintient une connexion OpenID Connect en cours sur le nœud RustFS qui a créé son `state`. Laissez le port `9000` ouvert directement entre les nœuds RustFS, car le RPC interne des nœuds utilise le même écouteur.
+Le cookie de la Console maintient une connexion OpenID Connect en cours sur le nœud RustFS qui a créé son `state`. Laissez le port `9000` ouvert directement entre les nœuds RustFS, car le RPC interne des nœuds utilise le même port d’écoute.
 
 ## Étapes suivantes
 

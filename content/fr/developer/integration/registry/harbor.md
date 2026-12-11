@@ -1,9 +1,9 @@
 ---
 title: "Harbor"
-description: "Stockez dans le stockage objet RustFS les images de conteneurs poussées vers Harbor, via le pilote de stockage S3 de la registry, le tout déployé avec Docker Compose."
+description: "Stockez dans le stockage objet RustFS les images de conteneurs poussées vers Harbor, via le pilote de stockage S3 du registre, le tout déployé avec Docker Compose."
 ---
 
-Ce guide connecte [Harbor](https://github.com/goharbor/harbor) — le registre cloud native diplômé (graduated) de la CNCF — à **RustFS**. Harbor persiste les couches d’images, les manifestes et les autres artefacts OCI via son composant de registry intégré, qui implémente le pilote de stockage S3 du projet [distribution](https://distribution.github.io/distribution/). Vous allez exécuter ce composant de registry face à RustFS avec Docker Compose, pousser une image, la tirer (pull), puis vérifier les objets dans RustFS. Les mêmes réglages de stockage s’appliquent à un déploiement Harbor complet. Le flux a été validé avec `goharbor/registry-photon:v2.12.2` et `rustfs/rustfs-x86-musl:v2.3.1`.
+Ce guide connecte [Harbor](https://github.com/goharbor/harbor) — le registre cloud native mature (graduated) de la CNCF — à **RustFS**. Harbor stocke les couches d’images, les manifestes et les autres artefacts OCI via son composant de registre intégré, qui implémente le pilote de stockage S3 du projet [distribution](https://distribution.github.io/distribution/). Vous allez exécuter ce composant de registre avec RustFS à l’aide de Docker Compose, pousser une image, la tirer (pull), puis vérifier les objets dans RustFS. Les mêmes réglages de stockage s’appliquent à un déploiement Harbor complet. Le flux a été validé avec `goharbor/registry-photon:v2.12.2` et `rustfs/rustfs-x86-musl:v2.3.1`.
 
 Vous avez besoin de Docker avec le plugin Compose. Ce déploiement est destiné aux tests d’intégration locaux, pas à la production.
 
@@ -16,7 +16,7 @@ flowchart LR
 	Init["init-bucket job"] -->|"create my-bucket"| RustFS
 ```
 
-La registry stocke chaque blob, manifeste et lien de dépôt sous `docker/registry/v2/` dans le compartiment via le pilote de stockage S3. Les réglages `regionendpoint`, `secure: false` et `skipverify: true` orientent le client AWS S3 utilisé par le pilote vers le point de terminaison RustFS, avec un adressage de type chemin (path-style) en HTTP non chiffré.
+Le registre stocke chaque blob, manifeste et lien de dépôt sous `docker/registry/v2/` dans le compartiment (bucket) via le pilote de stockage S3. Les réglages `regionendpoint`, `secure: false` et `skipverify: true` orientent le client AWS S3 utilisé par le pilote vers le point de terminaison RustFS, avec un adressage de type chemin (path-style) en HTTP non chiffré.
 
 ## 1. Créer les fichiers du projet
 
@@ -27,7 +27,7 @@ mkdir rustfs-harbor
 cd rustfs-harbor
 ```
 
-Créez un fichier d’environnement et remplacez les deux valeurs d’identifiants indicatives :
+Créez un fichier d’environnement et remplacez les deux valeurs d’exemple par vos identifiants :
 
 ```ini title=".env"
 RUSTFS_ACCESS_KEY=<your-access-key>
@@ -36,7 +36,7 @@ RUSTFS_SECRET_KEY=<your-secret-key>
 
 Utilisez des identifiants dédiés pour le compartiment. N’ajoutez pas le fichier `.env` au dépôt (ne le versionnez pas).
 
-Créez la configuration de registry qu’Harbor utilise pour son composant de registry :
+Créez la configuration de registre que Harbor utilise pour son composant de registre :
 
 ```yaml title="config.yml"
 version: 0.1
@@ -64,7 +64,7 @@ health:
     threshold: 3
 ```
 
-`regionendpoint` dirige le pilote vers RustFS plutôt que vers AWS, `secure: false` sélectionne HTTP non chiffré à l’intérieur du réseau Compose, et `redirect.disable: true` fait servir les blobs par la registry elle-même — Harbor définit la même option pour les backends sans prise en charge de la redirection.
+`regionendpoint` dirige le pilote vers RustFS plutôt que vers AWS, `secure: false` sélectionne HTTP non chiffré à l’intérieur du réseau Compose, et `redirect.disable: true` fait servir les blobs par le registre lui-même — Harbor définit la même option pour les backends sans prise en charge de la redirection.
 
 Créez le fichier Compose :
 
@@ -149,7 +149,7 @@ docker compose up -d
 docker compose ps -a
 ```
 
-L’API de la registry doit répondre avec un catalogue vide :
+L’API du registre doit répondre avec un catalogue vide :
 
 ```bash
 curl -s http://localhost:5000/v2/_catalog
@@ -161,7 +161,7 @@ curl -s http://localhost:5000/v2/_catalog
 
 ## 3. Pousser une image
 
-Tirez une petite image, retaguez-la pour la registry locale, puis poussez-la :
+Tirez une petite image, étiquetez-la pour le registre local, puis poussez-la :
 
 ```bash
 docker pull busybox:latest
@@ -175,7 +175,7 @@ v1: digest: sha256:1cfa4e2b09e127b9c4ed43578d3f3c18e7d44ea47b9ea98475c0cbe908652
 
 ## 4. Tirer l’image
 
-Supprimez les balises locales, puis tirez l’image depuis la registry — les couches proviennent désormais de RustFS :
+Supprimez les étiquettes locales, puis tirez l’image depuis le registre — les couches proviennent désormais de RustFS :
 
 ```bash
 docker rmi localhost:5000/demo/app:v1
@@ -209,7 +209,7 @@ Les blobs eux-mêmes se trouvent sous `docker/registry/v2/blobs/`. Vous pouvez �
 
 ## 6. Utiliser RustFS dans un déploiement Harbor complet
 
-Le composant de registry validé ci-dessus est le même que celui qu’exécute un déploiement Harbor complet ; les réglages de stockage se reportent donc directement.
+Le composant de registre validé ci-dessus est le même que celui qu’exécute un déploiement Harbor complet ; les réglages de stockage se reportent donc directement.
 
 Pour le chart Helm, définissez les options S3 sous `persistence.imageChartStorage` :
 
@@ -228,7 +228,7 @@ persistence:
       skipverify: true
 ```
 
-Pour l’installateur Harbor piloté par un fichier `harbor.yml`, placez les mêmes clés du pilote sous `storage_service.s3`. Les deux fichiers acceptent les options du pilote de stockage documentées par le [projet distribution](https://distribution.github.io/distribution/about/configuration/) — c’est précisément la surface de configuration validée dans ce guide.
+Pour le programme d’installation Harbor piloté par un fichier `harbor.yml`, placez les mêmes clés du pilote sous `storage_service.s3`. Les deux fichiers acceptent les options du pilote de stockage documentées par le [projet distribution](https://distribution.github.io/distribution/about/configuration/) — c’est précisément la surface de configuration validée dans ce guide.
 
 ## 7. Arrêter ou réinitialiser la pile
 
@@ -246,19 +246,19 @@ docker compose down --volumes
 
 ## Dépannage
 
-### La registry ne démarre pas ou signale une erreur de stockage
+### Le registre ne démarre pas ou signale une erreur de stockage
 
-Consultez les journaux de la registry pour les messages du pilote S3 :
+Consultez les journaux du registre pour les messages du pilote S3 :
 
 ```bash
 docker compose logs registry
 ```
 
-`regionendpoint` doit être joignable depuis le conteneur de la registry. À l’intérieur du réseau Compose, utilisez `http://rustfs:9000` ; depuis un processus sur l’hôte, `http://localhost:9000`.
+`regionendpoint` doit être joignable depuis le conteneur du registre. À l’intérieur du réseau Compose, utilisez `http://rustfs:9000` ; depuis un processus sur l’hôte, `http://localhost:9000`.
 
 ### Erreurs TLS ou de certificat avec un point de terminaison HTTP non chiffré
 
-`secure: false` sélectionne HTTP non chiffré pour le point de terminaison RustFS. Sans cela, le pilote tente HTTPS et échoue avec une erreur de connexion ou de certificat. Pour un point de terminaison TLS avec un certificat auto-signé, conservez `secure: true`, définissez `skipverify: true` et fournissez le bundle CA via l’option `ca_bundle` qu’Harbor expose dans `harbor.yml`.
+`secure: false` sélectionne HTTP non chiffré pour le point de terminaison RustFS. Sans cela, le pilote tente HTTPS et échoue avec une erreur de connexion ou de certificat. Pour un point de terminaison TLS avec un certificat auto-signé, conservez `secure: true`, définissez `skipverify: true` et fournissez le bundle CA via l’option `ca_bundle` que Harbor expose dans `harbor.yml`.
 
 ### Réponses AccessDenied ou 403
 

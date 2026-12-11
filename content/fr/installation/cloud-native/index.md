@@ -35,13 +35,13 @@ helm install rustfs . \
 
 :::note[Le chart refuse les identifiants par défaut]
 
-Le rendu échoue par défaut, sauf si l’une des conditions suivantes est vraie :
+La génération des manifestes échoue par défaut, sauf si l’une des conditions suivantes est remplie :
 
 1. `secret.existingSecret` désigne un Secret Kubernetes que vous contrôlez, ou
 2. `secret.rustfs.access_key` et `secret.rustfs.secret_key` sont **tous les deux** définis avec des valeurs non vides et différentes des valeurs par défaut, ou
 3. `secret.allowInsecureDefaults: true` est défini (uniquement pour le développement local).
 
-Cela empêche un déploiement accidentel avec les identifiants par défaut bien connus `rustfsadmin`/`rustfsadmin`. La définition d’une seule des deux clés est également rejetée : le chart ne retombe donc jamais silencieusement sur une valeur par défaut pour la clé manquante.
+Cela empêche un déploiement accidentel avec les identifiants par défaut connus `rustfsadmin`/`rustfsadmin`. La définition d’une seule des deux clés est également rejetée : le chart ne bascule donc jamais silencieusement sur une valeur par défaut pour la clé manquante.
 
 :::
 
@@ -120,7 +120,7 @@ Désactivé par défaut. Activez-le afin que les évictions volontaires (drainag
 
 ### Anti-affinité et répartition topologique
 
-`affinity.podAntiAffinity.enabled` vaut `true` par défaut, avec `topologyKey: kubernetes.io/hostname`, ce qui répartit les pods sur des nœuds distincts. Pour une répartition au niveau des zones, activez `topologySpreadConstraints.enabled` et fournissez des entrées de contrainte brutes sous `topologySpreadConstraints.constraints` (appliquées au StatefulSet distribué).
+`affinity.podAntiAffinity.enabled` vaut `true` par défaut, avec `topologyKey: kubernetes.io/hostname`, ce qui répartit les pods sur des nœuds distincts. Pour une répartition au niveau des zones, activez `topologySpreadConstraints.enabled` et fournissez des règles de contrainte brutes sous `topologySpreadConstraints.constraints` (appliquées au StatefulSet distribué).
 
 ### mTLS entre pods (cert-manager)
 
@@ -172,8 +172,8 @@ L’index de la liste détermine le nom du StatefulSet — ne supprimez ni ne r�
 
 À quoi vous attendre pendant le déploiement, d’après la documentation du chart :
 
-- **Prévoyez des redémarrages.** Les pods redémarrent jusqu’à ce que chaque pod de chaque pool soit résolvable — le serveur refuse de démarrer tant que des pairs ne sont pas résolvables. Attendez-vous donc à quelques boucles de plantage avant la convergence du cluster. Ce comportement est sans gravité.
-- **Rééquilibrez ensuite.** Une fois le cluster convergé, exécutez `rc admin rebalance start <alias>` pour répartir les objets existants sur le nouveau pool.
+- **Prévoyez des redémarrages.** Les pods redémarrent jusqu’à ce que chaque pod de chaque pool soit résolvable — le serveur refuse de démarrer tant que des pairs ne sont pas résolvables. Attendez-vous donc à quelques boucles de redémarrage (CrashLoopBackOff) avant la convergence du cluster. Ce comportement est normal.
+- **Rééquilibrez ensuite.** Une fois que le cluster a convergé, exécutez `rc admin rebalance start <alias>` pour répartir les objets existants sur le nouveau pool.
 - Le PodDisruptionBudget couvre tous les pools : avec la valeur par défaut `pdb.maxUnavailable: 1`, au plus un pod de l’ensemble du cluster peut être évincé à la fois.
 
 :::note
@@ -197,5 +197,5 @@ Helm ne supprime pas les PVC créés par les modèles de revendication de volume
 ## Étapes suivantes
 
 - [Extension de pool](../../operations/scaling/storage-pool-expansion.md) — fonctionnement de l’extension d’un pool de serveurs au niveau du cluster
-- [Mise à niveau Kubernetes](../../operations/upgrade/kubernetes/index.md) — mettre à niveau les déploiements gérés par Helm et par l’Operator
+- [Mise à niveau Kubernetes](../../operations/upgrade/kubernetes/index.md) — mettre à niveau les déploiements gérés par Helm et par l’opérateur RustFS
 - [Configuration TLS](../../integration/tls-configured.md) — options TLS de bout en bout

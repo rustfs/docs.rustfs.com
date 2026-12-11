@@ -26,7 +26,7 @@ mkdir rustfs-gitea
 cd rustfs-gitea
 ```
 
-Créez un fichier d’environnement et remplacez les deux valeurs d’identifiants indicatives :
+Créez un fichier d’environnement et remplacez les deux valeurs d’exemple par vos identifiants :
 
 ```ini title=".env"
 RUSTFS_ACCESS_KEY=<your-access-key>
@@ -35,7 +35,7 @@ RUSTFS_SECRET_KEY=<your-secret-key>
 
 Utilisez des identifiants dédiés pour le compartiment `gitea-data`. N’ajoutez pas le fichier `.env` au dépôt (ne le versionnez pas).
 
-Créez la configuration Gitea et remplacez les deux valeurs d’identifiants indicatives par les mêmes valeurs que dans `.env` — le type de stockage global `minio` s’applique au LFS, aux pièces jointes, aux avatars, aux archives de dépôt, aux paquets et aux artefacts Actions :
+Créez la configuration Gitea et remplacez les deux valeurs d’exemple par les mêmes identifiants que dans `.env` — le type de stockage global `minio` s’applique à Git LFS, aux pièces jointes, aux avatars, aux archives de dépôt, aux paquets et aux artefacts Actions :
 
 ```ini title="app.ini"
 APP_NAME = RustFS Gitea
@@ -70,7 +70,7 @@ INSTALL_LOCK = true
 SECRET_KEY = change-me-to-a-random-string
 ```
 
-`LFS_START_SERVER` active l’API HTTP Git LFS. `MINIO_ENDPOINT` utilise le nom d’hôte interne à Compose `rustfs` ; le point de terminaison est joint par défaut avec des requêtes en adressage de type chemin (path-style).
+`LFS_START_SERVER` active l’API HTTP Git LFS. `MINIO_ENDPOINT` utilise le nom d’hôte interne à Compose `rustfs` ; le point de terminaison est contacté par défaut avec des requêtes en adressage de type chemin (path-style).
 
 Créez le fichier Compose :
 
@@ -140,7 +140,7 @@ docker compose up -d
 docker compose ps
 ```
 
-Surveillez le journal de Gitea jusqu’à ce que chaque backend de stockage signale le type Minio :
+Surveillez le journal de Gitea jusqu’à ce que chaque backend de stockage indique le type Minio :
 
 ```bash
 docker compose logs gitea | grep "Initialising"
@@ -180,7 +180,7 @@ Les deux sommes de contrôle correspondent, car les deux clients lisent l’obje
 
 ## 4. Joindre un fichier à un ticket
 
-Ouvrez le dépôt `rustfs-demo`, créez un ticket et joignez un petit fichier texte via le formulaire du ticket. Gitea stocke le chargement sous `attachments/<prefix>/<uuid>` dans le compartiment `gitea-data` et sert les téléchargements via `/attachments/<uuid>`.
+Ouvrez le dépôt `rustfs-demo`, créez un ticket et joignez un petit fichier texte via le formulaire du ticket. Gitea stocke le fichier chargé sous `attachments/<prefix>/<uuid>` dans le compartiment `gitea-data` et sert les téléchargements via `/attachments/<uuid>`.
 
 ## 5. Vérifier les objets dans RustFS
 

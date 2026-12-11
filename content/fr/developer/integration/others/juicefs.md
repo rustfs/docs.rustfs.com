@@ -20,7 +20,7 @@ JuiceFS découpe chaque fichier en chunks et les stocke comme objets sous `chunk
 
 ## 1. Formater le volume
 
-Créez le compartiment et formatez un volume JuiceFS adossé à RustFS, en remplaçant toutes les valeurs indicatives de connexion. L’URL du compartiment porte le point de terminaison, ce qui sélectionne l’adressage de type chemin (path-style) :
+Créez le compartiment et formatez un volume JuiceFS adossé à RustFS, en remplaçant les valeurs de connexion d’exemple. L’URL du compartiment inclut le point de terminaison, ce qui active l’adressage de type chemin (path-style) :
 
 ```bash
 rc mb rustfs/jfs-demo
@@ -115,7 +115,7 @@ rc rm rustfs/jfs-demo/ --recursive --force
 
 ### `unknown option: --daemon`
 
-L’option d’arrière-plan prend un seul tiret : `juicefs mount -d`. Sans elle, le montage reste au premier plan (utile pour le débogage).
+L’option d’exécution en arrière-plan prend un seul tiret : `juicefs mount -d`. Sans elle, le montage reste au premier plan (utile pour le débogage).
 
 ### `fusermount3: mount failed: Permission denied`
 

@@ -33,13 +33,13 @@ Les opérations principales confirmées sont les suivantes :
 
 ## Compiler avec la prise en charge de Swift
 
-Swift ne fait pas partie des fonctionnalités RustFS activées par défaut. Compilez-la explicitement depuis le dépôt `rustfs/rustfs` :
+Swift ne fait pas partie des fonctionnalités RustFS activées par défaut. Compilez RustFS explicitement avec cette fonctionnalité depuis le dépôt `rustfs/rustfs` :
 
 ```bash
 cargo build --release --features swift
 ```
 
-Le binaire obtenu sert les chemins Swift sur l’adresse configurée pour l’API S3. Il n’existe ni écouteur Swift séparé ni port propre à Swift.
+Le binaire obtenu traite les requêtes Swift sur l’adresse configurée pour l’API S3. Il n’existe ni point d’écoute Swift distinct ni port propre à Swift.
 
 ## Configurer Keystone
 
@@ -66,7 +66,7 @@ Nous recommandons de conserver la vérification TLS. Lorsque Keystone rejette un
 
 ## Vérifier l’API
 
-Obtenez auprès de Keystone un jeton limité à un projet et l’ID de ce projet, puis définissez les variables shell suivantes :
+Obtenez auprès de Keystone un jeton associé à un projet (project-scoped) et l’ID de ce projet, puis définissez les variables shell suivantes :
 
 ```bash
 export SWIFT_TOKEN='<your-keystone-token>'

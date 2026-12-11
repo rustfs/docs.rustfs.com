@@ -66,7 +66,7 @@ docker run -d --name clickhouse --network oo-rustfs_default \
 
 ## 2. Créer une table sur le disque S3
 
-Attendez l’interface HTTP, puis créez une base de données et une table MergeTree avec la politique de stockage :
+Attendez que l’interface HTTP soit prête, puis créez une base de données et une table MergeTree avec la politique de stockage :
 
 ```bash
 curl "http://localhost:8123/?password=<your-clickhouse-password>" \
@@ -157,4 +157,4 @@ docker logs clickhouse | grep -i s3 | tail
 
 - Consultez les [notes de compatibilité S3](/fr/administration/protocols/s3) avant d’adopter d’autres opérations ClickHouse.
 - Créez des identifiants de production dédiés avec la [gestion des clés d’accès](/fr/security-compliance/iam/access-token).
-- Suivez la [documentation du disque S3 de ClickHouse](https://clickhouse.com/docs/engines/table-engines/mergetree-family/mergetree#table_engine-mergetree-s3) pour ajouter un disque de cache ou une politique à étages chaud/froid.
+- Suivez la [documentation du disque S3 de ClickHouse](https://clickhouse.com/docs/engines/table-engines/mergetree-family/mergetree#table_engine-mergetree-s3) pour ajouter un disque de cache ou une politique de stockage hiérarchisé chaud/froid.

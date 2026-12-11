@@ -3,18 +3,18 @@ title: "Gestion des versions"
 description: "Activez la gestion des versions d’un compartiment, récupérez d’anciennes versions d’objet et gérez les marqueurs de suppression avec rc et la Console."
 ---
 
-La gestion des versions d’un compartiment (bucket) dans RustFS conserve plusieurs versions de la même clé d’objet. Utilisez-la pour revenir d’un écrasement accidentel ou d’une suppression accidentelle, et pour satisfaire les prérequis du verrouillage d’objet et de la réplication de compartiment.
+La gestion des versions d’un compartiment (bucket) dans RustFS conserve plusieurs versions de la même clé d’objet. Utilisez-la pour récupérer des données après un écrasement ou une suppression accidentelle, et pour satisfaire les prérequis du verrouillage d’objet et de la réplication de compartiment.
 
 ## Vue d’ensemble
 
 Lorsque la gestion des versions est activée :
 
 - Chaque chargement (upload) ou copie vers une clé existante crée un nouvel ID de version.
-- Une suppression normale crée un marqueur de suppression au lieu de retirer les versions antérieures.
+- Une suppression normale crée un marqueur de suppression au lieu de supprimer les versions antérieures.
 - La lecture de la clé sans ID de version renvoie la dernière version visible, ou `NotFound` lorsque la dernière entrée est un marqueur de suppression.
 - La lecture ou la suppression d’une version précise exige son ID de version.
 
-La suspension de la gestion des versions interrompt la création normale de nouveaux ID de version, mais conserve les versions existantes et les marqueurs de suppression. Suspendre n’équivaut pas à désactiver ni à supprimer l’historique des versions.
+La suspension de la gestion des versions arrête la création de nouveaux ID de version, mais conserve les versions existantes et les marqueurs de suppression. Suspendre n’équivaut pas à désactiver ni à supprimer l’historique des versions.
 
 ## Configurer dans la Console
 
@@ -35,8 +35,8 @@ La page de paramètres indique `Enabled`, `Suspended` ou `Disabled`. Elle préci
 
 ### Parcourir et récupérer les versions
 
-1. Ouvrez le compartiment et activez **Show Deleted Objects** lorsque vous devez voir les clés masquées par des marqueurs de suppression.
-2. Sélectionnez le nom d’un objet pour ouvrir **Object Details**.
+1. Ouvrez le compartiment et activez **Show Deleted Objects** (afficher les objets supprimés) lorsque vous devez voir les clés masquées par des marqueurs de suppression.
+2. Sélectionnez le nom d’un objet pour ouvrir **Object Details** (détails de l’objet).
 3. Sélectionnez **Versions** pour inspecter les versions disponibles et les marqueurs de suppression.
 4. Téléchargez la version voulue et chargez-la de nouveau afin que son contenu devienne la dernière version.
 
@@ -105,10 +105,10 @@ rc bucket version info rustfs/my-bucket
 Après avoir activé la gestion des versions :
 
 1. Chargez deux fois la même clé avec des contenus différents.
-2. Exécutez `rc bucket version list` et confirmez que les deux entrées ont des ID de version distincts.
+2. Exécutez `rc bucket version list` et vérifiez que les deux entrées ont des ID de version distincts.
 3. Récupérez chaque version avec `rc object show --version-id` et comparez son contenu.
-4. Supprimez la clé sans ID de version et confirmez qu’un marqueur de suppression apparaît.
-5. Récupérez une version antérieure par son ID de version pour confirmer qu’elle reste récupérable.
+4. Supprimez la clé sans ID de version et vérifiez qu’un marqueur de suppression apparaît.
+5. Récupérez une version antérieure par son ID de version pour vérifier qu’elle reste récupérable.
 
 ## Considérations d’exploitation
 

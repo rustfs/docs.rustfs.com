@@ -13,7 +13,7 @@ RustFS ne fournit pas de crate client Rust propre. Il est compatible avec S3 :
 
 :::tip[Essai local]
 
-Si vous n’avez pas défini d’identifiants à l’installation, le serveur utilise par défaut `rustfsadmin` / `rustfsadmin`. Cela convient à un essai local jetable, jamais à une instance accessible à d’autres personnes.
+Si vous n’avez pas défini d’identifiants à l’installation, le serveur utilise par défaut `rustfsadmin` / `rustfsadmin`. Cela convient à un essai local temporaire, jamais à une instance accessible à d’autres personnes.
 
 :::
 
@@ -223,7 +223,7 @@ Total objects number is 1
 Object: Some("hello.txt")
 ```
 
-## Charger un fichier
+## Charger un objet
 
 Ajoutez ces importations en tête de `src/main.rs` :
 

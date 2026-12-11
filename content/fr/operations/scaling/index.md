@@ -1,5 +1,5 @@
 ---
-title: "Montée en charge"
+title: "Mise à l’échelle"
 description: "Étendez, rééquilibrez et mettez hors service les pools de stockage RustFS."
 ---
 

@@ -3,7 +3,7 @@ title: "Kafka"
 description: "Déchargez les données de topics Kafka vers RustFS avec le connecteur sink S3 de Kafka Connect."
 ---
 
-Ce guide connecte [Apache Kafka](https://github.com/apache/kafka) — la plateforme distribuée de streaming d’événements — à **RustFS** via le connecteur sink S3 de Kafka Connect. Vous allez exécuter un broker KRaft et un worker Connect, déployer le sink S3 pour un topic et produire des enregistrements qui arrivent sous forme d’objets dans un compartiment (bucket) RustFS. Le flux a été validé avec `apache/kafka:4.0.0` et `confluentinc/kafka-connect-s3` v10.5.25 face à `rustfs/rustfs-x86-musl:v2.3.1`.
+Ce guide connecte [Apache Kafka](https://github.com/apache/kafka) — la plateforme distribuée de streaming d’événements — à **RustFS** via le connecteur sink S3 de Kafka Connect. Vous allez exécuter un broker KRaft et un worker Connect, déployer le sink S3 pour un topic et produire des enregistrements qui arrivent sous forme d’objets dans un compartiment (bucket) RustFS. Le flux a été validé avec `apache/kafka:4.0.0`, `confluentinc/kafka-connect-s3` v10.5.25 et `rustfs/rustfs-x86-musl:v2.3.1`.
 
 Le stockage hiérarchisé KIP-405 de Kafka nécessite un plugin `RemoteLogStorageManager`, et les implémentations S3 de l’écosystème sont des solutions propriétaires d’éditeurs. Le sink S3 de Connect est le moyen ouvert et auto-hébergé de déplacer les données de topic vers un stockage compatible avec S3, et c’est l’approche documentée ici.
 
@@ -105,7 +105,7 @@ docker run -d --name kafka-connect --hostname kafka-connect \
   /opt/kafka/bin/connect-standalone.sh /etc/kafka/worker.properties /etc/kafka/sink.properties
 ```
 
-Le worker est prêt lorsque la tâche du sink revendique la partition :
+Le worker est prêt lorsque la tâche du sink prend en charge la partition :
 
 ```text
 INFO [rustfs-sink|task-0] Assigned topic partitions: [rustfs-topic-0]
@@ -141,7 +141,7 @@ Le nom de l’objet encode le topic, la partition et l’offset de départ. Chaq
 
 ## 6. Arrêter ou réinitialiser
 
-Pour démonter la démonstration tout en conservant les objets du compartiment :
+Pour arrêter la démonstration tout en conservant les objets du compartiment :
 
 ```bash
 docker rm -f kafka-connect kafka
@@ -161,7 +161,7 @@ Le broker annonce `localhost:9092`, si bien qu’un client distant reçoit des m
 
 ### `Invalid schema type for ByteArrayConverter: STRING`
 
-Le rédacteur `ByteArrayFormat` n’accepte que des octets bruts. Basculez le `value.converter` du worker vers le convertisseur ByteArray, ou choisissez une classe de format qui correspond au convertisseur que vous utilisez.
+Le module d’écriture `ByteArrayFormat` n’accepte que des octets bruts. Basculez le `value.converter` du worker vers le convertisseur ByteArray, ou choisissez une classe de format qui correspond au convertisseur que vous utilisez.
 
 ### `Class org.apache.kafka.connect.storage.ByteArrayConverter could not be found`
 
@@ -175,4 +175,4 @@ Le JAR nu du connecteur issu de Maven n’a pas ses dépendances. Utilisez l’a
 
 - Consultez les [notes de compatibilité S3](/fr/administration/protocols/s3) avant d’adopter d’autres connecteurs.
 - Créez des identifiants de production dédiés avec la [gestion des clés d’accès](/fr/security-compliance/iam/access-token).
-- Suivez la [documentation du sink S3 de Kafka Connect](https://docs.confluent.io/kafka-connect-s3/current/index.html) pour les formats Parquet et Avro, le partitionnement par le temps et les chaînes d’identifiants fondées sur IAM.
+- Suivez la [documentation du sink S3 de Kafka Connect](https://docs.confluent.io/kafka-connect-s3/current/index.html) pour les formats Parquet et Avro, le partitionnement temporel et les chaînes d’identifiants fondées sur IAM.

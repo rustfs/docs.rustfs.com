@@ -25,7 +25,7 @@ mkdir rustfs-terraform
 cd rustfs-terraform
 ```
 
-Créez la configuration. Remplacez les valeurs d’identifiants indicatives et faites pointer le point de terminaison vers votre serveur RustFS — `localhost:9000` lorsque Terraform s’exécute sur le même hôte :
+Créez la configuration. Remplacez les valeurs d’exemple par vos identifiants et faites pointer le point de terminaison vers votre serveur RustFS — `localhost:9000` lorsque Terraform s’exécute sur le même hôte :
 
 ```hcl title="main.tf"
 terraform {
@@ -111,7 +111,7 @@ terraform plan -input=false
 No changes. Your infrastructure matches the configuration.
 ```
 
-Le plan ne contient aucune modification, car l’état a été relu depuis RustFS, et non depuis un fichier local.
+Le plan ne contient aucune modification, car l’état a été récupéré depuis RustFS, et non depuis un fichier local.
 
 ## 6. Détruire et réinitialiser
 
@@ -131,7 +131,7 @@ Supprimez les objets d’état dans la Console RustFS (ou avec `rc rm`) pour rep
 
 ### « Bucket cannot have ACLs set » ou erreurs de signature
 
-`skip_credentials_validation`, `skip_region_validation`, `skip_metadata_api_check`, `skip_requesting_account_id`, `force_path_style` et `insecure` sont tous requis pour un point de terminaison non AWS ; s’il en manque un, le backend s’adresse aux valeurs par défaut d’AWS au lieu de RustFS.
+`skip_credentials_validation`, `skip_region_validation`, `skip_metadata_api_check`, `skip_requesting_account_id`, `force_path_style` et `insecure` sont tous requis pour un point de terminaison non AWS ; s’il en manque un, le backend utilise les paramètres AWS par défaut au lieu de RustFS.
 
 ### L’état n’apparaît pas dans le compartiment
 
@@ -141,4 +141,4 @@ Vérifiez que le compartiment existe et que les identifiants correspondent aux i
 
 - Consultez les [notes de compatibilité S3](/fr/administration/protocols/s3) avant d’adopter d’autres opérations S3.
 - Créez des identifiants de production dédiés avec la [gestion des clés d’accès](/fr/security-compliance/iam/access-token).
-- Suivez la [documentation du backend S3 de Terraform](https://developer.hashicorp.com/terraform/language/backend/s3) pour des options telles que les préfixes d’espace de travail et l’emprunt d’un rôle (assume role).
+- Suivez la [documentation du backend S3 de Terraform](https://developer.hashicorp.com/terraform/language/backend/s3) pour des options telles que les préfixes d’espace de travail et la prise de rôle (assume role).

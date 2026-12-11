@@ -3,7 +3,7 @@ title: "Verrouillage d’objet"
 description: "Protégez les objets versionnés contre la suppression à l’aide de périodes de rétention et de conservations légales."
 ---
 
-Le verrouillage d’objet de RustFS applique une protection en écriture unique et lecture multiple à chaque version d’objet. Utilisez les périodes de rétention pour une protection limitée dans le temps, et la conservation légale (Legal Hold) pour une protection sans date d’expiration prédéfinie.
+Le verrouillage d’objet de RustFS applique une protection WORM (écriture unique, lecture multiple) à chaque version d’objet. Utilisez les périodes de rétention pour une protection limitée dans le temps, et la conservation légale (Legal Hold) pour une protection sans date d’expiration prédéfinie.
 
 ## Vue d’ensemble
 
@@ -32,9 +32,9 @@ La rétention COMPLIANCE ne peut être ni contournée ni raccourcie avant sa dat
 5. Sélectionnez **COMPLIANCE** ou **GOVERNANCE**, saisissez la période de rétention, puis sélectionnez **Day** ou **Year**.
 6. Sélectionnez **Create**.
 
-![boîte de dialogue Create Bucket avec la gestion des versions, le verrouillage d’objet et la rétention par défaut activés](./images/object-lock-create-bucket.png)
+![Boîte de dialogue Create Bucket avec la gestion des versions, le verrouillage d’objet et la rétention par défaut activés](./images/object-lock-create-bucket.png)
 
-La Console affiche d’abord `180` jours lorsque la rétention par défaut est activée. Remplacez cette valeur par la période exigée par votre politique de rétention ; il s’agit d’une valeur initiale de l’interface, et non d’une recommandation générale.
+La Console préremplit `180` jours lorsque la rétention par défaut est activée. Remplacez cette valeur par la période exigée par votre politique de rétention ; il s’agit d’une valeur initiale de l’interface, et non d’une recommandation générale.
 
 Pour inspecter un objet protégé, ouvrez le compartiment, sélectionnez le nom de l’objet et utilisez les onglets **Versions** et **Info**. L’onglet Info expose les champs **Legal Hold** et **RetentionPolicy**.
 
@@ -84,7 +84,7 @@ rc object stat rustfs/my-bucket/hello.txt \
 1. Chargez un objet de test avec une rétention GOVERNANCE ou une conservation légale.
 2. Notez son ID de version avec `rc bucket version list`.
 3. Tentez de supprimer cette version exacte via un client S3, sans contournement. RustFS doit renvoyer `AccessDenied` tant que la protection est active.
-4. Confirmez que la version reste visible dans la Console et via `rc object stat --version-id`.
+4. Vérifiez que la version reste visible dans la Console et via `rc object stat --version-id`.
 
 Pour la rétention GOVERNANCE, ne testez le contournement qu’avec une identité d’administration dédiée disposant de `s3:BypassGovernanceRetention`. La rétention COMPLIANCE et la conservation légale restent protégées contre le contournement de gouvernance.
 
@@ -92,8 +92,8 @@ Pour la rétention GOVERNANCE, ne testez le contournement qu’avec une identit�
 
 - La rétention par défaut du compartiment est calculée lorsqu’une nouvelle version d’objet ou un chargement partitionné est initié.
 - La copie d’un objet crée une nouvelle version de destination ; la politique de rétention de la destination s’applique de façon indépendante.
-- Suspendre la gestion des versions n’est pas approprié pour un compartiment avec verrouillage d’objet.
-- L’expiration du cycle de vie ne peut pas retirer une version tant que la rétention ou la conservation légale bloque la suppression.
+- La suspension de la gestion des versions n’est pas adaptée à un compartiment avec verrouillage d’objet.
+- L’expiration du cycle de vie ne peut pas supprimer une version tant que la rétention ou la conservation légale bloque la suppression.
 - Les cibles de réplication des objets verrouillés doivent prendre en charge un comportement compatible de verrouillage d’objet.
 
 ## Étapes suivantes

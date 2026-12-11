@@ -34,7 +34,7 @@ Configurez TLS pour un accès sécurisé. Définissez la variable d’environnem
     systemctl restart rustfs
     ```
 
-TLS s’applique alors aux deux écouteurs : l’API S3 à l’adresse `https://rustfs.example.com:9000` et la Console à l’adresse `https://rustfs.example.com:9001`.
+TLS s’applique alors aux deux points d’écoute : l’API S3 à l’adresse `https://rustfs.example.com:9000` et la Console à l’adresse `https://rustfs.example.com:9001`.
 
 ### Docker
 
@@ -52,7 +52,7 @@ TLS s’applique alors aux deux écouteurs : l’API S3 à l’adresse `https:
         rustfs/rustfs:latest
     ```
 
-2. Redémarrez le conteneur de l’instance RustFS, puis accédez à l’API S3 à l’adresse `https://rustfs.example.com:9000` et à la Console à l’adresse `https://rustfs.example.com:9001`.
+2. Redémarrez le conteneur RustFS, puis accédez à l’API S3 à l’adresse `https://rustfs.example.com:9000` et à la Console à l’adresse `https://rustfs.example.com:9001`.
 
 :::note[Propriété des fichiers de certificat]
 

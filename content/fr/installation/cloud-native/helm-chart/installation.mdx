@@ -3,7 +3,7 @@ title: "Installer RustFS avec Helm"
 description: Installez RustFS en mode autonome ou distribué sur Kubernetes avec le chart Helm officiel.
 ---
 
-Ce guide récupère le chart RustFS officiel depuis les sources ou le dépôt Helm, l’installe et vérifie l’accès à l’API S3 et à la Console.
+Ce guide explique comment récupérer le chart RustFS officiel depuis les sources ou le dépôt Helm, l’installer et vérifier l’accès à l’API S3 et à la Console.
 
 ## Prérequis
 
@@ -115,7 +115,7 @@ ingress:
   enabled: false
 ```
 
-L’exemple crée quatre pods et huit PVC de données. Assurez-vous que le cluster peut planifier tous les pods et provisionner tous les PVC, puis installez :
+L’exemple crée quatre pods et huit PVC de données. Assurez-vous que le cluster peut ordonnancer tous les pods et provisionner tous les PVC, puis installez :
 
 ```bash
 helm upgrade --install rustfs "$RUSTFS_CHART" \

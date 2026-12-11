@@ -8,6 +8,6 @@
     "oidc",
     "[Configuration TLS](/fr/integration/tls-configured)",
     "audit-logs",
-    "[Gestion des informations d’identification](/fr/operations/credentials)"
+    "[Gestion des identifiants](/fr/operations/credentials)"
   ]
 }

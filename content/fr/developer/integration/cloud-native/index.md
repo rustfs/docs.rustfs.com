@@ -1,6 +1,6 @@
 ---
 title: "Cloud natif"
-description: "Connectez des plateformes cloud natives à RustFS par des interfaces de stockage objet compatibles avec S3."
+description: "Connectez des plateformes cloud natives à RustFS via des interfaces de stockage objet compatibles avec S3."
 ---
 
 Utilisez **RustFS** comme couche de stockage objet pour les plateformes cloud natives qui prennent en charge un point de terminaison compatible avec S3.

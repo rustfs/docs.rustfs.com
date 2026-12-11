@@ -3,7 +3,7 @@ title: "OpenSearch"
 description: "Créez des instantanés des index OpenSearch dans RustFS avec le plugin repository-s3."
 ---
 
-Ce guide connecte [OpenSearch](https://github.com/opensearch-project/OpenSearch) — la suite open source de recherche et d’analyse dérivée d’Elasticsearch — à **RustFS** via le plugin `repository-s3`. Vous allez enregistrer un dépôt d’instantanés S3 adossé à un compartiment (bucket) RustFS, prendre un instantané d’un index, puis le restaurer. Le flux a été validé avec `opensearchproject/opensearch:3.8.0` et le plugin `repository-s3` livré avec l’image, face à `rustfs/rustfs-x86-musl:v2.3.1`.
+Ce guide connecte [OpenSearch](https://github.com/opensearch-project/OpenSearch) — la suite open source de recherche et d’analyse dérivée d’Elasticsearch — à **RustFS** via le plugin `repository-s3`. Vous allez enregistrer un dépôt d’instantanés S3 adossé à un compartiment (bucket) RustFS, créer un instantané d’un index, puis le restaurer. Le flux a été validé avec `opensearchproject/opensearch:3.8.0` et le plugin `repository-s3` livré avec l’image, sur `rustfs/rustfs-x86-musl:v2.3.1`.
 
 Vous avez besoin de Docker, ou d’un nœud OpenSearch sur lequel vous pouvez installer des plugins et modifier la configuration. Ce déploiement est destiné aux tests d’intégration locaux, pas à la production.
 
@@ -43,7 +43,7 @@ docker restart opensearch
 
 ## 3. Configurer le client S3
 
-Les identifiants sont des réglages sécurisés : ils appartiennent au keystore OpenSearch, et non à la requête de dépôt ni à `opensearch.yml`. Créez les entrées du keystore, en remplaçant toutes les valeurs de connexion indicatives :
+Les identifiants sont des réglages sécurisés : ils doivent être stockés dans le keystore OpenSearch, et non dans la requête de dépôt ni dans `opensearch.yml`. Créez les entrées du keystore en remplaçant les valeurs de connexion d’exemple :
 
 ```bash
 docker exec opensearch sh -c \
@@ -74,7 +74,7 @@ Créez le compartiment pendant le démarrage du nœud :
 rc mb rustfs/opensearch-snapshots
 ```
 
-## 4. Enregistrer le dépôt et l’instantané
+## 4. Enregistrer le dépôt et créer un instantané
 
 Créez un index de test avec un document, puis enregistrez le dépôt :
 
@@ -91,7 +91,7 @@ curl -sX PUT "http://localhost:9200/_snapshot/rustfs-repo" -H "Content-Type: app
 
 Le réglage `server_side_encryption_type: bucket_default` est important : sans lui, le plugin demande SSE-S3, qu’un RustFS auto-hébergé dépourvu de clé maître de chiffrement côté serveur refuse.
 
-Prenez un instantané et attendez la fin :
+Créez un instantané et attendez la fin de l’opération :
 
 ```bash
 curl -sX PUT "http://localhost:9200/_snapshot/rustfs-repo/snapshot-1?wait_for_completion=true" \
@@ -155,11 +155,11 @@ Les identifiants placés dans la requête de dépôt sont refusés. Stockez-les 
 
 ### `SSE-S3 requires RUSTFS_SSE_S3_MASTER_KEY ... (Status Code: 400)`
 
-Le plugin chiffre les chargements (upload) avec SSE-S3 par défaut. Enregistrez le dépôt avec `"server_side_encryption_type": "bucket_default"` afin qu’aucun en-tête de chiffrement ne soit envoyé, comme à l’étape 4.
+Le plugin chiffre les objets lors du chargement (upload) avec SSE-S3 par défaut. Enregistrez le dépôt avec `"server_side_encryption_type": "bucket_default"` afin qu’aucun en-tête de chiffrement ne soit envoyé, comme à l’étape 4.
 
 ### `unknown setting [s3.client.default.access_key]` au démarrage
 
-Les réglages font référence au plugin repository-s3. Si le nœud ne démarre pas alors qu’ils sont présents, le plugin n’est pas installé dans ce conteneur — recommencez l’étape 2 (un conteneur neuf perd les plugins installés avec `docker exec`).
+Les réglages font référence au plugin repository-s3. Si le nœud ne démarre pas alors qu’ils sont présents, le plugin n’est pas installé dans ce conteneur — recommencez l’étape 2 (un nouveau conteneur ne conserve pas les plugins installés avec `docker exec`).
 
 ### La vérification du dépôt échoue avec `path is not accessible`
 
