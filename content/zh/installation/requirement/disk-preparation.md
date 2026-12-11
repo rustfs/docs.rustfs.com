@@ -3,7 +3,7 @@ title: "磁盘准备"
 description: "在 Linux 上安装 RustFS 前，识别、格式化、挂载并验证专用数据盘。"
 ---
 
-将每块 RustFS 数据盘准备为具有稳定标签和挂载点的独立 XFS 文件系统。在配置 `RUSTFS_VOLUMES` 前，请在每个 Linux 节点上完成以下步骤。
+将每块 RustFS 数据盘格式化为独立的 XFS 文件系统，并配置稳定的标签和挂载点。在配置 `RUSTFS_VOLUMES` 前，请在每个 Linux 节点上完成以下步骤。
 
 :::warning[格式化会销毁数据]
 
@@ -19,7 +19,7 @@ description: "在 Linux 上安装 RustFS 前，识别、格式化、挂载并验
 sudo lsblk -o NAME,SIZE,TYPE,FSTYPE,LABEL,UUID,MOUNTPOINTS
 ```
 
-仅选择专用数据盘。不要格式化操作系统磁盘或包含需要保留数据的设备。
+仅选择专用数据盘，切勿格式化系统盘或存有需保留数据的设备。
 
 ## 2. 使用 XFS 格式化磁盘
 
@@ -64,7 +64,7 @@ sudo mount -a
 findmnt /data/rustfs0
 ```
 
-对于多块磁盘，请为每个文件系统 UUID 创建一个挂载点和一个 `/etc/fstab` 条目。
+如有多块磁盘，请为每个文件系统 UUID 分别创建挂载点并添加 `/etc/fstab` 条目。
 
 ## 4. 验证准备好的磁盘
 
@@ -80,4 +80,4 @@ sudo xfs_info /data/rustfs0
 ## 后续步骤
 
 - [选择部署拓扑](/installation#deployment-mode-comparison)
-- [继续配置 Linux 前提条件和服务](/installation/linux/prerequisites-and-service)
+- [继续完成 Linux 前提条件与服务配置](/installation/linux/prerequisites-and-service)

@@ -1,11 +1,11 @@
 ---
 title: "Weaviate"
-description: "用 backup-s3 模块把 Weaviate 集合备份到 RustFS 桶。"
+description: "使用 backup-s3 模块将 Weaviate 集合备份至 RustFS 存储桶。"
 ---
 
-本指南将开源向量数据库 [Weaviate](https://github.com/weaviate/weaviate)（面向 AI 搜索与 RAG）通过其 `backup-s3` 模块连接到 **RustFS**。你将启用该模块，创建集合并插入向量，在桶中创建备份，再执行恢复。整个流程使用 `semitechnologies/weaviate:1.31.0` 向 RustFS 桶备份验证通过。
+本指南通过 `backup-s3` 模块将面向 AI 搜索与 RAG 的开源向量数据库 [Weaviate](https://github.com/weaviate/weaviate) 接入 **RustFS**。你将启用该模块，创建集合并写入向量数据，在存储桶中生成备份，再完成恢复验证。整个流程已在 `semitechnologies/weaviate:1.31.0` 环境下向 RustFS 存储桶备份验证通过。
 
-你需要 Docker。本部署用于本地集成测试，不适用于生产环境。
+前置条件：已安装 Docker。本部署方案仅用于本地集成测试，不适用于生产环境。
 
 ## 架构
 
@@ -15,11 +15,11 @@ flowchart LR
 	RustFS -->|"backup restore"| Weaviate
 ```
 
-备份会把 `backup_config.json`、每个类的 `backup.json` 和数据分块写入桶前缀 `<backup-id>/`，恢复时按原集合名读回。
+备份操作会将 `backup_config.json`、每个集合的 `backup.json` 与数据分块写入存储桶的 `<backup-id>/` 前缀下，恢复时则按原集合名称读回。
 
 ## 1. 启用 backup-s3 模块
 
-带模块和 S3 设置启动 Weaviate。凭证走标准 AWS 变量——Weaviate 1.31 的模块读取 `AWS_ACCESS_KEY_ID` 和 `AWS_SECRET_ACCESS_KEY`，不读 `BACKUP_S3_ACCESS_KEY_ID`：
+启用备份模块及 S3 配置启动 Weaviate。访问凭证使用标准 AWS 环境变量——Weaviate 1.31 的备份模块读取 `AWS_ACCESS_KEY_ID` 和 `AWS_SECRET_ACCESS_KEY`，而不读取 `BACKUP_S3_ACCESS_KEY_ID`：
 
 ```bash
 docker run -d --name weaviate -p 8080:8080 \
@@ -39,7 +39,7 @@ docker run -d --name weaviate -p 8080:8080 \
 
 :::note[端点格式与凭证]
 
-`BACKUP_S3_ENDPOINT` 只接受不带协议的 `host:port`——模块背后的 AWS SDK Go v1 对 `http://...` 形式会报 `Endpoint url cannot have fully qualified paths`。TLS 由 `BACKUP_S3_USE_SSL=false` 控制，请求为路径样式。误传 `BACKUP_S3_ACCESS_KEY_ID` 而不是 `AWS_ACCESS_KEY_ID` 时客户端是匿名的，每次备份都会报 `Access Denied`。
+`BACKUP_S3_ENDPOINT` 仅接受不含协议前缀的主机和端口——该模块底层的 AWS SDK Go v1 遇到 `http://...` 格式会报错 `Endpoint url cannot have fully qualified paths`。TLS 由 `BACKUP_S3_USE_SSL=false` 控制，请求默认采用路径式寻址。如果误配了 `BACKUP_S3_ACCESS_KEY_ID` 而未配置 `AWS_ACCESS_KEY_ID`，客户端将以匿名方式访问，导致每次备份均报 `Access Denied`。
 
 :::
 
@@ -72,7 +72,7 @@ curl -s -X POST http://localhost:8080/v1/backups/s3 -H "Content-Type: applicatio
 {"backend":"s3","classes":["Doc"],"id":"rustfs-demo","path":"s3://my-bucket/rustfs-demo","status":"STARTED"}
 ```
 
-等状态到 `SUCCESS`，确认对象已在 RustFS，替换全部连接占位符：
+待备份状态变为 `SUCCESS` 后，确认对象已写入 RustFS（请替换所有连接占位符）：
 
 ```bash
 curl -s http://localhost:8080/v1/backups/s3/rustfs-demo
@@ -90,7 +90,7 @@ aws s3 ls s3://my-bucket/rustfs-demo/ --recursive \
 
 ## 3. 恢复
 
-把备份恢复进 Weaviate（干净恢复先删掉在线集合）：
+将备份恢复至 Weaviate（如需执行全新恢复，请先删除当前在线集合）：
 
 ```bash
 curl -s -X POST http://localhost:8080/v1/backups/s3/rustfs-demo/restore \
@@ -110,7 +110,7 @@ curl -s -X POST http://localhost:8080/v1/graphql -H "Content-Type: application/j
 
 ## 4. 停止或重置
 
-保留桶内对象并拆除演示环境：
+保留存储桶中的对象并清理演示容器：
 
 ```bash
 docker rm -f weaviate
@@ -125,24 +125,24 @@ aws s3 rm s3://my-bucket/rustfs-demo --recursive \
 
 ## 故障排查
 
-### 启动报 `Endpoint url cannot have fully qualified paths`
+### 启动时报错 `Endpoint url cannot have fully qualified paths`
 
-`BACKUP_S3_ENDPOINT` 带了协议。改用纯 `host:port` 并设置 `BACKUP_S3_USE_SSL=false`。
+`BACKUP_S3_ENDPOINT` 中包含了协议前缀。请改为纯 `host:port` 格式，并设置 `BACKUP_S3_USE_SSL=false`。
 
-### 创建备份时报 `Access Denied`
+### 创建备份时报错 `Access Denied`
 
-模块没拿到凭证。Weaviate 1.31 的 S3 客户端读环境变量 `AWS_ACCESS_KEY_ID` 和 `AWS_SECRET_ACCESS_KEY`（或 `AWS_ACCESS_KEY`/`AWS_SECRET_KEY`）——只设 `BACKUP_S3_ACCESS_KEY_ID` 不够。
+备份模块未读取到有效凭证。Weaviate 1.31 的 S3 客户端从环境变量读取 `AWS_ACCESS_KEY_ID` 和 `AWS_SECRET_ACCESS_KEY`（或 `AWS_ACCESS_KEY`/`AWS_SECRET_KEY`），仅配置 `BACKUP_S3_ACCESS_KEY_ID` 不生效。
 
-### 错误里出现 `s3://my-bucket/s3Path/...`
+### 报错信息中出现 `s3://my-bucket/s3Path/...`
 
-该版本里 `BACKUP_S3_PATH` 是桶内子前缀，不是路径样式开关——不要设成 `s3Path`。Weaviate 的 S3 客户端对自定义端点自动使用路径样式。
+在该版本中，`BACKUP_S3_PATH` 表示存储桶内的子前缀，而非路径式寻址开关——切勿将其设为 `s3Path`。Weaviate 的 S3 客户端对接自定义端点时会自动采用路径式寻址。
 
 ### `check if backup ... exists` 报意外错误
 
-容器到 RustFS 不通。确认端点主机可解析且桶存在。
+Weaviate 容器无法连通 RustFS。请确认端点主机名可解析且目标存储桶已创建。
 
 ## 下一步
 
-- 在自动化备份计划前，先阅读 [S3 兼容性说明](/administration/protocols/s3)。
-- 使用[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
-- 按照 [Weaviate 备份文档](https://docs.weaviate.io/deploy/configuration/backups)在同一个桶上使用恢复过滤、基于角色的备份与文件系统备选方案。
+- 在配置自动化备份计划前，请先阅读 [S3 兼容性说明](/administration/protocols/s3)。
+- 通过[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
+- 参考 [Weaviate 备份文档](https://docs.weaviate.io/deploy/configuration/backups)，在同一存储桶上使用恢复过滤、基于角色的备份及文件系统备选后端。

@@ -3,7 +3,7 @@ title: 多租户
 description: 创建相互隔离的 RustFS Tenant，并访问其 S3 API 和控制台服务。
 ---
 
-一个 `Tenant` 表示一个独立的 RustFS 集群。请为每个团队或工作负载使用单独的命名空间、凭证 Secret 和 Tenant 资源。
+每个 `Tenant` 代表一个独立的 RustFS 集群。请为不同团队或工作负载分配独立的命名空间、凭证 Secret 与 Tenant 资源。
 
 ## 1. 创建命名空间和凭证
 
@@ -61,7 +61,7 @@ kubectl -n storage-a port-forward svc/tenant-a-console 9001:9001
 
 请在不同终端中运行这些命令。将 `http://localhost:9000` 用作 S3 端点，并打开 `http://localhost:9001` 访问 Tenant 控制台。
 
-如需添加其他 Tenant，请使用不同的命名空间、Secret 和 Tenant 名称重复上述过程。使用以下命令列出所有受管 Tenant：
+如需新增其他 Tenant，只需换用不同的命名空间、Secret 和 Tenant 名称重复上述步骤即可。列出所有由 Operator 管理的 Tenant：
 
 ```bash
 kubectl get tenants --all-namespaces
@@ -69,6 +69,6 @@ kubectl get tenants --all-namespaces
 
 :::warning[生产拓扑]
 
-单服务器示例仅用于评估。生产 Tenant 需要分布式存储池布局、资源请求、调度约束和不可变镜像引用。
+单节点示例仅适用于功能评估。生产级 Tenant 需规划分布式存储池拓扑、配置资源请求、设置调度约束并使用不可变镜像标签。
 
 :::

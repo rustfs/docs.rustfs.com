@@ -1,11 +1,11 @@
 ---
 title: "Hive"
-description: "经 S3A 把 Hive 表数据存放在 RustFS 上。"
+description: "通过 S3A 文件系统将 Hive 表数据存放在 RustFS 中。"
 ---
 
-本指南将经典数据仓库 [Apache Hive](https://github.com/apache/hive) 经 S3A 文件系统连接到 **RustFS**。你将运行 Hive 4.0.1 Docker 镜像（metastore + HiveServer2），在三个配置层配置 S3A，在 RustFS 位置上创建外部表并加载数据查询。整个流程使用 Hive 4.0.1 对 `rustfs/rustfs-x86-musl:v2.3.1` 验证通过。
+本指南通过 S3A 文件系统将经典数据仓库 [Apache Hive](https://github.com/apache/hive) 接入 **RustFS**。你将运行 Hive 4.0.1 Docker 镜像（metastore + HiveServer2），在三个配置路径写入 S3A 参数，并在 RustFS 路径上创建外部表、加载数据与执行查询。整个流程已在 Hive 4.0.1 和 `rustfs/rustfs-x86-musl:v2.3.1` 环境下验证通过。
 
-你需要 Docker（两个容器：metastore 与 hiveserver2）。
+前置条件：已安装 Docker（需运行 metastore 与 hiveserver2 两个容器）。
 
 ## 架构
 
@@ -32,7 +32,7 @@ metastore 初始化 Derby schema 需 1-2 分钟；HiveServer2 监听 10000，met
 
 ## 2. 在三处配置 S3A
 
-Tez 任务读取 Hadoop 配置目录，HiveServer2 读取 Hive 配置，metastore 也需要端点。创建一份 properties 文件并拷贝到三个路径：
+Tez 任务读取 Hadoop 配置目录，HiveServer2 读取 Hive 配置，metastore 同样需要 S3 API 端点配置。创建一份属性文件并复制到这三个路径：
 
 ```xml title="s3a-core-site.xml"
 <?xml version="1.0"?>
@@ -61,7 +61,7 @@ docker exec hive-server bash -c \
 docker restart hive-server
 ```
 
-`hadoop-aws` jar 内置在 `/opt/hadoop/share/hadoop/tools/lib`——`HADOOP_CLASSPATH` 导出把它加进查询类路径。`mkdir /home/hive/.beeline` 可消除 beeline 的无害主目录报错。
+`hadoop-aws` JAR 已内置于 `/opt/hadoop/share/hadoop/tools/lib`，导出 `HADOOP_CLASSPATH` 可将其纳入查询类路径；`mkdir /home/hive/.beeline` 则用于消除 beeline 退出时打印的无害主目录警告。
 
 ## 3. 创建外部表
 
@@ -72,11 +72,11 @@ docker exec hive-server bash -c "cd /opt/hive && beeline -u 'jdbc:hive2://localh
   LOCATION 's3a://hive-demo/warehouse/events';\""
 ```
 
-带 S3A `LOCATION` 的 `EXTERNAL` 表把数据完整保留在 RustFS 中。（Hive 4 的托管表规则不允许非默认库的托管表路径指向仓库根之外——S3A 位置请使用 `CREATE TABLE ... LOCATION` 语句（外部表）。）
+带 S3A `LOCATION` 的 `EXTERNAL` 表将数据完整保存在 RustFS 中。Hive 4 的托管表规则不允许非默认数据库的托管表路径指向仓库根目录之外，因此使用 S3A 存储路径时，请采用外部表语句 `CREATE TABLE ... LOCATION`。
 
 ## 4. 加载并查询数据
 
-`LOAD DATA INPATH` 把本地文件移动进表的 S3A 位置（重命名由持有凭证的 HiveServer2 执行）：
+`LOAD DATA INPATH` 会将本地文件移入表的 S3A 路径（由持有访问凭证的 HiveServer2 执行重命名）：
 
 ```bash
 docker exec hive-server bash -c "printf '1,alpha\n2,beta\n3,gamma\n' > /tmp/hive-load.txt"
@@ -101,7 +101,7 @@ docker exec hive-server bash -c "cd /opt/hive && beeline -u 'jdbc:hive2://localh
 3	gamma
 ```
 
-列举表目录——加载进来的文件就是普通对象：
+列出表目录——加载的数据文件会以普通对象的形式存放在存储桶中：
 
 ```bash
 rc ls rustfs/hive-demo/warehouse/events/
@@ -113,7 +113,7 @@ warehouse/events/hive-load_copy_1.txt
 warehouse/events/hive-load_copy_2.txt
 ```
 
-![存储在 RustFS 控制台中的 Hive 仓库文件](./images/rustfs-hive-warehouse.png)
+![RustFS 控制台中存储的 Hive 仓库文件](./images/rustfs-hive-warehouse.png)
 
 ## 6. 停止或重置
 
@@ -124,24 +124,24 @@ rc rm rustfs/hive-demo/ --recursive --force
 
 ## 故障排查
 
-### INSERT 报 `NoClassDefFoundError: org.apache.tez.mapreduce.hadoop.InputSplitInfo`
+### INSERT 报错 `NoClassDefFoundError: org.apache.tez.mapreduce.hadoop.InputSplitInfo`
 
-查询类路径缺 Tez jar。把第 2 步的 `HADOOP_CLASSPATH` 导出（tools lib + tez + tez lib）加进 `/opt/hive/conf/hive-env.sh`。
+查询类路径缺少 Tez JAR 包。请按第 2 步将 `HADOOP_CLASSPATH` 导出语句（包含 tools lib、tez 与 tez lib）追加到 `/opt/hive/conf/hive-env.sh`。
 
 ### `NoAwsCredentialsException: SimpleAWSCredentialsProvider: No AWS credentials in the Hadoop configuration`
 
-Tez 任务进程读取 `/opt/hadoop/etc/hadoop/core-site.xml`，而不只是 Hive 配置目录。把 S3A 属性拷贝到第 2 步的全部三个路径。
+Tez 任务进程读取的是 `/opt/hadoop/etc/hadoop/core-site.xml`，而非仅读取 Hive 配置目录。请按第 2 步将 S3A 配置复制到全部三个路径。
 
 ### 每条 beeline 命令后都打印 `Permission denied`
 
-beeline 试图创建 `/home/hive/.beeline`。在容器内以 root 执行一次 `mkdir -p /home/hive/.beeline && chmod 777`。
+beeline 会尝试创建 `/home/hive/.beeline`。请在容器内以 root 身份执行一次 `mkdir -p /home/hive/.beeline && chmod 777`。
 
 ### `Unable to create database managed path file:/user/hive/warehouse/...`
 
-Hive 4 要求托管数据库位于托管仓库根之内。S3A 位置请使用 `CREATE EXTERNAL TABLE ... LOCATION 's3a://...'`。
+Hive 4 要求托管数据库路径位于托管仓库根目录之内。使用 S3A 路径时，请通过 `CREATE EXTERNAL TABLE ... LOCATION 's3a://...'` 创建外部表。
 
 ## 下一步
 
-- 想要无需 metastore 即可在相同对象上做交互式 SQL 时，参考 [Trino](/developer/integration/database/trino) 指南。
-- 使用[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
-- 按照 [Hive 文档](https://hive.apache.org/)接入 MySQL metastore，并让 Hive 与 Spark 共享同一桶上的仓库。
+- 如果希望在不依赖 metastore 的情况下直接对同一批对象执行交互式 SQL，可参考 [Trino](/developer/integration/database/trino) 指南。
+- 通过[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
+- 参考 [Hive 文档](https://hive.apache.org/)接入 MySQL metastore，并让 Hive 与 Spark 共用同一存储桶中的数仓目录。

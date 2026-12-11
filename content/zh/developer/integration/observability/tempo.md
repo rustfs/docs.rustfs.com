@@ -3,7 +3,7 @@ title: "Tempo"
 description: "使用 Docker Compose 运行 Grafana Tempo，以 RustFS 作为其 S3 追踪数据存储后端。"
 ---
 
-本指南运行 [Grafana Tempo](https://github.com/grafana/tempo)——Grafana Labs 的分布式追踪后端——并以 **RustFS** 作为其追踪数据存储。你将使用 Docker Compose 启动单节点 Tempo，通过 Zipkin 兼容接收器推送一条追踪，通过搜索 API 查询它，并确认追踪 block 以 Parquet 对象的形式存储在 RustFS 中。整个流程使用 `grafana/tempo:2.9.5` 和 `rustfs/rustfs-x86-musl:v2.3.1` 验证通过。
+本指南运行 Grafana Labs 的分布式追踪后端 [Grafana Tempo](https://github.com/grafana/tempo)，并以 **RustFS** 作为追踪数据存储。你将使用 Docker Compose 启动单节点 Tempo，通过兼容 Zipkin 的接收器推送一条追踪，通过搜索 API 查询该追踪，并确认追踪 block 以 Parquet 对象形式存储在 RustFS 中。整个流程使用 `grafana/tempo:2.9.5` 和 `rustfs/rustfs-x86-musl:v2.3.1` 验证通过。
 
 你需要安装带有 Compose 插件的 Docker。本部署用于本地集成测试，不适用于生产环境。
 
@@ -16,7 +16,7 @@ flowchart LR
 	Init["init-bucket job"] -->|"create my-bucket"| RustFS
 ```
 
-Tempo 从 Zipkin 兼容端点接收 span，先缓冲到内存 block 中，再把完成的 block 以 Parquet 文件刷写到对象存储。搜索会扫描 block 索引并从对象存储读取 block 数据，因此每条追踪都能在 Tempo 重启后保留。
+Tempo 从兼容 Zipkin 的端点接收 span，先缓冲到内存 block 中，再将完成的 block 以 Parquet 文件刷写到对象存储。搜索会扫描 block 索引并从对象存储读取 block 数据，因此每条追踪都能在 Tempo 重启后保留。
 
 ## 1. 创建项目文件
 
@@ -34,7 +34,7 @@ RUSTFS_ACCESS_KEY=<your-access-key>
 RUSTFS_SECRET_KEY=<your-secret-key>
 ```
 
-请为桶使用专用的凭证，不要将 `.env` 提交到版本控制。
+请为存储桶使用专用凭证，不要将 `.env` 提交到版本控制。
 
 创建 Tempo 配置——S3 后端指向 RustFS 的单节点配置，并把 block 时长调短以便验证时无需等待默认的 30 分钟：
 
@@ -69,7 +69,7 @@ storage:
     blocklist_poll: 30s
 ```
 
-`forcepathstyle: true` 和 `insecure: true` 表示对容器网络端点使用纯 HTTP 上的 path-style 寻址，这正是 RustFS 所期望的。`max_block_duration: 1m` 和 `blocklist_poll: 30s` 用于加速验证时的刷写与发现周期。
+`forcepathstyle: true` 和 `insecure: true` 指定在明文 HTTP 下采用路径式寻址，符合 RustFS 容器网络端点的访问要求。`max_block_duration: 1m` 和 `blocklist_poll: 30s` 用于加速验证时的刷写与发现周期。
 
 创建 Compose 文件：
 
@@ -147,7 +147,7 @@ volumes:
 docker compose config
 ```
 
-启动服务并等待桶初始化任务完成：
+启动服务并等待存储桶初始化任务完成：
 
 ```bash
 docker compose up -d
@@ -162,7 +162,7 @@ curl -s http://localhost:3200/status | head -c 120
 
 ## 3. 推送一条追踪
 
-向 Zipkin 兼容接收器提交一条包含五个 span 的 Zipkin 追踪：
+向兼容 Zipkin 的接收器提交一条包含五个 span 的 Zipkin 追踪：
 
 ```bash
 python3 - <<'PY'
@@ -227,7 +227,7 @@ curl -s "http://localhost:3200/api/traces/<your-trace-id>" -o /dev/null -w "%{ht
 
 ## 5. 在 RustFS 中验证追踪 block
 
-通过桶初始化镜像列出租户前缀：
+通过存储桶初始化镜像列出租户前缀：
 
 ```bash
 docker compose run --rm --entrypoint /bin/sh create-bucket -c \
@@ -260,7 +260,7 @@ docker compose down
 docker compose down --volumes
 ```
 
-## 故障排除
+## 故障排查
 
 ### 配置文件被拒绝并提示 "field ingester not found"
 
@@ -284,10 +284,10 @@ docker compose logs create-bucket
 
 ### 连接或证书错误
 
-`endpoint` 不带协议；`insecure: true` 表示纯 HTTP，`forcepathstyle: true` 表示容器网络端点的 path-style 寻址。Compose 网络内使用 `rustfs:9000`，宿主机上使用 `localhost:9000`。
+`endpoint` 不带协议；`insecure: true` 表示明文 HTTP，`forcepathstyle: true` 表示容器网络端点的路径式寻址。Compose 网络内使用 `rustfs:9000`，宿主机上使用 `localhost:9000`。
 
 ## 后续步骤
 
 - 在采用其他 S3 操作前，请查看 [S3 兼容性说明](/administration/protocols/s3)。
 - 通过[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
-- 按照 [Grafana Tempo 文档](https://grafana.com/docs/tempo/latest/)接入 OpenTelemetry Collector 或已插桩的应用作为追踪生产者。
+- 参阅 [Grafana Tempo 文档](https://grafana.com/docs/tempo/latest/)，接入 OpenTelemetry Collector 或已插桩的应用作为追踪生产者。

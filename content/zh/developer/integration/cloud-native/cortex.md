@@ -1,11 +1,11 @@
 ---
 title: "Cortex"
-description: "以 RustFS 作为 Cortex 的 S3 兼容 blocks、ruler 与 alertmanager 存储后端。"
+description: "将 RustFS 作为 Cortex 的兼容 S3 blocks、ruler 与 alertmanager 存储后端。"
 ---
 
-本指南将 [Cortex](https://github.com/cortexproject/cortex)——可水平扩展的 Prometheus 兼容指标后端——通过其原生 S3 存储连接到 **RustFS**。你将以单二进制模式运行 Cortex，把 blocks、ruler 与 alertmanager 存储全部指向一个 RustFS 存储桶，通过 remote write 推送指标，保存一个规则组，并验证桶内对象。整个流程使用 `cortexproject/cortex:v1.21.1` 和 `rustfs/rustfs-x86-musl:v2.3.1` 验证通过。
+本指南通过原生 S3 存储后端，将可水平扩展的兼容 Prometheus 指标系统 [Cortex](https://github.com/cortexproject/cortex) 接入 **RustFS**。你将以单二进制模式运行 Cortex，将 blocks、ruler 与 alertmanager 存储全部指向一个 RustFS 存储桶，通过 remote write 推送指标、保存规则组，并验证存储桶中的对象。整个流程已在 `cortexproject/cortex:v1.21.1` 和 `rustfs/rustfs-x86-musl:v2.3.1` 环境下验证通过。
 
-你需要安装 Docker。本部署用于本地集成测试，不适用于生产环境。
+前置条件：已安装 Docker。本部署方案仅用于本地集成测试，不适用于生产环境。
 
 ## 架构
 
@@ -15,7 +15,7 @@ flowchart LR
 	Cortex -->|"blocks, rules, configs"| RustFS["RustFS :9000"]
 ```
 
-Cortex 将所有 TSDB 块、ruler 规则组和 alertmanager 配置存放在对象存储中。把 `s3` 后端指向 RustFS 后，该存储桶就是所有租户数据的唯一事实来源。
+Cortex 将所有 TSDB 块、ruler 规则组与 alertmanager 配置存放在对象存储中。将 `s3` 后端指向 RustFS 后，该存储桶即成为所有租户数据的唯一数据源。
 
 ## 1. 创建 Cortex 配置
 
@@ -88,7 +88,7 @@ alertmanager_storage:
     <<: *s3
 ```
 
-Cortex 的桶字段名为 `bucket_name`，路径风格寻址通过 `bucket_lookup_type: path` 控制。`insecure: true` 允许使用纯 HTTP 端点。`block_ranges_period` 与 `ship_interval` 的取值缩短了切块周期，便于测试快速产出对象；生产环境请保持默认值。
+Cortex 中指定存储桶的字段名为 `bucket_name`，路径式寻址通过 `bucket_lookup_type: path` 启用。`insecure: true` 允许连接明文 HTTP 端点。此处调小了 `block_ranges_period` 与 `ship_interval` 以缩短切块周期，便于测试快速生成对象；生产环境请保持默认值。
 
 ## 2. 运行 Cortex
 
@@ -163,13 +163,13 @@ curl -s "http://localhost:9009/prometheus/api/v1/query?query=up"
 
 ## 4. 验证 RustFS 中的对象
 
-列出桶内前缀：
+列出存储桶内前缀：
 
 ```bash
 rc ls rustfs/cortex/ -r
 ```
 
-ruler 配置立即落盘，ingester 上传了两个 TSDB 块（每个包含 `chunks`、`index` 与 `meta.json`）：
+ruler 配置会立即写入存储桶，ingester 则上传了两个 TSDB 块（每个块包含 `chunks`、`index` 与 `meta.json`）：
 
 ```text
 fake/01M35WE4B1G6RRKHRV0HSGADY1/chunks/000001
@@ -181,11 +181,11 @@ fake/01M35WWS2YCC7FBK1JSBKFQGRP/meta.json
 rules/fake/cnVzdGZzLWRlbW8=/cnVzdGZzLWRlbW8=
 ```
 
-![存储在 RustFS 控制台中的 Cortex blocks 与规则](./images/rustfs-cortex-blocks.png)
+![RustFS 控制台中存储的 Cortex blocks 与规则](./images/rustfs-cortex-blocks.png)
 
 ## 5. 停止或重置
 
-保留桶内对象、仅拆除演示环境：
+保留存储桶中的对象，仅清理演示容器：
 
 ```bash
 docker rm -f cortex prom-writer
@@ -201,18 +201,18 @@ rc rm rustfs/cortex/ --recursive --force
 
 ### `field bucket not found in type s3.Config`
 
-Cortex 使用 `bucket_name` 而不是 `bucket`。路径风格寻址通过 `bucket_lookup_type: path` 设置——Thanos 使用的 `force_path_style` 键在 Cortex 中不存在。
+Cortex 使用 `bucket_name` 而非 `bucket`。路径式寻址通过 `bucket_lookup_type: path` 开启——Thanos 使用的 `force_path_style` 字段在 Cortex 中不存在。
 
-### 块一直没有出现在桶里
+### 指标块始终未出现在存储桶中
 
-ingester 只会在 head 达到 `block_ranges_period` 边界（默认 2h）完成压缩后才上传块。测试时可设置较小周期（如 `[15m]`），并配合 `ship_interval: 30s`，等待一个周期即可。
+ingester 仅会在 head 块达到 `block_ranges_period` 边界（默认 2h）并完成压缩后才上传对象。测试时可设置较短周期（如 `[15m]`）并配合 `ship_interval: 30s`，等待一个周期即可。
 
-### `Unauthorized` 或桶列表为空
+### 报错 `Unauthorized` 或存储桶列表为空
 
-确认每一个使用该桶的 `s3` 配置块都带有 `access_key_id` 与 `secret_access_key`，且 `insecure: true` 与纯 HTTP 端点相匹配。
+请确认每一个引用该存储桶的 `s3` 配置段均包含 `access_key_id` 与 `secret_access_key`，且对接明文 HTTP 端点时已设置 `insecure: true`。
 
 ## 下一步
 
-- 在启用更多 Cortex 存储选项前，先阅读 [S3 兼容性说明](/administration/protocols/s3)。
-- 使用[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
-- 如果还需要为 Prometheus 长期数据提供块存储，可以结合 [Thanos](/developer/integration/observability/thanos) 一起使用。
+- 在启用更多 Cortex 存储选项前，请先阅读 [S3 兼容性说明](/administration/protocols/s3)。
+- 通过[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
+- 如果还需要为 Prometheus 长期监控指标提供块存储方案，也可参阅 [Thanos](/developer/integration/observability/thanos) 集成指南。

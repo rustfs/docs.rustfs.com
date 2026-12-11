@@ -1,11 +1,11 @@
 ---
 title: "InfluxDB"
-description: "使用 Docker Compose 运行 InfluxDB 3 Core，以 RustFS 作为其 S3 对象存储。"
+description: "使用 Docker Compose 运行 InfluxDB 3 Core，将 RustFS 用作其 S3 对象存储后端。"
 ---
 
-本指南运行 [InfluxDB](https://github.com/influxdata/influxdb)——具体是 **InfluxDB 3 Core**，基于 Rust、采用 Parquet 存储引擎的时序数据库——并以 **RustFS** 作为其对象存储。你将使用 Docker Compose 启动 InfluxDB，通过 HTTP API 写入 line protocol，用 SQL 查询回来，在 RustFS 中验证持久化的对象，并确认数据能在 InfluxDB 重启后保留。整个流程使用 `influxdb:3-core`（v3.11.5）和 `rustfs/rustfs-x86-musl:v2.3.1` 验证通过。
+本指南部署基于 Rust 与 Parquet 存储引擎的时序数据库 [InfluxDB](https://github.com/influxdata/influxdb)（具体为 **InfluxDB 3 Core**），并将 **RustFS** 用作其对象存储后端。你将通过 Docker Compose 启动 InfluxDB，使用 HTTP API 写入行协议（Line Protocol）数据并通过 SQL 读回，在 RustFS 中验证持久化对象，并确认容器重启后数据完好无损。整个流程已在 `influxdb:3-core`（v3.11.5）和 `rustfs/rustfs-x86-musl:v2.3.1` 环境下验证通过。
 
-你需要安装带有 Compose 插件的 Docker。本部署用于本地集成测试，不适用于生产环境。
+前置条件：已安装带有 Compose 插件的 Docker。本部署方案仅用于本地集成测试，不适用于生产环境。
 
 ## 架构
 
@@ -16,7 +16,7 @@ flowchart LR
 	Init["init-bucket job"] -->|"create my-bucket"| RustFS
 ```
 
-InfluxDB 3 Core 将目录（catalog）、预写日志（WAL）和 Parquet 数据文件保存在配置的对象存储中。写入先落入 WAL 并持久化到 RustFS，因此在压缩生成 Parquet 文件之前，每次写入也能在重启后保留。服务端默认对所配置的端点使用 path-style 寻址。
+InfluxDB 3 Core 将目录（catalog）、预写日志（WAL）和 Parquet 数据文件全部保存在配置的对象存储中。写入会先落入 WAL 并持久化至 RustFS，因此即使在压缩生成 Parquet 文件之前发生重启，已写入的数据也不会丢失。服务端默认对自定义端点采用路径式寻址。
 
 ## 1. 创建项目文件
 
@@ -34,7 +34,7 @@ RUSTFS_ACCESS_KEY=<your-access-key>
 RUSTFS_SECRET_KEY=<your-secret-key>
 ```
 
-请为桶使用专用的凭证，不要将 `.env` 提交到版本控制。
+请为存储桶配置专用访问凭证，不要将 `.env` 提交至版本控制。
 
 创建 Compose 文件：
 
@@ -115,7 +115,7 @@ volumes:
   rustfs-data:
 ```
 
-`--object-store s3` 加上 `--aws-endpoint` 会把所有 catalog、WAL 和 Parquet 写入路由到 RustFS。InfluxDB 默认对该端点使用 path-style 寻址，`--aws-allow-http` 允许在 Compose 网络内使用纯 HTTP。
+`--object-store s3` 配合 `--aws-endpoint` 会将所有 catalog、WAL 和 Parquet 写入路由至 RustFS。InfluxDB 默认对该端点采用路径式寻址，`--aws-allow-http` 允许在 Compose 网络内使用明文 HTTP。
 
 ## 2. 启动部署
 
@@ -125,7 +125,7 @@ volumes:
 docker compose config
 ```
 
-启动服务并等待桶初始化任务完成：
+启动服务并等待存储桶初始化任务完成：
 
 ```bash
 docker compose up -d
@@ -134,7 +134,7 @@ docker compose ps -a
 
 ## 3. 创建管理员令牌
 
-InfluxDB 3 Core 的每个 API 请求都需要持有者令牌（bearer token）。首次启动后创建一次管理员令牌，并保存打印出的值：
+InfluxDB 3 Core 的所有 API 请求均需携带 Bearer 令牌。首次启动后创建一次管理员令牌，并妥善保存输出的令牌值：
 
 ```bash
 docker compose exec influxdb influxdb3 create token --admin
@@ -146,13 +146,13 @@ Token: <your-admin-token>
 
 :::note[令牌创建]
 
-令牌值只会打印一次，之后无法找回。如果提示令牌名已存在（HTTP 409），说明该节点已有元数据——请换一个全新的桶前缀，或删除桶中的节点前缀后重试。
+令牌值仅会打印一次，之后无法找回。如果提示令牌名已存在（HTTP 409），说明该节点在对象存储中已有残留元数据——请更换新的存储桶前缀，或删除存储桶中的旧节点前缀后重试。
 
 :::
 
-## 4. 写入 line protocol
+## 4. 写入行协议（Line Protocol）数据
 
-向 `rustfs_demo` 数据库发送一批 CPU 指标的 line protocol：
+向 `rustfs_demo` 数据库发送一批 CPU 指标的行协议数据：
 
 ```bash
 python3 - <<'PY'
@@ -198,7 +198,7 @@ curl -sG "http://localhost:8181/api/v3/query_sql" \
 
 ## 6. 在 RustFS 中验证对象
 
-通过桶初始化镜像列出节点前缀：
+通过存储桶初始化镜像列出节点前缀：
 
 ```bash
 docker compose run --rm --entrypoint /bin/sh create-bucket -c \
@@ -252,13 +252,13 @@ docker compose down --volumes
 
 ## 故障排除
 
-### 所有请求都提示 "the request was not authenticated"
+### 所有请求均报错 "the request was not authenticated"
 
-InfluxDB 3 Core 的 API 请求需要管理员持有者令牌。先用 `influxdb3 create token --admin` 创建一次，并以 `Authorization: Bearer <token>` 的形式发送。
+InfluxDB 3 Core 的 API 请求要求携带管理员 Bearer 令牌。请先使用 `influxdb3 create token --admin` 创建令牌，并在请求头中以 `Authorization: Bearer <token>` 形式传递。
 
-### 创建管理员令牌时提示 "token name already exists"
+### 创建管理员令牌时报错 "token name already exists"
 
-节点已有管理员令牌，且令牌值无法找回。在容器停止的情况下删除桶中的节点前缀（例如 `influxdb-demo/`），重新启动后再创建新令牌。
+该节点已存在管理员令牌，且令牌值无法找回。请在容器停止后删除存储桶中对应的节点前缀（例如 `influxdb-demo/`），重新启动后再创建新令牌。
 
 ### 返回 AccessDenied 或 403 响应
 
@@ -270,10 +270,10 @@ docker compose logs create-bucket
 
 ### 连接或证书错误
 
-`--aws-endpoint` 接收完整 URL；`--aws-allow-http` 允许容器网络端点使用纯 HTTP。Compose 网络内使用 `http://rustfs:9000` (宿主机上使用 `http://localhost:9000`)。
+`--aws-endpoint` 需传入完整 URL；`--aws-allow-http` 允许容器网络端点使用明文 HTTP。Compose 网络内请使用 `http://rustfs:9000` 作为端点，宿主机上则使用 `http://localhost:9000` 作为端点。
 
 ## 后续步骤
 
-- 在采用其他 S3 操作前，请查看 [S3 兼容性说明](/administration/protocols/s3)。
+- 在使用其他 S3 操作前，请先查阅 [S3 兼容性说明](/administration/protocols/s3)。
 - 通过[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
-- 按照 [InfluxDB 3 Core 文档](https://docs.influxdata.com/influxdb3/core/)接入 telegraf 或通过写入 API 作为数据生产者。
+- 参考 [InfluxDB 3 Core 文档](https://docs.influxdata.com/influxdb3/core/)接入 Telegraf 或通过写入 API 持续上报数据。

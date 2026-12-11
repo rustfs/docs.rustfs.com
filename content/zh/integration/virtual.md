@@ -1,60 +1,66 @@
 ---
-title: "虚拟主机风格"
-description: "配置 RustFS S3 虚拟主机风格和路径风格。"
+title: "虚拟主机式寻址请求"
+description: "为 RustFS 配置路径式寻址和虚拟主机式寻址 S3 URL。"
 ---
 
-RustFS 遵循 S3 协议。S3 支持两种请求模式：
+RustFS 支持以下两种 S3 URL 寻址方式：
 
-1. 虚拟主机风格
-2. 路径风格
+1. 虚拟主机式寻址
+2. 路径式寻址
 
-两者的区别在于存储桶名称的位置。
+两者的区别在于存储桶名称在 URL 中的位置。
 
-## 路径风格
+## 路径式寻址
 
-路径风格是默认模式。在路径风格中，存储桶名称位于端点之后。
+路径式寻址为默认模式。在路径式 URL 中，存储桶名称位于端点之后。
 
-示例（存储桶：`test`，主机：`rustfs.yourdomain.com`）：
+示例（存储桶：`my-bucket`，主机：`rustfs.example.com`）：
 
 ```text
 http://rustfs.example.com/my-bucket
 ```
 
-**注意**：路径风格无需配置。
+:::note[无需额外配置]
 
-## 虚拟主机风格
+路径式寻址无需设置 `RUSTFS_SERVER_DOMAINS` 即可直接使用。
 
-在虚拟主机风格中，存储桶名称是域名的一部分。
+:::
 
-示例（存储桶：`test`，主机：`rustfs.yourdomain.com`）：
+## 虚拟主机式寻址
+
+在虚拟主机式 URL 中，存储桶名称作为主机名的一部分。
+
+示例（存储桶：`my-bucket`，主机：`rustfs.example.com`）：
 
 ```text
 http://my-bucket.rustfs.example.com/
 ```
 
-### 配置
+### 配置域名
 
-1. **DNS**：配置通配符 DNS 解析（例如，将 `*.rustfs.yourdomain.com` 指向服务器 IP）。
-2. **配置**：修改配置文件（Linux：`/etc/default/rustfs`，Docker/K8s：环境变量）。
-3. **设置域名**：设置 `RUSTFS_SERVER_DOMAINS = "rustfs.yourdomain.com"`。
-4. **重启**：重启服务（`systemctl restart rustfs`）。
+1. 创建通配符 DNS 解析记录（例如将 `*.rustfs.example.com` 指向服务器 IP 地址）。
+2. 在服务配置中设置 `RUSTFS_SERVER_DOMAINS=rustfs.example.com`（Linux 编辑 `/etc/default/rustfs`，Docker 或 Kubernetes 配置同名环境变量）。若客户端直接访问 S3 API 监听器自身端口，请勿在域名中包含端口。
+3. 重启 RustFS（systemd 部署执行 `sudo systemctl restart rustfs`）。
 
-### 域名中的端口（可选）
-
-虚拟主机路由应用于 S3 API 监听器（默认端口为 9000）；RustFS 会自动匹配携带 S3 监听器自身端口的 `Host` 标头。只有当客户端通过**不同的**端口（例如经由代理）访问 RustFS 时，才需要在 `RUSTFS_SERVER_DOMAINS` 中包含该端口。
-
-示例（`rustfs.yourdomain.com:8000`）：
+虚拟主机式路由作用于 S3 API 监听器（默认端口为 `9000`）。RustFS 会自动匹配携带该监听端口的 `Host` 请求头。仅当客户端通过其他端口访问 RustFS 时（例如经由 `8000` 端口的反向代理），才需在 `RUSTFS_SERVER_DOMAINS` 中包含端口号：
 
 ```ini title="/etc/default/rustfs"
 RUSTFS_SERVER_DOMAINS=rustfs.example.com:8000
 ```
 
-这样可确保以下请求：
+配置完成后，如下请求将按虚拟主机式寻址路由：
 
 ```text
 http://my-bucket.rustfs.example.com:8000/
 ```
 
-能够在虚拟主机风格模式下正确解析。
+:::warning[匹配 Host 请求头]
 
-> ⚠️ 注意：`RUSTFS_SERVER_DOMAINS` 的值必须与客户端请求使用的 **Host 标头**完全匹配（如果包含端口，也必须匹配端口）
+`RUSTFS_SERVER_DOMAINS` 的值必须与客户端发送的 `Host` 请求头（含端口，如有）完全一致。
+
+:::
+
+## 下一步
+
+- [S3 API 概述](/administration/protocols/s3)
+- [环境变量参考](/reference/environment-variables)

@@ -3,7 +3,7 @@ title: "二进制升级"
 description: "逐个节点升级 RustFS 二进制部署，同时保持集群可用性。"
 ---
 
-使用滚动升级逐个节点替换 RustFS 可执行文件，无需让整个集群离线。开始之前，请阅读目标版本的发行说明并确认每个节点均健康。
+通过滚动升级逐个替换节点上的 RustFS 可执行文件，无需使整个集群离线。开始前，请阅读目标版本的发行说明并确认每个节点均处于健康状态。
 
 ## 升级前准备
 
@@ -22,7 +22,7 @@ sudo cp /usr/local/bin/rustfs /usr/local/bin/rustfs.previous
 
 ## 逐个节点升级
 
-一次升级一个节点。在重启的节点报告就绪之前，请勿继续。
+逐个节点执行升级。在刚重启的节点返回就绪状态前，切勿继续升级下一个节点。
 
 ```bash
 sudo systemctl stop rustfs
@@ -36,7 +36,7 @@ curl -fsS http://<node-hostname>:9000/health/ready
 
 ## 回滚
 
-如果新版本未通过验证，请逐个节点恢复以前的可执行文件，并在继续之前等待节点就绪：
+如果新版本未通过验证，请逐个节点恢复旧版可执行文件，待节点就绪后再继续处理下一个节点：
 
 ```bash
 sudo systemctl stop rustfs

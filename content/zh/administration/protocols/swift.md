@@ -3,7 +3,7 @@ title: "OpenStack Swift API"
 description: "构建包含可选 Swift API 的 RustFS，并接入 OpenStack Keystone 身份验证。"
 ---
 
-RustFS 可以在 S3 API 的同一 HTTP 端点上提供兼容 OpenStack Swift 的 API。本指南介绍如何构建可选的 `swift` 功能、配置 Keystone 令牌验证，并验证基本的账户、容器和对象操作。
+RustFS 可与 S3 API 共用同一 HTTP 端点，提供兼容 OpenStack Swift 的 API。本指南介绍如何构建可选的 `swift` 功能、配置 Keystone 令牌验证，并验证基本的账户、容器和对象操作。
 
 :::warning[兼容范围]
 

@@ -3,21 +3,21 @@ title: "使用 SwarmCLI Chart 安装 RustFS"
 description: "使用 SwarmCLI 的 rustfs Chart 在 Docker Swarm 上部署 RustFS，可部署为单节点服务或采用纠删码的分布式集群：凭证保存在 Docker Secret 中，支持带版本的升级和回滚，并可选择通过 Traefik 启用 HTTPS。"
 ---
 
-[SwarmCLI](https://github.com/Eldara-Tech/swarmcli) 是一个受 Helm 启发、面向 Docker Swarm 的包管理器和终端 UI。它的开源 [`rustfs` Chart](https://github.com/Eldara-Tech/swarmcli-charts/tree/main/charts/rustfs) 将 RustFS 部署到 Docker Swarm 上。二者均由 Eldara Tech 维护，而非 RustFS 项目。
+[SwarmCLI](https://github.com/Eldara-Tech/swarmcli) 是一款受 Helm 启发、面向 Docker Swarm 的包管理器与终端 UI。其开源 [`rustfs` Chart](https://github.com/Eldara-Tech/swarmcli-charts/tree/main/charts/rustfs) 可将 RustFS 部署到 Docker Swarm 上。二者均由 Eldara Tech 维护，并非 RustFS 官方项目。
 
 与手写的 Stack 文件相比，该 Chart 额外提供：
 
 - **凭证保存在 Docker Secret 中。** RustFS 通过 `RUSTFS_ACCESS_KEY_FILE` 和 `RUSTFS_SECRET_KEY_FILE` 从文件中读取根密钥，因此这两个值都不会出现在服务定义或 `docker inspect` 的输出中。默认的 `rustfsadmin` 密钥会被拒绝。
 - **带版本的 Release。** 可以预览升级、应用升级，并回滚到之前的修订版本。SwarmCLI 将修订历史记录保存在 Swarm 自身中，因此无需额外的数据库。
 - **通过 Traefik 启用 HTTPS。** 配合配套的 [`traefik` Chart](https://github.com/Eldara-Tech/swarmcli-charts/tree/main/charts/traefik)，S3 API 和控制台可以获得各自的主机名和 Let's Encrypt 证书，控制台还可以通过 OpenID Connect 使用单点登录。
-- **带健康检查的滚动更新。** 配置值中列出的存储桶会在启动时创建，单机模式 Release 的每次滚动更新都会通过 RustFS 的 `/health/ready` 端点进行监测，因此 `--wait` 会报告出错的升级，而不是报告成功。
+- **带健康检查的滚动更新。** 配置值中列出的存储桶会在启动时自动创建，单机模式 Release 的每次滚动更新均通过 RustFS 的 `/health/ready` 端点检查就绪状态，确保 `--wait` 能准确报告异常升级而非误报成功。
 - **集群滚动升级。** 在分布式模式下，升级一次只滚动更新一个对等节点；如果默认的四个对等节点均在运行，集群在整个升级期间会以少一个对等节点的状态持续提供读写服务。
 
 该 Chart 以两种模式之一运行，模式在安装时选择。单机模式为默认模式，在一个节点上运行一个使用单块磁盘的 RustFS 服务（单节点单磁盘，SNSD）。单块磁盘不提供纠删码冗余，因此适用于构建缓存、备份目标和小型 Swarm 上的应用 Blob 存储。分布式模式将对象以纠删码方式分布到四个或更多对等节点上（每个节点一个），适用于必须在丢失一个节点后依然保留的数据。第 4 步安装单机模式，第 5 步安装分布式模式；其他步骤对两种模式均适用。
 
 ## 1. 前提条件
 
-* 一个 Docker Swarm（`docker swarm init`），以及管理节点上的 Shell
+* 已初始化的 Docker Swarm 集群（`docker swarm init`），以及管理节点上的 Shell 访问权限
 * SwarmCLI 2.2.0 或更高版本，请参阅 [SwarmCLI 安装指南](https://github.com/Eldara-Tech/swarmcli/blob/main/docs/installation.md)
 * 单机模式下，Swarm 节点上的 9000 端口（S3 API）未被占用，因为第 4 步会在 Swarm 路由网格上发布该端口
 * 分布式模式下，每个对等节点各需一个节点，至少四个（用于开发时单个节点即可；请参阅第 5 步）
@@ -35,7 +35,7 @@ printf '%s' '<your-secret-key>' | docker secret create rustfs-secret-key -
 
 :::warning[服务会拒绝弱凭证]
 
-只要任一 Secret 缺失，SwarmCLI 就会拒绝安装该 Chart；如果某个密钥为空、包含空白字符或是众所周知的 `rustfsadmin` 值，容器会在启动时退出。Docker Secret 无法修改：如需轮换凭证，请以新名称创建 Secret，然后在升级该 Release 时将 `s3.accessKeySecret` 和 `s3.secretKeySecret` 指向它们。在分布式模式下，轮换需要完全停机，如“升级与回滚”一节所述。
+只要任一 Secret 缺失，SwarmCLI 就会拒绝安装该 Chart；如果密钥为空、包含空白字符或使用默认公开值 `rustfsadmin`，容器会在启动时退出。Docker Secret 无法直接修改：如需轮换凭证，请以新名称创建 Secret，然后在升级 Release 时将 `s3.accessKeySecret` 和 `s3.secretKeySecret` 指向新 Secret。分布式模式下轮换凭证需要完全停机，详见“升级与回滚”一节。
 
 :::
 
@@ -84,7 +84,7 @@ docker node update --label-add rustfs-4=true <node-d>
 
 :::warning[安装前选择拓扑]
 
-`cluster.peers` 和 `cluster.drivesPerPeer` 在安装时即已固定：RustFS 会在每块磁盘上记录磁盘数量和纠删集宽度，使用其他值时会拒绝启动。`mode` 同样在安装时选择。在现有 Release 上更改它不会转换数据：新模式的服务会在空磁盘上启动，旧模式的服务会继续在旁边运行，客户端会访问到两者。要将单机模式的存储迁移到集群，请将集群安装为第二个 Release，并通过 S3 将存储桶复制过去。
+`cluster.peers` 和 `cluster.drivesPerPeer` 在安装时即已固定：RustFS 会在每块磁盘上记录磁盘数量和纠删集宽度，使用其他值时会拒绝启动。`mode` 同样在安装时确定。在已有 Release 上修改该配置不会迁移数据：新模式服务会在空磁盘上启动，旧模式服务仍会并行运行，客户端可能同时访问到两者。如需将单机模式数据迁移到集群，请将集群安装为第二个 Release，再通过 S3 复制存储桶数据。
 
 :::
 
@@ -99,7 +99,7 @@ buckets:
   - my-bucket
 ```
 
-该示例创建四个对等节点，每个对等节点一块磁盘。默认 `STANDARD` 存储类的对象会拆分为两个数据分片和两个校验分片，因此读取可容忍两个对等节点宕机，写入可容忍一个，可用容量为磁盘总容量的一半。以 `REDUCED_REDUNDANCY` 存储类写入的对象只有一个校验分片：占用空间更少，但其读取与写入一样，只能容忍一个对等节点宕机。每个对等节点使用多于一块磁盘时需要 `persistence.volumePaths`，每块磁盘对应一个主机目录，且各自位于独立的物理磁盘上；Chart README 对此有说明。使用该配置值文件安装 Chart：
+该示例创建四个对等节点，每个对等节点挂载一块磁盘。默认 `STANDARD` 存储类的对象拆分为两个数据分片和两个校验分片，读取最多容忍两个对等节点宕机，写入最多容忍一个，可用容量为磁盘总容量的一半。以 `REDUCED_REDUNDANCY` 存储类写入的对象仅有一个校验分片：占用空间更少，但读取与写入一样，仅容忍一个对等节点宕机。每个对等节点使用多于一块磁盘时需配置 `persistence.volumePaths`，每块磁盘对应一个宿主机目录且各自位于独立的物理磁盘上，详情请参阅 Chart README。使用该配置值文件安装 Chart：
 
 ```bash
 swarmcli charts install rustfs swarmcli-charts/rustfs -f distributed-values.yaml --wait
@@ -128,7 +128,7 @@ docker run --rm --network rustfs-net curlimages/curl -s -o /dev/null -w '%{http_
   http://rustfs-rustfs:9000/minio/health/cluster
 ```
 
-`200` 表示每个纠删集都达到写入法定数量。如果某个对等节点的任务一直处于 pending 状态并显示 `no suitable node`，说明没有节点带有第 5 步中该对等节点的 `rustfs-<n>=true` 标签。添加标签后，该对等节点就会启动；如果之后对等节点 1 的日志报告了未能创建的存储桶，请重启对等节点 1 以再次创建存储桶：`docker service update --force rustfs_rustfs-1`。
+`200` 表示每个纠删集均已满足写入仲裁。如果某个对等节点的任务一直处于 pending 状态并显示 `no suitable node`，说明没有节点带有第 5 步中该对等节点的 `rustfs-<n>=true` 标签。添加标签后，该对等节点就会启动；如果之后对等节点 1 的日志报告了未能创建的存储桶，请重启对等节点 1 以再次创建存储桶：`docker service update --force rustfs_rustfs-1`。
 
 加入 `rustfs-net` 的服务通过 `http://rustfs-rustfs:9000` 访问集群，使用路径式寻址和区域 `us-east-1`。任一对等节点都能提供所有对象，该名称会解析到每个健康检查通过的对等节点。该检查只能表明对等节点存活，因此在首次安装时，或在所有对等节点都停止之后，对等节点可能会返回 503，直到集群开始提供服务。正在发往某个对等节点的请求在该对等节点停止时也会失败。客户端必须重试，S3 客户端默认会这样做。要从 Swarm 外部访问集群，请按“暴露模式”一节所述将其暴露。
 
@@ -167,7 +167,7 @@ swarmcli charts upgrade rustfs swarmcli-charts/rustfs -f distributed-values.yaml
 
 :::warning[轮换集群凭证需要完全停机]
 
-每个对等节点都从凭证对派生其节点间密钥，因此使用旧凭证对的对等节点与使用新凭证对的对等节点无法互相访问，一次只滚动更新一个对等节点的升级会导致集群分裂。创建新的 Secret：
+每个对等节点都会基于凭证对派生节点间密钥，因此使用新旧凭证的对等节点之间无法互通，逐个滚动更新节点会导致集群分裂。请先创建新的 Secret：
 
 ```bash
 printf '%s' '<your-new-access-key>' | docker secret create rustfs-access-key-2 -
@@ -198,7 +198,7 @@ for n in 1 2 3 4; do docker service scale "rustfs_rustfs-$n=0"; done
 swarmcli charts upgrade rustfs swarmcli-charts/rustfs -f distributed-values.yaml --wait
 ```
 
-数据和存储桶会保留下来；客户端需要使用新凭证对。不要回滚到轮换之前的修订版本：回滚会逐个将对等节点切换回旧凭证对，同样会导致集群分裂。
+原有数据与存储桶均会保留；客户端需切换为新凭证对。切勿回滚到轮换之前的修订版本：回滚会逐个将对等节点切回旧凭证对，同样会导致集群分裂。
 
 :::
 
@@ -233,7 +233,7 @@ swarmcli charts install rustfs swarmcli-charts/rustfs \
 
 :::note[控制台端口同样提供 S3 API]
 
-控制台监听器同样提供完整的签名 S3 API 和管理 API，因此即使只暴露控制台，也会将这些 API 置于公开地址上。不使用控制台时，请保持其关闭。
+控制台监听器同样提供完整的签名 S3 API 和管理 API，因此即使只暴露控制台，也会将这些 API 暴露到外部地址。不使用控制台时，请保持关闭。
 
 :::
 
@@ -256,10 +256,10 @@ swarmcli charts install rustfs swarmcli-charts/rustfs \
 | `console.exposure.mode` | 控制台暴露方式：`none`、`published` 或 `traefik` | `none` |
 | `persistence.nodeLabel` | 单机模式服务固定到的节点标签；`""` 表示不固定 | `rustfs-data` |
 | `persistence.nodeLabelPrefix` | 将分布式对等节点 `<n>` 固定到 `<prefix>-<n>` 的节点标签前缀；`""` 表示不固定，仅适用于单节点 Swarm | `rustfs` |
-| `persistence.volumePath` | 在单机模式下以绑定挂载方式挂载到 `/data` 的主机目录，用于代替命名卷；所有者必须为 `10001` | `""` |
+| `persistence.volumePath` | 在单机模式下以绑定挂载方式挂载到 `/data` 的宿主机目录，用于代替命名卷；所有者必须为 `10001` | `""` |
 | `extraEnv` | 额外的 `RUSTFS_*` 环境变量，例如 `RUSTFS_SERVER_DOMAINS` | `{}` |
 
-[Chart README](https://github.com/Eldara-Tech/swarmcli-charts/tree/main/charts/rustfs) 记录了所有配置值，包括 Traefik 路由、通过 OpenID Connect 为控制台配置单点登录，以及两种模式的主机目录绑定挂载。
+[Chart README](https://github.com/Eldara-Tech/swarmcli-charts/tree/main/charts/rustfs) 记录了所有配置值，包括 Traefik 路由、通过 OpenID Connect 为控制台配置单点登录，以及两种模式的宿主机目录绑定挂载。
 
 ## 卸载
 

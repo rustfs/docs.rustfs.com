@@ -89,7 +89,7 @@ helm upgrade --install rustfs "$RUSTFS_CHART" \
 
 ## 3. 安装分布式模式
 
-对于分布式集群，请显式设置 Pod 和驱动器数量。数据驱动器总数等于 `replicaCount * drivesPerNode`。
+对于分布式集群，请显式设置 Pod 数量与每节点磁盘数。数据盘总数等于 `replicaCount * drivesPerNode`。
 
 ```yaml title="distributed-values.yaml"
 mode:
@@ -126,7 +126,7 @@ helm upgrade --install rustfs "$RUSTFS_CHART" \
 
 :::warning[安装前选择拓扑]
 
-Kubernetes 不允许更新 StatefulSet `volumeClaimTemplates`。以后更改 `drivesPerNode` 需要重新创建 StatefulSet 或重新安装。
+Kubernetes 不允许更新 StatefulSet `volumeClaimTemplates`。后续若需调整 `drivesPerNode`，必须重建 StatefulSet 或重新安装。
 
 :::
 
@@ -151,9 +151,9 @@ kubectl -n rustfs port-forward svc/rustfs 9000:9000 9001:9001
 
 将 `http://localhost:9000` 用作 S3 端点，并打开 `http://localhost:9001` 访问控制台。
 
-## 关键值
+## 关键配置项
 
-| 值 | 用途 | Chart 默认值 |
+| 配置项 | 说明 | Chart 默认值 |
 |-------|---------|---------------|
 | `mode.standalone.enabled` | 启用单 Pod 单机模式 | `false` |
 | `mode.distributed.enabled` | 启用分布式模式 | `true` |
@@ -165,4 +165,4 @@ kubectl -n rustfs port-forward svc/rustfs 9000:9000 9001:9001
 | `service.endpoint.port` | S3 API 端口 | `9000` |
 | `service.console.port` | 控制台端口 | `9001` |
 
-建议显式设置存储大小；chart 默认值仅用于基本评估。
+建议显式配置存储容量；Chart 默认值仅适用于基础功能评估。

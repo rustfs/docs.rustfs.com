@@ -1,5 +1,5 @@
 ---
-title: "AWS CLI"
+title: "AWS CLI 示例"
 description: "将 AWS CLI 连接到 RustFS，并执行基本对象操作。"
 ---
 
@@ -15,7 +15,7 @@ brew install awscli
 
 ## 配置
 
-设置您的[访问密钥](../../security-compliance/iam/access-token.md)和区域：
+设置[访问密钥](../../security-compliance/iam/access-token.md)和区域：
 
 ```bash
 aws configure
@@ -28,11 +28,11 @@ Default region name [None]: us-east-1
 Default output format [None]: json
 ```
 
-在每条命令中通过 `--endpoint-url` 传入您的 RustFS 地址。请将 `http://localhost:9000` 替换为您的服务器地址。设置 `--endpoint-url` 后，AWS CLI 会使用 RustFS 所要求的路径样式寻址。
+在每条命令中通过 `--endpoint-url` 传入 RustFS 地址（请将 `http://localhost:9000` 替换为实际服务器地址）。指定 `--endpoint-url` 后，AWS CLI 会使用 RustFS 所要求的路径式寻址。
 
 :::note
 
-如果您在安装时未设置凭证，本地测试的默认值为 `rustfsadmin` / `rustfsadmin`，切勿在一次性本地试用之外使用这些凭证。
+如果安装时未设置凭证，本地测试的默认值为 `rustfsadmin` / `rustfsadmin`，切勿在一次性本地试用之外使用这些凭证。
 
 :::
 

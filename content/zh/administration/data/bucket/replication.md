@@ -14,7 +14,7 @@ RustFS 存储桶复制会将选定的对象版本从源存储桶复制到目标�
 
 源存储桶和目标存储桶都必须启用版本控制。注册远程目标时，RustFS 会验证目标连接和目标存储桶的版本控制。如果已启用规则引用未知或过期的目标 ARN，RustFS 会拒绝该复制配置。
 
-复制默认以异步方式进行。源端上传成功表示 RustFS 已接受源对象，并不表示目标副本已经完成。
+复制默认异步执行。源端上传成功表示 RustFS 已接收源对象，并不代表目标副本已同步完成。
 
 规则可以按前缀或对象标签选择对象，并控制以下行为：
 
@@ -33,7 +33,7 @@ RustFS 存储桶复制会将选定的对象版本从源存储桶复制到目标�
 
 ### 要求
 
-- 一个源 RustFS 部署和一个可访问的 S3 兼容目标部署。
+- 源 RustFS 部署及可访问的兼容 S3 的目标部署。
 - 已启用版本控制的源存储桶和目标存储桶。
 - 专用目标凭证，有权检查目标存储桶的版本控制，并写入复制的对象版本和删除标记。
 - 有权管理远程目标和复制配置的源端管理员。
@@ -58,7 +58,7 @@ rc alias list
 
 :::warning[保护目标凭证]
 
-RustFS 会将目标凭证作为源存储桶远程目标配置的一部分进行存储。请使用访问范围仅限目标存储桶的专用凭证，不要重复使用根凭证。
+RustFS 会将目标凭证随源存储桶的远程目标配置一并保存。请使用访问范围仅限目标存储桶的专用凭证，切勿复用根凭证。
 
 :::
 
@@ -119,7 +119,7 @@ RustFS 控制台将远程目标注册和复制规则配置合并在一个表单�
 | --- | --- |
 | **Priority** | 规则评估优先级。初始值为 `1`。 |
 | **Mode** | 选择 **Asynchronous** 或 **Synchronous**。默认选择异步模式。 |
-| **Endpoint** | 目标 S3 API 地址，格式为 `host:port`，不含 URL 方案。 |
+| **Endpoint** | 目标 S3 API 地址，格式为 `host:port`，不含 URL 协议头。 |
 | **Bucket** | 已启用版本控制的目标存储桶名称。 |
 | **Access Key** 和 **Secret Key** | 有权复制到目标存储桶的专用凭证。 |
 | **Region** | 目标区域。初始值为 `us-east-1`。 |
@@ -200,7 +200,7 @@ rc bucket replication update source/my-bucket \
 rc bucket replication export source/my-bucket --json > replication.json
 ```
 
-导出内容包括远程目标元数据和目标 Access Key，但不包括 Secret Key。请将该文件作为敏感配置加以保护。
+导出内容包括远程目标元数据和目标访问密钥，但不包含秘密密钥。请将该文件作为敏感配置妥善保管。
 
 导入之前导出的配置：
 
@@ -217,7 +217,7 @@ rc bucket replication remove source/my-bucket --id replicate-all
 rc bucket replication remove source/my-bucket --all
 ```
 
-RustFS 还会删除被已删除配置引用的复制远程目标。它不会删除已复制到目标存储桶的对象或版本。请根据目标存储桶的生命周期和保留要求删除或保留这些对象。
+RustFS 还会一并清理被已移除配置所引用的复制远程目标，但不会删除已复制到目标存储桶中的对象或版本。请根据目标存储桶的生命周期与保留策略决定删除或保留这些对象。
 
 :::note[rc 0.1.29 删除响应]
 
@@ -250,7 +250,7 @@ rc object copy /tmp/hello.txt source/my-bucket/hello.txt
 rc object stat source/my-bucket/hello.txt --json
 ```
 
-复制默认以异步方式进行，因此目标对象可能不会立即出现。重复运行以下命令，直到成功：
+复制默认异步执行，因此目标对象可能不会立即出现。请重复运行以下命令直至成功：
 
 ```bash
 rc object stat target/my-bucket-replica/hello.txt --json
@@ -277,7 +277,7 @@ rc bucket replication status source/my-bucket
 rc bucket replication status source/my-bucket --json
 ```
 
-该命令返回源节点当前的内存中复制统计信息。即使对象已到达目标端，指标仍可能为零，因此请将其与目标对象和版本检查结合使用，不要将其作为唯一验证信号。
+该命令返回源节点当前内存中的复制统计信息。即使对象已到达目标端，指标仍可能为零，因此请结合目标端对象与版本核查，切勿将其作为唯一验证依据。
 
 ### 排查故障
 

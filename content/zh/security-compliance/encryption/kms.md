@@ -3,16 +3,16 @@ title: "SSE-KMS"
 description: "使用本地或 HashiCorp Vault KMS 后端为 RustFS 配置 SSE-KMS。"
 ---
 
-RustFS 密钥管理服务（KMS）为 [SSE-S3](./sse-s.md) 和 SSE-KMS 生成并封装每对象数据加密密钥。本指南介绍如何在服务器启动时使用本地密钥存储、Vault KV v2 或 Vault Transit 配置 SSE-KMS。
+RustFS 密钥管理服务（KMS）为 [SSE-S3](./sse-s.md) 和 SSE-KMS 生成并封装每个对象的数据加密密钥。本指南介绍如何在服务端启动时配置本地密钥存储、Vault KV v2 或 Vault Transit 后端。
 
 ## 要求
 
-- 为加密验证工作流程安装并配置 [`rc`](/operations/rc)。
-- 更改加密配置之前，备份所有现有数据和 KMS 密钥材料。
-- 对每个 RustFS 节点应用相同的 KMS 后端和默认密钥 ID。
-- 使用进程管理器或密钥管理器注入密钥，不要将其提交到源代码管理系统。
-- 使用 Vault 时，请启用所需的密钥引擎、创建最小权限令牌，并确保每个 RustFS 节点都可以访问 Vault。
-- 在将 KMS 主密钥的 ID 配置为 RustFS 默认密钥之前，先预置该主密钥。
+- 安装并配置 [`rc`](/operations/rc)，用于后续加密验证操作。
+- 修改加密配置前，备份所有现有数据和 KMS 密钥材料。
+- 在每个 RustFS 节点上配置相同的 KMS 后端和默认密钥 ID。
+- 通过进程管理器或密钥管理系统注入密钥，切勿将其提交至代码仓库。
+- 使用 Vault 时，请启用所需的密钥引擎、创建最小权限令牌，并确保每个 RustFS 节点均可访问 Vault。
+- 在将 KMS 主密钥 ID 设为 RustFS 默认密钥前，请先创建并预置该主密钥。
 
 :::warning[密钥丢失会导致加密对象无法读取]
 
@@ -110,7 +110,7 @@ rc admin kms key status rustfs rustfs-default-key
 RUSTFS_KMS_DEFAULT_KEY_ID=rustfs-default-key
 ```
 
-更改默认设置后，以一致方式重启每个节点。
+修改默认设置后，请在所有节点上一致地重启服务。
 
 对于 Vault Transit，也可以直接在 Vault 中创建具名 Transit 密钥，再将其配置为默认密钥：
 
@@ -120,7 +120,7 @@ vault write -f transit/keys/rustfs-default-key
 
 :::note[rc 版本边界]
 
-验证主机上测试的 `rc 0.1.29` 不提供 `rc admin kms`；它仅支持下文使用的存储桶和对象加密命令。执行密钥生命周期命令之前，请运行 `rc admin --help`。如果没有 KMS 命令系列，请使用包含这些命令的较新 `rc` 版本，或通过原生 RustFS KMS Admin API 预置密钥。
+验证主机上测试的 `rc 0.1.29` 不包含 `rc admin kms`，仅支持下文使用的存储桶和对象加密命令。执行密钥生命周期命令前，请先运行 `rc admin --help`。若缺少 KMS 子命令组，请升级至包含这些命令的新版 `rc`，或直接调用原生 RustFS KMS Admin API 预置密钥。
 
 :::
 
@@ -136,7 +136,7 @@ rc object copy /path/to/hello.txt rustfs/my-bucket/hello.txt
 rc object show rustfs/my-bucket/hello.txt
 ```
 
-要选择特定 KMS 密钥，请在存储桶默认设置或单次写入中进行设置：
+如需指定特定 KMS 密钥，可在存储桶默认加密配置或单次写入请求中设置：
 
 ```bash
 rc bucket encryption set rustfs/my-bucket \
@@ -151,10 +151,10 @@ rc object copy /path/to/hello.txt rustfs/my-bucket/hello.txt \
 
 ## 轮换和恢复密钥
 
-- **Vault 令牌：** 签发替代令牌、更新每个 RustFS 节点、以一致方式重启、验证加密读取和写入，然后撤销旧令牌。
-- **Vault Transit 密钥：** 在 Vault 中轮换 Transit 密钥。新的封装操作使用新版本，而 Vault 保留旧版本用于解密。
-- **本地或 Vault KV2 密钥材料：** 轮换前备份当前材料，并验证轮换前后写入的对象都仍然可以读取。
-- **现有对象：** 轮换主密钥不会重写对象数据。每个对象会保留与其加密元数据一起存储的已封装数据密钥。
+- **Vault 令牌**：签发替代令牌，更新每个 RustFS 节点并一致地重启服务，验证加密读写正常后再撤销旧令牌。
+- **Vault Transit 密钥**：在 Vault 中轮换 Transit 密钥。新的封装操作会使用新版本，Vault 会保留旧版本用于解密。
+- **本地或 Vault KV2 密钥材料**：轮换前备份当前密钥材料，并验证轮换前后写入的对象均可正常读取。
+- **现有对象**：轮换主密钥不会重写已有对象数据。每个对象会保留随加密元数据一同存储的已封装数据密钥。
 
 在确认没有保留的对象依赖旧主密钥版本之前，不要删除或禁用该版本。
 

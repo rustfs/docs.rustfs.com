@@ -1,9 +1,9 @@
 ---
-title: "扩展 Tenant 存储池"
-description: 通过追加存储池增加 RustFS Tenant 的存储容量。
+title: "Tenant 存储池扩容"
+description: 通过追加存储池扩展 RustFS Tenant 的存储容量。
 ---
 
-Tenant 中的所有存储池共同组成一个 RustFS 集群。通过向 `spec.pools` 追加新存储池来增加容量；不要更改现有存储池的结构。
+Tenant 中的所有存储池共同组成一个 RustFS 集群。通过向 `spec.pools` 追加新存储池实现扩容；请勿修改已有存储池的结构。
 
 :::warning[现有存储池不可变]
 
@@ -38,7 +38,7 @@ kubectl -n storage-a get pods,pvc -l rustfs.tenant=tenant-a
           storage: 100Gi
 ```
 
-该存储池会创建四个 PVC：两台服务器乘以每台服务器两个卷。应用完整的 Tenant manifest：
+该存储池将创建 4 个 PVC（2 台服务器 × 每台 2 块数据卷）。应用更新后的完整 Tenant 清单：
 
 ```bash
 kubectl apply -f tenant.yaml
@@ -52,4 +52,4 @@ kubectl -n storage-a get pods,pvc \
   -l rustfs.pool=pool-1
 ```
 
-等待 Tenant 恢复到 `Ready` 状态后，再进行其他拓扑变更。扩展现有 PVC 容量属于独立的 Kubernetes 存储操作，并依赖 StorageClass。
+请等待 Tenant 恢复 `Ready` 状态后再执行其他拓扑变更。扩容已有 PVC 的容量属于独立的 Kubernetes 存储操作，且依赖底层 StorageClass 支持。

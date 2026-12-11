@@ -1,9 +1,9 @@
 ---
 title: cert-manager
-description: 使用 cert-manager 为 RustFS Helm 部署签发和续订 TLS 证书。
+description: 使用 cert-manager 为 RustFS Helm 部署签发与自动续期 TLS 证书。
 ---
 
-使用 **cert-manager** 签发 RustFS Ingress 引用的证书。这样可以为公共 S3 API 和控制台端点提供 HTTPS，并允许 cert-manager 续订证书。
+使用 **cert-manager** 签发 RustFS Ingress 引用的证书，为对外暴露的 S3 API 和控制台端点启用 HTTPS，并由 cert-manager 自动续期证书。
 
 ## 环境要求
 
@@ -42,7 +42,7 @@ ingress:
       name: ""
 ```
 
-请根据集群替换 Ingress class、issuer 和主机名。对于命名空间级 Issuer，请改用 `cert-manager.io/issuer` 注解。
+请根据集群实际环境替换 IngressClass、Issuer 与主机名。对于命名空间级 Issuer，请改用 `cert-manager.io/issuer` 注解。
 
 ## 2. 应用配置
 
@@ -66,4 +66,4 @@ kubectl -n rustfs get secret rustfs-tls
 
 ## 将 cert-manager 与 mTLS 配合使用
 
-启用 `mtls.enabled=true` 后，该 chart 也会使用 cert-manager 签发服务器和客户端证书。请参阅 [mTLS](./mtls.md)，了解如何使用 chart 管理的 CA 或引用现有 issuer。
+启用 `mtls.enabled=true` 后，该 Chart 也会使用 cert-manager 签发服务端和客户端证书。请参阅 [mTLS](./mtls.md)，了解如何使用 Chart 管理的 CA 或引用现有 Issuer。

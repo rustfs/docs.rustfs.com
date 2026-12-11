@@ -1,11 +1,11 @@
 ---
 title: "Docker Registry（distribution）"
-description: "把 Docker Registry 的容器镜像存进 RustFS。"
+description: "将 Docker Registry 的容器镜像存储在 RustFS 中。"
 ---
 
-本指南将开源 [Docker Registry](https://github.com/distribution/distribution)（distribution）通过 S3 存储驱动连接到 **RustFS**。你将运行一个把所有层与清单存进 RustFS 桶的仓库，然后推送并拉取一个镜像。整个流程使用 `registry:2` 对 `rustfs/rustfs-x86-musl:v2.3.1` 验证通过。
+本指南通过 S3 存储驱动，将开源 [Docker Registry](https://github.com/distribution/distribution)（distribution）连接到 **RustFS**。你将运行一个将所有镜像层与清单存入 RustFS 存储桶的仓库，然后完成镜像的推送与拉取验证。整个流程使用 `registry:2` 对 `rustfs/rustfs-x86-musl:v2.3.1` 验证通过。
 
-你需要仓库所在主机上安装 Docker。
+需要在镜像仓库所在主机上安装 Docker。
 
 ## 架构
 
@@ -15,11 +15,11 @@ flowchart LR
 	Reg -->|"blobs + manifests"| RustFS["RustFS :9000"]
 ```
 
-仓库把每个 blob（层与配置）和清单作为对象存放在桶内 `docker/registry/v2/` 之下。容器本身无状态，多个仓库节点可以横向扩展并共享同一个桶。
+仓库将每个 blob（层与配置）和清单作为对象存放在存储桶的 `docker/registry/v2/` 前缀下。容器本身无状态，多个仓库节点可以横向扩展并共享同一个存储桶。
 
 ## 1. 运行仓库
 
-S3 驱动完全用环境变量配置。`REGISTRY_STORAGE_S3_REGIONENDPOINT` 把 AWS SDK 指向 RustFS：
+S3 驱动完全通过环境变量配置。`REGISTRY_STORAGE_S3_REGIONENDPOINT` 将 AWS SDK 指向 RustFS：
 
 ```bash
 docker run -d --name registry --network oo-rustfs_default -p 5000:5000 \
@@ -68,13 +68,13 @@ _repositories/rustfs-demo/alpine/_manifests/revisions/sha256/c64c687c.../link
 _repositories/rustfs-demo/alpine/_manifests/tags/3.20/current/link
 ```
 
-每个 `_layers` 链接都指向同一桶内的 blob 对象——镜像数据本身就在 RustFS 中，而不在仓库主机上。
+每个 `_layers` 链接均指向同一存储桶内的 blob 对象——镜像数据本身保存在 RustFS 中，而非仓库主机上。
 
 ![存储在 RustFS 控制台中的仓库层文件](./images/rustfs-registry-layers.png)
 
-## 4. 拉回镜像
+## 4. 拉取镜像
 
-删除本地副本并从仓库拉取——层从 RustFS 回来：
+删除本地副本并从仓库拉取——镜像层将从 RustFS 拉取：
 
 ```bash
 docker rmi localhost:5000/rustfs-demo/alpine:3.20
@@ -98,7 +98,7 @@ rc rm rustfs/registry-demo/ --recursive --force
 
 ### 推送失败且 digest 为 `unknown` 或空
 
-确认设置了 `REGISTRY_STORAGE_S3_REGIONENDPOINT`——缺省时仓库会把请求发往真实的 AWS。同时检查桶已创建。
+确认已设置 `REGISTRY_STORAGE_S3_REGIONENDPOINT`——缺省时仓库会将请求发往真实的 AWS。同时确认存储桶已创建。
 
 ### 推送时报 `InvalidAccessKeyId`
 
@@ -106,10 +106,10 @@ rc rm rustfs/registry-demo/ --recursive --force
 
 ### 仓库重启后拉取报 `manifest unknown`
 
-清单与 blob 都在桶里，重启不会丢失——检查两个仓库实例的 `REGISTRY_STORAGE_S3_BUCKET` 与 `REGIONENDPOINT` 是否一致。
+清单与 blob 均保存在存储桶中，重启不会丢失——请检查两个仓库实例的 `REGISTRY_STORAGE_S3_BUCKET` 与 `REGIONENDPOINT` 是否一致。
 
-## 下一步
+## 后续步骤
 
-- 需要在同一桶之上获得 UI、RBAC 或复制能力时，参考 [Harbor](/developer/integration/registry/harbor) 指南。
+- 需要在同一存储桶之上获得 UI、RBAC 或复制能力时，请参阅 [Harbor](/developer/integration/registry/harbor) 指南。
 - 使用[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
-- 按照 [distribution 文档](https://distribution.github.io/distribution/)了解存储驱动调优与代理缓存方案。
+- 参阅 [distribution 文档](https://distribution.github.io/distribution/)，了解存储驱动调优与代理缓存方案。

@@ -1,5 +1,5 @@
 ---
-title: "boto3 (Python)"
+title: "boto3（Python）示例"
 description: "将 boto3 连接到 RustFS，并通过 Python 执行基本对象操作。"
 ---
 
@@ -13,7 +13,7 @@ pip install boto3
 
 ## 配置
 
-将客户端指向您的 RustFS 端点。请将 `http://localhost:9000` 替换为您的服务器地址，并使用您自己的[访问密钥](../../security-compliance/iam/access-token.md)。RustFS 要求使用路径样式寻址，可通过 botocore `Config` 进行设置：
+将客户端指向 RustFS 端点：请将 `http://localhost:9000` 替换为实际服务器地址，并填入对应的[访问密钥](../../security-compliance/iam/access-token.md)。RustFS 要求使用路径式寻址，可通过 botocore `Config` 配置：
 
 ```python
 import boto3
@@ -50,4 +50,4 @@ hello.txt 12
 
 ## 后续步骤
 
-有关更多编程语言，请参阅 [S3 SDK 概述](../sdk/index.md)；也可以使用 [`rc`](/operations/rc) 管理对象。如果更倾向于使用社区驱动、原生支持异步且带完整类型标注的 SDK，请参阅 [capo (Python)](../integration/others/capo.md)。
+有关更多编程语言，请参阅 [S3 SDK 概述](../sdk/index.md)；也可以使用 [`rc`](/operations/rc) 管理对象。如果更倾向于使用社区驱动、原生支持异步且带完整类型标注的 SDK，请参阅 [capo（Python）](../integration/others/capo.md)。

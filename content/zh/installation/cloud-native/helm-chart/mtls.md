@@ -3,7 +3,7 @@ title: mTLS
 description: 为 Helm chart 部署的 RustFS Pod 配置双向 TLS。
 ---
 
-该 chart 可以为 RustFS Pod 通信启用双向传输层安全性（mTLS）。启用后，RustFS 会要求客户端证书，为生成的对等节点 URL 使用 HTTPS，并将服务器、客户端和 CA 材料挂载到每个 Pod 中。
+该 Chart 可为 RustFS Pod 间通信启用双向 TLS（mTLS）。启用后，RustFS 会强制校验客户端证书，生成的对等节点 URL 将使用 HTTPS，并将服务端证书、客户端证书及 CA 证书挂载至每个 Pod 中。
 
 ## 环境要求
 
@@ -30,7 +30,7 @@ helm upgrade rustfs ./helm/rustfs \
   -f values.yaml
 ```
 
-该 chart 会创建自签名根 CA、命名空间级 Issuer 以及服务器和客户端 Certificate。它会挂载生成的 Secret，并使用 `RUSTFS_SERVER_MTLS_ENABLE=1` 和 `RUSTFS_TLS_PATH=/opt/tls` 配置 RustFS。健康探针也会使用生成的客户端证书。
+Chart 会自动创建自签名根 CA、命名空间级 Issuer 以及服务端和客户端 Certificate，将生成的 Secret 挂载至各 Pod，并为 RustFS 配置 `RUSTFS_SERVER_MTLS_ENABLE=1` 与 `RUSTFS_TLS_PATH=/opt/tls`。健康探针同样会使用生成的客户端证书。
 
 ## 2. 使用现有 Issuer
 
@@ -61,6 +61,6 @@ kubectl -n rustfs get pods
 
 :::warning[规划外部访问]
 
-mTLS 要求客户端出示受信任的证书。在现有部署上启用 mTLS 前，请验证 Ingress 控制器或其他外部客户端如何提供该证书。
+启用 mTLS 后，客户端必须提供受信任的证书。为现有部署开启 mTLS 前，请确认 Ingress 控制器及其他外部客户端如何携带该证书。
 
 :::

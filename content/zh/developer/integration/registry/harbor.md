@@ -1,9 +1,9 @@
 ---
 title: "Harbor"
-description: "通过 registry 的 S3 存储驱动，将推送到 Harbor 的容器镜像存储在 RustFS 对象存储中，使用 Docker Compose 部署。"
+description: "使用 Docker Compose 部署，通过 registry 的 S3 存储驱动将推送到 Harbor 的容器镜像存储在 RustFS 对象存储中。"
 ---
 
-本指南将 [Harbor](https://github.com/goharbor/harbor)——CNCF 毕业的云原生镜像仓库——连接到 **RustFS**。Harbor 通过内嵌的 registry 组件持久化镜像层、清单和其他 OCI 制品，该组件实现了 [distribution](https://distribution.github.io/distribution/) 项目的 S3 存储驱动。你将使用 Docker Compose 让该 registry 组件对接 RustFS，推送一个镜像、拉回它，并在 RustFS 中验证这些对象。相同的存储设置同样适用于完整的 Harbor 部署。整个流程使用 `goharbor/registry-photon:v2.12.2` 和 `rustfs/rustfs-x86-musl:v2.3.1` 验证通过。
+本指南将 CNCF 毕业的云原生镜像仓库 [Harbor](https://github.com/goharbor/harbor) 连接到 **RustFS**。Harbor 通过内嵌的 registry 组件持久化镜像层、清单和其他 OCI 制品，该组件实现了 [distribution](https://distribution.github.io/distribution/) 项目的 S3 存储驱动。你将使用 Docker Compose 将该 registry 组件对接 RustFS，推送并重新拉取镜像，随后在 RustFS 中验证相关对象。相同的存储配置同样适用于完整的 Harbor 部署。整个流程使用 `goharbor/registry-photon:v2.12.2` 和 `rustfs/rustfs-x86-musl:v2.3.1` 验证通过。
 
 你需要安装带有 Compose 插件的 Docker。本部署用于本地集成测试，不适用于生产环境。
 
@@ -16,7 +16,7 @@ flowchart LR
 	Init["init-bucket job"] -->|"create my-bucket"| RustFS
 ```
 
-registry 通过 S3 存储驱动，将所有 blob、清单和仓库链接存储在桶内 `docker/registry/v2/` 前缀之下。驱动设置 `regionendpoint`、`secure: false` 和 `skipverify: true` 将驱动使用的 AWS S3 客户端指向 RustFS 端点，采用纯 HTTP 上的 path-style 寻址。
+registry 通过 S3 存储驱动，将所有 blob、清单和仓库链接存储在存储桶的 `docker/registry/v2/` 前缀下。通过配置 `regionendpoint`、`secure: false` 和 `skipverify: true`，可将驱动底层的 AWS S3 客户端指向 RustFS 端点，并在明文 HTTP 下采用路径式寻址。
 
 ## 1. 创建项目文件
 
@@ -34,7 +34,7 @@ RUSTFS_ACCESS_KEY=<your-access-key>
 RUSTFS_SECRET_KEY=<your-secret-key>
 ```
 
-请为桶使用专用的凭证，不要将 `.env` 提交到版本控制。
+请为存储桶使用专用凭证，不要将 `.env` 提交到版本控制。
 
 创建 Harbor registry 组件所使用的 registry 配置：
 
@@ -64,7 +64,7 @@ health:
     threshold: 3
 ```
 
-`regionendpoint` 将驱动路由到 RustFS 而不是 AWS；`secure: false` 表示在 Compose 网络内使用纯 HTTP；`redirect.disable: true` 让 registry 自行提供 blob 数据——Harbor 对不支持重定向的后端也会设置同样的选项。
+`regionendpoint` 将驱动路由到 RustFS 而非 AWS；`secure: false` 表示在 Compose 网络内使用明文 HTTP；`redirect.disable: true` 让 registry 自行提供 blob 数据——Harbor 对不支持重定向的后端也会设置相同的选项。
 
 创建 Compose 文件：
 
@@ -142,7 +142,7 @@ volumes:
 docker compose config
 ```
 
-启动服务并等待桶初始化任务完成：
+启动服务并等待存储桶初始化任务完成：
 
 ```bash
 docker compose up -d
@@ -173,9 +173,9 @@ docker push localhost:5000/demo/app:v1
 v1: digest: sha256:1cfa4e2b09e127b9c4ed43578d3f3c18e7d44ea47b9ea98475c0cbe9086525f8 size: 527
 ```
 
-## 4. 拉回镜像
+## 4. 拉取镜像
 
-删除本地标签，再从仓库拉取镜像——层数据现在来自 RustFS：
+删除本地标签，再从仓库拉取镜像——镜像层数据现从 RustFS 读取：
 
 ```bash
 docker rmi localhost:5000/demo/app:v1
@@ -188,7 +188,7 @@ localhost:5000/demo/app:v1
 
 ## 5. 在 RustFS 中验证对象
 
-通过桶初始化镜像列出仓库前缀：
+通过存储桶初始化镜像列出仓库前缀：
 
 ```bash
 docker compose run --rm --entrypoint /bin/sh create-bucket -c \
@@ -203,7 +203,7 @@ docker compose run --rm --entrypoint /bin/sh create-bucket -c \
 [2026-09-20 12:11:25]       71 B docker/registry/v2/repositories/demo/app/_manifests/tags/v1/index/sha256/1cfa4e2b09e127b9c4ed43578d3f3c18e7d44ea47b9ea98475c0cbe9086525f8/link
 ```
 
-blob 数据本身存储在 `docker/registry/v2/blobs/` 之下。你也可以在 RustFS 控制台中浏览该前缀 (`http://localhost:9001/rustfs/console/`):
+blob 数据本身存储在 `docker/registry/v2/blobs/` 之下。你也可以通过 `http://localhost:9001/rustfs/console/` 在 RustFS 控制台中浏览该前缀：
 
 ![RustFS 控制台中推送镜像的仓库元数据](./images/rustfs-harbor-objects.png)
 
@@ -228,7 +228,7 @@ persistence:
       skipverify: true
 ```
 
-对于基于 `harbor.yml` 的安装器，将相同的驱动键放到 `storage_service.s3` 之下。两个文件都接受 [distribution 项目](https://distribution.github.io/distribution/about/configuration/)文档中描述的存储驱动选项，这也是本指南验证的配置面。
+对于基于 `harbor.yml` 的安装器，将相同的驱动配置键放到 `storage_service.s3` 下。两个文件均支持 [distribution 项目](https://distribution.github.io/distribution/about/configuration/)文档中定义的存储驱动选项，这也是本指南所验证的配置范围。
 
 ## 7. 停止或重置环境
 
@@ -244,7 +244,7 @@ docker compose down
 docker compose down --volumes
 ```
 
-## 故障排除
+## 故障排查
 
 ### registry 启动失败或报存储错误
 
@@ -254,11 +254,11 @@ docker compose down --volumes
 docker compose logs registry
 ```
 
-`regionendpoint` 必须能被 registry 容器访问。Compose 网络内使用 `http://rustfs:9000`; 宿主机上的进程使用 `http://localhost:9000`.
+`regionendpoint` 必须能被 registry 容器访问。在 Compose 网络内使用 `http://rustfs:9000` 端点，在宿主机进程中使用 `http://localhost:9000` 端点。
 
-### 纯 HTTP 端点出现 TLS 或证书错误
+### 明文 HTTP 端点出现 TLS 或证书错误
 
-`secure: false` 表示 RustFS 端点使用纯 HTTP。不设置时驱动会尝试 HTTPS 并报连接或证书错误。对于自签名证书的 TLS 端点，保持 `secure: true`、设置 `skipverify: true`，并通过 Harbor 在 `harbor.yml` 中暴露的 `ca_bundle` 选项提供 CA 证书。
+`secure: false` 表示 RustFS 端点使用明文 HTTP。若未设置，驱动会尝试通过 HTTPS 连接并报连接或证书错误。对于使用自签名证书的 TLS 端点，请保持 `secure: true`、设置 `skipverify: true`，并通过 Harbor 在 `harbor.yml` 中提供的 `ca_bundle` 选项配置 CA 证书。
 
 ### 返回 AccessDenied 或 403 响应
 
@@ -270,10 +270,10 @@ docker compose logs create-bucket
 
 ### 推送成功但对象没有出现在预期前缀
 
-驱动会将数据写入桶内 `docker/registry/v2/` 之下。请先递归列出整个桶定位仓库目录树，再判断是否存在配置问题。
+驱动会将数据写入存储桶的 `docker/registry/v2/` 前缀下。请先递归列出整个存储桶以定位仓库目录树，再判断是否存在配置问题。
 
 ## 后续步骤
 
 - 在采用其他 S3 操作前，请查看 [S3 兼容性说明](/administration/protocols/s3)。
 - 通过[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
-- 按照 [Harbor 文档](https://goharbor.io/docs/)配置带副本同步、漏洞扫描和 RBAC 的完整 Harbor 部署。
+- 参阅 [Harbor 文档](https://goharbor.io/docs/)，配置支持镜像复制、漏洞扫描和 RBAC 的完整 Harbor 部署。

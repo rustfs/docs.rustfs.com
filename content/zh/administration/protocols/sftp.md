@@ -3,7 +3,7 @@ title: "SFTP"
 description: "构建、配置并使用 RustFS SFTP 网关，通过 SFTP 客户端访问存储桶和对象。"
 ---
 
-RustFS 包含一个 SSH 文件传输协议（SSH File Transfer Protocol，SFTP）网关，通过加密的 SSH 连接向 SFTP 客户端公开存储桶和对象。你可以列出和创建存储桶，以及上传、下载、重命名或删除对象；RustFS 会根据通过身份验证的身份与访问管理（IAM）用户权限执行每项操作。
+RustFS 内置 SSH 文件传输协议（SSH File Transfer Protocol，SFTP）网关，通过加密的 SSH 连接向 SFTP 客户端暴露存储桶与对象。你可以列出和创建存储桶，以及上传、下载、重命名或删除对象；RustFS 会依据已鉴权的身份与访问管理（IAM）用户权限执行每项操作。
 
 SFTP 是可选的编译时功能，不包含在默认 RustFS 构建中。启用监听器前，请使用 `sftp` 或 `full` 功能构建 RustFS。监听器在运行时默认禁用。
 
@@ -62,7 +62,7 @@ cargo build --release --features sftp
 | `RUSTFS_SFTP_HOST_KEY_DIR` | 包含至少一个未加密 SSH 私有主机密钥的目录。启用 SFTP 时必需。 | 未设置 |
 | `RUSTFS_SFTP_READ_ONLY` | 拒绝修改存储桶或对象的操作。 | `false` |
 | `RUSTFS_SFTP_IDLE_TIMEOUT` | SSH 不活动超时秒数。必须大于零。 | `600` |
-| `RUSTFS_SFTP_PART_SIZE` | 分段上传的分段大小（字节）。 | `16777216` (16 MiB) |
+| `RUSTFS_SFTP_PART_SIZE` | 分片上传的分片大小（字节）。 | `16777216`（16 MiB） |
 
 默认端口 `2222` 避免使用特权 SSH 端口 `22`。地址可以使用 IPv4 或 IPv6 语法，例如 `127.0.0.1:2222` 或 `[::]:2222`。
 
@@ -138,7 +138,7 @@ sftp> ls /my-bucket
 sftp> get /my-bucket/hello.txt hello.txt
 ```
 
-上传必须从文件开头按顺序进行。不支持续传、追加、原地编辑，以及通过多个分段连接上传一个对象。
+上传必须从文件开头按顺序写入，不支持断点续传、追加写入、原地编辑，也不支持通过多连接分片上传单个对象。
 
 ### 重命名对象
 
@@ -146,7 +146,7 @@ sftp> get /my-bucket/hello.txt hello.txt
 sftp> rename /my-bucket/hello.txt /my-bucket/greeting.txt
 ```
 
-RustFS 通过服务器端复制后删除源对象来实现重命名。该操作不是原子的，也不支持重命名存储桶。IAM 用户需要读取和删除源对象以及写入目标位置的权限。
+RustFS 通过服务端复制后删除源对象的方式实现重命名。该操作不具备原子性，也不支持重命名存储桶。IAM 用户需同时拥有读取和删除源对象以及写入目标位置的权限。
 
 ### 删除对象和存储桶
 
@@ -165,7 +165,7 @@ RustFS 不会通过 SFTP 递归删除非空存储桶。
 
 | 设置 | 值 |
 | --- | --- |
-| 协议 | SFTP (SSH File Transfer Protocol) |
+| 协议 | SFTP（SSH File Transfer Protocol） |
 | 主机 | RustFS SFTP 主机名 |
 | 端口 | `2222`，或 `RUSTFS_SFTP_ADDRESS` 中的端口 |
 | 用户名 | RustFS 访问密钥 |

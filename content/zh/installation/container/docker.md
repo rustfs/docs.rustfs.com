@@ -1,15 +1,15 @@
 ---
 title: "使用 Docker 安装并配置 RustFS"
-description: "使用 Docker 运行 RustFS：单节点部署、主机目录权限、Docker Compose、TLS 和多节点部署。"
+description: "使用 Docker 运行 RustFS：单节点部署、宿主机目录权限、Docker Compose、TLS 与多节点部署。"
 ---
 
-本页介绍如何使用官方 RustFS 镜像在 Docker 中运行 RustFS：带持久化存储的单节点实例、非 root 容器用户的主机目录权限、带可选可观测性服务的 Docker Compose、TLS 以及多节点部署。你需要可用的 Docker Engine，并拥有运行容器的权限。
+本页介绍如何使用官方 RustFS 镜像在 Docker 中运行 RustFS，涵盖带持久化存储的单节点实例、非 root 容器用户的宿主机目录权限、带可选可观测性服务的 Docker Compose、TLS 以及多节点部署。操作前需准备可用的 Docker Engine，并具备运行容器的权限。
 
 ## 1. 前提条件
 
-* 已安装 Docker Engine（≥ 20.10），并能正常拉取镜像和运行容器
-* 主机端口 9000（S3 API）和 9001（控制台）可用，或与自定义端口一致
-* 如果绑定挂载主机目录，目录所有者必须与容器用户匹配——参见[绑定挂载主机目录](#bind-mount-a-host-directory)
+* 已安装 Docker Engine（≥ 20.10），可正常拉取镜像并运行容器
+* 宿主机端口 9000（S3 API）和 9001（控制台）可用，或与自定义端口一致
+* 若绑定挂载宿主机目录，目录所有者必须与容器用户一致——参见[绑定挂载宿主机目录](#bind-mount-a-host-directory)
 
 ## 2. 拉取镜像
 
@@ -49,13 +49,13 @@ docker run -d \
 
 :::warning[创建容器时设置凭证]
 
-在将 RustFS 接入网络前，请设置唯一的 `RUSTFS_ACCESS_KEY` 和 `RUSTFS_SECRET_KEY` 环境变量。任一凭证都不要使用众所周知的 `rustfsadmin` 值。如果容器启动时未设置自定义凭证，请停止容器，并使用上面所示的两个 `-e` 选项重新创建；`rustfs-data` 卷会保持不变。
+在将 RustFS 暴露到网络前，请为 `RUSTFS_ACCESS_KEY` 和 `RUSTFS_SECRET_KEY` 设置唯一值，切勿在任一凭证中使用默认公开值 `rustfsadmin`。若容器启动时未配置自定义凭证，请停止容器并使用上述两个 `-e` 参数重建；`rustfs-data` 卷中的数据会保留不变。
 
 :::
 
 ### 环境变量或命令行参数
 
-上面的示例通过环境变量配置 RustFS。你也可以使用命令行参数传入相同的设置；两者同时存在时，命令行参数优先：
+上述示例通过环境变量配置 RustFS，也可以通过命令行参数传入相同配置；两者同时指定时，以命令行参数为准：
 
 ```bash
 docker run -d \
@@ -71,9 +71,9 @@ docker run -d \
   /data
 ```
 
-## 5. 绑定挂载主机目录 [#bind-mount-a-host-directory]
+## 5. 绑定挂载宿主机目录 [#bind-mount-a-host-directory]
 
-上面的命名卷无需额外设置。如果改用主机目录挂载（`-v /path/on/host:/data`），请注意容器以非 root 用户 `rustfs`（ID `10001`）运行。请确保主机目录的所有者为 `10001`，否则会遇到权限拒绝错误：
+使用上述命名卷时无需额外配置权限。如果改用宿主机目录挂载（`-v /path/on/host:/data`），请注意容器默认以非 root 用户 `rustfs`（UID `10001`）运行，须确保宿主机目录归属 `10001`，否则会触发权限不足错误：
 
 ```bash
 chown -R 10001:10001 /path/to/host_directory
@@ -104,7 +104,7 @@ git clone https://github.com/rustfs/rustfs.git
 docker compose --profile observability up -d
 ```
 
-compose 文件使用初始化容器为 `rustfs` 授予正确的访问权限：下面的 `rustfs_perms` 服务在 `rustfs` 启动前将挂载卷的所有权更改为 `10001`，并使用 `depends_on` 等待其完成。为了确保日志持久化且可访问，将主机日志目录映射到容器的 `/var/log/rustfs/` 路径：
+该 Compose 文件通过初始化容器为 `rustfs` 授予目录权限：下方 `rustfs_perms` 服务会在 `rustfs` 启动前将挂载卷所有者改为 `10001`，并通过 `depends_on` 确保其先执行完成。为保障日志持久化且便于查看，可将宿主机日志目录映射至容器内的 `/var/log/rustfs/`：
 
 ```yaml title="docker-compose.yml"
   services:
@@ -140,9 +140,9 @@ compose 文件使用初始化容器为 `rustfs` 授予正确的访问权限：�
 docker compose -f docker-compose.yml up -d rustfs
 ```
 
-这样只会安装并启动 `rustfs-server` 容器。无论只启动 `rustfs-server` 还是完整栈，S3 API 都位于 `http://localhost:9000`，RustFS 控制台位于 `http://localhost:9001`。请在浏览器中打开控制台，使用上面配置的访问密钥和秘密密钥登录。例如使用 `openssl rand -base64 24` 生成强密钥，绝不要将占位符值用于生产环境。
+这样只会启动 `rustfs-server` 容器。无论仅启动 `rustfs-server` 还是完整栈，S3 API 均位于 `http://localhost:9000`，RustFS 控制台位于 `http://localhost:9001`。在浏览器中打开控制台，使用上面配置的访问密钥和秘密密钥登录。建议使用 `openssl rand -base64 24` 等方式生成高强度密钥，切勿将占位符直接用于生产环境。
 
-对于 Docker Compose，请在 `rustfs` 服务环境或用于变量替换的环境文件中定义唯一的 `RUSTFS_ACCESS_KEY` 和 `RUSTFS_SECRET_KEY`，然后使用 `docker compose up -d rustfs` 重新创建服务。
+使用 Docker Compose 时，请在 `rustfs` 服务环境变量或用于变量替换的环境文件中配置唯一的 `RUSTFS_ACCESS_KEY` 和 `RUSTFS_SECRET_KEY`，再执行 `docker compose up -d rustfs` 重建服务。
 
 ## 多节点部署
 
@@ -177,16 +177,16 @@ docker run -d \
 
 ## TLS 配置
 
-如果[使用 TLS](../../integration/tls-configured.md)，需要额外挂载证书路径并指向 RustFS：
+如需[启用 TLS](../../integration/tls-configured.md)，请挂载证书目录并让 RustFS 指向该路径：
 
 ```bash
 -v /path/to/certs:/certs \
 -e RUSTFS_TLS_PATH=/certs \
 ```
 
-## 生产环境之前
+## 投入生产前
 
-在生产环境部署前，请完成[预安装检查清单](../requirement/checklists/index.md)——硬件、网络、软件和安全。建议使用多节点部署架构、[启用 TLS 加密通信](../../integration/tls-configured.md)、配置日志轮转策略，并设置定期备份策略。
+在部署到生产环境前，请完成[安装前检查清单](../requirement/checklists/index.md)（涵盖硬件、网络、软件与安全）。请采用多节点部署架构、[启用 TLS](../../integration/tls-configured.md)、配置日志轮转，并制定定期备份策略。
 
 ## 后续步骤
 

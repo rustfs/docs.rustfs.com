@@ -3,7 +3,7 @@ title: "Podman"
 description: "使用 Podman 和持久化容器存储运行单节点 RustFS 实例。"
 ---
 
-Podman 无需守护进程即可运行官方 RustFS Open Container Initiative（OCI）镜像。你需要可用的 Podman，并拥有创建容器的权限。
+Podman 无需守护进程即可运行官方 RustFS OCI（Open Container Initiative）镜像。操作前需准备可用的 Podman 环境，并具备创建容器的权限。
 
 ## 1. 拉取镜像
 
@@ -19,9 +19,9 @@ podman pull docker.io/rustfs/rustfs:latest
 podman volume create rustfs-data
 ```
 
-:::note[绑定挂载主机目录]
+:::note[绑定挂载宿主机目录]
 
-上面的命名卷无需额外设置。如果改用主机目录挂载，请注意容器以非 root 用户 `rustfs`（ID `10001`）运行。请确保主机目录的所有者为 `10001`，否则会遇到权限拒绝错误：
+使用上述命名卷时无需额外配置权限。如果改用宿主机目录挂载，请注意容器默认以非 root 用户 `rustfs`（UID `10001`）运行，须确保宿主机目录归属 `10001`，否则会触发权限不足错误：
 
 ```bash
 chown -R 10001:10001 /path/to/host_directory
@@ -52,7 +52,7 @@ podman run -d \
 
 :::warning[创建容器时设置凭证]
 
-在将 RustFS 接入网络前，请设置唯一的 `RUSTFS_ACCESS_KEY` 和 `RUSTFS_SECRET_KEY` 环境变量。任一凭证都不要使用众所周知的 `rustfsadmin` 值。如果容器启动时未设置自定义凭证，请停止容器，并使用上面所示的两个 `-e` 选项重新创建；`rustfs-data` 卷会保持不变。
+在将 RustFS 暴露到网络前，请为 `RUSTFS_ACCESS_KEY` 和 `RUSTFS_SECRET_KEY` 设置唯一值，切勿在任一凭证中使用默认公开值 `rustfsadmin`。若容器启动时未配置自定义凭证，请停止容器并使用上述两个 `-e` 参数重建；`rustfs-data` 卷中的数据会保留不变。
 
 :::
 

@@ -1,13 +1,13 @@
 ---
 title: "Kafka"
-description: "通过 Kafka Connect S3 sink 连接器把 Kafka 主题数据下沉到 RustFS。"
+description: "通过 Kafka Connect S3 sink 连接器将 Kafka 主题数据下沉至 RustFS。"
 ---
 
-本指南将分布式事件流平台 [Apache Kafka](https://github.com/apache/kafka) 通过 Kafka Connect S3 sink 连接器连接到 **RustFS**。你将运行一个 KRaft broker 和一个 Connect worker，为一个主题部署 S3 sink，并生产一批落为桶内对象的记录。整个流程使用 `apache/kafka:4.0.0` 和 `confluentinc/kafka-connect-s3` v10.5.25 对 `rustfs/rustfs-x86-musl:v2.3.1` 验证通过。
+本指南通过 Kafka Connect S3 sink 连接器将分布式事件流平台 [Apache Kafka](https://github.com/apache/kafka) 接入 **RustFS**。你将运行一个 KRaft broker 与一个 Connect worker，为指定主题部署 S3 sink，并生产一批数据使其持久化为存储桶对象。整个流程已在 `apache/kafka:4.0.0`、`confluentinc/kafka-connect-s3` v10.5.25 及 `rustfs/rustfs-x86-musl:v2.3.1` 环境下验证通过。
 
-Kafka 的 KIP-405 分层存储需要 `RemoteLogStorageManager` 插件，而生态中的 S3 实现均为厂商专有。Connect S3 sink 是把主题数据迁移到 S3 兼容存储的开放、可自托管方案，也是本指南采用的方式。
+Kafka 的 KIP-405 分层存储需要 `RemoteLogStorageManager` 插件，但生态中的 S3 实现大多为厂商专有。Kafka Connect S3 sink 是将主题数据归档至兼容 S3 存储的开放且可自托管方案，也是本指南采用的方式。
 
-你需要安装 Docker。本部署用于本地集成测试，不适用于生产环境。
+前置条件：已安装 Docker。本部署方案仅用于本地集成测试，不适用于生产环境。
 
 ## 架构
 
@@ -18,7 +18,7 @@ flowchart LR
 	Connect -->|"batched objects"| RustFS["RustFS :9000"]
 ```
 
-sink 任务以独立的消费者组消费主题，并按每个分区每 `flush.size` 条记录一个对象的方式写入桶内。
+sink 任务以独立消费者组消费主题消息，并按每个分区每累计 `flush.size` 条记录生成一个对象的方式写入存储桶。
 
 ## 1. 运行 broker
 
@@ -46,7 +46,7 @@ docker exec kafka /opt/kafka/bin/kafka-topics.sh \
 rc mb rustfs/kafka-demo
 ```
 
-镜像默认发布 `localhost:9092`，仅在 broker 容器内部可用。`KAFKA_ADVERTISED_LISTENERS` 覆盖是让 Connect（以及任何远程客户端）能够连上 broker 的关键。
+镜像默认广播 `localhost:9092`，仅在 broker 容器内部可达。显式覆盖 `KAFKA_ADVERTISED_LISTENERS` 是确保 Connect（及任意远程客户端）能连上 broker 的关键。
 
 ## 2. 安装连接器
 
@@ -87,11 +87,11 @@ format.class=io.confluent.connect.s3.format.bytearray.ByteArrayFormat
 consumer.override.auto.offset.reset=earliest
 ```
 
-Kafka 4.0 把该类移动到了 `org.apache.kafka.connect.converters.ByteArrayConverter`——旧的 `storage` 包路径已无法解析。
+Kafka 4.0 已将该类移至 `org.apache.kafka.connect.converters.ByteArrayConverter`，旧的 `storage` 包路径不再可用。
 
 ## 4. 运行 worker
 
-以前台方式运行 `connect-standalone`，让日志进入 `docker logs`，桶凭证走环境变量：
+以前台模式运行 `connect-standalone` 以便通过 `docker logs` 查看输出，存储桶访问凭证通过环境变量注入：
 
 ```bash
 docker run -d --name kafka-connect --hostname kafka-connect \
@@ -105,7 +105,7 @@ docker run -d --name kafka-connect --hostname kafka-connect \
   /opt/kafka/bin/connect-standalone.sh /etc/kafka/worker.properties /etc/kafka/sink.properties
 ```
 
-当 sink 任务认领分区后，worker 即就绪：
+当 sink 任务成功分配到分区后，worker 即处于就绪状态：
 
 ```text
 INFO [rustfs-sink|task-0] Assigned topic partitions: [rustfs-topic-0]
@@ -120,7 +120,7 @@ docker exec kafka sh -c "printf 'msg-one\nmsg-two\nmsg-three\n' | \
   /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server localhost:9092 --topic rustfs-topic"
 ```
 
-几秒后，这一批记录变成桶里的对象：
+数秒后，该批次记录即会写入存储桶成为对象：
 
 ```bash
 rc ls rustfs/kafka-demo/ -r
@@ -135,13 +135,13 @@ msg-two
 msg-three
 ```
 
-对象名编码了主题、分区和起始偏移量。后续每三行记录落入下一个对象（`+0000000003.bin`，以此类推）。
+对象键编码了主题名、分区号与起始偏移量。后续每累计三条记录将写入下一个对象（如 `+0000000003.bin`，依此类推）。
 
-![存储在 RustFS 控制台中的 Kafka sink 对象](./images/rustfs-kafka-sink.png)
+![RustFS 控制台中存储的 Kafka sink 对象](./images/rustfs-kafka-sink.png)
 
 ## 6. 停止或重置
 
-保留桶内对象、仅拆除演示环境：
+保留存储桶中的对象，仅清理演示容器：
 
 ```bash
 docker rm -f kafka-connect kafka
@@ -157,22 +157,22 @@ rc rm rustfs/kafka-demo/ --recursive --force
 
 ### `AdminClient ... Rebootstrapping with Cluster (id: null)` 无限循环
 
-broker 发布的是 `localhost:9092`，远程客户端收到的元数据指向它自己。按第 1 步设置 `KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://kafka:9092`（以及配套的监听变量）。
+broker 对外广播的地址为 `localhost:9092`，导致远程客户端拿到的元数据指向客户端自身。请按第 1 步配置 `KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://kafka:9092` 及配套的监听环境变量。
 
 ### `Invalid schema type for ByteArrayConverter: STRING`
 
-`ByteArrayFormat` 写入器只接受原始字节。要么把 worker 的 `value.converter` 换成 ByteArray converter，要么选择与当前 converter 匹配的 format class。
+`ByteArrayFormat` 写入器仅接受原始字节流。请将 worker 的 `value.converter` 切换为 ByteArray converter，或选用与当前 converter 匹配的 format class。
 
 ### `Class org.apache.kafka.connect.storage.ByteArrayConverter could not be found`
 
-Kafka 4.0 把该类移动到了 `org.apache.kafka.connect.converters.ByteArrayConverter`。请在 `worker.properties` 中使用新的包路径。
+Kafka 4.0 已将该类移至 `org.apache.kafka.connect.converters.ByteArrayConverter`。请在 `worker.properties` 中使用新包路径。
 
-### 连接器已下载但插件未找到
+### 连接器已下载但未找到插件
 
-Maven 上的裸连接器 JAR 不含依赖。请使用第 2 步的 Confluent Hub 压缩包（内含完整的 `lib/` 目录），并确保 `plugin.path` 指向包含连接器目录的上级目录。
+Maven 上的裸连接器 JAR 不包含传递依赖。请使用第 2 步的 Confluent Hub 压缩包（内含完整的 `lib/` 目录），并确保 `plugin.path` 指向包含连接器目录的上级路径。
 
 ## 下一步
 
-- 在启用更多连接器前，先阅读 [S3 兼容性说明](/administration/protocols/s3)。
-- 使用[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
-- 按照 [Kafka Connect S3 sink 文档](https://docs.confluent.io/kafka-connect-s3/current/index.html)了解 Parquet 与 Avro 格式、按时间分区以及基于 IAM 的凭证链。
+- 在启用更多连接器前，请先阅读 [S3 兼容性说明](/administration/protocols/s3)。
+- 通过[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
+- 参考 [Kafka Connect S3 sink 文档](https://docs.confluent.io/kafka-connect-s3/current/index.html)了解 Parquet/Avro 格式、按时间分区以及基于 IAM 的凭证链配置。

@@ -12,7 +12,7 @@ description: "介绍 RustFS IAM 用户和组的管理、策略文档 JSON 格式
 
 ## 管理用户
 
-可以通过控制台（左侧导航中的**身份**部分）、`rc admin` 或管理 REST API 管理用户。原生管理端点使用 `/rustfs/admin/v3` 前缀。请求必须由策略允许相应 `admin:*` 操作的凭证签名（AWS Signature V4）。
+可以通过控制台（左侧导航栏的 **Identity（身份）** 区域）、`rc admin` 或管理 REST API 管理用户。原生管理端点使用 `/rustfs/admin/v3` 前缀，请求必须由策略允许相应 `admin:*` 操作的凭证签名（AWS Signature V4）。
 
 | 操作 | 方法和路径 | 说明 |
 | --- | --- | --- |
@@ -32,7 +32,7 @@ description: "介绍 RustFS IAM 用户和组的管理、策略文档 JSON 格式
 
 ## 管理组
 
-组用于集合用户，以便通过一次策略绑定覆盖所有成员。使用以下端点管理组成员关系和状态（控制台的**身份**部分提供等效操作）：
+组用于将多个用户归为一组，从而通过一次策略绑定覆盖所有成员。使用以下端点管理组成员关系和状态（控制台的 **Identity** 区域提供等效操作）：
 
 | 操作 | 方法和路径 | 说明 |
 | --- | --- | --- |
@@ -62,7 +62,7 @@ description: "介绍 RustFS IAM 用户和组的管理、策略文档 JSON 格式
 | --- | --- | --- |
 | 为用户或组设置策略 | `PUT /rustfs/admin/v3/set-user-or-group-policy?policyName=<policy>&userOrGroup=<name>&isGroup=<true\|false>` | 替换绑定。也可通过 `/rustfs/admin/v3/set-policy` 访问。需要 `admin:AttachUserOrGroupPolicy`。 |
 | 附加策略 | `POST /rustfs/admin/v3/idp/builtin/policy/attach` | JSON 正文：`{"policies": ["readonly"], "user": "alice"}`（也可使用 `"group"`）。添加到现有绑定。 |
-| 分离策略 | `POST /rustfs/admin/v3/idp/builtin/policy/detach` | 正文格式相同；从绑定中移除策略。 |
+| 解绑策略 | `POST /rustfs/admin/v3/idp/builtin/policy/detach` | 正文格式相同；从绑定中移除策略。 |
 | 列出策略绑定 | `GET /rustfs/admin/v3/idp/builtin/policy-entities` | 显示哪些用户/组绑定了哪些策略。 |
 
 ## 管理策略文档
@@ -90,7 +90,7 @@ description: "介绍 RustFS IAM 用户和组的管理、策略文档 JSON 格式
 | `NotResource` | 否 | 匹配除列出资源之外的所有资源。 |
 | `Condition` | 否 | 以上下文值为键的条件运算符。 |
 
-操作名称具有命名空间：对象/存储桶操作使用 `s3:*`（例如 `s3:GetObject`、`s3:PutObject`、`s3:DeleteObject`、`s3:ListBucket`、`s3:GetBucketLocation`、`s3:ListAllMyBuckets`），管理操作使用 `admin:*`，STS 使用 `sts:AssumeRole`，密钥管理使用 `kms:*`。
+操作名称按命名空间划分：对象/存储桶操作使用 `s3:*`（例如 `s3:GetObject`、`s3:PutObject`、`s3:DeleteObject`、`s3:ListBucket`、`s3:GetBucketLocation`、`s3:ListAllMyBuckets`），管理操作使用 `admin:*`，STS 使用 `sts:AssumeRole`，密钥管理使用 `kms:*`。
 
 支持的条件运算符包括：`StringEquals`、`StringNotEquals`、`StringEqualsIgnoreCase`、`StringNotEqualsIgnoreCase`、`StringLike`、`StringNotLike`、`ArnEquals`、`ArnNotEquals`、`ArnLike`、`ArnNotLike`、`BinaryEquals`、`IpAddress`、`NotIpAddress`、`Null`、`Bool`、`NumericEquals`、`NumericNotEquals`、`NumericLessThan`、`NumericLessThanEquals`、`NumericGreaterThan`、`NumericGreaterThanEquals`、`DateEquals`、`DateNotEquals`、`DateLessThan`、`DateLessThanEquals`、`DateGreaterThan` 和 `DateGreaterThanEquals`。任何运算符都可以添加 `IfExists` 后缀（引用的上下文键不存在时，条件通过）。
 
@@ -167,7 +167,7 @@ description: "介绍 RustFS IAM 用户和组的管理、策略文档 JSON 格式
 
 ## 内置策略
 
-RustFS 定义了五个内置策略，无需预先创建即可附加：
+RustFS 内置了 5 个预定义策略，无需预先创建即可直接附加：
 
 | 策略 | 授予的权限 |
 | --- | --- |
@@ -179,6 +179,6 @@ RustFS 定义了五个内置策略，无需预先创建即可附加：
 
 :::warning
 
-内置 `readonly` 策略不包含 `s3:ListBucket` 或 `s3:ListAllMyBuckets`。其中的 `s3:GetBucketLocation` 权限允许你在 RustFS 中看到存储桶名称，`s3:GetObject` 权限允许你通过已知的对象键读取对象。如需列出存储桶内的对象，请添加自定义策略，授予针对该存储桶的 `s3:ListBucket` 权限。
+内置 `readonly` 策略不包含 `s3:ListBucket` 或 `s3:ListAllMyBuckets`。其中的 `s3:GetBucketLocation` 权限允许查看存储桶名称，`s3:GetObject` 权限允许按已知对象键读取对象。如需列出存储桶内的对象，请创建自定义策略并授予该存储桶的 `s3:ListBucket` 权限。
 
 :::

@@ -1,5 +1,5 @@
 ---
-title: "AWS SDK for Go"
+title: "AWS SDK for Go 示例"
 description: "将 AWS SDK for Go v2 连接到 RustFS，并执行基本对象操作。"
 ---
 
@@ -15,7 +15,7 @@ go get github.com/aws/aws-sdk-go-v2/service/s3
 
 ## 配置
 
-请将 `http://localhost:9000` 替换为您的服务器地址，并使用您自己的[访问密钥](../../security-compliance/iam/access-token.md)。RustFS 要求使用路径样式寻址 (`UsePathStyle: true`)：
+请将 `http://localhost:9000` 替换为实际服务器地址，并填入对应的[访问密钥](../../security-compliance/iam/access-token.md)。RustFS 要求使用路径式寻址（`UsePathStyle: true`）：
 
 ```go {9,11}
 import (

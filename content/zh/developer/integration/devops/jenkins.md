@@ -1,6 +1,6 @@
 ---
 title: "Jenkins"
-description: "使用 Artifact Manager on S3 插件把 Jenkins 构建工件存储到 RustFS。"
+description: "使用 Artifact Manager on S3 插件将 Jenkins 构建工件存储到 RustFS。"
 ---
 
 本指南通过 Artifact Manager on S3 插件，将自动化服务器 [Jenkins](https://github.com/jenkinsci/jenkins) 连接到 **RustFS**。你将启动带该插件的 Jenkins，把工件管理器指向一个 RustFS 存储桶，运行一个归档工件的任务，并验证工件已存储在 RustFS 中。整个流程使用 `jenkins/jenkins:lts-jdk17`（Jenkins 2.5xx LTS）和 `rustfs/rustfs-x86-musl:v2.3.1` 验证通过。
@@ -15,18 +15,18 @@ flowchart LR
 	J -->|"archiveArtifacts"| RustFS["RustFS :9000"]
 ```
 
-插件激活后，所有通过标准 `archiveArtifacts` 步骤（或 `stash`/`unstash`）发布工件的作业，都会把工件上传到 `jenkins-artifacts` 存储桶的配置前缀下，而不是存在控制器磁盘上。
+插件激活后，所有通过标准 `archiveArtifacts` 步骤（或 `stash`/`unstash`）发布工件的作业，都会将工件上传到 `jenkins-artifacts` 存储桶的配置前缀下，而非存放在控制器本地磁盘上。
 
 ## 1. 创建项目文件
 
-先创建存储桶——插件会校验桶但不会创建它：
+先创建存储桶——插件仅校验存储桶是否存在，不会自动创建：
 
 ```bash
 rc alias set rustfs http://<your-rustfs-endpoint>:9000 <your-access-key> <your-secret-key>
 rc mb rustfs/jenkins-artifacts
 ```
 
-创建一个在 Jenkins LTS 镜像中安装插件的 Dockerfile：
+创建 Dockerfile，在 Jenkins LTS 镜像中预装所需插件：
 
 ```dockerfile title="Dockerfile"
 FROM jenkins/jenkins:lts-jdk17
@@ -35,7 +35,7 @@ RUN jenkins-plugin-cli --plugins artifact-manager-s3 aws-credentials
 USER jenkins
 ```
 
-`artifact-manager-s3` 插件会自动带上所需的 AWS 凭证支持；显式列出 `aws-credentials` 可以确保凭证类型可用。
+`artifact-manager-s3` 插件会自动引入所需的 AWS 凭证支持；显式列出 `aws-credentials` 可以确保凭证类型可用。
 
 构建镜像，并在与 RustFS 相同的 Docker 网络中启动 Jenkins：
 
@@ -54,7 +54,7 @@ docker run -d --name jenkins --network oo-rustfs_default \
 - **Region name**：`us-east-1`
 - **Credentials**：`rustfs-creds`
 
-打开 **Manage Jenkins → System**，找到 **Artifact Management for Builds** 段。选择 **Cloud Provider Amazon S3**，并填写 S3 配置：
+打开 **Manage Jenkins → System**，找到 **Artifact Management for Builds** 部分。选择 **Cloud Provider Amazon S3**，并填写 S3 配置：
 
 - **S3 Bucket Name**：`jenkins-artifacts`
 - **S3 Bucket Region**：`us-east-1`
@@ -65,11 +65,11 @@ docker run -d --name jenkins --network oo-rustfs_default \
 - **Use Insecure HTTP**：启用
 - **Disable Session Token**：启用
 
-非 AWS 且无 TLS 的端点必须使用 path-style 寻址和纯 HTTP。禁用会话令牌可阻止插件调用 AWS STS——静态访问密钥对无法响应 STS 调用。点击 **Validate S3 Bucket configuration** 确认配置无误后保存。
+非 AWS 且无 TLS 的端点必须使用路径式寻址和明文 HTTP。禁用会话令牌可阻止插件调用 AWS STS——静态访问密钥对无法响应 STS 调用。点击 **Validate S3 Bucket configuration** 确认配置无误后保存。
 
 ## 3. 运行归档工件的作业
 
-创建一个生成文件并归档的 freestyle 作业（或流水线）：
+创建一个生成并归档文件的自由风格（Freestyle）作业或流水线：
 
 ```groovy
 pipeline {
@@ -89,7 +89,7 @@ pipeline {
 }
 ```
 
-运行构建并等待完成。工件上传对 RustFS 完全透明——作业配置里完全不出现 S3。
+运行构建并等待完成。构建工件会透明地上传至 RustFS——作业配置中完全无需涉及 S3。
 
 ## 4. 在 RustFS 中验证对象
 
@@ -131,14 +131,14 @@ rc rb rustfs/jenkins-artifacts --force
 
 ### `UnknownHostException: jenkins-artifacts.rustfs`
 
-插件使用了 virtual-hosted 寻址。启用 **Use Path Style URL**——RustFS 从 URL 路径而不是主机名解析桶。
+插件使用了虚拟主机式寻址。请启用 **Use Path Style URL**——RustFS 从 URL 路径而非主机名解析存储桶。
 
 ### `No valid session credentials` 或空的凭证错误
 
-确认 AWS Configuration 页面已选择凭证并**先于**使用 S3 存储桶设置保存，且凭证 ID 与你创建的一致。
+确认已在 AWS Configuration 页面选定该凭证，并在启用 S3 存储桶设置**之前**保存，同时确认凭证 ID 与所创建的保持一致。
 
 ## 后续步骤
 
 - 在采用更多 Jenkins 集成之前，请查阅 [S3 兼容性说明](/administration/protocols/s3)。
 - 通过[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
-- 按照 [Artifact Manager on S3 插件文档](https://plugins.jenkins.io/artifact-manager-s3/)了解 stash 支持与清理选项。
+- 参阅 [Artifact Manager on S3 插件文档](https://plugins.jenkins.io/artifact-manager-s3/)，了解 stash 支持与清理选项。

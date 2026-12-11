@@ -1,11 +1,11 @@
 ---
 title: "Paimon"
-description: "在 RustFS 上以 Spark 运行 Paimon 湖仓表。"
+description: "使用 Spark 在 RustFS 上运行 Apache Paimon 湖仓表。"
 ---
 
-本指南将流式湖仓表格式 [Apache Paimon](https://github.com/apache/paimon) 连接到 **RustFS** 作为其 catalog 仓库存储。你将以 Spark 在 RustFS 桶上创建 Paimon catalog、写入主键表并读回。整个流程使用 Paimon 1.2.0 + Spark 3.5.6 对 `rustfs/rustfs-x86-musl:v2.3.1` 验证通过。
+本指南将流式湖仓表格式 [Apache Paimon](https://github.com/apache/paimon) 接入 **RustFS** 作为其 catalog 仓库存储后端。你将通过 Spark 在 RustFS 存储桶中创建 Paimon catalog、写入主键表并读回验证。整个流程已在 Paimon 1.2.0、Spark 3.5.6 和 `rustfs/rustfs-x86-musl:v2.3.1` 环境下验证通过。
 
-你需要 Docker 和 `rc` 客户端。
+前置条件：已安装 Docker 和 `rc` 客户端。
 
 ## 架构
 
@@ -15,7 +15,7 @@ flowchart LR
 	Paimon -->|"schemas, snapshots, data files"| RustFS["RustFS :9000"]
 ```
 
-Paimon 把每张表存放在 catalog warehouse 的 `*.db` 目录下，内含 `schema/`、`snapshot/` 与数据文件。所有 I/O 走 Paimon 自己的 S3 FileIO（`paimon-s3`），不经过 Hadoop S3A。
+Paimon 将每张表存放在 catalog warehouse 的 `*.db` 目录下，内含 `schema/`、`snapshot/` 与数据文件。所有对象存储 I/O 均由 Paimon 内置的 S3 FileIO（`paimon-s3`）处理，不经过 Hadoop S3A。
 
 ## 1. 运行 Spark
 
@@ -35,7 +35,7 @@ SELECT * FROM paimon.default.events ORDER BY id;
 
 ## 2. 执行 SQL 脚本
 
-三样东西缺一不可：Spark extensions、Paimon 自己的 S3 FileIO（`paimon-s3`——Paimon 的读取不使用 Hadoop S3A jar）、以及 catalog 级 `s3.*` 选项：
+以下三项配置缺一不可：Spark extensions、Paimon 自带的 S3 FileIO（`paimon-s3`，Paimon 读取时不依赖 Hadoop S3A JAR），以及 catalog 级的 `s3.*` 参数：
 
 ```bash
 docker exec -u root spark-paimon bash -c "cd /opt/spark && \
@@ -59,7 +59,7 @@ Time taken: 9.447 seconds
 Time taken: 1.257 seconds, Fetched 3 row(s)
 ```
 
-缺 extensions 行时 Paimon 会以 `requiredSparkConfsCheck` 快速失败；缺 `paimon-s3` 时 catalog 报 `UnsupportedSchemeException: Could not find a file io implementation for scheme 's3'`。
+缺少 extensions 配置时，Paimon 会在 `requiredSparkConfsCheck` 阶段快速失败；缺少 `paimon-s3` 时，catalog 会报错 `UnsupportedSchemeException: Could not find a file io implementation for scheme 's3'`。
 
 ## 3. 验证 RustFS 中的对象
 
@@ -74,9 +74,9 @@ warehouse/default.db/events/bucket-0/data-...
 warehouse/default.db/events/manifest/...
 ```
 
-桶内承载完整的湖仓布局：schema、快照、manifest 与按桶分组的数据文件。
+存储桶内保存了完整的湖仓目录布局：schema、快照、manifest 以及按分桶（bucket）组织的数据文件。
 
-![存储在 RustFS 控制台中的 Paimon 仓库](./images/rustfs-paimon-warehouse.png)
+![RustFS 控制台中存储的 Paimon 仓库](./images/rustfs-paimon-warehouse.png)
 
 ## 4. 停止或重置
 
@@ -89,22 +89,22 @@ rc rm rustfs/paimon-demo/ --recursive --force
 
 ### `UnsupportedSchemeException: Could not find a file io implementation for scheme 's3'`
 
-Paimon 自己的 FileIO 需要其 S3 插件在类路径上。把 `org.apache.paimon:paimon-s3:1.2.0` 与 Spark 连接器一起加进 `--packages`。
+Paimon 自带的 FileIO 需要将对应 S3 插件纳入类路径。请按第 2 步将 `org.apache.paimon:paimon-s3:1.2.0` 与 Spark 连接器一并添加到 `--packages`。
 
 ### `When using Paimon, it is necessary to configure spark.sql.extensions...`
 
-加 `--conf spark.sql.extensions=org.apache.paimon.spark.extensions.PaimonSparkSessionExtensions`——Paimon 缺它会快速失败。
+请添加 `--conf spark.sql.extensions=org.apache.paimon.spark.extensions.PaimonSparkSessionExtensions`，缺少该项时 Paimon 会快速失败。
 
 ### `SCHEMA_NOT_FOUND: The schema paimon cannot be found`
 
-catalog 未注册。注册为 `spark.sql.catalog.paimon`，并用 `paimon.` 前缀限定表名。
+catalog 尚未注册。请注册 `spark.sql.catalog.paimon`，并使用 `paimon.` 前缀限定表名。
 
 ### 执行侧写入报 S3 错误
 
-Paimon 的 FileIO 读取的是 catalog 级 `s3.*` 选项（`s3.endpoint`、`s3.access-key`、`s3.secret-key`、`s3.path-style-access`）——执行侧文件操作不使用 Hadoop `fs.s3a.*` 设置。
+Paimon 的 FileIO 读取的是 catalog 级 `s3.*` 参数（`s3.endpoint`、`s3.access-key`、`s3.secret-key`、`s3.path-style-access`），执行侧文件操作不会读取 Hadoop 的 `fs.s3a.*` 配置。
 
 ## 下一步
 
-- 在同一桶上使用其他湖仓格式时，参考 [Iceberg](/developer/integration/big-data/iceberg)、[Hudi](/developer/integration/big-data/hudi) 与 [Delta Lake](/developer/integration/big-data/delta-lake) 指南。
-- 使用[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
-- 按照 [Paimon 文档](https://paimon.apache.org/docs/master/)在同一桶上使用压实、changelog 生产者与 Flink 流式写入。
+- 若需在同一存储桶上使用其他湖仓表格式，请参考 [Iceberg](/developer/integration/big-data/iceberg)、[Hudi](/developer/integration/big-data/hudi) 与 [Delta Lake](/developer/integration/big-data/delta-lake) 指南。
+- 通过[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
+- 参考 [Paimon 文档](https://paimon.apache.org/docs/master/)，在同一存储桶上配置后台文件合并（compaction）、changelog 生成器与 Flink 流式写入。

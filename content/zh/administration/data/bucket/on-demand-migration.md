@@ -1,23 +1,23 @@
 ---
 title: "按需迁移"
-description: "在读取未命中或回填时把外部源上的缺失对象拉入 RustFS 存储桶，并以 Cloudflare R2 作为实操示例。"
+description: "在读取未命中或执行回填时，将外部源中缺失的对象拉取至 RustFS 存储桶，并以 Cloudflare R2 为例演示完整操作。"
 ---
 
-本页介绍按需迁移、开始前需要准备的内容，以及一次迁移实操。实操以 Cloudflare R2 作为示例。
+本页介绍按需迁移的工作机制、前置准备，并以 Cloudflare R2 为例演示完整的迁移实操。
 
 ## 1. 概述
 
-按需迁移是入站拉取。客户端读取本地存储桶中不存在的对象键时，RustFS 从已配置的源读取该对象，返回给客户端，并写入本地。你也可以启动回填，拉取还没有客户端请求过的键。启用表单写明，RustFS 不会在源上写入或删除对象。迁移页写明，RustFS 中新的 `PUT` 和 `DELETE` 不会同步回源，源上之后的变更也不会更新已落本地的副本。按需迁移不是从源持续复制。
+按需迁移是一种入站拉取机制。当客户端读取本地存储桶中不存在的对象键时，RustFS 会从已配置的外部源读取该对象，返回给客户端并持久化到本地。你也可以启动回填任务，主动拉取尚未被客户端访问的对象键。如启用表单所示，RustFS 不会在源端写入或删除对象；如迁移页面所示，RustFS 中新增的 `PUT` 和 `DELETE` 操作不会同步回源端，源端后续的变更也不会覆盖已落盘的本地副本。按需迁移并非持续同步复制。
 
-| 目标 | 使用 |
+| 目标 | 适用功能 |
 | --- | --- |
-| 从下面列出的提供方把对象拉入 RustFS，在读取未命中时拉取，或通过回填拉取 | 按需迁移 |
-| 把 RustFS 存储桶中的对象版本推到另一个存储桶 | [存储桶复制](./replication.md) |
+| 从下文列出的提供方将对象拉取至 RustFS（读取未命中时或通过回填） | 按需迁移 |
+| 将 RustFS 存储桶中的对象版本推送至另一个存储桶 | [存储桶复制](./replication.md) |
 | 在部署之间同步站点配置和身份数据 | [站点复制](/zh/operations/high-availability/site-replication) |
 
-[存储桶复制](./replication.md)是对象版本的出站复制，并且要求源存储桶和目标存储桶都启用版本控制。对象键写入本地之后，按需迁移不会继续跟随源。
+[存储桶复制](./replication.md)面向对象版本的出站复制，且要求源存储桶与目标存储桶均启用版本控制；而按需迁移在对象键落盘本地后，便不再跟踪源端变化。
 
-**Source connection** → **Provider** 列出这些源。下面的名称是控制台原文。Google Cloud Storage 有两项：HMAC 和 Native。
+**Source connection** → **Provider** 中列出了支持的源类型（下方名称保留控制台英文原文）。Google Cloud Storage 提供 HMAC 与 Native 两项：
 
 1. Amazon S3
 2. S3-compatible storage
@@ -32,55 +32,55 @@ description: "在读取未命中或回填时把外部源上的缺失对象拉入
 
 如果需要列表之外的提供方，请向 [RustFS 仓库](https://github.com/rustfs/rustfs) 提交拉取请求，以便官方审核。
 
-:::warning[不要形成复制环路]
+:::warning[避免形成复制环路]
 
-不要把已经是此本地存储桶复制目标的存储桶，再选成按需迁移的源。
+切勿将当前本地存储桶已配置的复制目标存储桶，再次设为按需迁移的源端。
 
 :::
 
-:::note[启用源不会开始搬数据]
+:::note[启用源不会立即迁移数据]
 
-**Migration active** 只表示存储桶已经挂上源。在客户端读到缺失的键，或你启动回填之前，运行时计数保持为 0。
+**Migration active** 仅表示存储桶已关联迁移源。在客户端读取缺失对象键或手动启动回填前，运行时迁移计数将保持为 0。
 
 :::
 
 ## 2. 要求
 
-- 已安装的 RustFS 实例。按 [Linux 快速开始](/zh/installation/linux/quick-start) 安装 RustFS、登录控制台并创建存储桶。本次实操使用 Console v1.0.3，端口为 `9001`。
+- 已安装的 RustFS 实例。参阅 [Linux 快速入门](/zh/installation/linux/quick-start) 完成 RustFS 安装、控制台登录与存储桶创建。本次实操使用 Console v1.0.3，端口为 `9001`。
 - 读取本地存储桶的主机上已安装 RustFS CLI [`rc`](/zh/operations/rc)。
-- 一个用于本示例的 [Cloudflare R2](https://developers.cloudflare.com/r2/) 存储桶。
+- 用于本示例的 [Cloudflare R2](https://developers.cloudflare.com/r2/) 存储桶。
 
 ## 3. 迁移
 
-本节以 **Cloudflare R2 作为示例**。从概述列表中的其他提供方迁移时，流程相同：创建空的本地存储桶，启用按需迁移，选择 **Provider**，选择 **Test connection**，选择 **Enable migration**，然后在 GET 未命中时拉取，或通过回填拉取。随提供方变化的只有端点、凭证和存储桶字段。
+本节以 **Cloudflare R2 作为示例**。从概述列表中的其他提供方迁移时，流程完全相同：创建空的本地存储桶、启用按需迁移、选择 **Provider**、点击 **Test connection**、点击 **Enable migration**，随后即可在 GET 未命中时或通过回填拉取对象。随提供方变化的仅是端点、凭证与存储桶字段。
 
-本页截图中的 R2 账户 ID 和访问密钥均已换成占位符。终端提示符中的主机是 `localhost`。
+本页截图中的 R2 账户 ID 和访问密钥均已替换为占位符，终端提示符中的主机为 `localhost`。
 
-这里的凭证和端点属于 Cloudflare R2 示例。如果使用列表中的其他提供方，在同样的控制台字段中填写该系统的端点、只读凭证和存储桶名称。
+下方凭证和端点仅适用于 Cloudflare R2 示例。如使用列表中的其他提供方，请在相同的控制台字段中填写对应系统的端点、只读凭证及存储桶名称。
 
-- 控制台中有 **On-demand migration（按需迁移）**。本次实操使用 Console v1.0.3，端口为 `9001`。
-- 控制台账号可以打开本地存储桶的 **Settings**。
+- 控制台支持 **On-demand migration（按需迁移）**。本次实操使用 Console v1.0.3，端口为 `9001`。
+- 控制台账号拥有打开本地存储桶 **Settings** 的权限。
 - 读取本地存储桶的主机上已安装 RustFS CLI [`rc`](/zh/operations/rc)。
-- 一个可以读取源存储桶对象的 Cloudflare R2 API 令牌。建议把令牌限制在该存储桶。此流程不使用 R2 存储桶的公共访问。
-- 源存储桶的 R2 S3 端点 `https://<account-id>.r2.cloudflarestorage.com`。存储桶若使用管辖区，请从 R2 控制台复制端点。
+- 可读取源存储桶对象的 Cloudflare R2 API 令牌（建议将令牌权限限定在该存储桶内）。本流程不使用 R2 存储桶的公共访问权限。
+- 源存储桶的 R2 S3 端点 `https://<account-id>.r2.cloudflarestorage.com`。若存储桶配置了特定管辖区域（jurisdiction），请直接从 R2 控制台复制对应端点。
 
-把 `rc` 指向本地 RustFS 的 S3 API，不要指向 R2：
+将 `rc` 指向本地 RustFS 的 S3 API，切勿指向 R2：
 
 ```bash
 rc alias set rustfs http://localhost:9000 <your-access-key> <your-secret-key> --region us-east-1 --bucket-lookup path
 ```
 
-本次实操的本地存储桶是 `migration`，R2 存储桶是 `dl-rustfs`。`migration` 已启用版本控制，对象锁定为关闭。启用按需迁移不需要对象锁定，这次也没有把版本控制当作启用条件。启用版本控制后，本地删除标记可以挡住源上的同名键。
+本次实操的本地存储桶为 `migration`，R2 存储桶为 `dl-rustfs`。`migration` 已启用版本控制，对象锁定处于关闭状态。启用按需迁移不依赖对象锁定，本次示例也未将版本控制作为启用前提；但启用版本控制后，本地写入的删除标记会屏蔽源端的同名对象键。
 
 :::warning[使用只读的源令牌]
 
-创建只能读取源存储桶、不能在源上写入或删除的 R2 令牌。表单写明，RustFS 会保存秘密密钥，并且不会把它返回到控制台。
+请创建仅具备源存储桶读取权限、无写入或删除权限的 R2 令牌。如表单提示所示，RustFS 会保存秘密密钥，且不会将其明文回显至控制台。
 
 :::
 
 ### 1. 创建空的本地存储桶
 
-在控制台打开 **Browser** → **Buckets**，创建名为 `migration` 的存储桶，并确认其中没有对象。准备挂源时，从该存储桶进入 **Settings**。
+在控制台打开 **Browser** → **Buckets**，创建名为 `migration` 的存储桶并确认其中为空。准备关联源端时，进入该存储桶的 **Settings** 页面。
 
 ![RustFS 控制台 Browser 中，按需迁移前为空的 migration 存储桶](./images/rustfs-console-empty-bucket-before-on-demand-migration.png)
 
@@ -99,9 +99,9 @@ rc alias set rustfs http://localhost:9000 <your-access-key> <your-secret-key> --
 
 ![RustFS 控制台中 migration 存储桶的 Automation 设置，按需迁移已处于活动状态](./images/rustfs-console-bucket-automation-on-demand-migration.png)
 
-### 3. 把存储桶指向 Cloudflare R2
+### 3. 将存储桶指向 Cloudflare R2
 
-在 **Enable on-demand migration** 中按下面填写。把账户 ID 和密钥换成你自己的 R2 令牌。令牌不需要会话令牌时，会话令牌留空。**Local prefix** 留空即可暴露整个源命名空间。本次保存的配置没有额外前缀（**All keys**，**No added prefix**）。
+在 **Enable on-demand migration** 表单中按如下配置填写。请将账户 ID 和密钥替换为你的 R2 令牌；若令牌无需会话令牌，请将对应字段留空。**Local prefix** 留空即可映射整个源端命名空间。本次保存的配置未添加额外前缀（**All keys**、**No added prefix**）。
 
 | 字段 | 本次实操的值 |
 | --- | --- |
@@ -123,7 +123,7 @@ rc alias set rustfs http://localhost:9000 <your-access-key> <your-secret-key> --
 
 ![启用按需迁移对话框内的连接测试通过结果，其中包含一个样例对象键](./images/rustfs-console-on-demand-migration-connection-test-passed.png)
 
-同一结果也会以 toast 出现：
+同一结果也会以顶部提示（toast）显示：
 
 ![按需迁移对话框上的连接测试通过 toast](./images/rustfs-console-on-demand-migration-connection-test-toast.png)
 
@@ -171,7 +171,7 @@ Cloudflare 控制台中，作为源的同一个 nightly 前缀：
 
 ![启动后台回填对话框，前缀为 nightly，Existing local objects 为 Always skip，并且启用了 Dry run](./images/rustfs-console-on-demand-migration-backfill-dry-run.png)
 
-下面是实操中记录的前缀列表节选。实验室记录里第一行键被截断了，完整键的形式是 `artifacts/rustfs/packages/nightly/rustfs-nightly-2026-10-29.deb`。时间戳来自当时的记录，大约为 UTC。完整列表比这段节选更长。
+以下为实操中记录的前缀列表节选。实测记录中第一行对象键被截断，完整键格式为 `artifacts/rustfs/packages/nightly/rustfs-nightly-2026-10-29.deb`。时间戳来自当时的记录，近似 UTC，完整列表长于此处节选。
 
 ```text
 …ghtly-2026-10-29.deb
@@ -222,9 +222,9 @@ Cloudflare 控制台中，作为源的同一个 nightly 前缀：
 
 ![按需迁移之后，RustFS 控制台存储桶列表中的 migration 存储桶](./images/rustfs-console-bucket-list-after-on-demand-migration.png)
 
-:::warning[本地副本不会跟随源]
+:::warning[本地副本不会跟随源端更新]
 
-R2 上同名键之后的变更不会覆盖本地对象。对该键的本地 `PUT` 不会写回源，并且会挡在源键前面。按需迁移不是从源持续复制。
+R2 上同名对象键的后续变更不会覆盖已迁移的本地对象。本地对该键的 `PUT` 写入不会回写至源端，且后续读取将优先命中本地版本而屏蔽源端对象。按需迁移并非持续同步复制。
 
 :::
 

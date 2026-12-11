@@ -3,7 +3,7 @@ title: "FTP(S)"
 description: "配置 RustFS FTP 或 FTPS 网关，并使用 FTP 客户端管理存储桶和对象。"
 ---
 
-RustFS 包含一个 FTP 网关，向标准 FTP 客户端公开存储桶和对象。可以将其作为未加密 FTP 运行，用于隔离的本地测试；也可以作为基于 TLS 的显式 FTP（FTPS）运行，以提供加密连接。RustFS 使用身份与访问管理（IAM）凭证验证每个会话，并将用户的 S3 策略应用于存储操作。
+RustFS 内置 FTP 网关，向标准 FTP 客户端暴露存储桶与对象。既可作为未加密 FTP 运行用于隔离的本地测试，也可作为基于 TLS 的显式 FTP（FTPS）运行以提供加密连接。RustFS 使用身份与访问管理（IAM）凭证验证每个会话，并将用户的 S3 策略应用于各项存储操作。
 
 标准 RustFS 二进制文件中已编译 FTP 和 FTPS 支持，但两个监听器在运行时均默认禁用。只启用需要使用的监听器。
 
@@ -56,7 +56,7 @@ FTP 和 FTPS 使用不同的监听器和环境变量。
 | `RUSTFS_FTP_ENABLE` | 启用未加密 FTP 监听器。 | `false` |
 | `RUSTFS_FTP_ADDRESS` | FTP 控制连接的绑定地址。 | `0.0.0.0:8021` |
 | `RUSTFS_FTP_PASSIVE_PORTS` | `start-end` 格式的闭区间被动数据端口范围。 | `40000-50000` |
-| `RUSTFS_FTP_EXTERNAL_IP` | RustFS 位于 NAT 后时向被动客户端公布的公共 IP 或主机名。 | 未设置 |
+| `RUSTFS_FTP_EXTERNAL_IP` | RustFS 位于 NAT 后时向被动模式客户端通告的公网 IP 或主机名。 | 未设置 |
 
 ### FTPS 变量
 
@@ -67,7 +67,7 @@ FTP 和 FTPS 使用不同的监听器和环境变量。
 | `RUSTFS_FTPS_TLS_ENABLED` | 在 FTPS 监听器上启用 TLS。使用 FTPS 时保持启用。 | `true` |
 | `RUSTFS_FTPS_CERTS_DIR` | 包含 FTPS 证书和私钥的目录。FTPS 必需。 | 未设置 |
 | `RUSTFS_FTPS_PASSIVE_PORTS` | `start-end` 格式的闭区间被动数据端口范围。 | `40000-50000` |
-| `RUSTFS_FTPS_EXTERNAL_IP` | RustFS 位于 NAT 后时向被动客户端公布的公共 IP 或主机名。 | 未设置 |
+| `RUSTFS_FTPS_EXTERNAL_IP` | RustFS 位于 NAT 后时向被动模式客户端通告的公网 IP 或主机名。 | 未设置 |
 
 标准 RustFS 构建会启用 `ftps` 编译时功能，该功能同时提供 FTP 和 FTPS。如果使用 `--no-default-features` 构建 RustFS，请显式加入该功能：
 
@@ -75,7 +75,7 @@ FTP 和 FTPS 使用不同的监听器和环境变量。
 cargo build --release --features ftps
 ```
 
-### 使用 FTP 进行本地测试
+### 本地测试 FTP
 
 在回环接口上启动未加密的 FTP 监听器：
 
@@ -106,7 +106,7 @@ openssl req -x509 -newkey rsa:2048 -nodes \
 	-addext "subjectAltName=DNS:localhost,IP:127.0.0.1"
 ```
 
-生产环境请使用受信任证书颁发机构签发的证书。防止未经授权访问 `rustfs_key.pem`，并确保证书使用者可选名称与客户端使用的主机匹配。
+生产环境请使用受信任证书颁发机构签发的证书。防止未经授权访问 `rustfs_key.pem`，并确保证书 SAN（使用者可选名称）与客户端访问的主机匹配。
 
 ### 启动 FTPS
 
@@ -134,7 +134,7 @@ FTP 使用控制端口发送命令，并使用单独的数据连接传输目录�
 2. 允许传入 TCP 流量访问已配置被动范围内的每个端口。
 3. 客户端通过 NAT 或负载均衡器连接时，设置 `RUSTFS_FTP_EXTERNAL_IP` 或 `RUSTFS_FTPS_EXTERNAL_IP`。
 
-例如，NAT 后的 FTPS 服务器可以公布其公共主机名：
+例如，位于 NAT 后的 FTPS 服务器可通告其公网主机名：
 
 ```bash
 export RUSTFS_FTPS_EXTERNAL_IP=storage.example.com

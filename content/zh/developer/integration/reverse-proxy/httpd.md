@@ -1,9 +1,9 @@
 ---
 title: "Apache HTTP Server"
-description: "在 Apache HTTP Server 后方部署 RustFS，为 S3 API 和控制台的独立主机名终止 TLS。"
+description: "将 RustFS 部署在 Apache HTTP Server 之后，为 S3 API 和控制台的独立主机名终结 TLS。"
 ---
 
-使用 **Apache HTTP Server**（httpd）终止 TLS，并将不同的主机名分别路由到 RustFS S3 API 和控制台。此部署使用 Docker Compose 运行 httpd 和单节点 RustFS 实例。你需要 Docker Engine、Docker Compose、两条 DNS 记录，以及一张涵盖两个主机名的 TLS 证书。
+使用 **Apache HTTP Server**（httpd）终结 TLS，并将不同的主机名分别路由到 RustFS S3 API 和控制台。此部署使用 Docker Compose 运行 httpd 和单节点 RustFS 实例。你需要 Docker Engine、Docker Compose、两条 DNS 记录，以及一张涵盖两个主机名的 TLS 证书。
 
 本指南使用以下示例主机名：
 
@@ -47,18 +47,18 @@ chmod 600 certs/privkey.pem
 
 ## 2. 设置 RustFS 凭证
 
-创建环境文件并替换两个凭证占位符：
+创建环境变量文件并替换两个凭证占位符：
 
 ```ini title=".env"
 RUSTFS_ACCESS_KEY=<your-access-key>
 RUSTFS_SECRET_KEY=<your-secret-key>
 ```
 
-不要将此文件提交到源代码管理系统。
+不要将此文件提交到版本控制系统。
 
 ## 3. 构建 httpd 镜像
 
-官方 `httpd` 镜像默认注释掉了代理和 TLS 模块。构建一个启用这些模块并加载 RustFS 虚拟主机的小镜像：
+官方 `httpd` 镜像默认注释掉了代理和 TLS 模块。构建自定义镜像以启用这些模块并加载 RustFS 虚拟主机配置：
 
 ```dockerfile title="Dockerfile"
 FROM httpd:2.4-alpine
@@ -262,7 +262,7 @@ curl --fail https://s3.example.com/health/ready
 curl --fail https://console.example.com/rustfs/console/health
 ```
 
-将 S3 客户端端点配置为 `https://s3.example.com`，并启用路径样式寻址。打开 `https://console.example.com/rustfs/console/` 登录控制台。
+将 S3 客户端端点配置为 `https://s3.example.com` 并启用路径式寻址，然后打开 `https://console.example.com/rustfs/console/` 登录控制台。
 
 :::note[控制台根路径]
 
@@ -279,16 +279,16 @@ docker compose exec httpd httpd -k graceful
 
 ## 此配置如何保留 S3 签名
 
-AWS Signature Version 4 会对 HTTP 方法、`Host` 标头和原始请求路径进行签名。以下每条指令都确保其中一个值在客户端与 RustFS 之间保持逐字节一致：
+AWS Signature Version 4 会为 HTTP 方法、`Host` 请求头和原始请求路径签名。以下每条指令均确保对应值在客户端与 RustFS 之间保持逐字节一致：
 
-- **`ProxyPreserveHost On`** 保留客户端的 `Host` 标头。使用默认值（`Off`）时，Apache 会把 `Host` 重写为后端主机，RustFS 会返回 `SignatureDoesNotMatch`。
-- `ProxyPass` 行上的 **`nocanon`** 将请求路径原样传给 RustFS，不做 URL 规范化。缺少它时，Apache 会在转发过程中重写路径（例如合并 `//`），已签名的路径将不再匹配。
-- **`AllowEncodedSlashes NoDecode`** 允许包含 `%2F` 的对象键到达代理处理程序而不是返回 `404`，并保持编码不变。
+- **`ProxyPreserveHost On`** 保留客户端的 `Host` 请求头。使用默认值（`Off`）时，Apache 会将 `Host` 重写为后端主机，RustFS 将返回 `SignatureDoesNotMatch`。
+- `ProxyPass` 行上的 **`nocanon`** 将请求路径原样传给 RustFS，不做 URL 规范化。缺少该参数时，Apache 会在转发过程中重写路径（例如合并 `//`），导致已签名的路径校验失败。
+- **`AllowEncodedSlashes NoDecode`** 允许包含 `%2F` 的对象键到达代理处理程序而不返回 `404`，并保持原有编码不变。
 - **`RequestHeader set X-Forwarded-Proto "https"`** 告知 RustFS 原始协议方案。Apache 的 `ProxyAddHeaders`（默认 `On`）会添加 `X-Forwarded-For`、`X-Forwarded-Host` 和 `X-Forwarded-Server`，但不包括 `X-Forwarded-Proto`。
 
 预签名 URL、分片上传和浏览器 POST 上传同样依赖对路径和主机的保留，无需额外指令。
 
-控制台虚拟主机在其 `ProxyPass` 行上添加 `upgrade=websocket`，以便将 WebSocket 升级请求端到端地隧道传输。自 2.4.47 起，`mod_proxy_http` 自行处理升级，仅隧道传输后端以 `101 Switching Protocols` 接受的连接；较旧的 `mod_proxy_wstunnel` 模块已弃用。
+控制台虚拟主机在其 `ProxyPass` 行上添加 `upgrade=websocket`，以端到端隧道方式转发 WebSocket 升级请求。自 2.4.47 起，`mod_proxy_http` 自行处理升级，仅对后端返回 `101 Switching Protocols` 的连接建立隧道；较旧的 `mod_proxy_wstunnel` 模块已弃用。
 
 ## 请求体、大对象与超时
 
@@ -298,18 +298,18 @@ Apache 将请求体转发给 RustFS 时没有大小限制，也不会写入代�
 
 - **`Timeout 600`** 覆盖连接上双向的 I/O，因此缓慢的下载和上传不会在传输中途被切断。
 - **`ProxyTimeout 600`** 对与 RustFS 的连接应用相同的时限。
-- **`RequestReadTimeout`** 限制过慢的客户端而不影响稳定传输的客户端：仅当标头停滞或请求体速率低于 `MinRate` 时才丢弃请求。
+- **`RequestReadTimeout`** 限制过慢的客户端而不影响稳定传输的客户端：仅当请求头停滞或请求体速率低于 `MinRate` 时才丢弃请求。
 - **`LimitRequestBody 0`** 显式声明默认行为：接受任意大小的请求体。
 
 :::warning[上传必须携带 Content-Length]
 
-RustFS 拒绝以 `Transfer-Encoding: chunked` 转发的请求体，返回 `400 UnexpectedContent`（`This request does not support content.`）。客户端必须使用 `Content-Length` 上传。所有主流 S3 客户端开箱即用都这样做，因此这只影响从管道流式读取数据的手写 HTTP 脚本。Apache 默认的请求体处理会把较小的 chunked 请求体在内存中转换为 `Content-Length`，但把较大的按 chunked 转发，因此这类客户端可能小文件正常、大文件失败。`SetEnv proxy-sendcl 1` 可以作为补救把 chunked 请求体转换为 `Content-Length`——代价是先将每个请求体暂存到代理的磁盘。
+RustFS 拒绝以 `Transfer-Encoding: chunked` 转发的请求体，返回 `400 UnexpectedContent`（`This request does not support content.`）。客户端必须使用 `Content-Length` 上传。所有主流 S3 客户端均默认采用该方式，因此这仅影响从管道流式读取数据的自研 HTTP 脚本。Apache 默认的请求体处理会在内存中将较小的 chunked 请求体转换为 `Content-Length`，但将较大的请求体按 chunked 转发，因此这类客户端可能小文件正常、大文件失败。`SetEnv proxy-sendcl 1` 可作为变通方案，将 chunked 请求体转换为 `Content-Length`——代价是先将每个请求体暂存到代理的磁盘。
 
 :::
 
-:::warning[预签名 URL 与 Content-Type 标头]
+:::warning[预签名 URL 与 Content-Type 请求头]
 
-预签名 URL 会固定其签名覆盖的标头。如果生成 URL 时没有 `Content-Type`，上传请求就不得添加该标头——RustFS 会对未签名的标头返回 `403 SignatureDoesNotMatch`。注意 `curl -d` 和 `curl --data-binary` 会自动添加 `Content-Type: application/x-www-form-urlencoded`。当上传需要发送 `Content-Type` 时，请以相同的值生成预签名 URL（AWS SDK 中的 `ContentType` 参数），并让请求与之完全一致。
+预签名 URL 会固定其签名覆盖的请求头。如果生成 URL 时没有 `Content-Type`，上传请求就不得添加该请求头——RustFS 会对未签名的请求头返回 `403 SignatureDoesNotMatch`。注意 `curl -d` 和 `curl --data-binary` 会自动添加 `Content-Type: application/x-www-form-urlencoded`。当上传需要发送 `Content-Type` 时，请使用相同的值生成预签名 URL（AWS SDK 中的 `ContentType` 参数），并确保请求头与之完全一致。
 
 :::
 
@@ -328,7 +328,7 @@ RustFS 拒绝以 `Transfer-Encoding: chunked` 转发的请求体，返回 `400 U
 | `SetEnv proxy-sendchunked 1` | 强制向上游发送 chunked 编码，RustFS 会以 `400 UnexpectedContent` 拒绝。 |
 | `mod_proxy_wstunnel`（`ProxyPass ... ws://`） | 自 2.4.47 起弃用；请改用 `mod_proxy_http` 的 `upgrade=websocket`。 |
 
-还有两个 RustFS 侧的限制值得标注，因为任何代理设置都无法消除它们：
+此外，以下两项属于 RustFS 侧限制，任何代理设置均无法绕过：
 
 - 包含空（`//`）或点（`.`）路径段的对象键即使不经过代理也会被拒绝，返回 `InvalidArgument`。
 - 在 RustFS v2.x 中，控制台位于 `/rustfs/console/` 之下；控制台根路径返回 S3 风格的 XML。
@@ -371,5 +371,5 @@ RustFS 拒绝以 `Transfer-Encoding: chunked` 转发的请求体，返回 `400 U
 ## 后续步骤
 
 - [配置 S3 客户端](/developer/examples/aws-cli)
-- [启用虚拟主机样式的存储桶 URL](/integration/virtual)
-- [查看健康和就绪端点](/operations/status-check)
+- [启用虚拟主机式存储桶 URL](/integration/virtual)
+- [查看健康检查和就绪状态端点](/operations/status-check)

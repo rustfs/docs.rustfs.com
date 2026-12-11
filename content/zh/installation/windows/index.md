@@ -24,7 +24,7 @@ Windows 版本的 RustFS 仅适用于开发和调试，**不建议用于生产�
 
 :::warning[保护数据目录]
 
-使用具有足够可用空间的磁盘上的空目录。不要在此目录中存储无关文件，也不要在服务器运行时编辑 RustFS 数据文件。
+请选用可用空间充足的磁盘空目录。请勿在其中存放无关文件，也不要在服务运行期间修改 RustFS 数据文件。
 
 :::
 
@@ -40,7 +40,7 @@ Windows 版本的 RustFS 仅适用于开发和调试，**不建议用于生产�
 ### 3. 下载并安装 Launcher
 
 1. 打开 [RustFS Launcher Releases 页面](https://github.com/rustfs/launcher/releases)。
-2. 选择最新版本，从 **Assets** 下载 Windows x86-64 安装程序。不要下载用于从源代码构建 Launcher 的 **Source code**。
+2. 选择最新版本，从 **Assets** 下载 Windows x86-64 安装程序。请勿下载 **Source code**（该压缩包仅用于从源码构建 Launcher）。
 3. 双击安装程序并按照提示操作。
 4. 如果未自动打开，请从开始菜单打开 **RustFS Launcher**。
 
@@ -53,7 +53,7 @@ Windows 版本的 RustFS 仅适用于开发和调试，**不建议用于生产�
 | 区域 | 字段 | 推荐值 | 说明 |
 | --- | --- | --- | --- |
 | Dataset Mount | Data Path | `D:\rustfs\data` | RustFS 存储对象数据的现有目录。 |
-| Ports & Access | API Port | `9000` | S3 兼容 API 端口。 |
+| Ports & Access | API Port | `9000` | 兼容 S3 的 API 端口。 |
 | Ports & Access | Host | `127.0.0.1` | 将访问限制在此计算机。 |
 | Ports & Access | Console Endpoint | Enabled | 启用 Web 控制台；Launcher 默认禁用。 |
 | Ports & Access | Console Port | `9001` | 控制台端口，必须与 API 端口不同。 |
@@ -66,16 +66,16 @@ Windows 版本的 RustFS 仅适用于开发和调试，**不建议用于生产�
 
 :::warning[网络暴露]
 
-除非其他计算机必须连接 RustFS，否则请将 **Host** 保持为 `127.0.0.1`。非环回地址会在相应网络接口上公开 API 和控制台。允许远程访问前，请配置 Windows Defender Firewall 和强凭证。
+除非其他计算机必须连接 RustFS，否则请将 **Host** 保持为 `127.0.0.1`。使用非环回地址会将 API 和控制台暴露到对应网络接口。允许远程访问前，请配置 Windows Defender Firewall 并设置强凭证。
 
 :::
 
 ### 5. 启动并验证 RustFS
 
 1. 选择 **Launch RustFS**。
-2. 等待 Launcher 报告配置的端点已在线。
+2. 等待 Launcher 提示所配置的端点已上线。
 3. 打开 `http://localhost:9001`，使用配置的访问密钥和秘密密钥登录。
-4. 将 `http://localhost:9000` 用作 S3 兼容客户端的端点。
+4. 将 `http://localhost:9000` 用作兼容 S3 的客户端端点。
 
 ![RustFS Launcher 显示服务已上线、API 端口 9000、控制台端口 9001 和成功启动日志](./images/windows-rustfs-launcher.jpg)
 
@@ -87,7 +87,7 @@ Launcher 管理运行中的进程时会锁定配置。它还会在数据目录�
 
 更改配置、断开数据盘或关闭 Windows 前，请选择 **Stop RustFS**。
 
-关闭 Launcher 窗口只会将其隐藏到 Windows 系统托盘，不会停止 RustFS。要停止受管进程并退出 Launcher，请右键单击托盘图标并选择 **Quit**。选择 **Show** 或左键单击托盘图标可恢复窗口。
+关闭 Launcher 窗口只会将其隐藏到 Windows 系统托盘，不会停止 RustFS。如需停止由 Launcher 托管的进程并退出，请右键点击托盘图标并选择 **Quit**。选择 **Show** 或左键点击托盘图标即可恢复窗口。
 
 ## 安装独立二进制文件
 
@@ -119,7 +119,7 @@ Set-Location C:\rustfs\bin
 
 ### 8. 启动独立服务器
 
-仅为当前 PowerShell 会话设置凭证，然后使用明确地址启动 RustFS：
+在当前 PowerShell 会话中配置临时凭证，并显式指定监听地址启动 RustFS：
 
 ```powershell
 $env:RUSTFS_ACCESS_KEY = "<your-access-key>"
@@ -143,9 +143,9 @@ RustFS 运行期间请保持 PowerShell 窗口打开。在该窗口中按 `Ctrl+
 
 ### 9. 验证独立服务器
 
-打开 `http://localhost:9001` 并使用配置的凭证登录。将 `http://localhost:9000` 用作 S3 兼容客户端的端点。RustFS 默认使用路径式寻址，请相应配置客户端。
+打开 `http://localhost:9001` 并使用配置的凭证登录。将 `http://localhost:9000` 用作兼容 S3 的客户端端点。RustFS 默认使用路径式寻址，请按此配置客户端。
 
-要执行端到端检查，请创建名为 `my-bucket` 的存储桶、上传 `hello.txt`，并确认该对象出现在存储桶中。
+如需验证端到端读写，可创建名为 `my-bucket` 的存储桶并上传 `hello.txt`，确认该对象已在存储桶中可见。
 
 ## 确认安装成功
 
@@ -183,11 +183,11 @@ Get-NetTCPConnection -LocalPort 9000,9001 -ErrorAction SilentlyContinue
 
 ### RustFS 启动后退出
 
-在 Launcher 中检查内置日志查看器的应用程序和 RustFS 选项卡。对于独立安装，请检查 PowerShell 输出。常见原因包括数据目录缺失、权限不足或端口冲突。
+在 Launcher 内置日志查看器中分别查看应用日志和 RustFS 日志标签页。对于独立安装，请检查 PowerShell 输出。常见原因包括数据目录缺失、权限不足或端口冲突。
 
 ## 后续步骤
 
 - 连接客户端前查看 [S3 API 指南](/administration/protocols/s3)。
 - 了解如何[创建存储桶](/administration/data/bucket/creation)。
 - 查看[状态检查](/operations/status-check)，了解其他验证方法。
-- 对于面向生产的部署，请使用 [Linux 安装指南](/installation/linux)。
+- 生产环境部署请使用 [Linux 安装指南](/installation/linux)。

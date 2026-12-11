@@ -1,24 +1,24 @@
 ---
-title: "RustFS MCP"
-description: "RustFS MCP 使用指南。"
+title: "RustFS MCP 服务器"
+description: "通过 RustFS MCP 服务器将 AI 助手连接到 RustFS 对象存储。"
 ---
 
-**RustFS MCP Server** 是一个高性能 [Model Context Protocol (MCP)](https://www.anthropic.com/news/model-context-protocol) 服务器，可让 AI/LLM 工具无缝访问兼容 S3 的对象存储操作。它使用 Rust 构建以实现高性能和安全性，使 Claude Desktop 等 AI 助手能够通过标准化协议与云存储交互。
+**RustFS MCP Server** 是一个 [Model Context Protocol（MCP）](https://www.anthropic.com/news/model-context-protocol)服务器，可让 Claude Desktop 等 AI 助手访问兼容 S3 的对象存储。
 
 ## 什么是 MCP？
 
-Model Context Protocol 是一项开放标准，使 AI 应用程序能够与外部系统建立安全、可控的连接。此服务器充当 AI 工具与兼容 S3 的存储服务之间的桥梁，在保持安全性和可观测性的同时，提供对文件操作的结构化访问。
+Model Context Protocol 是一项开放标准，使 AI 应用程序能够与外部系统建立安全、可控的连接。本服务器充当 AI 工具与兼容 S3 存储服务之间的桥梁，在保障安全性与可观测性的同时，提供结构化的存储操作能力。
 
-## ✨ 功能
+## 功能
 
 ### 支持的 S3 操作
 
 - **列出存储桶**：列出所有可访问的 S3 存储桶。
 - **列出对象**：浏览存储桶内容，支持可选的前缀筛选。
-- **上传文件**：上传本地文件，并自动检测 MIME 类型和设置缓存控制。
-- **获取对象**：从 S3 存储中获取对象，支持读取或下载模式。
+- **上传文件**：上传本地文件，自动检测 MIME 类型并设置缓存控制。
+- **获取对象**：从 S3 存储获取对象，支持直接读取或下载模式。
 
-## 🔧 安装
+## 安装
 
 :::warning[构建说明可能已过时]
 
@@ -46,7 +46,7 @@ cargo build --release -p rustfs-mcp
 ./target/release/rustfs-mcp
 ```
 
-## ⚙️ 配置
+## 配置
 
 ### 环境变量
 
@@ -71,13 +71,13 @@ rustfs-mcp --help
 
 服务器支持多种命令行选项来自定义行为：
 
-- `--access-key-id`：用于 S3 身份验证的 AWS 访问密钥 ID
-- `--secret-access-key`：用于 S3 身份验证的 AWS 私有访问密钥
+- `--access-key-id`：用于 S3 身份认证的 AWS 访问密钥 ID
+- `--secret-access-key`：用于 S3 身份认证的 AWS 秘密密钥
 - `--region`：S3 操作使用的 AWS 区域（默认值：us-east-1）
 - `--endpoint-url`：自定义 S3 端点 URL（用于 MinIO、LocalStack 等）
 - `--log-level`：日志级别配置（默认值：rustfs_mcp_server=info）
 
-## 🚀 使用
+## 使用
 
 ### 启动服务器
 
@@ -138,7 +138,7 @@ git clone https://github.com/rustfs/rustfs.git
 docker build -f crates/mcp/Dockerfile -t rustfs/rustfs-mcp .
 ```
 
-构建成功后，你可以在 AI IDE 的 MCP 配置中进行配置。
+构建成功后，即可将该服务器添加到 AI IDE 的 MCP 配置中。
 
 #### 在 AI IDE 中配置 MCP
 
@@ -174,13 +174,17 @@ docker build -f crates/mcp/Dockerfile -t rustfs/rustfs-mcp .
 }
 ```
 
-> `AWS_ACCESS_KEY_ID` 和 `AWS_SECRET_ACCESS_KEY` 是 RustFS 访问密钥。你可以参考[访问密钥管理章节](../security-compliance/iam/access-token.md)进行创建。
+:::note[访问密钥]
 
-添加成功后，你可以在 MCP 配置页面列出[可用工具](#️-available-tools)。
+`AWS_ACCESS_KEY_ID` 和 `AWS_SECRET_ACCESS_KEY` 对应 RustFS 访问密钥，创建方式请参阅[访问密钥管理](../security-compliance/iam/access-token.md)。
+
+:::
+
+添加成功后，MCP 配置页面会列出[可用工具](#available-tools)。
 
 ![在 Trae MCP 配置中成功添加 RustFS MCP](images/add-rustfs-mcp-succ.png)
 
-在 Trae 中，你可以通过输入相应的提示词使用对应工具。例如，在 Trae 的聊天对话框中输入：
+在 Trae 中，在聊天框输入提示词即可调用对应工具，例如：
 
 ```text
 List the buckets in this RustFS instance.
@@ -192,11 +196,11 @@ List the buckets in this RustFS instance.
 
 Trae 使用 **Builder with MCP** 模式，调用 `list_buckets` 工具列出已配置 RustFS 实例中的所有存储桶。调用其他工具时同样如此。
 
-如果不想在本地运行该服务器，而是希望远程暴露，[agentgateway](integration/ai/agentgateway.md) 可以把 RustFS MCP server 作为 stdio target 联邦，并通过 HTTP 提供带认证和遥测的服务。
+如果不想在本地运行而希望远程暴露该服务器，可通过 [agentgateway](integration/ai/agentgateway.md) 将 RustFS MCP 服务器作为 stdio 目标聚合，并通过 HTTP 对外提供带身份认证与遥测能力的服务。
 
-## 🛠️ 可用工具
+## 可用工具 [#available-tools]
 
-MCP 服务器公开以下工具供 AI 助手使用：
+MCP 服务器向 AI 助手开放以下工具：
 
 ### `list_buckets`
 
@@ -235,8 +239,8 @@ MCP 服务器公开以下工具供 AI 助手使用：
 - `bucket_name`（字符串）：源 S3 存储桶
 - `object_key`（字符串）：S3 对象键
 - `version_id`（字符串，可选）：版本化对象的版本 ID
-- `mode`（字符串，可选）：操作模式，"read"（默认）直接返回内容，"download" 保存到本地文件
-- `local_path`（字符串，可选）：本地文件路径（当 mode 为 "download" 时必填）
+- `mode`（字符串，可选）：操作模式，“read”（默认）直接返回内容，“download”保存到本地文件
+- `local_path`（字符串，可选）：本地文件路径（当 mode 为“download”时必填）
 - `max_content_size`（数字，可选）：读取模式下的最大内容大小，以字节为单位（默认值：1MB）
 
 ### `create_bucket`

@@ -17,7 +17,7 @@ description: "介绍用于配置 RustFS 服务器、控制台、TLS、KMS、可�
 | --- | --- | --- |
 | `RUSTFS_VOLUMES` | 未设置（必填） | 存储卷或端点，以空格分隔。支持 `{N...M}` 省略号展开，例如 `/data/rustfs{0...3}` 或 `http://node{1...4}:9000/data/rustfs{0...3}`。Docker 镜像默认为 `/data`。 |
 | `RUSTFS_ADDRESS` | `:9000` | S3 API 监听器的绑定地址和端口（也承载内部节点 RPC）。 |
-| `RUSTFS_SERVER_DOMAINS` | 未设置 | 用于虚拟主机风格 S3 请求的域名，以逗号分隔。例如设置 `s3.example.com` 后，`bucket.s3.example.com` 会解析到存储桶 `bucket`。未设置时，仅支持路径风格寻址。 |
+| `RUSTFS_SERVER_DOMAINS` | 未设置 | 用于虚拟主机式寻址 S3 请求的域名，以逗号分隔。例如设置 `s3.example.com` 后，`bucket.s3.example.com` 会解析到存储桶 `bucket`。未设置时，仅支持路径式寻址。 |
 | `RUSTFS_REGION` | 未设置 | 向 S3 客户端报告的区域。未设置时，服务器回退到 `us-east-1`。 |
 | `RUSTFS_LICENSE` | 未设置 | 许可证字符串。 |
 | `RUSTFS_BUFFER_PROFILE` | `GeneralPurpose` | 自适应缓冲区大小的工作负载配置。可选值：`GeneralPurpose`、`AiTraining`、`DataAnalytics`、`WebWorkload`、`IndustrialIoT`、`SecureStorage`。 |
@@ -70,19 +70,19 @@ description: "介绍用于配置 RustFS 服务器、控制台、TLS、KMS、可�
 
 ## 可观测性
 
-可观测性管道通过 OTLP/HTTP 导出链路、指标和日志。
+可观测性管道通过 OTLP/HTTP 导出链路追踪、指标和日志。
 
 | 变量 | 默认值 | 说明 |
 | --- | --- | --- |
-| `RUSTFS_OBS_ENDPOINT` | 空 | 用于链路、指标和日志的根 OTLP/HTTP 基础 URL，例如 `http://otel-collector:4318`。为空时，日志输出到 stdout 或本地文件。 |
-| `RUSTFS_OBS_TRACE_ENDPOINT` | 未设置 | 链路端点的单信号覆盖值。 |
+| `RUSTFS_OBS_ENDPOINT` | 空 | 用于链路追踪、指标和日志的根 OTLP/HTTP 基础 URL，例如 `http://otel-collector:4318`。为空时，日志输出到 stdout 或本地文件。 |
+| `RUSTFS_OBS_TRACE_ENDPOINT` | 未设置 | 链路追踪端点的单信号覆盖值。 |
 | `RUSTFS_OBS_METRIC_ENDPOINT` | 未设置 | 指标端点的单信号覆盖值。 |
 | `RUSTFS_OBS_LOG_ENDPOINT` | 未设置 | 日志端点的单信号覆盖值。 |
-| `RUSTFS_OBS_TRACES_EXPORT_ENABLED` | `true` | 将链路导出到 OTLP 端点。 |
+| `RUSTFS_OBS_TRACES_EXPORT_ENABLED` | `true` | 将链路追踪导出到 OTLP 端点。 |
 | `RUSTFS_OBS_METRICS_EXPORT_ENABLED` | `true` | 将指标导出到 OTLP 端点。 |
 | `RUSTFS_OBS_LOGS_EXPORT_ENABLED` | `true` | 将日志导出到 OTLP 端点。 |
-| `RUSTFS_OBS_USE_STDOUT` | 未设置 | 强制将遥测输出到 stdout。 |
-| `RUSTFS_OBS_SAMPLE_RATIO` | 未设置 | 链路采样率（0.0–1.0）。 |
+| `RUSTFS_OBS_USE_STDOUT` | 未设置 | 强制将遥测数据输出到 stdout。 |
+| `RUSTFS_OBS_SAMPLE_RATIO` | 未设置 | 链路追踪采样率（0.0–1.0）。 |
 | `RUSTFS_OBS_METER_INTERVAL` | 未设置 | 指标导出间隔，单位为秒。 |
 | `RUSTFS_OBS_SERVICE_NAME` | 未设置 | 遥测资源属性中报告的服务名称。 |
 | `RUSTFS_OBS_ENVIRONMENT` | 未设置 | 部署环境标签（`production`、`development`、`test`、`staging`）。 |
@@ -109,11 +109,11 @@ description: "介绍用于配置 RustFS 服务器、控制台、TLS、KMS、可�
 | `RUSTFS_SCANNER_CYCLE_MAX_DURATION_SECS` | `1800` | 限制单个周期的运行秒数；`0` 表示禁用该预算。 |
 | `RUSTFS_SCANNER_CYCLE_MAX_OBJECTS` | `0` | 限制每个周期处理的对象数；`0` 表示禁用该预算。 |
 | `RUSTFS_SCANNER_CYCLE_MAX_DIRECTORIES` | `0` | 限制每个周期进入的目录数；`0` 表示禁用该预算。 |
-| `RUSTFS_SCANNER_BITROT_CYCLE_SECS` | `2592000` | 定期深度（位衰减）扫描周期的秒数（30 天）。`0`/`true`/`on` 使每个周期都执行深度扫描；`false`/`off` 禁用深度扫描。 |
+| `RUSTFS_SCANNER_BITROT_CYCLE_SECS` | `2592000` | 定期深度扫描（bitrot 校验）周期的秒数（30 天）。`0`/`true`/`on` 使每个周期都执行深度扫描；`false`/`off` 禁用深度扫描。 |
 | `RUSTFS_SCANNER_IDLE_MODE` | `true` | 为 `true` 时扫描器会自行限速；为 `false` 时全速运行。 |
 | `RUSTFS_SCANNER_CACHE_SAVE_TIMEOUT_SECS` | `14` | 扫描器缓存保存超时秒数（最小值为 `1`）。 |
-| `RUSTFS_SCANNER_MAX_CONCURRENT_SET_SCANS` | `4` | 限制并发纠删集扫描任务数；`0` 保留基于拓扑的并发数。 |
-| `RUSTFS_SCANNER_MAX_CONCURRENT_DISK_SCANS` | `4` | 限制每个纠删集并发执行的磁盘存储桶遍历数；`0` 保留基于磁盘数量的并发数。 |
+| `RUSTFS_SCANNER_MAX_CONCURRENT_SET_SCANS` | `4` | 限制并发纠删码集合扫描任务数；`0` 保留基于拓扑的并发数。 |
+| `RUSTFS_SCANNER_MAX_CONCURRENT_DISK_SCANS` | `4` | 限制每个纠删码集合并发执行的磁盘存储桶遍历数；`0` 保留基于磁盘数量的并发数。 |
 | `RUSTFS_SCANNER_YIELD_EVERY_N_OBJECTS` | `128` | 扫描器对象循环向异步运行时让出的频率；`0` 禁用额外让出。 |
 | `RUSTFS_SCANNER_ALERT_EXCESS_VERSIONS` | `100` | 触发扫描器告警的对象版本数。 |
 | `RUSTFS_SCANNER_ALERT_EXCESS_VERSION_SIZE` | `1099511627776` | 触发扫描器告警的累计版本字节数（1 TiB）。 |
@@ -123,17 +123,17 @@ description: "介绍用于配置 RustFS 服务器、控制台、TLS、KMS、可�
 | `RUSTFS_HEAL_INTERVAL_SECS` | `10` | 修复调度器运行间隔，单位为秒。 |
 | `RUSTFS_HEAL_TASK_TIMEOUT_SECS` | `300` | 单个修复任务的超时时间，单位为秒。 |
 | `RUSTFS_HEAL_MAX_CONCURRENT_HEALS` | `4` | 最大并发修复任务数。 |
-| `RUSTFS_HEAL_MAX_CONCURRENT_PER_SET` | `1` | 每个纠删集的最大并发修复任务数。 |
+| `RUSTFS_HEAL_MAX_CONCURRENT_PER_SET` | `1` | 每个纠删码集合的最大并发修复任务数。 |
 
 ## 存储和纠删码 [#storage--erasure]
 
 | 变量 | 默认值 | 说明 |
 | --- | --- | --- |
-| `RUSTFS_STORAGE_CLASS_STANDARD` | 自动 | STANDARD 存储类的奇偶校验数，格式为 `EC:n`，例如 `EC:4`。未设置时，根据纠删集大小推导奇偶校验数。 |
-| `RUSTFS_STORAGE_CLASS_RRS` | `EC:1` | REDUCED_REDUNDANCY 存储类的奇偶校验数，格式为 `EC:n`。 |
-| `RUSTFS_STORAGE_CLASS_OPTIMIZE` | `availability` | 选择奇偶校验数时的优化目标。 |
+| `RUSTFS_STORAGE_CLASS_STANDARD` | 自动 | STANDARD 存储类的校验数，格式为 `EC:n`，例如 `EC:4`。未设置时，根据纠删码集合大小自动推导。 |
+| `RUSTFS_STORAGE_CLASS_RRS` | `EC:1` | REDUCED_REDUNDANCY 存储类的校验数，格式为 `EC:n`。 |
+| `RUSTFS_STORAGE_CLASS_OPTIMIZE` | `availability` | 选择校验数时的优化目标。 |
 | `RUSTFS_STORAGE_CLASS_INLINE_BLOCK` | `131072` | 对象数据内联到元数据中的阈值（128 KiB）。 |
-| `RUSTFS_ERASURE_SET_DRIVE_COUNT` | `0` | 强制设置每个纠删集的磁盘数；`0` 表示自动选择布局。 |
+| `RUSTFS_ERASURE_SET_DRIVE_COUNT` | `0` | 强制设置每个纠删码集合的磁盘数；`0` 表示自动选择布局。 |
 | `RUSTFS_DURABILITY_MODE` | 未设置 | 写入持久性模式：`strict`、`relaxed` 或 `none`。设置为有效值时，优先于旧版磁盘同步开关。 |
 
 ## 凭证和内部设置
@@ -141,10 +141,10 @@ description: "介绍用于配置 RustFS 服务器、控制台、TLS、KMS、可�
 | 变量 | 默认值 | 说明 |
 | --- | --- | --- |
 | `RUSTFS_ACCESS_KEY` | `rustfsadmin` | 根访问密钥。与 `RUSTFS_ACCESS_KEY_FILE` 互斥。 |
-| `RUSTFS_SECRET_KEY` | `rustfsadmin` | 根私有密钥。与 `RUSTFS_SECRET_KEY_FILE` 互斥。 |
+| `RUSTFS_SECRET_KEY` | `rustfsadmin` | 根秘密密钥。与 `RUSTFS_SECRET_KEY_FILE` 互斥。 |
 | `RUSTFS_ACCESS_KEY_FILE` | 未设置 | 包含访问密钥的文件路径（例如 Docker/Kubernetes Secret 挂载）。 |
-| `RUSTFS_SECRET_KEY_FILE` | 未设置 | 包含私有密钥的文件路径。 |
-| `RUSTFS_RPC_SECRET` | 派生值 | 用于验证节点间 RPC 的密钥。未设置时，从当前访问密钥与私有密钥对派生；如果凭证对全部使用默认值，多节点集群必须显式设置该变量。 |
+| `RUSTFS_SECRET_KEY_FILE` | 未设置 | 包含秘密密钥的文件路径。 |
+| `RUSTFS_RPC_SECRET` | 派生值 | 用于认证节点间 RPC 的密钥。未设置时，从当前访问密钥与秘密密钥对派生；如果凭证对全部使用默认值，多节点集群必须显式设置该变量。 |
 
 :::warning
 
@@ -161,7 +161,7 @@ description: "介绍用于配置 RustFS 服务器、控制台、TLS、KMS、可�
 | `RUSTFS_NOTIFY_ENABLE` | `false` | 启用存储桶事件通知模块。 |
 | `RUSTFS_AUDIT_ENABLE` | `false` | 启用审计日志模块。 |
 
-目标配置基于模式：事件通知使用 `RUSTFS_NOTIFY_<TARGET>_<KEY>`，审计日志使用 `RUSTFS_AUDIT_<TARGET>_<KEY>`。两个系列均支持以下目标：`WEBHOOK`、`KAFKA`、`MQTT`、`MYSQL`、`POSTGRES`、`NATS`、`REDIS`、`AMQP`、`PULSAR`。
+目标配置采用统一命名模式：事件通知使用 `RUSTFS_NOTIFY_<TARGET>_<KEY>`，审计日志使用 `RUSTFS_AUDIT_<TARGET>_<KEY>`。两者均支持以下目标类型：`WEBHOOK`、`KAFKA`、`MQTT`、`MYSQL`、`POSTGRES`、`NATS`、`REDIS`、`AMQP`、`PULSAR`。
 
 Webhook 目标的子键如下（`RUSTFS_AUDIT_WEBHOOK_*` 下存在相同的键）：
 
@@ -183,7 +183,7 @@ Webhook 目标的子键如下（`RUSTFS_AUDIT_WEBHOOK_*` 下存在相同的键�
 
 ### MINIO_* 变量映射
 
-为便于迁移，RustFS 会在启动时将固定允许列表中的 `MINIO_*` 变量映射到对应的 `RUSTFS_*` 变量：
+为便于迁移，RustFS 会在启动时将固定白名单中的 `MINIO_*` 变量映射到对应的 `RUSTFS_*` 变量：
 
 - 如果仅设置带 `MINIO_` 前缀的变量，则使用其值并记录弃用警告。
 - 如果同时设置 `MINIO_*` 和 `RUSTFS_*` 且值不同，则以 `RUSTFS_*` 值为准并记录冲突。
@@ -198,4 +198,4 @@ Webhook 目标的子键如下（`RUSTFS_AUDIT_WEBHOOK_*` 下存在相同的键�
 | `RUSTFS_ROOT_PASSWORD` | `RUSTFS_SECRET_KEY` |
 | `RUSTFS_DATA_SCANNER_START_DELAY_SECS` | `RUSTFS_SCANNER_START_DELAY_SECS` |
 
-已弃用别名仍可使用，但会记录警告；两者同时设置时，始终以规范的 `RUSTFS_*` 名称为准。
+已弃用别名仍可使用，但会记录弃用警告；两者同时设置时，始终以标准的 `RUSTFS_*` 名称为准。

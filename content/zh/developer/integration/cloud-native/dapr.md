@@ -1,11 +1,11 @@
 ---
 title: "Dapr"
-description: "任何 Dapr 应用都能通过 AWS S3 binding 读写 RustFS 对象。"
+description: "让任意 Dapr 应用通过 AWS S3 binding 读写 RustFS 对象。"
 ---
 
-本指南将 CNCF 的分布式应用运行时 [Dapr](https://github.com/dapr/dapr) 通过其 AWS S3 binding 连接到 **RustFS**。你将声明一个以 RustFS 桶为后端的 binding 组件，运行 sidecar，并用 binding 的 HTTP API 创建对象、读回并独立确认。整个流程使用 `daprio/dapr:1.19.0` 以路径样式寻址对 RustFS 桶验证通过。
+本指南通过 AWS S3 binding 将 CNCF 分布式应用运行时 [Dapr](https://github.com/dapr/dapr) 接入 **RustFS**。你将声明一个以 RustFS 存储桶为后端的 binding 组件，启动 sidecar，并通过 binding HTTP API 创建对象、读回内容，再用独立客户端验证。整个流程已在 `daprio/dapr:1.19.0`（采用路径式寻址访问 RustFS 存储桶）环境下验证通过。
 
-你需要 Docker。本部署用于本地集成测试，不适用于生产环境。
+前置条件：已安装 Docker。本部署方案仅用于本地集成测试，不适用于生产环境。
 
 ## 架构
 
@@ -15,11 +15,11 @@ flowchart LR
 	Daprd -->|"bindings.aws.s3"| RustFS["RustFS :9000"]
 ```
 
-应用不持有任何 S3 凭证或端点。sidecar 把桶暴露为命名 binding，每个操作都是一次对 binding 端点的 POST，携带 `operation` 与可选 `metadata`。
+应用本身无需持有任何 S3 凭证或端点配置。sidecar 将存储桶封装为命名 binding，每次操作只需向 binding 端点发送携带 `operation` 与可选 `metadata` 的 POST 请求。
 
 ## 1. 声明 binding 组件
 
-创建组件文件。`endpoint` 带协议前缀，`forcePathStyle` 对齐 RustFS 的路径样式寻址：
+创建组件配置文件。`endpoint` 需包含协议前缀，`forcePathStyle` 用于启用 RustFS 所需的路径式寻址：
 
 ```yaml title="rustfs-s3.yaml"
 apiVersion: dapr.io/v1alpha1
@@ -69,7 +69,7 @@ successful init for output binding (rustfs-s3 (bindings.aws.s3/v1))
 
 ## 3. 通过 binding 创建对象
 
-从任何能访问 sidecar 的 HTTP 客户端调用 binding。`key` 元数据决定对象名：
+从任意可访问 sidecar 的 HTTP 客户端调用该 binding。`key` 元数据字段决定写入的对象键：
 
 ```bash
 curl -s -X POST http://localhost:3500/v1.0/bindings/rustfs-s3 \
@@ -110,7 +110,7 @@ hello from dapr
 
 ## 5. 停止或重置
 
-保留桶内对象并拆除 sidecar：
+保留存储桶中的对象并停止 sidecar 容器：
 
 ```bash
 docker rm -f dapr
@@ -125,20 +125,20 @@ aws s3 rm s3://my-bucket/dapr/hello.txt \
 
 ## 故障排查
 
-### binding 初始化失败并报 S3 错误
+### binding 初始化失败并报错 S3 错误
 
-把四个寻址值放在一起检查：`endpoint` 必须带协议，`region` 对非 AWS 端点也是必填，`forcePathStyle` 必须是 `"true"`。缺少 `forcePathStyle` 时发出的是 RustFS 拒绝的虚拟主机请求。
+请同时核对以下四项寻址配置：`endpoint` 必须带协议前缀，对接非 AWS 端点时 `region` 同样为必填项，且 `forcePathStyle` 必须设为 `"true"`。缺少 `forcePathStyle` 时，客户端会发出 RustFS 无法识别的虚拟主机式寻址请求。
 
-### 调用时报 `no such binding`
+### 调用时报错 `no such binding`
 
-sidecar 没有加载组件——确认文件以 `.yaml` 结尾、位于传给 `--resources-path` 的目录里，且日志中出现第 2 步的初始化行。
+sidecar 未加载该组件——请确认配置文件以 `.yaml` 结尾、放置在传给 `--resources-path` 的目录中，并且日志中已输出第 2 步的初始化成功信息。
 
 ### `get` 返回空内容
 
-`metadata.key` 与创建时的 key 不匹配。key 区分大小写并包含前缀。
+`metadata.key` 与创建时指定的对象键不一致。对象键区分大小写，且必须包含完整前缀。
 
 ## 下一步
 
-- 在采用 binding 的 `list`、`delete`、`presign` 操作前，先阅读 [S3 兼容性说明](/administration/protocols/s3)。
-- 使用[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证，并通过 Dapr secret store 引用它们而不是组件里的明文值。
-- 按照 [Dapr S3 binding 文档](https://docs.dapr.io/reference/components-reference/supported-bindings/s3/)使用完整操作集与重试行为。
+- 在使用 binding 的 `list`、`delete`、`presign` 等操作前，请先阅读 [S3 兼容性说明](/administration/protocols/s3)。
+- 通过[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证，并结合 Dapr secret store 引用凭证，避免在组件清单中明文保存。
+- 参考 [Dapr S3 binding 文档](https://docs.dapr.io/reference/components-reference/supported-bindings/s3/)了解完整操作列表与重试策略。

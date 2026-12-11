@@ -1,9 +1,9 @@
 ---
 title: "ZeroFS"
-description: "用 ZeroFS 把 RustFS 桶作为 POSIX 文件系统通过 NFS 提供。"
+description: "使用 ZeroFS 将 RustFS 存储桶通过 NFS 提供为 POSIX 文件系统。"
 ---
 
-本指南将"以 S3 为底的日志结构文件系统"[ZeroFS](https://github.com/Barre/ZeroFS) 连接到 **RustFS** 作为其对象存储后端。你将运行一个 LSM 树根植于 RustFS 桶的 ZeroFS 实例，在 Linux 主机上通过 NFS 挂载该文件系统，经挂载点写入文件，并验证它们在 ZeroFS 重启后作为桶内对象持久存在。整个流程使用 ZeroFS v2.3.5（ghcr.io/barre/zerofs）对 `rustfs/rustfs-x86-musl:v2.3.1` 验证通过。
+本指南将“基于 S3 的日志结构文件系统”[ZeroFS](https://github.com/Barre/ZeroFS) 连接到 **RustFS** 作为对象存储后端。你将运行一个以 RustFS 存储桶作为 LSM 树底层存储的 ZeroFS 实例，在 Linux 主机上通过 NFS 挂载该文件系统，通过挂载点写入文件，并验证这些数据在 ZeroFS 重启后仍以对象形式持久保存在存储桶中。整个流程使用 ZeroFS v2.3.5（ghcr.io/barre/zerofs）对 `rustfs/rustfs-x86-musl:v2.3.1` 验证通过。
 
 你需要 Docker 以及装有 NFS 客户端（`nfs-common`）的 Linux 主机。本部署用于本地集成测试，不适用于生产环境。
 
@@ -15,11 +15,11 @@ flowchart LR
 	ZeroFS -->|"LSM SSTs, WAL, manifests"| RustFS["RustFS :9000"]
 ```
 
-ZeroFS 把文件系统操作翻译为存放在桶内的 LSM 键值树：写入先进 WAL，再刷成 SST 段，压实（compaction）在后台进行。客户端通过 NFS（或 9P/NBD）看到的就是一棵普通目录树。
+ZeroFS 将文件系统操作转换为存储在存储桶中的 LSM 键值树：写入先进入 WAL，再刷写为 SST 段，压缩合并（compaction）则在后台执行。客户端通过 NFS（或 9P/NBD）看到的就是一棵普通目录树。
 
 ## 1. 生成配置
 
-创建桶和配置文件，替换全部连接占位符：
+创建存储桶和配置文件，替换全部连接占位符：
 
 ```bash
 rc mb rustfs/zerofs-demo
@@ -53,7 +53,7 @@ default_region = "us-east-1"
 allow_http = "true"
 ```
 
-`endpoint` 加 `allow_http` 两个键负责把 ZeroFS 从 AWS 重定向到 RustFS。自定义端点使用路径风格寻址，无需额外选项。
+`endpoint` 与 `allow_http` 两个配置项用于将 ZeroFS 从 AWS 重定向到 RustFS。自定义端点默认采用路径式寻址，无需额外选项。
 
 ## 2. 运行 ZeroFS
 
@@ -77,7 +77,7 @@ INFO zerofs::nfs: NFS server listening on 0.0.0.0:2049
 
 ## 3. 通过 NFS 挂载
 
-在主机上用 ZeroFS 推荐的参数挂载导出：
+在主机上使用 ZeroFS 推荐的参数挂载 NFS 导出目录：
 
 ```bash
 apt-get install -y nfs-common
@@ -96,7 +96,7 @@ dd if=/dev/urandom of=/mnt/zerofs/data/inner/blob.bin bs=1M count=8
 
 ## 4. 验证持久化与 RustFS 中的对象
 
-强制把未落盘写入刷进桶，然后重启 ZeroFS 并重新挂载：
+强制将尚未刷写的缓冲数据刷入存储桶，然后重启 ZeroFS 并重新挂载：
 
 ```bash
 docker exec zerofs zerofs flush -c /zerofs.toml
@@ -118,7 +118,7 @@ written via zerofs nfs mount on rustfs
 645faaefe499f9ebda8edceeeb1a6261999aece7  /mnt/zerofs/data/inner/blob.bin
 ```
 
-列举桶，看文件实际存放的位置：
+列出存储桶内容，查看文件的实际存储形态：
 
 ```bash
 rc ls rustfs/zerofs-demo/ -r | head -4
@@ -130,13 +130,13 @@ zerofs-data/manifest/0000000000000000.json
 zerofs-data/wal/00000000000000000001.sst
 ```
 
-文件并非一对一存放——它们是 LSM 树里的键值，这正是 ZeroFS 能把桶当文件系统服务的原因。
+文件并非一对一存放——它们是 LSM 树中的键值，这正是 ZeroFS 能将存储桶作为文件系统对外提供服务的原因。
 
 ![存储在 RustFS 控制台中的 ZeroFS LSM 数据](./images/rustfs-zerofs-data.png)
 
 ## 5. 停止或重置
 
-保留桶内对象、仅拆除演示环境：
+仅移除演示容器、保留存储桶内对象：
 
 ```bash
 umount /mnt/zerofs
@@ -167,8 +167,8 @@ ZeroFS v2.3.5 中 `[servers.webui]` 段一旦存在就必须包含 `uid` 与 `gi
 
 ZeroFS 会缓冲写入并周期性刷盘。演示环境可执行 `docker exec zerofs zerofs flush -c /zerofs.toml`；生产环境中需要严格持久性的客户端应调用 fsync（或使用 9P 挂载，其 fsync 会等到数据进入稳定存储才返回）。
 
-## 下一步
+## 后续步骤
 
-- 在启用更多 ZeroFS 后端前，先阅读 [S3 兼容性说明](/administration/protocols/s3)。
+- 在启用更多 ZeroFS 后端前，请先阅读 [S3 兼容性说明](/administration/protocols/s3)。
 - 使用[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
-- 按照 [ZeroFS 配置指南](https://www.zerofs.net/configuration)了解缓存容量、9P/NBD 服务以及基于同一桶的高可用复制。
+- 参阅 [ZeroFS 配置指南](https://www.zerofs.net/configuration)，了解缓存容量、9P/NBD 服务以及基于同一存储桶的高可用复制。

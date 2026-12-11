@@ -1,11 +1,11 @@
 ---
 title: "Apache Hudi"
-description: "通过 Spark 和 s3a 连接器把 Apache Hudi 表写入 RustFS。"
+description: "通过 Spark 和 s3a 连接器将 Apache Hudi 表写入 RustFS。"
 ---
 
-本指南将事务性数据湖平台 [Apache Hudi](https://github.com/apache/hudi) 连接到 **RustFS** 作为其写时复制表存储。你将运行带 Hudi bundle 的 Spark，向 RustFS 存储桶内的 `s3a://` 路径写入一张表，读回并验证表文件。整个流程使用 `apache/spark:3.5.6`、`hudi-spark3.5-bundle_2.12:0.15.0`、`hadoop-aws:3.3.4` 和 `rustfs/rustfs-x86-musl:v2.3.1` 验证通过。
+本指南将事务性数据湖平台 [Apache Hudi](https://github.com/apache/hudi) 接入 **RustFS** 作为其写时复制（Copy-on-Write）表存储后端。你将运行加载 Hudi bundle 的 Spark，向 RustFS 存储桶的 `s3a://` 路径写入一张表，再读回并验证表文件。整个流程已在 `apache/spark:3.5.6`、`hudi-spark3.5-bundle_2.12:0.15.0`、`hadoop-aws:3.3.4` 与 `rustfs/rustfs-x86-musl:v2.3.1` 环境下验证通过。
 
-你需要安装 Docker。本部署用于本地集成测试，不适用于生产环境。
+前置条件：已安装 Docker。本部署方案仅用于本地集成测试，不适用于生产环境。
 
 ## 架构
 
@@ -14,11 +14,11 @@ flowchart LR
 	Job["Spark + Hudi"] -->|"commit + parquet"| RustFS["RustFS :9000"]
 ```
 
-Hudi 把 `.hoodie/` 时间线、commit 文件和 Parquet 数据块存到桶内的表路径下。读取通过时间线解析表的最新快照，因此每次写入和查询都会经过 S3 API。
+Hudi 会将 `.hoodie/` 时间线、commit 文件与 Parquet 数据块存放在存储桶内的表路径下。读取端通过时间线解析表的最新快照，因此每次写入和查询都会经由 S3 API 完成。
 
 ## 1. 运行 Spark 写入
 
-Hudi 要求 Kryo 序列化器，s3a 凭证以 Hadoop 属性提供。下面的 `spark-shell` 会话在 `my-bucket` 中创建一张非分区表——请替换全部连接占位符：
+Hudi 要求使用 Kryo 序列化器，s3a 访问凭证通过 Hadoop 属性传入。以下 `spark-shell` 脚本将在 `my-bucket` 中创建一张非分区表（请替换所有连接占位符）：
 
 ```scala
 import org.apache.spark.sql.SaveMode
@@ -96,14 +96,14 @@ Hudi 拒绝 Spark 默认序列化器。按上文传入 `--conf spark.serializer=
 
 ### `Partition-path field has to be non-empty` 或 keygenerator 类错误
 
-非分区表保持默认 key generator（不要设置 `hoodie.datasource.write.keygenerator.class`），并把 `hoodie.datasource.write.partitionpath.field` 设为空字符串。
+非分区表请保留默认 key generator（切勿设置 `hoodie.datasource.write.keygenerator.class`），并将 `hoodie.datasource.write.partitionpath.field` 设为空字符串。
 
-### Hudi 写入时报 `NoSuchMethodError` 或 `ClassNotFoundException`
+### Hudi 写入时报错 `NoSuchMethodError` 或 `ClassNotFoundException`
 
-Spark 与 Hudi bundle 版本必须匹配：`hudi-spark3.5-bundle_2.12` 搭配 Spark 3.5.x，内置 Hadoop 客户端需兼容 `hadoop-aws:3.3.4`。
+Spark 与 Hudi bundle 版本必须匹配：`hudi-spark3.5-bundle_2.12` 对应 Spark 3.5.x，且内置 Hadoop 客户端需与 `hadoop-aws:3.3.4` 兼容。
 
 ## 后续步骤
 
-- 在采用更多 Hudi 操作之前，请查阅 [S3 兼容性说明](/administration/protocols/s3)。
+- 在使用更多 Hudi 操作之前，请先查阅 [S3 兼容性说明](/administration/protocols/s3)。
 - 通过[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
-- 按照 [Hudi Spark 指南](https://hudi.apache.org/docs/quick-start-guide/)在同一张表上添加 upsert、compaction 与查询集成。
+- 参考 [Hudi Spark 指南](https://hudi.apache.org/docs/quick-start-guide/)，在同一张表上进一步配置 upsert、文件合并（compaction）与查询引擎集成。

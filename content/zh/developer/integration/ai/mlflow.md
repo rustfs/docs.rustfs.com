@@ -3,9 +3,9 @@ title: "MLflow"
 description: "使用 Docker Compose 部署 MLflow，以 RustFS 作为实验跟踪的 S3 制品存储。"
 ---
 
-本指南将实验跟踪与模型注册平台 [MLflow](https://github.com/mlflow/mlflow) 连接到 **RustFS**，作为其 S3 制品存储。你将使用 Docker Compose 启动 MLflow 跟踪服务器，记录一次训练运行的参数、指标和制品，然后验证制品已存储在 RustFS 中。整个流程使用 `ghcr.io/mlflow/mlflow:v2.22.1` 和 `rustfs/rustfs-x86-musl:v2.3.1` 验证通过。
+本指南将实验跟踪与模型注册平台 [MLflow](https://github.com/mlflow/mlflow) 接入 **RustFS** 作为其 S3 制品存储。你将使用 Docker Compose 启动 MLflow 跟踪服务器，记录一次训练运行的参数、指标与制品，并验证制品已存入 RustFS。整个流程已在 `ghcr.io/mlflow/mlflow:v2.22.1` 与 `rustfs/rustfs-x86-musl:v2.3.1` 环境下验证通过。
 
-你需要安装带有 Compose 插件的 Docker。本部署用于本地集成测试，不适用于生产环境。
+前置条件：已安装带有 Compose 插件的 Docker。本部署方案仅用于本地集成测试，不适用于生产环境。
 
 ## 架构
 
@@ -16,7 +16,7 @@ flowchart LR
 	Server -->|"metadata"| DB["SQLite"]
 ```
 
-跟踪服务器将实验和运行元数据保存在 SQLite 中，而制品——模型文件、图表、报告——通过 `s3://` 制品根路径直接存入 RustFS。客户端也需要同样的 RustFS 凭证，因为制品由客户端自己上传，借助 boto3 和 `MLFLOW_S3_ENDPOINT_URL` 设置完成。
+跟踪服务器将实验和运行元数据保存在 SQLite 中，而制品（如模型文件、图表、报告）则通过 `s3://` 制品根路径直接存入 RustFS。客户端同样需要 RustFS 访问凭证，因为制品由客户端直接上传，借助 boto3 和 `MLFLOW_S3_ENDPOINT_URL` 完成路由。
 
 ## 1. 创建项目文件
 
@@ -117,7 +117,7 @@ volumes:
   mlflow-db:
 ```
 
-`create-bucket` 服务必须先于服务器运行，因为 MLflow 不会创建存储桶。`MLFLOW_S3_ENDPOINT_URL` 将服务器的 boto3 客户端指向 RustFS，并以 path-style 方式寻址。SQLite 数据库保存在卷中，实验元数据因此可以在重启后保留；生产部署应改用受管数据库后端。
+`create-bucket` 服务必须先于跟踪服务器运行，因为 MLflow 不会自动创建存储桶。`MLFLOW_S3_ENDPOINT_URL` 将服务器的 boto3 客户端指向 RustFS，并采用路径式寻址。SQLite 数据库保存在数据卷中，实验元数据可在重启后保留；生产部署应改用受管数据库后端。
 
 ## 2. 校验并启动部署
 
@@ -140,11 +140,11 @@ docker compose ps
 curl -sf http://localhost:5000/ >/dev/null && echo ready
 ```
 
-打开 `http://localhost:9001` 的 RustFS 控制台，在下一步中观察制品落入 `my-bucket`。
+打开 `http://localhost:9001` 访问 RustFS 控制台，便于在下一步中查看写入 `my-bucket` 的制品对象。
 
 ## 3. 记录一次训练运行
 
-创建客户端脚本——它在 MLflow 镜像内运行，镜像自带全部依赖：
+创建客户端脚本（将在 MLflow 容器内运行，镜像已内置全部依赖）：
 
 ```python title="train_demo.py" {12}
 import mlflow
@@ -163,7 +163,7 @@ with mlflow.start_run(run_name="rustfs-verify") as run:
     print("artifact_uri:", run.info.artifact_uri)
 ```
 
-把脚本复制到运行中的容器里，并使用服务环境执行：
+将脚本复制到运行中的容器内，并依托容器环境执行：
 
 ```bash
 docker compose cp train_demo.py mlflow:/tmp/train_demo.py
@@ -174,7 +174,7 @@ docker compose exec -w /tmp mlflow python train_demo.py
 
 ## 4. 在 RustFS 中验证制品
 
-通过跟踪服务器读回制品，然后列出 RustFS 中的同一对象。将以下内容保存为 `verify.py`，把 `<your-run-id>` 替换为第 3 步输出的标识符，并以相同方式运行：
+通过跟踪服务器读回制品，并列出 RustFS 中的同一对象。将以下内容保存为 `verify.py`，将 `<your-run-id>` 替换为第 3 步输出的运行 ID，再以相同方式执行：
 
 ```python title="verify.py" {5}
 import mlflow
@@ -227,7 +227,7 @@ RustFS 卷会保留制品对象，MLflow 卷会保留元数据数据库。若要
 
 ### 制品上传时出现 `AccessDenied` 或连接错误
 
-确认客户端环境中设置了 `MLFLOW_S3_ENDPOINT_URL`——缺少它时，boto3 会把请求发到真实的 AWS S3。端点必须从运行训练脚本的机器可达；在 Compose 网络外使用 `http://localhost:9000`，网络内使用 `http://rustfs:9000`。
+确认客户端环境中已设置 `MLFLOW_S3_ENDPOINT_URL`——缺失时，boto3 会将请求发往真实的 AWS S3。端点必须对运行训练脚本的主机可达：在 Compose 网络外使用 `http://localhost:9000`，网络内使用 `http://rustfs:9000`。
 
 ### 服务器启动失败并报存储桶错误
 
@@ -239,6 +239,6 @@ docker compose logs create-bucket
 
 ## 后续步骤
 
-- 在采用更多 MLflow 操作之前，请查阅 [S3 兼容性说明](/administration/protocols/s3)。
+- 在使用更多 MLflow 功能之前，请先查阅 [S3 兼容性说明](/administration/protocols/s3)。
 - 通过[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
-- 按照 [MLflow 文档](https://mlflow.org/docs/latest/)添加模型注册表，或将元数据存储迁移到受管数据库。
+- 参考 [MLflow 文档](https://mlflow.org/docs/latest/)启用模型注册表，或将元数据存储迁移至受管数据库。

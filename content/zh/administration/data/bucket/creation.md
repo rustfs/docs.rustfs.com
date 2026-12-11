@@ -1,20 +1,20 @@
 ---
 title: "创建 RustFS 存储桶"
-description: "使用 RustFS UI、rc 或 S3 API 创建存储桶。"
+description: "使用 RustFS 控制台、rc 或 S3 API 创建存储桶。"
 ---
 
-本指南介绍如何使用 RustFS UI、`rc` 或 S3 API 创建存储桶。
+本指南介绍如何使用 RustFS 控制台、`rc` 或 S3 API 创建存储桶。
 
 ## 要求
 
-- 正在运行的 RustFS 实例（参阅[安装指南](../../../installation/index.md)）。
+- 已运行的 RustFS 实例（参阅[安装指南](../../../installation/index.md)）。
 - 已安装 [`rc`](/operations/rc)，并为命令行工作流配置了别名。
 
-## 使用 RustFS UI
+## 使用 RustFS 控制台
 
 1. 登录 RustFS 控制台。
-2. 在存储桶页面右上角，选择 **Create Bucket**。
-3. 输入存储桶名称，然后单击 **Create** 完成创建。
+2. 在存储桶页面右上角，点击 **Create Bucket（创建存储桶）**。
+3. 输入存储桶名称，然后点击 **Create（创建）** 完成创建。
 
 ![创建存储桶](images/bucket-creation-by-ui.png)
 

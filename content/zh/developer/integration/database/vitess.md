@@ -1,11 +1,11 @@
 ---
 title: "Vitess"
-description: "通过 S3 备份存储实现，将 Vitess 备份保存到 RustFS。"
+description: "通过 S3 备份存储实现，将 Vitess 数据库备份保存至 RustFS。"
 ---
 
-本指南将 MySQL 水平扩展数据库集群系统 [Vitess](https://github.com/vitessio/vitess) 通过其 S3 备份存储实现连接到 **RustFS**。你将在单机上架起一个最小 Vitess 拓扑，对 tablet 执行 `Backup`，确认桶内的备份分块与 `MANIFEST`，并从 RustFS 读回备份列表。整个流程使用 `vitess/lite`（Vitess v25.0.0-SNAPSHOT，2026-09-22 构建）、MySQL 8.4 对 `rustfs/rustfs-x86-musl:v2.3.1` 验证通过；Vitess 20+ 稳定版本使用相同的 flag。
+本指南通过 S3 备份存储实现，将 MySQL 水平扩展集群系统 [Vitess](https://github.com/vitessio/vitess) 接入 **RustFS**。你将在单机上搭建最小化的 Vitess 拓扑，对 tablet 执行 `Backup`，确认存储桶中的备份分块与 `MANIFEST`，并从 RustFS 读回备份列表。整个流程已在 `vitess/lite`（Vitess v25.0.0-SNAPSHOT，2026-09-22 构建）、MySQL 8.4 和 `rustfs/rustfs-x86-musl:v2.3.1` 环境下验证通过；Vitess 20+ 稳定版本使用相同的命令行参数。
 
-你需要安装 Docker。本部署用于本地集成测试，不适用于生产环境。
+前置条件：已安装 Docker。本部署方案仅用于本地集成测试，不适用于生产环境。
 
 ## 架构
 
@@ -16,7 +16,7 @@ flowchart LR
 	Tablet -->|"S3 API"| RustFS["RustFS :9000"]
 ```
 
-`vtctld` 负责触发备份，但实际执行由持有该 tablet 的 `vttablet` 完成：它对 MySQL 做快照，把数据压缩成编号分块，并通过 S3 兼容端点连同 `MANIFEST` 一起上传。
+`vtctld` 负责触发备份，实际备份任务由持有该 tablet 的 `vttablet` 执行：它对 MySQL 创建快照、将数据压缩为编号分块，再通过兼容 S3 的端点连同 `MANIFEST` 一并上传至存储桶。
 
 ## 1. 运行 etcd 与 Vitess 镜像
 
@@ -138,7 +138,7 @@ commerce/commerce/0/2026-09-23.011225.zone1-0000000100/1
 commerce/commerce/0/2026-09-23.011225.zone1-0000000100/MANIFEST
 ```
 
-![存储在 RustFS 控制台中的 Vitess 备份文件](./images/rustfs-vitess-backups.png)
+![RustFS 控制台中存储的 Vitess 备份文件](./images/rustfs-vitess-backups.png)
 
 通过 `vtctld` 从 RustFS 读回备份列表：
 
@@ -152,7 +152,7 @@ docker exec vtess /vt/bin/vtctldclient --server localhost:15998 GetBackups comme
 
 ## 6. 停止或重置
 
-保留桶内对象、仅拆除演示环境：
+保留存储桶中的对象，仅清理演示容器：
 
 ```bash
 docker rm -f vtess etcd
@@ -168,22 +168,22 @@ rc rm rustfs/vitess-backups/ --recursive --force
 
 ### `cannot perform backup without my.cnf`
 
-传入 `--db-socket` 或 `--db-host` 等连接参数会让 `vttablet` 跳过加载 `my.cnf`，备份随之拒绝执行。应使用 `--mycnf-file` 指向实例配置并让它从那里发现 socket——这正是第 2 步把 MySQL 实例放在 `vt_0000000100` 目录的原因。
+传入 `--db-socket` 或 `--db-host` 等连接参数会导致 `vttablet` 跳过加载 `my.cnf`，从而拒绝执行备份。请使用 `--mycnf-file` 指向实例配置文件来启动 `vttablet`，让其自动发现 socket——这也是第 2 步在 `vt_0000000100` 目录初始化 MySQL 实例的原因。
 
 ### `unknown service vtctlservice.Vtctld`
 
-只有当 service map 包含该服务时，`vtctld` 才会暴露 `vtctldclient` 使用的 API：`--service-map grpc-vtctl,grpc-vtctld`。同时确保 `vtctldclient --server` 指向 gRPC 端口（此处为 `15998`），而不是 Web UI 端口。
+只有当 service map 包含对应服务时，`vtctld` 才会暴露 `vtctldclient` 所需的 API：`--service-map grpc-vtctl,grpc-vtctld`。同时确认 `vtctldclient --server` 指向 gRPC 端口（本例为 `15998`），而非 Web UI 端口。
 
 ### `node doesn't exist: /vitess/global/cells/zone1/CellInfo`
 
-cell 必须先存在，tablet 才能注册。按第 3 步在启动 `vttablet` 之前执行 `vtctldclient AddCellInfo`。
+必须先注册 cell，tablet 才能正常加入。请按第 3 步在启动 `vttablet` 前先执行 `vtctldclient AddCellInfo`。
 
-### `unknown shorthand flag` 之类的 flag 解析错误
+### 出现 `unknown shorthand flag` 等参数解析错误
 
-Vitess 20+ 会把下划线规范化为连字符，flag 请写成连字符风格（`--tablet-path`）。单连字符的长 flag（如 `-tablet_dir`）会被当作短选项解析并报错。
+Vitess 20+ 已将参数中的下划线统一规范为连字符，请使用连字符格式（如 `--tablet-path`）。单连字符前缀的长参数（如 `-tablet_dir`）会被当作短选项解析并导致报错。
 
 ## 下一步
 
-- 在启用更多 Vitess 存储选项前，先阅读 [S3 兼容性说明](/administration/protocols/s3)。
-- 使用[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
-- 按照 [Vitess 备份与恢复文档](https://vitess.io/docs/user-guides/configuration-basic/#backups)安排备份计划，并从存储桶恢复 tablet。
+- 在启用更多 Vitess 存储选项前，请先阅读 [S3 兼容性说明](/administration/protocols/s3)。
+- 通过[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
+- 参考 [Vitess 备份与恢复文档](https://vitess.io/docs/user-guides/configuration-basic/#backups)规划定时备份，并从存储桶恢复 tablet。

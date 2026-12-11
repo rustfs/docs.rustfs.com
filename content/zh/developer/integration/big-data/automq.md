@@ -1,11 +1,11 @@
 ---
 title: "AutoMQ"
-description: "以 RustFS 作为 AutoMQ 的 S3 日志存储运行。"
+description: "将 RustFS 作为 AutoMQ 的 S3 日志存储运行。"
 ---
 
-本指南将把日志存储放进对象存储的云原生 Kafka 发行版 [AutoMQ](https://github.com/AutoMQ/automq) 连接到 **RustFS**。你将在 KRaft 模式下启动单节点 AutoMQ broker，把 S3 日志桶指向 RustFS，然后生产并消费消息。整个流程使用 AutoMQ 1.3.0（Kafka 3.9.0 API）对 `rustfs/rustfs-x86-musl:v2.3.1` 验证通过。
+本指南将基于对象存储构建的云原生 Kafka 发行版 [AutoMQ](https://github.com/AutoMQ/automq) 接入 **RustFS**。你将在 KRaft 模式下启动单节点 AutoMQ broker，将 S3 日志存储桶指向 RustFS，然后完成消息生产与消费验证。整个流程已在 AutoMQ 1.3.0（Kafka 3.9.0 API）和 `rustfs/rustfs-x86-musl:v2.3.1` 环境下验证通过。
 
-你需要 Docker。本部署用于本地集成测试，不适用于生产环境。
+前置条件：已安装 Docker。本部署方案仅用于本地集成测试，不适用于生产环境。
 
 ## 架构
 
@@ -17,11 +17,11 @@ flowchart LR
 	Consumer["Console consumer"] -->|"fetch"| Broker
 ```
 
-AutoMQ 把存储与 broker 解耦：预写日志先在本地缓冲，随后作为不可变流对象上传进桶。broker 除 WAL 外不保留本地数据目录。
+AutoMQ 实现了计算与存储解耦：预写日志（WAL）先在本地缓冲，随后作为不可变流对象上传至存储桶。除 WAL 外，broker 不在本地保留数据目录。
 
 ## 1. 运行 broker
 
-以 S3 桶指向 RustFS 的方式启动 AutoMQ。四个细节必须注意：脚本参数使用空格分隔（`--key=value` 形式会让启动脚本死循环）、`JAVA_TOOL_OPTIONS` 带 `-XX:-UseContainerSupport`（内置 JDK 17 在 cgroup v2 探测上会崩）、合并角色名为 `server`、凭证经 `KAFKA_S3_ACCESS_KEY`/`KAFKA_S3_SECRET_KEY` 环境变量传入（`--s3.access.key` 脚本参数会被忽略）：
+启动 AutoMQ 并将 S3 存储桶指向 RustFS。以下四点配置细节需要特别注意：启动脚本参数必须以空格分隔（`--key=value` 格式会导致脚本陷入死循环）；`JAVA_TOOL_OPTIONS` 需包含 `-XX:-UseContainerSupport`（镜像内置的 JDK 17 在 cgroup v2 探测时会崩溃）；合并角色名必须写作 `server`；访问凭证需通过 `KAFKA_S3_ACCESS_KEY`/`KAFKA_S3_SECRET_KEY` 环境变量传入（`--s3.access.key` 脚本参数会被忽略）：
 
 ```bash
 docker run -d --name automq --hostname automq --network oo-rustfs_default -p 9092:9092 \
@@ -39,9 +39,9 @@ docker run -d --name automq --hostname automq --network oo-rustfs_default -p 909
   --s3.endpoint http://rustfs:9000
 ```
 
-broker 的监听地址绑定容器 IP。控制台工具请用该 IP 访问（同一 Docker 网络内也可用主机名 `automq`）。
+broker 的监听地址绑定至容器 IP。使用控制台工具连接时请填写该 IP（同一 Docker 网络内也可直接使用主机名 `automq`）。
 
-## 2. 建主题并生产
+## 2. 创建主题并生产消息
 
 ```bash
 AIP=<automq-container-ip>
@@ -70,7 +70,7 @@ Processed a total of 3 messages
 
 ## 4. 验证 RustFS 中的对象
 
-列举桶——AutoMQ 把日志流与指标作为对象写入：
+列出存储桶内容——AutoMQ 会将日志流与监控指标作为对象写入：
 
 ```bash
 rc ls rustfs/automq-demo/ -r
@@ -82,9 +82,9 @@ automq/logs/rZdE0DjZSrqy96PXrMUZVw/0/2026100701/52877dc7-...
 automq/metrics/rZdE0DjZSrqy96PXrMUZVw/0/2026100701/4733e680-...
 ```
 
-主题数据存放在日志流对象中——broker 本地只保留 WAL，因此扩缩 broker 不需要搬数据。
+主题数据持久保存在日志流对象中，broker 本地仅保留 WAL，因此扩缩容 broker 时无需迁移数据。
 
-![存储在 RustFS 控制台中的 AutoMQ 日志流](./images/rustfs-automq-logs.png)
+![RustFS 控制台中存储的 AutoMQ 日志流](./images/rustfs-automq-logs.png)
 
 ## 5. 停止或重置
 
@@ -113,10 +113,10 @@ AutoMQ 1.3.0 的脚本要求合并角色写作 `server`。
 
 ### `List objects failed, cost: 120000+ ms`
 
-AutoMQ 默认虚拟主机寻址，对 IP 端点会陷入重试循环。用 `KAFKA_CFG_S3_DATA_BUCKETS`/`KAFKA_CFG_S3_OPS_BUCKETS` 把桶 URL 强制为 `0@s3://<bucket>?region=us-east-1&endpoint=http://rustfs:9000&pathStyle=true&authType=static` 传入（凭证经 `KAFKA_S3_ACCESS_KEY`/`KAFKA_S3_SECRET_KEY` 传入。
+AutoMQ 默认使用虚拟主机式寻址，对接 IP 端点时会陷入重试循环。请通过 `KAFKA_CFG_S3_DATA_BUCKETS`/`KAFKA_CFG_S3_OPS_BUCKETS` 将存储桶 URL 强制设为 `0@s3://<bucket>?region=us-east-1&endpoint=http://rustfs:9000&pathStyle=true&authType=static` 传入（访问凭证仍通过 `KAFKA_S3_ACCESS_KEY`/`KAFKA_S3_SECRET_KEY` 传入）。
 
 ## 下一步
 
-- 偏好在原生 Kafka 上以 connect 方式集成 S3 时，参考 [Kafka](/developer/integration/big-data/kafka) 指南。
-- 使用[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
-- 按照 [AutoMQ 文档](https://docs.automq.com/)在同一桶之上部署多节点集群与 WAL 参数调优。
+- 如果希望在原生 Kafka 上通过 Connect 方式集成 S3，请参考 [Kafka](/developer/integration/big-data/kafka) 指南。
+- 通过[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
+- 参考 [AutoMQ 文档](https://docs.automq.com/)，在同一存储桶之上部署多节点集群并进行 WAL 参数调优。

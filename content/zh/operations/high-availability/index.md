@@ -1,6 +1,6 @@
 ---
 title: "高可用"
-description: "查看 RustFS 站点复制和节点恢复指南。"
+description: "了解 RustFS 站点复制和节点修复的高可用运维指南。"
 ---
 
 - [站点复制](./site-replication.md)

@@ -7,7 +7,7 @@ description: 通过 Operator 加密 API 为 RustFS Tenant 配置本地或 HashiC
 
 ## 选择后端
 
-仅对单服务器 Tenant 使用 `local`。对于每个 Tenant Pod 都能访问 HashiCorp Vault 的分布式部署，请使用 `vault`。
+`local` 后端仅适用于单节点 Tenant；若为分布式部署且每个 Tenant Pod 均可访问 HashiCorp Vault，请使用 `vault` 后端。
 
 ## 本地 KMS
 
@@ -39,7 +39,7 @@ spec:
     defaultKeyId: tenant-default
 ```
 
-密钥目录必须位于已挂载的数据路径中，以便更换 Pod 后仍然保留。
+密钥目录必须位于已挂载的持久化数据路径下，确保 Pod 重建后密钥不丢失。
 
 ## HashiCorp Vault KMS
 
@@ -84,6 +84,6 @@ kubectl -n storage-a describe tenant tenant-a
 
 :::warning[保护加密密钥]
 
-存储生产数据前，请备份密钥材料并测试恢复流程。丢失本地主密钥或 Vault 密钥可能导致加密对象无法恢复。
+写入生产数据前，请妥善备份加密密钥并演练恢复流程。一旦丢失本地主密钥或 Vault 密钥，已加密对象将无法恢复。
 
 :::

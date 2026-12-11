@@ -1,11 +1,11 @@
 ---
 title: "Longhorn"
-description: "配置 Longhorn 通过其 S3 备份目标把 Kubernetes 卷备份存储到 RustFS。"
+description: "配置 Longhorn 的 S3 备份目标，将 Kubernetes 持久化卷备份至 RustFS。"
 ---
 
-本指南将 Kubernetes 的分布式块存储系统 [Longhorn](https://github.com/longhorn/longhorn) 连接到 **RustFS** 作为其 S3 备份目标。你将配置备份目标，备份一个包含数据的卷，删除该卷后从 RustFS 恢复，并验证数据。整个流程使用 Longhorn 1.9.0（k3s，Kubernetes 1.30）和 `rustfs/rustfs-x86-musl:v2.3.1` 验证通过。
+本指南将 Kubernetes 分布式块存储系统 [Longhorn](https://github.com/longhorn/longhorn) 接入 **RustFS** 作为其 S3 备份目标。你将配置备份目标，对包含数据的卷执行备份，删除原卷后从 RustFS 恢复，并校验数据一致性。整个流程已在 Longhorn 1.9.0（k3s，Kubernetes 1.30）和 `rustfs/rustfs-x86-musl:v2.3.1` 环境下验证通过。
 
-你需要一个已安装 Longhorn 的 Kubernetes 集群，并具备 `kubectl` 访问权限。本指南用于集成测试，不适用于生产环境。
+前置条件：已部署 Longhorn 的 Kubernetes 集群，以及可用的 `kubectl` 访问权限。本指南仅用于集成测试，不适用于生产环境。
 
 ## 架构
 
@@ -16,22 +16,22 @@ flowchart LR
 	Backup -->|"blocks + config"| RustFS["RustFS :9000"]
 ```
 
-Longhorn 把备份以内容寻址块和一个小的卷配置文件的形式，存到目标存储桶的 `backupstore/volumes/` 前缀下。任何能访问 RustFS 的节点都可以把这些对象读回一个新卷来完成恢复。
+Longhorn 会将备份数据拆分为内容寻址块，连同一个轻量卷配置文件一并写入目标存储桶的 `backupstore/volumes/` 前缀下。任何能访问 RustFS 的节点均可读取这些对象并重建新卷以完成恢复。
 
 ## 1. 创建备份存储桶
 
-使用 [`rc` 客户端](https://github.com/rustfs/cli)创建专用存储桶，替换为你自己的端点和凭证：
+使用 [`rc` 客户端](https://github.com/rustfs/cli)创建专用存储桶（请替换为你的实际端点和凭证）：
 
 ```bash
 rc alias set rustfs http://<your-rustfs-endpoint>:9000 <your-access-key> <your-secret-key>
 rc mb rustfs/longhorn-backups
 ```
 
-Longhorn 不会创建存储桶，因此这一步必须在第一次备份之前完成。
+Longhorn 不会自动创建存储桶，因此这一步必须在首次备份前完成。
 
 ## 2. 配置备份目标
 
-把 RustFS 凭证保存为 `longhorn-system` 命名空间中的 Secret。`AWS_ENDPOINTS` 必须是每个节点都能访问的端点——请使用节点 IP 或内部负载均衡地址，而不是你工作站上的端口转发：
+将 RustFS 访问凭证保存为 `longhorn-system` 命名空间中的 Secret。`AWS_ENDPOINTS` 必须是集群内每个节点都能直接访问的 S3 API 端点——请填写节点 IP 或内部负载均衡地址，不要使用本地工作站的端口转发地址：
 
 ```bash
 kubectl -n longhorn-system create secret generic rustfs-s3-secret \
@@ -40,7 +40,7 @@ kubectl -n longhorn-system create secret generic rustfs-s3-secret \
   --from-literal=AWS_ENDPOINTS=http://<your-rustfs-endpoint>:9000
 ```
 
-Longhorn 1.9 通过 `BackupTarget` 资源管理备份目标。用 RustFS 存储桶修补 `default` 目标：
+Longhorn 1.9 通过 `BackupTarget` 资源管理备份目标。更新 `default` 备份目标，将其指向 RustFS 存储桶：
 
 ```bash
 kubectl -n longhorn-system patch backupTarget default --type merge -p '
@@ -50,9 +50,9 @@ spec:
   pollInterval: 5m'
 ```
 
-`@us-east-1` 段是 S3 URL 格式中的区域标注，不需要与实际部署区域一致。
+`@us-east-1` 是 S3 URL 语法要求的区域标注，无需与实际部署区域一致。
 
-等待目标变为可用——它确认 Longhorn 已通过该 Secret 访问到存储桶：
+等待备份目标状态变为可用——这表明 Longhorn 已通过该 Secret 成功连通存储桶：
 
 ```bash
 kubectl -n longhorn-system get backupTarget default
@@ -65,7 +65,7 @@ default   s3://longhorn-backups@us-east-1/   rustfs-s3-secret   true        2026
 
 ## 3. 写入数据并创建备份
 
-创建一个包含数据的测试卷。以下清单创建一个 1 GiB 的 PVC 和一个写入标记文件的 Pod：
+创建一个写入测试数据的卷。以下清单会创建一个 1 GiB 的 PVC 以及一个向其中写入标记文件的 Pod：
 
 ```yaml title="demo.yaml"
 apiVersion: v1
@@ -104,7 +104,7 @@ kubectl apply -f demo.yaml
 kubectl get pod demo-app
 ```
 
-创建快照并备份。你可以在 Longhorn UI 中操作（Volume → Snapshot → Backup），也可以用声明式方式：
+创建快照并触发备份。你既可以在 Longhorn UI 中操作（Volume → Snapshot → Backup），也可以通过声明式清单完成：
 
 ```bash
 VOLUME=$(kubectl get pvc demo-vol -o jsonpath='{.spec.volumeName}')
@@ -175,7 +175,7 @@ spec:
 EOF
 ```
 
-恢复在卷首次 attach 时执行。通过静态 PV 创建绑定到恢复卷的 PVC，然后挂载它：
+数据恢复会在卷首次挂载（attach）时执行。先通过静态 PV 创建绑定到恢复卷的 PVC，再由 Pod 挂载访问：
 
 ```bash
 kubectl apply -f - <<EOF
@@ -235,7 +235,7 @@ sleep 40
 kubectl logs restore-verify
 ```
 
-输出会打印第 3 步写入的标记文件，证明数据经由 RustFS 完成了完整往返：
+输出将打印第 3 步写入的标记文件内容，表明数据已通过 RustFS 完成完整的备份与恢复闭环：
 
 ```text
 longhorn rustfs demo
@@ -263,7 +263,7 @@ RustFS 中的备份会一直保留，直到你在 Longhorn UI 或存储桶中删
 kubectl -n longhorn-system get nodes.longhorn.io -o jsonpath='{.items[0].status.diskStatus}'
 ```
 
-如果映射为空，在节点上创建 `/var/lib/longhorn` 并注册磁盘：
+如果磁盘映射为空，请在节点上创建 `/var/lib/longhorn` 目录并注册为默认磁盘：
 
 ```bash
 kubectl -n longhorn-system patch nodes.longhorn.io <node-name> --type merge -p '
@@ -276,11 +276,11 @@ spec:
 
 ### `failed to create backup ... missing input parameter`
 
-备份在默认备份目标配置完成之前发起。先完成第 2 步，确认 `AVAILABLE` 为 `true`，再重新创建备份。
+备份操作在默认备份目标配置就绪前即被触发。请先完成第 2 步，待 `AVAILABLE` 变为 `true` 后再重新创建备份。
 
 ### 备份目标始终不可用
 
-Secret 必须在目标同步之前存在，并且 `AWS_ENDPOINTS` 必须从节点本身可达。检查 `longhorn-manager` 日志中的 S3 错误：
+Secret 必须在备份目标同步前创建，且 `AWS_ENDPOINTS` 必须对集群节点直接可达。可查看 `longhorn-manager` 日志排查 S3 报错：
 
 ```bash
 kubectl -n longhorn-system logs -l app=longhorn-manager | grep -i s3 | tail
@@ -288,6 +288,6 @@ kubectl -n longhorn-system logs -l app=longhorn-manager | grep -i s3 | tail
 
 ## 后续步骤
 
-- 在采用更多备份目标之前，请查阅 [S3 兼容性说明](/administration/protocols/s3)。
+- 在配置更多备份目标之前，请先查阅 [S3 兼容性说明](/administration/protocols/s3)。
 - 通过[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
-- 按照 [Longhorn 备份文档](https://longhorn.io/docs/1.9.0/backups-and-restore/)配置周期性备份作业和计划快照。
+- 参考 [Longhorn 备份文档](https://longhorn.io/docs/1.9.0/backups-and-restore/)配置周期性备份作业与定时快照。

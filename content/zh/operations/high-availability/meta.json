@@ -1,5 +1,5 @@
 {
-  "title": "高可用性",
+  "title": "高可用",
   "pages": [
     "site-replication",
     "node-healing"

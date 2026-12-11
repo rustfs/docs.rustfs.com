@@ -31,9 +31,9 @@ http://<server-ip>:9001
 
 ![提供密钥、STS 和 OIDC 登录选项的 RustFS 控制台登录页面](./images/rustfs-console-login.png)
 
-本地部署请使用 `http://localhost:9001`。Windows 和 macOS 桌面启动器改用端口 `7001`。
+本地部署（包括 Windows 和 macOS 桌面启动器）请打开 `http://localhost:9001`。S3 API 监听端口 `9000`。
 
-如果登录页面无法连接目标 RustFS 服务，请选择 **Server Configuration** 或打开 `/config`。输入可从外部访问的 RustFS 服务地址，并在健康检查成功后保存。**Reset** 会清除已保存的地址；**Skip** 会返回登录页面且不作更改。
+如果登录页面无法连接目标 RustFS 服务，请选择 **Server Configuration（服务器配置）** 或直接打开 `/config`，输入可从外部访问的 RustFS 服务地址并在健康检查通过后保存。**Reset** 会清除已保存的地址；**Skip** 会返回登录页面且不做更改。
 
 ## 登录
 
@@ -56,7 +56,7 @@ http://<server-ip>:9001
 ## 运维注意事项
 
 - 在可信网络之外开放控制台前，请使用 [TLS](/integration/tls-configured)。
-- 限制对控制台监听器的网络访问，仅在需要跨源访问时配置[控制台 CORS](/administration/cors)。
+- 限制对控制台监听器的网络访问，仅在需要跨域访问时配置[控制台 CORS](/administration/cors)。
 - 控制台会话继承已登录身份的权限。日常操作请使用最小权限账户。
 - 退出登录或会话过期后会返回登录页面。不要在共享浏览器中保存管理员凭证。
 

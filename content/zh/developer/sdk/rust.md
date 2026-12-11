@@ -3,12 +3,12 @@ title: "Rust SDK 指南"
 description: "通过 AWS SDK for Rust 操作 RustFS 实例，包括创建和删除存储桶与对象。"
 ---
 
-RustFS 不提供第一方 Rust 客户端 crate。RustFS 与 S3 完全兼容，因此你可以配置官方 AWS SDK for Rust（`aws-sdk-s3`），使其指向 RustFS 服务器。通过该 SDK，你可以操作 RustFS，包括创建和删除存储桶或对象、上传和下载文件等。
+RustFS 不提供第一方 Rust 客户端 crate。由于 RustFS 兼容 S3 协议，可直接配置官方 AWS SDK for Rust（`aws-sdk-s3`）指向 RustFS 服务器，用于创建和删除存储桶、上传和下载对象等操作。
 
-## 前提条件
+## 前置条件
 
 - Rust 1.78 或更高版本（通过 [rustup](https://rustup.rs/) 安装）
-- 一个可用的 RustFS 实例（请参阅[安装指南](../../installation/index.md)）；S3 API 监听端口 `9000`，控制台监听端口 `9001`
+- 运行中的 RustFS 实例（请参阅[安装指南](../../installation/index.md)）；S3 API 监听端口 `9000`，控制台监听端口 `9001`
 - 安装时通过 `RUSTFS_ACCESS_KEY` / `RUSTFS_SECRET_KEY` 环境变量设置的访问密钥（请参阅[访问密钥管理](../../security-compliance/iam/access-token.md)）
 
 :::tip[本地测试]
@@ -112,7 +112,7 @@ async fn main() -> Result<()> {
 
 :::
 
-运行该程序（如果 RustFS 在另一台计算机上运行，请将 `localhost` 替换为服务器 IP 地址）：
+运行该程序（如果 RustFS 运行在另一台主机上，请将 `localhost` 替换为服务器 IP 地址）：
 
 ```bash
 export RUSTFS_ENDPOINT_URL="http://localhost:9000"
@@ -284,4 +284,4 @@ match rustfs_client
 Object content: hello rustfs
 ```
 
-有关其他操作（预签名 URL、分段上传等），请参阅 [AWS SDK for Rust 文档](https://docs.aws.amazon.com/sdk-for-rust/latest/dg/)。所有 S3 兼容调用都能以相同方式用于 RustFS。
+有关其他操作（如预签名 URL、分片上传等），请参阅 [AWS SDK for Rust 文档](https://docs.aws.amazon.com/sdk-for-rust/latest/dg/)。兼容 S3 的常见调用均可以相同方式用于 RustFS。

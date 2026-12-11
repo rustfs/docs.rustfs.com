@@ -3,7 +3,7 @@ title: "WebDAV"
 description: "配置 RustFS WebDAV 网关，并使用 WebDAV 客户端访问存储桶和对象。"
 ---
 
-RustFS 包含一个网络分布式创作与版本控制（Web Distributed Authoring and Versioning，WebDAV）网关，通过 HTTP 或 HTTPS 向 WebDAV 客户端公开存储桶和对象。你可以浏览存储桶、创建集合，以及上传、下载、重命名或删除对象；RustFS 会根据通过身份验证的身份与访问管理（IAM）用户权限执行每项操作。
+RustFS 内置网络分布式创作与版本控制（Web Distributed Authoring and Versioning，WebDAV）网关，通过 HTTP 或 HTTPS 向 WebDAV 客户端暴露存储桶与对象。你可以浏览存储桶、创建集合，以及上传、下载、重命名或删除对象；RustFS 会依据已鉴权的身份与访问管理（IAM）用户权限执行每项操作。
 
 标准 RustFS 二进制文件中已编译 WebDAV 支持，但网关在运行时默认禁用。连接客户端前必须启用并配置网关。
 
@@ -50,7 +50,7 @@ Basic 身份验证不会加密凭证。仅在隔离的本地测试中禁用 TLS�
 | `RUSTFS_WEBDAV_ADDRESS` | WebDAV 连接的绑定地址。 | `0.0.0.0:8080` |
 | `RUSTFS_WEBDAV_TLS_ENABLED` | 为 WebDAV 监听器启用 TLS。 | `true` |
 | `RUSTFS_WEBDAV_CERTS_DIR` | RustFS TLS 运行时使用的证书目录。启用 TLS 时必需。 | 未设置 |
-| `RUSTFS_WEBDAV_MAX_BODY_SIZE` | 最大请求正文大小（字节）。必须大于零。 | `5368709120` (5 GiB) |
+| `RUSTFS_WEBDAV_MAX_BODY_SIZE` | 最大请求体大小（字节），必须大于零。 | `5368709120`（5 GiB） |
 
 标准 RustFS 构建会启用 WebDAV 编译时功能。如果使用 `--no-default-features` 构建 RustFS，请显式加入该功能：
 
@@ -58,7 +58,7 @@ Basic 身份验证不会加密凭证。仅在隔离的本地测试中禁用 TLS�
 cargo build --release --features webdav
 ```
 
-### 不使用 TLS 进行本地测试
+### 本地无 TLS 测试
 
 以下示例在端口 `8080` 上启动带 HTTP WebDAV 监听器的 RustFS：
 
@@ -95,7 +95,7 @@ rustfs /path/to/data
 
 以下命令使用 HTTP 端点进行本地测试。请将端点和凭证替换为 HTTPS WebDAV 端点，以及具有所需存储桶和对象权限的 IAM 用户。
 
-设置可复用的 shell 变量，避免在每条命令中直接放置秘密密钥：
+设置可复用的 Shell 变量，避免在每条命令中明文写入秘密密钥：
 
 ```bash
 export WEBDAV_URL=http://127.0.0.1:8080
@@ -199,7 +199,7 @@ curl --user "$WEBDAV_USER:$WEBDAV_PASSWORD" \
 | macOS Finder | `http://<host>:8080/` 或 `https://<host>:8080/` |
 | Windows File Explorer | `https://<host>:8080/` |
 
-客户端提示输入凭证时，请输入 RustFS 访问密钥和秘密密钥。客户端行为和支持的 WebDAV 方法各不相同；排查故障时可使用 `curl` 隔离服务器端错误。
+客户端提示输入凭证时，请输入 RustFS 访问密钥和秘密密钥。不同客户端的行为及支持的 WebDAV 方法各异；排查故障时可使用 `curl` 定位服务端问题。
 
 ## 后续步骤
 

@@ -1,11 +1,11 @@
 ---
 title: "rclone 集成"
-description: "通过 rclone 的 S3 兼容 API 对 RustFS 存储桶执行 sync、mount 与 serve。"
+description: "通过 rclone 的兼容 S3 API 对 RustFS 存储桶执行 sync、mount 与 serve。"
 ---
 
-本指南将对象存储领域的命令行"瑞士军刀"[rclone](https://github.com/rclone/rclone) 通过其 S3 后端连接到 **RustFS**。你将为 RustFS 配置一个 S3 remote，复制并同步文件、回读对象、用 `rclone serve` 把桶发布为 HTTP 服务，并用 `rclone mount` 把桶挂载为本地文件系统。整个流程使用 `rclone v1.75.1` 对 `rustfs/rustfs-x86-musl:v2.3.1` 验证通过。
+本指南通过 S3 后端，将对象存储领域的命令行“瑞士军刀”[rclone](https://github.com/rclone/rclone) 连接到 **RustFS**。你将为 RustFS 配置 S3 remote，复制并同步文件、回读对象、使用 `rclone serve` 将存储桶发布为 HTTP 服务，并使用 `rclone mount` 将存储桶挂载为本地文件系统。整个流程使用 `rclone v1.75.1` 对 `rustfs/rustfs-x86-musl:v2.3.1` 验证通过。
 
-你需要安装 Docker，或本地 rclone 二进制。本部署用于本地集成测试，不适用于生产环境。
+你需要安装 Docker，或准备好本地 rclone 二进制文件。本部署用于本地集成测试，不适用于生产环境。
 
 ## 架构
 
@@ -20,7 +20,7 @@ flowchart LR
 
 ## 1. 配置 remote
 
-创建 rclone 配置文件，为 RustFS 定义一个 S3 remote，并替换全部连接占位符。`Other` provider 会关闭 AWS 特有行为，自定义端点自动使用路径风格寻址：
+创建 rclone 配置文件，为 RustFS 定义一个 S3 remote，并替换全部连接占位符。`Other` provider 会关闭 AWS 特有行为，自定义端点默认采用路径式寻址：
 
 ```ini title="rclone.conf"
 [rustfs]
@@ -70,11 +70,11 @@ rclone lsf rustfs:rclone-demo/seed
 blob.bin
 ```
 
-`hello.txt` 从桶中消失。首次执行可先加 `--dry-run` 预览变更，不会触碰桶内数据。
+`hello.txt` 已从存储桶中删除。首次执行可先加上 `--dry-run` 预览变更，不会修改存储桶内数据。
 
-## 4. 把桶发布为 HTTP 服务
+## 4. 将存储桶发布为 HTTP 服务
 
-把桶内容发布为 HTTP 文件服务：
+将存储桶内容发布为 HTTP 文件服务：
 
 ```bash
 rclone serve http --addr 0.0.0.0:8080 rustfs:rclone-demo/seed
@@ -92,9 +92,9 @@ curl -s http://localhost:8080/blob.bin -o /dev/null -w "%{http_code} %{size_down
 
 同一个 remote 还支持 `rclone serve` 的 WebDAV、SFTP 与 S3 端点。
 
-## 5. 把桶挂载为文件系统
+## 5. 将存储桶挂载为文件系统
 
-在有 FUSE 的环境中，把桶挂载到本地并像目录一样使用：
+在支持 FUSE 的环境中，将存储桶挂载到本地并像普通目录一样访问：
 
 ```bash
 rclone mount rustfs:rclone-demo /mnt/rclone --daemon
@@ -127,7 +127,7 @@ rclone purge rustfs:rclone-demo
 
 ### `Access Denied` 或列表为空
 
-确认 `endpoint` 带协议前缀，密钥对与 RustFS 访问密钥匹配。虽然 RustFS 会忽略 `region`，但 S3 签名需要该值；保持 `us-east-1` 即可。
+确认 `endpoint` 包含协议前缀，且密钥对与 RustFS 访问密钥及秘密密钥匹配。虽然 RustFS 会忽略 `region`，但 S3 签名需要该值；保持 `us-east-1` 即可。
 
 ### 挂载报 `fusermount3: mount failed: Permission denied`
 
@@ -137,8 +137,8 @@ rclone purge rustfs:rclone-demo
 
 `rclone copy` 从不删除。只有 `rclone sync`（或 `rclone delete`）会移除目标对象，且两者都可用 `--dry-run` 预览。
 
-## 下一步
+## 后续步骤
 
-- 在启用更多 rclone 后端前，先阅读 [S3 兼容性说明](/administration/protocols/s3)。
+- 在启用更多 rclone 后端前，请先阅读 [S3 兼容性说明](/administration/protocols/s3)。
 - 使用[访问密钥管理](/security-compliance/iam/access-token)创建专用的生产凭证。
-- 按照 [rclone S3 文档](https://rclone.org/s3/)了解 `--transfers`、带宽限制与 crypt 覆盖层等参数。
+- 参阅 [rclone S3 文档](https://rclone.org/s3/)，了解 `--transfers`、带宽限速与 crypt 加密层等参数。

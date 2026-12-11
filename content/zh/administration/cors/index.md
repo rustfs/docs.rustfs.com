@@ -3,7 +3,7 @@ title: "CORS 配置"
 description: "为 RustFS S3 API 和控制台配置允许的浏览器来源。"
 ---
 
-跨源资源共享（Cross-Origin Resource Sharing，CORS）控制哪些浏览器来源可以访问 RustFS S3 API 和控制台。请分别配置每个监听器，然后重启 RustFS 以应用环境变量更改。
+跨域资源共享（Cross-Origin Resource Sharing，CORS）控制哪些浏览器来源可以访问 RustFS S3 API 和控制台。请分别配置每个监听器，然后重启 RustFS 使环境变量变更生效。
 
 ## S3 API 来源
 
@@ -19,7 +19,7 @@ RUSTFS_CORS_ALLOWED_ORIGINS="https://app.example.com,https://admin.example.com"
 
 :::warning[生产环境请使用显式来源]
 
-对于发送凭证的应用，请使用以逗号分隔的允许列表。仅对不需要浏览器携带凭证请求的公共资源使用 `*`。
+对于需要携带凭证的应用，请使用逗号分隔的允许来源列表；仅对无需浏览器携带凭证的公开资源使用 `*`。
 
 :::
 
@@ -43,7 +43,7 @@ curl -i \
   http://localhost:9000/
 ```
 
-确认 `Access-Control-Allow-Origin` 包含预期来源。使用未列出的来源重复检查，并确认该来源未获允许。
+确认 `Access-Control-Allow-Origin` 包含预期来源，再用未列入允许列表的来源重复验证，确认该来源被拒绝。
 
 ## 后续步骤
 

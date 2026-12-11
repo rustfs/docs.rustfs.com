@@ -1,9 +1,9 @@
 ---
-title: "Linux 前提条件和服务设置"
-description: "所有 RustFS Linux 部署模式共用的前提条件、磁盘准备、二进制文件安装和 systemd 服务设置。"
+title: "Linux 前提条件与服务配置"
+description: "所有 RustFS Linux 部署模式共用的前提条件、磁盘准备、二进制安装及 systemd 服务配置。"
 ---
 
-本页包含三种 Linux 部署模式共用的前提条件和服务设置步骤：[SNSD](./single-node-single-disk.md)、[SNMD](./single-node-multiple-disk.md) 和 [MNMD](./multiple-node-multiple-disk.md)。请先完成这些步骤，然后返回所选模式的页面配置环境文件并启动服务。
+本页涵盖三种 Linux 部署模式共用的前提条件与服务配置步骤：[SNSD](./single-node-single-disk.md)、[SNMD](./single-node-multiple-disk.md) 和 [MNMD](./multiple-node-multiple-disk.md)。请先完成以下步骤，再返回对应部署模式页面配置环境变量文件并启动服务。
 
 ## 操作系统版本
 
@@ -44,7 +44,7 @@ RustFS 分布式部署中的所有节点**必须**保持时钟同步。RustFS �
 
 - **请求签名失败** — S3 签名验证依赖准确的时间戳。
 - **复制和一致性问题** — 时钟偏移可能导致对象版本过时或冲突。
-- **锁竞争问题** — 分布式锁使用时间戳进行租约过期。
+- **锁竞争问题** — 分布式锁依赖时间戳判断租约过期。
 - **服务启动失败** — 如果节点间时钟偏移超过安全阈值，RustFS 将拒绝启动。
 
 :::warning
@@ -71,7 +71,7 @@ sudo dnf install chrony -y
 sudo apt install chrony -y
 ```
 
-编辑配置文件 `/etc/chrony.conf`（RHEL）或 `/etc/chrony/chrony.conf`（Debian/Ubuntu），指向您首选的 NTP 服务器：
+编辑配置文件 `/etc/chrony.conf`（RHEL）或 `/etc/chrony/chrony.conf`（Debian/Ubuntu），配置为首选的 NTP 服务器：
 
 ```ini
 server time1.google.com iburst
@@ -80,7 +80,7 @@ server time3.google.com iburst
 server time4.google.com iburst
 ```
 
-> 请将服务器地址替换为贵组织的内部 NTP 服务器（如有）。使用 `iburst` 可加速初始同步。
+> 如有内部 NTP 服务器，请将上述地址替换为内网 NTP 服务器地址。使用 `iburst` 参数可加速初始同步。
 
 启用并启动服务：
 
@@ -111,7 +111,7 @@ sudo systemctl start systemd-timesyncd
 
 #### ntpd（传统方式）
 
-经典的 `ntpd` 来自 NTP 参考实现，仍然广泛可用。除非您的环境特别需要 `ntpd`，否则建议使用 `chrony`。
+经典的 `ntpd` 源自 NTP 参考实现，目前仍广泛可用。除非环境明确要求使用 `ntpd`，否则建议使用 `chrony`。
 
 ```bash
 # RHEL / CentOS / Rocky Linux
@@ -180,7 +180,7 @@ ntpq -p
 date -u '+%Y-%m-%d %H:%M:%S'
 ```
 
-如需更精确的比较，可安装 `sshpass` 并运行：
+如需通过 SSH 在各节点间进行更精确的比对（需预先配置基于密钥的身份验证），可运行：
 
 ```bash
 for host in node1 node2 node3 node4; do
@@ -189,7 +189,7 @@ for host in node1 node2 node3 node4; do
 done
 ```
 
-在配置良好的环境中，任意两个节点之间的差异应可忽略不计（低于 1 毫秒）。
+在配置正常的环境中，任意两个节点间的时间偏差应可忽略不计（小于 1 毫秒）。
 
 ## 容量规划
 
@@ -204,28 +204,27 @@ done
 
 ## 磁盘规划
 
-由于 NFS 在高 I/O 下会产生虚假写入和锁问题，**禁止使用 NFS** 作为 RustFS 的底层存储介质。强烈建议使用 **JBOD（Just a Bunch of Disks）**模式：将物理磁盘直接、独立地公开给操作系统，并由 RustFS 软件层处理数据冗余和保护。
+由于 NFS 在高 I/O 负载下可能引发虚假写入和锁问题，**禁止使用 NFS** 作为 RustFS 的底层存储介质。强烈建议采用 **JBOD（Just a Bunch of Disks）** 模式：将物理磁盘直接、独立地暴露给操作系统，由 RustFS 软件层负责数据冗余与保护。
 
-原因如下：
+该方式具备以下优势：
 
-- **性能更好：** RustFS 纠删码引擎经过高度优化，可并发读写多块磁盘，吞吐量高于硬件 RAID 控制器。硬件 RAID 会成为性能瓶颈。
-- **成本更低：** 无需昂贵的 RAID 卡，降低硬件采购成本。
-- **管理更简单：** RustFS 统一管理磁盘，简化存储层运维。
-- **故障恢复更快：** RustFS 修复过程比传统 RAID 重建更快，对集群性能的影响也更小。
+- **直连单盘访问**：RustFS 会并发读写纠删集内的多块磁盘。硬件 RAID 卷会屏蔽底层单盘，导致 RustFS 无法针对单块故障盘执行修复。
+- **高效修复机制**：RustFS 可直接将缺失分片重建到替换盘上，无需执行硬件 RAID 重建。
+- **简化运维管理**：RustFS 通过 `RUSTFS_VOLUMES` 中的挂载路径直接管理各块磁盘。
 
-为了获得更高性能和吞吐量，建议使用 NVMe SSD 作为存储介质。
+若工作负载对延迟要求高于机械硬盘的能力范围，建议使用 NVMe SSD。
 
 ## 文件系统选择
 
-RustFS 强烈建议使用 XFS 文件系统格式化所有存储磁盘。RustFS 的开发和测试基于 XFS，可确保最佳性能和稳定性。请避免使用 ext4、BTRFS 或 ZFS 等其他文件系统，因为它们可能导致性能下降或不可预测的问题。
+强烈建议使用 XFS 文件系统格式化所有数据盘。RustFS 的开发与测试均基于 XFS。请避免使用 ext4、Btrfs 或 ZFS 等其他文件系统，以免引发性能下降或不可预测的问题。
 
-XFS 适合 RustFS 工作负载，原因有三：
+XFS 适合 RustFS 工作负载的原因主要有三点：
 
-- **高并发 I/O：** XFS 专为高性能和扩展性而设计。其内部日志和数据结构（例如 B+ 树）可高效处理大量并行读写请求，与 RustFS 对大型对象进行分片并在纠删集中的多块磁盘上并行读写的方式相匹配。
-- **海量文件和大型文件：** XFS 是支持超大文件（最大 8 EB）的 64 位文件系统。即使单个目录包含数百万个文件，其元数据管理仍保持高效；这一点很重要，因为 RustFS 将每个对象（或对象版本）存储为独立文件。
-- **空间预留：** XFS 提供高效的 `fallocate` API。RustFS 使用它在写入对象前预留连续磁盘空间，避免写入期间动态扩展和更新元数据的开销，并尽量减少文件碎片。
+- **高并发 I/O**：XFS 的日志机制与 B+ 树索引能高效处理大量并行读写，与 RustFS 将大对象分片并在纠删集多块磁盘上并行读写的访问模式高度契合。
+- **海量文件与超大文件支持**：XFS 是支持超大文件（最高 8 EB）的 64 位文件系统。即使单目录下存放数百万个文件，其元数据管理仍保持高效——鉴于 RustFS 将每个对象（或对象版本）存为独立文件，这一点尤为关键。
+- **空间预分配**：XFS 提供高效的 `fallocate` API。RustFS 借此在写入对象前预留连续磁盘空间，避免写入期间动态扩容及元数据更新的开销，并尽量减少文件碎片。
 
-为了更好地发现磁盘，建议在格式化 XFS 文件系统时使用 **Label** 标签。
+为便于识别与挂载磁盘，建议在格式化磁盘时通过 `-L` 参数指定文件系统标签。
 
 首先检查磁盘布局：
 
@@ -251,7 +250,7 @@ sudo mkfs.xfs  -i size=512 -n ftype=1 -L RUSTFS0 /dev/sdb
 
 - `-L <label>`：为文件系统设置标签，便于识别和挂载。
 - `-i size=512`：建议 inode 大小为 512 字节，有利于存储大量小对象（元数据）的场景。
-- `-n ftype=1`：启用 ftype，使文件系统在目录结构中记录文件类型，从而改善 readdir 和 unlink 等操作。
+- `-n ftype=1`：启用 ftype，使文件系统在目录结构中记录文件类型，从而提升 readdir、unlink 等目录操作性能。
 
 挂载：
 
@@ -271,7 +270,7 @@ sudo mount -a
 建议使用禁止登录的专用用户运行 RustFS。
 
 1. **保留默认账户：** 服务单元中的默认用户和组为 `root` 和 `root`；使用它们时无需更改。
-2. **使用专用账户：** 创建用户和组，然后相应地更新服务单元。
+2. **使用专用账户**：创建用户和用户组，然后同步更新服务单元配置。
 
 以下示例创建用户和组，并授予对 RustFS 数据目录的访问权限（可选）：
 
@@ -355,7 +354,7 @@ WantedBy=multi-user.target
 EOF
 ```
 
-该服务从 `/etc/default/rustfs` 读取 `RUSTFS_VOLUMES` 和其他设置。该文件因模式而异，部署模式页面提供了准确内容。
+该服务从 `/etc/default/rustfs` 读取 `RUSTFS_VOLUMES` 及其他配置项。文件内容因部署模式而异，具体配置请参阅对应部署模式页面。
 
 2. 重新加载服务配置
 
