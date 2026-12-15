@@ -42,7 +42,7 @@ http://my-bucket.rustfs.example.com/
 2. サーバー設定に `RUSTFS_SERVER_DOMAINS=rustfs.example.com` を指定します（Linux では `/etc/default/rustfs`、Docker や Kubernetes では同じ環境変数）。クライアントが S3 API リスナー自身のポートに接続する場合は、ポート番号を含めないでください。
 3. RustFS を再起動します（systemd インストール環境では `sudo systemctl restart rustfs`）。
 
-仮想ホストのルーティングは、S3 API リスナー（既定ポートは `9000`）に適用されます。RustFS は、そのリスナーのポートを使用する `Host` ヘッダーと自動的に照合します。ポート `8000` のプロキシなど、別のポート経由でクライアントが RustFS に接続する場合に限り、`RUSTFS_SERVER_DOMAINS` にポートを含めます。
+仮想ホストのルーティングは、S3 API リスナー（既定ポートは `9000`）に適用されます。RustFS は、そのリスナーのポートを使用する `Host` ヘッダーと自動的に照合します。`RUSTFS_SERVER_DOMAINS` は Console リスナー（既定ポートは `9001`）には適用されません。Console リスナーは S3 API ではなく Console を提供します。ポート `8000` のプロキシなど、別のポート経由でクライアントが RustFS に接続する場合に限り、`RUSTFS_SERVER_DOMAINS` にポートを含めます。
 
 ```ini title="/etc/default/rustfs"
 RUSTFS_SERVER_DOMAINS=rustfs.example.com:8000

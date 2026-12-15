@@ -42,7 +42,7 @@ http://my-bucket.rustfs.example.com/
 2. 在服务配置中设置 `RUSTFS_SERVER_DOMAINS=rustfs.example.com`（Linux 编辑 `/etc/default/rustfs`，Docker 或 Kubernetes 配置同名环境变量）。若客户端直接访问 S3 API 监听器自身端口，请勿在域名中包含端口。
 3. 重启 RustFS（systemd 部署执行 `sudo systemctl restart rustfs`）。
 
-虚拟主机式路由作用于 S3 API 监听器（默认端口为 `9000`）。RustFS 会自动匹配携带该监听端口的 `Host` 请求头。仅当客户端通过其他端口访问 RustFS 时（例如经由 `8000` 端口的反向代理），才需在 `RUSTFS_SERVER_DOMAINS` 中包含端口号：
+虚拟主机式路由作用于 S3 API 监听器（默认端口为 `9000`）。RustFS 会自动匹配携带该监听端口的 `Host` 请求头。`RUSTFS_SERVER_DOMAINS` 不适用于控制台监听器（默认端口为 `9001`），该监听器提供控制台服务，不处理 S3 API 请求。仅当客户端通过其他端口访问 RustFS 时（例如经由 `8000` 端口的反向代理），才需在 `RUSTFS_SERVER_DOMAINS` 中包含端口号：
 
 ```ini title="/etc/default/rustfs"
 RUSTFS_SERVER_DOMAINS=rustfs.example.com:8000
