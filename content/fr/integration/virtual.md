@@ -42,7 +42,7 @@ http://my-bucket.rustfs.example.com/
 2. Définissez `RUSTFS_SERVER_DOMAINS=rustfs.example.com` dans la configuration du serveur (Linux : `/etc/default/rustfs` ; Docker ou Kubernetes : la même variable d’environnement). N’incluez pas de port lorsque les clients utilisent le port propre au point d’écoute de l’API S3.
 3. Redémarrez RustFS (`sudo systemctl restart rustfs` sur une installation systemd).
 
-Le routage en adressage de type hôte virtuel s’applique au point d’écoute de l’API S3 (port `9000` par défaut). RustFS fait correspondre les en-têtes `Host` qui utilisent le port de ce point d’écoute. N’incluez un port dans `RUSTFS_SERVER_DOMAINS` que lorsque les clients joignent RustFS par un autre port, par exemple via un proxy sur le port `8000`.
+Le routage en adressage de type hôte virtuel s’applique au point d’écoute de l’API S3 (port `9000` par défaut). RustFS fait correspondre les en-têtes `Host` qui utilisent le port de ce point d’écoute. `RUSTFS_SERVER_DOMAINS` ne s’applique pas au point d’écoute de la Console (port `9001` par défaut), qui sert la Console plutôt que l’API S3. N’incluez un port dans `RUSTFS_SERVER_DOMAINS` que lorsque les clients joignent RustFS par un autre port, par exemple via un proxy sur le port `8000`.
 
 ```ini title="/etc/default/rustfs"
 RUSTFS_SERVER_DOMAINS=rustfs.example.com:8000
