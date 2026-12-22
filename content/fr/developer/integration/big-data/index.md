@@ -16,6 +16,7 @@ Utilisez **RustFS** comme couche de stockage objet pour les systèmes d’analys
 - [PyIceberg](./pyiceberg.md)
 - [Spark](./spark.md)
 - [SeaTunnel](./seatunnel.md)
+- [OLake](./olake.md)
 - [AutoMQ](./automq.md)
 - [Paimon](./paimon.md)
 - [DolphinScheduler](./dolphinscheduler.md)

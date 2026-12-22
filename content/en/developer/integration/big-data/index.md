@@ -16,6 +16,7 @@ Use **RustFS** as the object storage layer for data analytics systems that suppo
 - [PyIceberg](./pyiceberg.md)
 - [Spark](./spark.md)
 - [SeaTunnel](./seatunnel.md)
+- [OLake](./olake.md)
 - [AutoMQ](./automq.md)
 - [Paimon](./paimon.md)
 - [DolphinScheduler](./dolphinscheduler.md)
