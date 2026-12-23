@@ -16,6 +16,7 @@ description: "通过兼容 S3 的对象存储接口，将大数据系统接入 R
 - [PyIceberg](./pyiceberg.md)
 - [Spark](./spark.md)
 - [SeaTunnel](./seatunnel.md)
+- [OLake](./olake.md)
 - [AutoMQ](./automq.md)
 - [Paimon](./paimon.md)
 - [DolphinScheduler](./dolphinscheduler.md)

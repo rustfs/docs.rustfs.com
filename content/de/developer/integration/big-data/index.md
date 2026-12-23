@@ -16,6 +16,7 @@ Nutzen Sie **RustFS** als Objektspeicher-Backend für Datenanalysesysteme mit S3
 - [PyIceberg](./pyiceberg.md)
 - [Spark](./spark.md)
 - [SeaTunnel](./seatunnel.md)
+- [OLake](./olake.md)
 - [AutoMQ](./automq.md)
 - [Paimon](./paimon.md)
 - [DolphinScheduler](./dolphinscheduler.md)
