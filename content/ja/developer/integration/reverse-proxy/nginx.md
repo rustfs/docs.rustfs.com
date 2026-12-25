@@ -104,6 +104,7 @@ server {
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_set_header Connection '';
         proxy_cache_convert_head off;
+        proxy_next_upstream off;
         proxy_connect_timeout 5s;
         proxy_read_timeout 300s;
         proxy_send_timeout 300s;
@@ -133,6 +134,7 @@ server {
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection $connection_upgrade;
+        proxy_next_upstream off;
         proxy_connect_timeout 5s;
         proxy_read_timeout 300s;
         proxy_send_timeout 300s;
@@ -141,7 +143,7 @@ server {
 }
 ```
 
-S3 用の server ブロックは、元のホストとリクエストパスを保持し、ストリーミングアップロード向けにリクエストのバッファリングを無効にし、署名済みの `HEAD` リクエストを変換しません。Console 用の server ブロックは、WebSocket のアップグレードヘッダーも転送します。どちらの server ブロックも `proxy_connect_timeout` を短く設定しているため、到達できないノードへのリクエストは数秒以内に失敗するか次のノードへフェイルオーバーします。一方、`proxy_read_timeout` と `proxy_send_timeout` は長めに設定し、大きなアップロードやダウンロードが途中で切断されないようにしています。
+S3 用の server ブロックは、元のホストとリクエストパスを保持し、ストリーミングアップロード向けにリクエストのバッファリングを無効にし、署名済みの `HEAD` リクエストを変換しません。Console 用の server ブロックは、WebSocket のアップグレードヘッダーも転送します。どちらのサーバーも `proxy_connect_timeout` を短く設定し、到達できないノードへのリクエストが速やかに失敗するようにします。`proxy_next_upstream off` を指定すると、上流でエラーが発生しても Nginx は同じリクエストを別のノードに送信しません。読み取りと送信のタイムアウトには、大容量の転送に必要な時間を確保します。
 
 ## 4. Compose ファイルを作成する
 
@@ -264,7 +266,7 @@ upstream rustfs_console {
 }
 ```
 
-Console のアップストリームでクライアントアフィニティを使用するのは、進行中の OpenID Connect ログインが `state` を 1 台の RustFS ノードに保存するためです。ノード間の内部 RPC は同じリスナーを使うため、RustFS ノード間ではポート `9000` を開けたままにします。ここでも `proxy_connect_timeout` は短く保ちます。接続タイムアウトが長いと、障害ノードに到達したリクエストは TCP ハンドシェイクの完了待ちで数分間ブロックされ、Nginx が次のノードを試す前にクライアント側がタイムアウトしてしまいます。
+Console のアップストリームでクライアントアフィニティを使用するのは、進行中の OpenID Connect ログインが `state` を 1 台の RustFS ノードに保存するためです。ノード間の内部 RPC は同じリスナーを使うため、RustFS ノード間ではポート `9000` を開けたままにします。ここでも `proxy_connect_timeout` を短く設定し、到達できないノードへのリクエストが速やかに失敗するようにします。
 
 ## 次のステップ
 
