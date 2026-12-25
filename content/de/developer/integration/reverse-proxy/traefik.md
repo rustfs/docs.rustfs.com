@@ -168,6 +168,8 @@ curl --fail https://console.example.com/rustfs/console/health
 
 Konfigurieren Sie S3-Clients mit `https://s3.example.com` als Endpunkt und aktivieren Sie pfadbasierte Adressierung (Path-Style). Öffnen Sie `https://console.example.com/rustfs/console/`, um sich an der Console anzumelden.
 
+Traefik v3.6.5 antwortet mit HTTP `400`, wenn der Objektschlüssel einer S3-Anfrage ein Prozentzeichen (`%`) enthält. Der Client codiert das Zeichen als `%25` im Anfragepfad. Traefik weist die Anfrage bei der standardmäßigen Pfadprüfung ab, bevor sie RustFS erreicht. Lassen Sie die Pfadprüfung aktiviert und verwenden Sie für Objekte, auf die Sie über diesen Endpunkt zugreifen, Schlüssel ohne `%`. Siehe [Traefiks Hinweise zu codierten Zeichen im Anfragepfad](https://doc.traefik.io/traefik/migrate/v3/#encoded-characters-in-request-path).
+
 ## Dienste mit mehreren Knoten
 
 Aktivieren Sie für einen externen RustFS-Cluster mit mehreren Knoten den File-Provider von Traefik im Dienst `traefik`:

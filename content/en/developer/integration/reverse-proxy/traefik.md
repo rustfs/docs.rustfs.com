@@ -168,6 +168,8 @@ curl --fail https://console.example.com/rustfs/console/health
 
 Configure S3 clients with `https://s3.example.com` as the endpoint and enable path-style addressing. Open `https://console.example.com/rustfs/console/` to sign in to the Console.
 
+Traefik v3.6.5 returns HTTP `400` for S3 requests targeting an object key that contains a literal `%`. The client encodes it as `%25` in the request path, and Traefik's default path checks reject the request before it reaches RustFS. Keep the default path checks enabled and use keys without `%` for objects accessed through this endpoint. See [Traefik's notes on encoded path characters](https://doc.traefik.io/traefik/migrate/v3/#encoded-characters-in-request-path).
+
 ## Multi-node services
 
 For an external multi-node RustFS cluster, enable Traefik's file provider in the `traefik` service:

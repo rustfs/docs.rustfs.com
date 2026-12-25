@@ -168,6 +168,8 @@ curl --fail https://console.example.com/rustfs/console/health
 
 S3 クライアントのエンドポイントを `https://s3.example.com` に設定し、パススタイルアクセスを有効にします。`https://console.example.com/rustfs/console/` を開いて Console にサインインします。
 
+Traefik v3.6.5 は、オブジェクトキーにパーセント記号（`%`）を含む S3 リクエストに HTTP `400` を返します。クライアントはリクエストパス内でこの文字を `%25` にエンコードします。Traefik のデフォルトのパス検証により、リクエストは RustFS に届く前に拒否されます。デフォルトのパス検証を有効にしたまま、このエンドポイントからアクセスするオブジェクトには `%` を含まないキーを使用してください。詳しくは [Traefik のパス内のエンコード文字に関する説明](https://doc.traefik.io/traefik/migrate/v3/#encoded-characters-in-request-path)を参照してください。
+
 ## マルチノードのサービス
 
 外部のマルチノード RustFS クラスターでは、`traefik` サービスで Traefik のファイルプロバイダーを有効にします。

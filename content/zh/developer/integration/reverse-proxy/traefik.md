@@ -168,6 +168,8 @@ curl --fail https://console.example.com/rustfs/console/health
 
 将 S3 客户端端点配置为 `https://s3.example.com` 并启用路径式寻址，然后打开 `https://console.example.com/rustfs/console/` 登录控制台。
 
+如果 S3 对象键包含百分号（`%`），Traefik v3.6.5 会返回 HTTP `400`。客户端会将百分号编码为请求路径中的 `%25`，Traefik 的默认路径检查会在请求到达 RustFS 前将其拒绝。请保留默认路径检查，并为通过此端点访问的对象使用不含 `%` 的键。详见 [Traefik 关于路径中编码字符的说明](https://doc.traefik.io/traefik/migrate/v3/#encoded-characters-in-request-path)。
+
 ## 多节点服务
 
 对于外部多节点 RustFS 集群，请在 `traefik` 服务中启用 Traefik File Provider：

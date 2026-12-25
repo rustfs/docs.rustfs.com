@@ -168,6 +168,8 @@ curl --fail https://console.example.com/rustfs/console/health
 
 Configurez les clients S3 avec `https://s3.example.com` comme point de terminaison et activez l’adressage de type chemin (path-style). Ouvrez `https://console.example.com/rustfs/console/` pour vous connecter à la Console.
 
+Traefik v3.6.5 renvoie une réponse HTTP `400` si la clé d’objet d’une requête S3 contient un signe de pourcentage (`%`). Le client encode ce caractère en `%25` dans le chemin, et les contrôles de chemin par défaut de Traefik rejettent la requête avant qu’elle atteigne RustFS. Gardez ces contrôles activés et utilisez des clés sans `%` pour les objets accessibles via ce point de terminaison. Consultez les [notes de Traefik sur les caractères encodés dans le chemin](https://doc.traefik.io/traefik/migrate/v3/#encoded-characters-in-request-path).
+
 ## Services multi-nœuds
 
 Pour un cluster RustFS externe à plusieurs nœuds, activez le fournisseur de fichiers de Traefik dans le service `traefik` :
