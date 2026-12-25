@@ -11,28 +11,23 @@ description: "所有 RustFS Linux 部署模式共用的前提条件、磁盘准�
 
 ## 防火墙
 
-Linux 系统默认启用防火墙。使用以下命令检查防火墙状态：
+保持主机防火墙开启。设置 `RUSTFS_ADMIN_LEGACY_ON_S3=false` 后，S3 默认监听 `9000`，仅向需要访问的 S3 客户端和集群节点开放。管理监听在 `9001` 提供 Admin API 和控制台。关闭控制台后，管理监听仍然运行。
+
+本机客户端或反向代理使用环回管理地址。需要从其他主机直接管理时，将管理监听绑定到私网地址，仅允许受信管理网段访问。不要在 `public` 区域开放 `9001`。
+
+使用 firewalld 时先核对活动区域。示例假设相关接口属于 `internal` 区域，并使用示例管理网段。请替换为实际区域和网段。管理监听绑定在环回地址时，省略管理规则。
 
 ```bash
-systemctl status firewalld
+sudo firewall-cmd --get-active-zones
 ```
-
-如果防火墙状态为 "active"，可以禁用防火墙：
 
 ```bash
-systemctl stop firewalld
-systemctl disable firewalld
+sudo firewall-cmd --zone=internal --add-port=9000/tcp --permanent
+sudo firewall-cmd --zone=internal --add-rich-rule='rule family="ipv4" source address="192.0.2.0/24" port port="9001" protocol="tcp" accept' --permanent
+sudo firewall-cmd --reload
 ```
 
-也可以允许 RustFS S3 端口（9000）和控制台端口（9001）：
-
-```bash
-firewall-cmd --zone=public --add-port=9000/tcp --permanent
-firewall-cmd --zone=public --add-port=9001/tcp --permanent
-firewall-cmd --reload
-```
-
-同一部署中的所有 RustFS 服务器**必须**使用相同的监听端口。如果使用端口 9000，其他所有服务器也必须使用端口 9000。
+同一部署中的所有 RustFS 节点**必须**使用同一个 S3 监听端口。参阅 [firewalld 命令参考](https://firewalld.org/documentation/man-pages/firewall-cmd.html)。
 
 ## 内存要求
 

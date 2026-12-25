@@ -11,28 +11,23 @@ We recommend Linux kernel 4.x or later; kernels 5.x and 6.x deliver higher I/O t
 
 ## Firewall
 
-Many Linux distributions enable a firewall by default. Check the firewall status with:
+Keep the host firewall enabled. With `RUSTFS_ADMIN_LEGACY_ON_S3=false`, the S3 listener uses port `9000` by default. Expose it only where S3 clients and cluster nodes need access. The management listener uses port `9001` for the Admin API and Console. Disabling the Console leaves the management listener running.
+
+Use a loopback management address for a local client or reverse proxy. For direct remote management, bind to a private address and allow only the trusted management subnet. Keep port `9001` closed in the `public` zone.
+
+If you use firewalld, check which zones are active. The example assumes the relevant interfaces belong to the `internal` zone and uses an example management subnet. Use your actual zone and subnet. Omit the management rule when the listener is bound to loopback.
 
 ```bash
-systemctl status firewalld
+sudo firewall-cmd --get-active-zones
 ```
-
-If the firewall is active, you can stop and disable it:
 
 ```bash
-systemctl stop firewalld
-systemctl disable firewalld
+sudo firewall-cmd --zone=internal --add-port=9000/tcp --permanent
+sudo firewall-cmd --zone=internal --add-rich-rule='rule family="ipv4" source address="192.0.2.0/24" port port="9001" protocol="tcp" accept' --permanent
+sudo firewall-cmd --reload
 ```
 
-Or allow traffic on the RustFS S3 API port (9000) and Console port (9001):
-
-```bash
-firewall-cmd --zone=public --add-port=9000/tcp --permanent
-firewall-cmd --zone=public --add-port=9001/tcp --permanent
-firewall-cmd --reload
-```
-
-All RustFS servers in a deployment **must** use the same listening port. If you use port 9000, every other server must also use port 9000.
+Every RustFS node in a deployment **must** use the same S3 listening port. See the [firewalld command reference](https://firewalld.org/documentation/man-pages/firewall-cmd.html).
 
 ## Memory requirements
 

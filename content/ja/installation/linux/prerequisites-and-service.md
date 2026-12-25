@@ -11,28 +11,23 @@ Linux カーネル 4.x 以降を推奨します。5.x および 6.x では、I/O
 
 ## ファイアウォール
 
-Linux では、ファイアウォールがデフォルトで有効です。状態は次のコマンドで確認します。
+ホストのファイアウォールは有効にしておきます。`RUSTFS_ADMIN_LEGACY_ON_S3=false` を設定した場合、S3 リスナーのデフォルトポートは `9000` です。アクセスが必要な S3 クライアントとクラスターノードにだけ公開します。管理リスナーはポート `9001` で Admin API と Console を提供します。Console を無効にしても、管理リスナーは動作を続けます。
+
+ローカルクライアントやリバースプロキシには、ループバックの管理アドレスを使用します。別のホストから直接管理する場合は、プライベートアドレスにバインドし、信頼できる管理サブネットからのアクセスだけを許可します。`public` ゾーンではポート `9001` を開放しないでください。
+
+firewalld を使う場合は、アクティブなゾーンを確認してください。次の例では、対象のインターフェースが `internal` ゾーンに属しているものとし、管理サブネットには例示用の値を使っています。実際のゾーンとサブネットに置き換えてください。ループバックにバインドする場合は、管理用のルールを省略します。
 
 ```bash
-systemctl status firewalld
+sudo firewall-cmd --get-active-zones
 ```
-
-状態が「active」の場合は、ファイアウォールを無効にできます。
 
 ```bash
-systemctl stop firewalld
-systemctl disable firewalld
+sudo firewall-cmd --zone=internal --add-port=9000/tcp --permanent
+sudo firewall-cmd --zone=internal --add-rich-rule='rule family="ipv4" source address="192.0.2.0/24" port port="9001" protocol="tcp" accept' --permanent
+sudo firewall-cmd --reload
 ```
 
-または、RustFS の S3 ポート（9000）と Console のポート（9001）を許可します。
-
-```bash
-firewall-cmd --zone=public --add-port=9000/tcp --permanent
-firewall-cmd --zone=public --add-port=9001/tcp --permanent
-firewall-cmd --reload
-```
-
-同一デプロイ内のすべての RustFS サーバーは、**同じ待受ポート**を使う必要があります。ポート 9000 を使う場合は、ほかのサーバーもポート 9000 を使います。
+同じデプロイ内のすべての RustFS ノードは、**同じ S3 待ち受けポート**を使用する必要があります。[firewalld のコマンドリファレンス](https://firewalld.org/documentation/man-pages/firewall-cmd.html)も参照してください。
 
 ## メモリ要件
 

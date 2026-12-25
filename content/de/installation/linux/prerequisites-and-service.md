@@ -11,28 +11,23 @@ Wir empfehlen den Linux-Kernel 4.x oder neuer; die Versionen 5.x und 6.x erreich
 
 ## Firewall
 
-Linux-Systeme haben die Firewall standardmäßig aktiviert. Prüfen Sie den Firewall-Status mit:
+Lassen Sie die Firewall des Hosts eingeschaltet. Mit `RUSTFS_ADMIN_LEGACY_ON_S3=false` verwendet der S3-Listener standardmäßig Port `9000`. Geben Sie diesen Port nur für S3-Clients und Clusterknoten frei, die Zugriff benötigen. Der Verwaltungslistener stellt die Admin API und die Console auf Port `9001` bereit. Er bleibt auch bei deaktivierter Console aktiv.
+
+Verwenden Sie für lokale Clients oder einen lokalen Reverse-Proxy eine Loopback-Adresse. Für den direkten Fernzugriff binden Sie den Verwaltungslistener an eine private Adresse und erlauben Zugriffe nur aus dem vertrauenswürdigen Verwaltungsnetz. Lassen Sie Port `9001` in der Zone `public` geschlossen.
+
+Prüfen Sie bei firewalld zuerst die aktiven Zonen. Im Beispiel gehören die betreffenden Schnittstellen zur Zone `internal` und das Verwaltungsnetz ist ein Platzhalter. Verwenden Sie Ihre tatsächliche Zone und Ihr Verwaltungsnetz. Wenn der Listener an die Loopback-Adresse gebunden ist, lassen Sie die Verwaltungsregel weg.
 
 ```bash
-systemctl status firewalld
+sudo firewall-cmd --get-active-zones
 ```
-
-Wenn der Firewall-Status „active“ ist, können Sie die Firewall deaktivieren:
 
 ```bash
-systemctl stop firewalld
-systemctl disable firewalld
+sudo firewall-cmd --zone=internal --add-port=9000/tcp --permanent
+sudo firewall-cmd --zone=internal --add-rich-rule='rule family="ipv4" source address="192.0.2.0/24" port port="9001" protocol="tcp" accept' --permanent
+sudo firewall-cmd --reload
 ```
 
-Oder geben Sie den S3-Port von RustFS (9000) und den Console-Port (9001) frei:
-
-```bash
-firewall-cmd --zone=public --add-port=9000/tcp --permanent
-firewall-cmd --zone=public --add-port=9001/tcp --permanent
-firewall-cmd --reload
-```
-
-Alle RustFS-Server einer Bereitstellung **müssen** denselben Port verwenden. Wenn Sie Port 9000 verwenden, muss jeder andere Server ebenfalls Port 9000 verwenden.
+Alle RustFS-Knoten einer Bereitstellung **müssen** denselben S3-Listener-Port verwenden. Weitere Informationen finden Sie in der [firewalld-Befehlsreferenz](https://firewalld.org/documentation/man-pages/firewall-cmd.html).
 
 ## Arbeitsspeicher
 

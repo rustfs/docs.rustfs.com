@@ -11,28 +11,23 @@ Nous recommandons un noyau Linux 4.x ou ultérieur ; les versions 5.x et 6.x o
 
 ## Pare-feu
 
-Les systèmes Linux ont un pare-feu activé par défaut. Vérifiez son état avec :
+Laissez le pare-feu de l’hôte activé. Avec `RUSTFS_ADMIN_LEGACY_ON_S3=false`, le service S3 écoute par défaut sur le port `9000`. Ouvrez ce port uniquement aux clients S3 et aux nœuds du cluster qui en ont besoin. L’API d’administration et la Console utilisent le port d’administration `9001`. Ce port reste à l’écoute quand la Console est désactivée.
+
+Utilisez l’adresse de bouclage pour un client local ou un proxy inverse sur le même hôte. Pour un accès direct à distance, configurez l’écoute sur une adresse privée et limitez l’accès au sous-réseau d’administration de confiance. Gardez le port `9001` fermé dans la zone `public`.
+
+Si vous utilisez firewalld, vérifiez les zones actives. Dans l’exemple, les interfaces concernées appartiennent à la zone `internal` et le sous-réseau d’administration est fourni à titre d’exemple. Utilisez votre zone et votre sous-réseau. Omettez la règle d’administration si le service écoute sur l’adresse de bouclage.
 
 ```bash
-systemctl status firewalld
+sudo firewall-cmd --get-active-zones
 ```
-
-Si l’état du pare-feu est « active », vous pouvez le désactiver :
 
 ```bash
-systemctl stop firewalld
-systemctl disable firewalld
+sudo firewall-cmd --zone=internal --add-port=9000/tcp --permanent
+sudo firewall-cmd --zone=internal --add-rich-rule='rule family="ipv4" source address="192.0.2.0/24" port port="9001" protocol="tcp" accept' --permanent
+sudo firewall-cmd --reload
 ```
 
-Ou autorisez le port S3 de RustFS (9000) et le port de la Console (9001) :
-
-```bash
-firewall-cmd --zone=public --add-port=9000/tcp --permanent
-firewall-cmd --zone=public --add-port=9001/tcp --permanent
-firewall-cmd --reload
-```
-
-Tous les serveurs RustFS d’un déploiement **doivent** utiliser le même port d’écoute. Si vous utilisez le port 9000, chaque autre serveur doit aussi utiliser le port 9000.
+Tous les nœuds RustFS d’un déploiement **doivent** utiliser le même port d’écoute S3. Consultez la [référence des commandes firewalld](https://firewalld.org/documentation/man-pages/firewall-cmd.html).
 
 ## Exigences de mémoire
 
