@@ -12,6 +12,8 @@ This guide uses these example hostnames:
 
 Replace them with hostnames that resolve to the Docker host.
 
+Restrict `console.example.com` to trusted clients. The examples assume independent management readiness. Check [TLS routing and probe migration](./index.md) before switching an older deployment.
+
 :::warning[Serve S3 from the root path]
 
 Do not publish the S3 API under a path such as `/s3/`. AWS Signature Version 4 includes the request path and host, so rewriting either value can invalidate signed requests. Envoy forwards the incoming `Host` header unchanged, which keeps signatures valid.
@@ -90,6 +92,14 @@ static_resources:
     connect_timeout: 5s
     type: STRICT_DNS
     lb_policy: ROUND_ROBIN
+    common_lb_config:
+      healthy_panic_threshold: {value: 0}
+    health_checks:
+    - timeout: 5s
+      interval: 10s
+      unhealthy_threshold: 3
+      healthy_threshold: 2
+      http_health_check: {path: /health/ready}
     load_assignment:
       cluster_name: rustfs_s3
       endpoints:
@@ -99,6 +109,14 @@ static_resources:
     connect_timeout: 5s
     type: STRICT_DNS
     lb_policy: ROUND_ROBIN
+    common_lb_config:
+      healthy_panic_threshold: {value: 0}
+    health_checks:
+    - timeout: 5s
+      interval: 10s
+      unhealthy_threshold: 3
+      healthy_threshold: 2
+      http_health_check: {path: /health/ready}
     load_assignment:
       cluster_name: rustfs_console
       endpoints:
@@ -121,19 +139,20 @@ docker run -d --name envoy --network oo-rustfs_default -p 8443:8443 \
 
 ## 4. Verify both endpoints
 
-Point the example hostnames at the proxy with `curl --resolve` (in production, DNS does this):
+Check S3 and management readiness separately. With curl and jq, each command should print `true`.
 
 ```bash
-curl -sk --resolve s3.example.com:8443:127.0.0.1 \
-  https://s3.example.com:8443/health/ready -o /dev/null -w "s3 api: %{http_code}\n"
+curl -fsS --max-time 5 --cacert certs/fullchain.pem --resolve s3.example.com:8443:127.0.0.1 -H 'Cache-Control: no-cache' \
+  -w '\n%{http_code}\n%{header_json}' https://s3.example.com:8443/health/ready |
+  jq -se 'length == 3 and .[1] == 200 and (.[2].age // ["0"]) == ["0"] and
+    (.[2]["content-type"][0] | split(";")[0] | ascii_downcase) == "application/json" and
+    .[0].status == "ok" and .[0].ready == true'
 
-curl -sk --resolve console.example.com:8443:127.0.0.1 \
-  https://console.example.com:8443/rustfs/console/ -o /dev/null -w "console: %{http_code}\n"
-```
-
-```text
-s3 api: 200
-console: 200
+curl -fsS --max-time 5 --cacert certs/fullchain.pem --resolve console.example.com:8443:127.0.0.1 -H 'Cache-Control: no-cache' \
+  -w '\n%{http_code}\n%{header_json}' https://console.example.com:8443/health/ready |
+  jq -se 'length == 3 and .[1] == 200 and (.[2].age // ["0"]) == ["0"] and
+    (.[2]["content-type"][0] | split(";")[0] | ascii_downcase) == "application/json" and
+    .[0] == {"ready":true} and .[2]["cache-control"][0] == "no-store"'
 ```
 
 `-k` skips certificate validation because the certificate is self-signed; with a trusted certificate, omit that flag.
@@ -163,6 +182,14 @@ For a distributed RustFS deployment, add every node to the S3 cluster:
     connect_timeout: 5s
     type: STRICT_DNS
     lb_policy: ROUND_ROBIN
+    common_lb_config:
+      healthy_panic_threshold: {value: 0}
+    health_checks:
+    - timeout: 5s
+      interval: 10s
+      unhealthy_threshold: 3
+      healthy_threshold: 2
+      http_health_check: {path: /health/ready}
     load_assignment:
       cluster_name: rustfs_s3
       endpoints:

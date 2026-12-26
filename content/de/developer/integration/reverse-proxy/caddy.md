@@ -12,6 +12,8 @@ Diese Anleitung verwendet die folgenden Beispiel-Hostnamen:
 
 Ersetzen Sie sie durch Ihre öffentlichen Hostnamen. Die Standard-ACME-Challenges von Caddy verlangen eingehenden Zugriff auf die Ports `80` und `443`.
 
+Beschränken Sie den Zugriff auf `console.example.com` auf vertrauenswürdige Clients. Die Beispiele setzen eine eigene Bereitschaftsprüfung für die Verwaltung voraus. Beachten Sie bei älteren Installationen die Hinweise zu [TLS-Routing und Umstellung der Prüfungen](./index.md).
+
 :::warning[S3 unter dem Wurzelpfad bereitstellen]
 
 Veröffentlichen Sie die S3-API nicht unter einem Pfad wie `/s3/`. AWS Signature Version 4 enthält den Anfragepfad und den Host, daher kann das Umschreiben eines der beiden Werte signierte Anfragen ungültig machen.
@@ -53,6 +55,7 @@ Legen Sie ein Caddyfile mit einem Site-Block je RustFS-Endpunkt an:
 {$S3_HOSTNAME} {
 		reverse_proxy rustfs:9000 {
 				health_uri /health/ready
+				health_status 200
 				health_interval 10s
 				health_timeout 5s
 				health_fails 3
@@ -63,7 +66,8 @@ Legen Sie ein Caddyfile mit einem Site-Block je RustFS-Endpunkt an:
 
 {$CONSOLE_HOSTNAME} {
 		reverse_proxy rustfs:9001 {
-				health_uri /rustfs/console/health
+				health_uri /health/ready
+				health_status 200
 				health_interval 10s
 				health_timeout 5s
 				health_fails 3
@@ -86,7 +90,7 @@ services:
     restart: unless-stopped
     depends_on:
       rustfs:
-        condition: service_healthy
+        condition: service_started
     environment:
       S3_HOSTNAME: ${S3_HOSTNAME}
       CONSOLE_HOSTNAME: ${CONSOLE_HOSTNAME}
@@ -109,6 +113,7 @@ services:
       RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY}
       RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY}
       RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_ADMIN_LEGACY_ON_S3: "false"
       RUSTFS_ADDRESS: ":9000"
       RUSTFS_CONSOLE_ADDRESS: ":9001"
       RUSTFS_OBS_LOGGER_LEVEL: error
@@ -118,12 +123,6 @@ services:
       - "9001"
     volumes:
       - rustfs-data:/data
-    healthcheck:
-      test: ["CMD-SHELL", "curl --fail http://127.0.0.1:9000/health/ready && curl --fail http://127.0.0.1:9001/rustfs/console/health"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 30s
     networks:
       - rustfs
 
@@ -165,11 +164,20 @@ Caddy bezieht Zertifikate im Hintergrund und leitet HTTP-Anfragen auf HTTPS um. 
 
 ## 6. Beide Endpunkte prüfen
 
-Prüfen Sie die API und die Console über ihre öffentlichen HTTPS-Hostnamen:
+Prüfen Sie die Bereitschaft von S3 und Verwaltung getrennt mit curl und jq. Beide Befehle müssen `true` ausgeben.
 
 ```bash
-curl --fail https://s3.example.com/health/ready
-curl --fail https://console.example.com/rustfs/console/health
+curl -fsS --max-time 5 -H 'Cache-Control: no-cache' \
+  -w '\n%{http_code}\n%{header_json}' https://s3.example.com/health/ready |
+  jq -se 'length == 3 and .[1] == 200 and (.[2].age // ["0"]) == ["0"] and
+    (.[2]["content-type"][0] | split(";")[0] | ascii_downcase) == "application/json" and
+    .[0].status == "ok" and .[0].ready == true'
+
+curl -fsS --max-time 5 -H 'Cache-Control: no-cache' \
+  -w '\n%{http_code}\n%{header_json}' https://console.example.com/health/ready |
+  jq -se 'length == 3 and .[1] == 200 and (.[2].age // ["0"]) == ["0"] and
+    (.[2]["content-type"][0] | split(";")[0] | ascii_downcase) == "application/json" and
+    .[0] == {"ready":true} and .[2]["cache-control"][0] == "no-store"'
 ```
 
 Konfigurieren Sie S3-Clients mit `https://s3.example.com` als Endpunkt und aktivieren Sie pfadbasierte Adressierung (Path-Style). Öffnen Sie `https://console.example.com/rustfs/console/`, um sich an der Console anzumelden.
@@ -183,6 +191,7 @@ Listen Sie für eine verteilte RustFS-Bereitstellung jeden Knoten im zugehörige
 		reverse_proxy node1.example.net:9000 node2.example.net:9000 node3.example.net:9000 node4.example.net:9000 {
 				lb_policy least_conn
 				health_uri /health/ready
+				health_status 200
 				health_interval 10s
 				health_timeout 5s
 				lb_try_duration 5s
@@ -192,7 +201,8 @@ Listen Sie für eine verteilte RustFS-Bereitstellung jeden Knoten im zugehörige
 {$CONSOLE_HOSTNAME} {
 		reverse_proxy node1.example.net:9001 node2.example.net:9001 node3.example.net:9001 node4.example.net:9001 {
 				lb_policy cookie rustfs_console <your-cookie-secret>
-				health_uri /rustfs/console/health
+				health_uri /health/ready
+				health_status 200
 				health_interval 10s
 				health_timeout 5s
 				lb_try_duration 5s

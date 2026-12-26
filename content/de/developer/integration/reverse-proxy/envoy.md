@@ -12,6 +12,8 @@ Diese Anleitung verwendet die folgenden Beispiel-Hostnamen:
 
 Ersetzen Sie sie durch Hostnamen, die auf den Docker-Host zeigen.
 
+Beschränken Sie den Zugriff auf `console.example.com` auf vertrauenswürdige Clients. Die Beispiele setzen eine eigene Bereitschaftsprüfung für die Verwaltung voraus. Beachten Sie bei älteren Installationen die Hinweise zu [TLS-Routing und Umstellung der Prüfungen](./index.md).
+
 :::warning[S3 unter dem Wurzelpfad bereitstellen]
 
 Veröffentlichen Sie die S3-API nicht unter einem Pfad wie `/s3/`. AWS Signature Version 4 enthält den Anfragepfad und den Host, daher kann das Umschreiben eines der beiden Werte signierte Anfragen ungültig machen. Envoy leitet den eingehenden Header `Host` unverändert weiter, wodurch Signaturen gültig bleiben.
@@ -90,6 +92,14 @@ static_resources:
     connect_timeout: 5s
     type: STRICT_DNS
     lb_policy: ROUND_ROBIN
+    common_lb_config:
+      healthy_panic_threshold: {value: 0}
+    health_checks:
+    - timeout: 5s
+      interval: 10s
+      unhealthy_threshold: 3
+      healthy_threshold: 2
+      http_health_check: {path: /health/ready}
     load_assignment:
       cluster_name: rustfs_s3
       endpoints:
@@ -99,6 +109,14 @@ static_resources:
     connect_timeout: 5s
     type: STRICT_DNS
     lb_policy: ROUND_ROBIN
+    common_lb_config:
+      healthy_panic_threshold: {value: 0}
+    health_checks:
+    - timeout: 5s
+      interval: 10s
+      unhealthy_threshold: 3
+      healthy_threshold: 2
+      http_health_check: {path: /health/ready}
     load_assignment:
       cluster_name: rustfs_console
       endpoints:
@@ -121,19 +139,20 @@ docker run -d --name envoy --network oo-rustfs_default -p 8443:8443 \
 
 ## 4. Beide Endpunkte prüfen
 
-Richten Sie die Beispiel-Hostnamen mit `curl --resolve` auf den Proxy aus (im Produktivbetrieb übernimmt dies DNS):
+Prüfen Sie die Bereitschaft von S3 und Verwaltung getrennt mit curl und jq. Beide Befehle müssen `true` ausgeben.
 
 ```bash
-curl -sk --resolve s3.example.com:8443:127.0.0.1 \
-  https://s3.example.com:8443/health/ready -o /dev/null -w "s3 api: %{http_code}\n"
+curl -fsS --max-time 5 --cacert certs/fullchain.pem --resolve s3.example.com:8443:127.0.0.1 -H 'Cache-Control: no-cache' \
+  -w '\n%{http_code}\n%{header_json}' https://s3.example.com:8443/health/ready |
+  jq -se 'length == 3 and .[1] == 200 and (.[2].age // ["0"]) == ["0"] and
+    (.[2]["content-type"][0] | split(";")[0] | ascii_downcase) == "application/json" and
+    .[0].status == "ok" and .[0].ready == true'
 
-curl -sk --resolve console.example.com:8443:127.0.0.1 \
-  https://console.example.com:8443/rustfs/console/ -o /dev/null -w "console: %{http_code}\n"
-```
-
-```text
-s3 api: 200
-console: 200
+curl -fsS --max-time 5 --cacert certs/fullchain.pem --resolve console.example.com:8443:127.0.0.1 -H 'Cache-Control: no-cache' \
+  -w '\n%{http_code}\n%{header_json}' https://console.example.com:8443/health/ready |
+  jq -se 'length == 3 and .[1] == 200 and (.[2].age // ["0"]) == ["0"] and
+    (.[2]["content-type"][0] | split(";")[0] | ascii_downcase) == "application/json" and
+    .[0] == {"ready":true} and .[2]["cache-control"][0] == "no-store"'
 ```
 
 `-k` überspringt die Zertifikatsprüfung, weil das Zertifikat selbst signiert ist. Bei einem vertrauenswürdigen Zertifikat lassen Sie es weg.
@@ -163,6 +182,14 @@ Fügen Sie für eine verteilte RustFS-Bereitstellung jeden Knoten zum S3-Cluster
     connect_timeout: 5s
     type: STRICT_DNS
     lb_policy: ROUND_ROBIN
+    common_lb_config:
+      healthy_panic_threshold: {value: 0}
+    health_checks:
+    - timeout: 5s
+      interval: 10s
+      unhealthy_threshold: 3
+      healthy_threshold: 2
+      http_health_check: {path: /health/ready}
     load_assignment:
       cluster_name: rustfs_s3
       endpoints:

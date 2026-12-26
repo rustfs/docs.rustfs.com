@@ -12,6 +12,8 @@ Ce guide utilise ces noms d’hôte d’exemple :
 
 Remplacez-les par des noms d’hôte qui pointent vers l’hôte Docker.
 
+Réservez l’accès à `console.example.com` aux clients de confiance. Ces exemples supposent un contrôle de disponibilité propre à l’administration. Pour une ancienne installation, consultez les consignes de [routage TLS et de migration des contrôles](./index.md).
+
 :::warning[Servir l’API S3 depuis le chemin racine]
 
 Ne publiez pas l’API S3 sous un chemin tel que `/s3/`. AWS Signature Version 4 inclut le chemin et l’hôte de la requête, de sorte que la réécriture de l’une ou l’autre de ces valeurs peut invalider les requêtes signées.
@@ -156,7 +158,7 @@ services:
     restart: unless-stopped
     depends_on:
       rustfs:
-        condition: service_healthy
+        condition: service_started
     ports:
       - "80:80"
       - "443:443"
@@ -173,6 +175,7 @@ services:
       RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY}
       RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY}
       RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_ADMIN_LEGACY_ON_S3: "false"
       RUSTFS_ADDRESS: ":9000"
       RUSTFS_CONSOLE_ADDRESS: ":9001"
       RUSTFS_OBS_LOGGER_LEVEL: error
@@ -182,12 +185,6 @@ services:
       - "9001"
     volumes:
       - rustfs-data:/data
-    healthcheck:
-      test: ["CMD-SHELL", "curl --fail http://127.0.0.1:9000/health/ready && curl --fail http://127.0.0.1:9001/rustfs/console/health"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 30s
     networks:
       - rustfs
 
@@ -217,7 +214,7 @@ docker compose up -d nginx
 docker compose ps
 ```
 
-Si un service ne passe pas à l’état sain, inspectez ses journaux :
+Compose lance le proxy dès le démarrage de RustFS. Surveillez les deux serveurs en amont séparément et consultez les journaux en cas d’échec.
 
 ```bash
 docker compose logs nginx
@@ -226,11 +223,20 @@ docker compose logs rustfs
 
 ## 6. Vérifier les deux points de terminaison
 
-Vérifiez l’API et la Console au moyen de leurs noms d’hôte HTTPS publics :
+Vérifiez séparément la disponibilité de S3 et de l’administration avec curl et jq. Chaque commande doit afficher `true`.
 
 ```bash
-curl --fail https://s3.example.com/health/ready
-curl --fail https://console.example.com/rustfs/console/health
+curl -fsS --max-time 5 -H 'Cache-Control: no-cache' \
+  -w '\n%{http_code}\n%{header_json}' https://s3.example.com/health/ready |
+  jq -se 'length == 3 and .[1] == 200 and (.[2].age // ["0"]) == ["0"] and
+    (.[2]["content-type"][0] | split(";")[0] | ascii_downcase) == "application/json" and
+    .[0].status == "ok" and .[0].ready == true'
+
+curl -fsS --max-time 5 -H 'Cache-Control: no-cache' \
+  -w '\n%{http_code}\n%{header_json}' https://console.example.com/health/ready |
+  jq -se 'length == 3 and .[1] == 200 and (.[2].age // ["0"]) == ["0"] and
+    (.[2]["content-type"][0] | split(";")[0] | ascii_downcase) == "application/json" and
+    .[0] == {"ready":true} and .[2]["cache-control"][0] == "no-store"'
 ```
 
 Configurez les clients S3 avec `https://s3.example.com` comme point de terminaison et activez l’adressage de type chemin (path-style). Ouvrez `https://console.example.com/rustfs/console/` pour vous connecter à la Console.

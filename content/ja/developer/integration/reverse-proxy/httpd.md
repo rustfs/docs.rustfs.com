@@ -12,6 +12,8 @@ description: "Apache HTTP Server で TLS を終端し、S3 API と Console を�
 
 Docker ホストに解決されるホスト名に置き換えます。
 
+`console.example.com` へのアクセスは信頼できるクライアントに限定します。この例は管理用の独立した準備状況チェックを前提としています。旧バージョンを切り替える前に、[TLS の振り分けとヘルスチェックの移行](./index.md)を確認してください。
+
 :::warning[S3 はルートパスから公開する]
 
 `/s3/` のようなパスの下に S3 API を公開しないでください。AWS Signature Version 4 はリクエストパスとホストを署名対象に含めるため、どちらかを書き換えると署名済みリクエストが無効になることがあります。Apache は正規化を無効にしない限り、プロキシする URL を書き換えます。この構成では `nocanon` で正規化を無効にしています。
@@ -174,7 +176,7 @@ services:
     restart: unless-stopped
     depends_on:
       rustfs:
-        condition: service_healthy
+        condition: service_started
     ports:
       - "80:80"
       - "443:443"
@@ -191,6 +193,7 @@ services:
       RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY}
       RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY}
       RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_ADMIN_LEGACY_ON_S3: "false"
       RUSTFS_ADDRESS: ":9000"
       RUSTFS_CONSOLE_ADDRESS: ":9001"
       RUSTFS_OBS_LOGGER_LEVEL: error
@@ -200,12 +203,6 @@ services:
       - "9001"
     volumes:
       - rustfs-data:/data
-    healthcheck:
-      test: ["CMD-SHELL", "curl --fail http://127.0.0.1:9000/health/ready && curl --fail http://127.0.0.1:9001/rustfs/console/health"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 30s
     networks:
       - rustfs
 
@@ -246,7 +243,7 @@ docker compose up -d httpd
 docker compose ps
 ```
 
-サービスが正常に起動しない場合は、ログを確認します。
+Compose は RustFS の起動後にプロキシを起動します。各接続先を個別に監視し、チェックに失敗した場合はログを確認してください。
 
 ```bash
 docker compose logs httpd
@@ -255,11 +252,20 @@ docker compose logs rustfs
 
 ## 7. 両方のエンドポイントを確認する
 
-公開 HTTPS ホスト名経由で API と Console を確認します。
+curl と jq を使って、S3 と管理用エンドポイントの準備状況を個別に確認します。どちらのコマンドも `true` を出力します。
 
 ```bash
-curl --fail https://s3.example.com/health/ready
-curl --fail https://console.example.com/rustfs/console/health
+curl -fsS --max-time 5 -H 'Cache-Control: no-cache' \
+  -w '\n%{http_code}\n%{header_json}' https://s3.example.com/health/ready |
+  jq -se 'length == 3 and .[1] == 200 and (.[2].age // ["0"]) == ["0"] and
+    (.[2]["content-type"][0] | split(";")[0] | ascii_downcase) == "application/json" and
+    .[0].status == "ok" and .[0].ready == true'
+
+curl -fsS --max-time 5 -H 'Cache-Control: no-cache' \
+  -w '\n%{http_code}\n%{header_json}' https://console.example.com/health/ready |
+  jq -se 'length == 3 and .[1] == 200 and (.[2].age // ["0"]) == ["0"] and
+    (.[2]["content-type"][0] | split(";")[0] | ascii_downcase) == "application/json" and
+    .[0] == {"ready":true} and .[2]["cache-control"][0] == "no-store"'
 ```
 
 S3 クライアントのエンドポイントを `https://s3.example.com` に設定し、パススタイルアクセスを有効にします。`https://console.example.com/rustfs/console/` を開いて Console にサインインします。

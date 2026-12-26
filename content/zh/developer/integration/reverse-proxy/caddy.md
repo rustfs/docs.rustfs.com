@@ -12,6 +12,8 @@ description: "将 RustFS 部署在 Caddy 之后，并为独立的 S3 API 和控�
 
 请将它们替换为你的公网主机名。Caddy 默认的 ACME 质询要求端口 `80` 和 `443` 可从外部访问。
 
+仅允许受信客户端访问 `console.example.com`。示例要求管理端支持独立就绪检查。升级旧部署前请先核对 [TLS 分流与探针迁移](./index.md)。
+
 :::warning[从根路径提供 S3 服务]
 
 不要在 `/s3/` 等路径下发布 S3 API。AWS Signature Version 4 会将请求路径和主机纳入签名，因此重写任一值都可能导致签名请求失效。
@@ -53,6 +55,7 @@ RUSTFS_SECRET_KEY=<your-secret-key>
 {$S3_HOSTNAME} {
 		reverse_proxy rustfs:9000 {
 				health_uri /health/ready
+				health_status 200
 				health_interval 10s
 				health_timeout 5s
 				health_fails 3
@@ -63,7 +66,8 @@ RUSTFS_SECRET_KEY=<your-secret-key>
 
 {$CONSOLE_HOSTNAME} {
 		reverse_proxy rustfs:9001 {
-				health_uri /rustfs/console/health
+				health_uri /health/ready
+				health_status 200
 				health_interval 10s
 				health_timeout 5s
 				health_fails 3
@@ -86,7 +90,7 @@ services:
     restart: unless-stopped
     depends_on:
       rustfs:
-        condition: service_healthy
+        condition: service_started
     environment:
       S3_HOSTNAME: ${S3_HOSTNAME}
       CONSOLE_HOSTNAME: ${CONSOLE_HOSTNAME}
@@ -109,6 +113,7 @@ services:
       RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY}
       RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY}
       RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_ADMIN_LEGACY_ON_S3: "false"
       RUSTFS_ADDRESS: ":9000"
       RUSTFS_CONSOLE_ADDRESS: ":9001"
       RUSTFS_OBS_LOGGER_LEVEL: error
@@ -118,12 +123,6 @@ services:
       - "9001"
     volumes:
       - rustfs-data:/data
-    healthcheck:
-      test: ["CMD-SHELL", "curl --fail http://127.0.0.1:9000/health/ready && curl --fail http://127.0.0.1:9001/rustfs/console/health"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 30s
     networks:
       - rustfs
 
@@ -165,11 +164,20 @@ Caddy 会在后台获取证书，并将 HTTP 请求重定向到 HTTPS。如果�
 
 ## 6. 验证两个端点
 
-通过各自的公网 HTTPS 主机名验证 API 和控制台：
+用 curl 和 jq 分别检查 S3 和管理端是否就绪。两条命令都应输出 `true`。
 
 ```bash
-curl --fail https://s3.example.com/health/ready
-curl --fail https://console.example.com/rustfs/console/health
+curl -fsS --max-time 5 -H 'Cache-Control: no-cache' \
+  -w '\n%{http_code}\n%{header_json}' https://s3.example.com/health/ready |
+  jq -se 'length == 3 and .[1] == 200 and (.[2].age // ["0"]) == ["0"] and
+    (.[2]["content-type"][0] | split(";")[0] | ascii_downcase) == "application/json" and
+    .[0].status == "ok" and .[0].ready == true'
+
+curl -fsS --max-time 5 -H 'Cache-Control: no-cache' \
+  -w '\n%{http_code}\n%{header_json}' https://console.example.com/health/ready |
+  jq -se 'length == 3 and .[1] == 200 and (.[2].age // ["0"]) == ["0"] and
+    (.[2]["content-type"][0] | split(";")[0] | ascii_downcase) == "application/json" and
+    .[0] == {"ready":true} and .[2]["cache-control"][0] == "no-store"'
 ```
 
 将 S3 客户端端点配置为 `https://s3.example.com` 并启用路径式寻址，然后打开 `https://console.example.com/rustfs/console/` 登录控制台。
@@ -183,6 +191,7 @@ curl --fail https://console.example.com/rustfs/console/health
 		reverse_proxy node1.example.net:9000 node2.example.net:9000 node3.example.net:9000 node4.example.net:9000 {
 				lb_policy least_conn
 				health_uri /health/ready
+				health_status 200
 				health_interval 10s
 				health_timeout 5s
 				lb_try_duration 5s
@@ -192,7 +201,8 @@ curl --fail https://console.example.com/rustfs/console/health
 {$CONSOLE_HOSTNAME} {
 		reverse_proxy node1.example.net:9001 node2.example.net:9001 node3.example.net:9001 node4.example.net:9001 {
 				lb_policy cookie rustfs_console <your-cookie-secret>
-				health_uri /rustfs/console/health
+				health_uri /health/ready
+				health_status 200
 				health_interval 10s
 				health_timeout 5s
 				lb_try_duration 5s

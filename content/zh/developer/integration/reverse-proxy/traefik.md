@@ -12,6 +12,8 @@ description: "将 RustFS 部署在 Traefik 之后，并为独立的 S3 API 和�
 
 请将它们替换为你的公网主机名。ACME HTTP-01 质询要求端口 `80` 和 `443` 可从外部访问。
 
+仅允许受信客户端访问 `console.example.com`。示例要求管理端支持独立就绪检查。升级旧部署前请先核对 [TLS 分流与探针迁移](./index.md)。
+
 :::warning[从根路径提供 S3 服务]
 
 不要在 `/s3/` 等路径下发布 S3 API。AWS Signature Version 4 会将请求路径和主机纳入签名，因此重写任一值都可能导致签名请求失效。
@@ -83,6 +85,7 @@ services:
       RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY}
       RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY}
       RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_ADMIN_LEGACY_ON_S3: "false"
       RUSTFS_ADDRESS: ":9000"
       RUSTFS_CONSOLE_ADDRESS: ":9001"
       RUSTFS_OBS_LOGGER_LEVEL: error
@@ -92,12 +95,6 @@ services:
       - "9001"
     volumes:
       - rustfs-data:/data
-    healthcheck:
-      test: ["CMD-SHELL", "curl --fail http://127.0.0.1:9000/health/ready && curl --fail http://127.0.0.1:9001/rustfs/console/health"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 30s
     labels:
       - traefik.enable=true
       - traefik.docker.network=rustfs
@@ -108,6 +105,9 @@ services:
       - traefik.http.routers.rustfs-s3.service=rustfs-s3
       - traefik.http.services.rustfs-s3.loadbalancer.server.port=9000
       - traefik.http.services.rustfs-s3.loadbalancer.passhostheader=true
+      - traefik.http.services.rustfs-s3.loadbalancer.healthcheck.path=/health/ready
+      - traefik.http.services.rustfs-s3.loadbalancer.healthcheck.status=200
+      - traefik.http.services.rustfs-s3.loadbalancer.healthcheck.followredirects=false
       - traefik.http.routers.rustfs-console.rule=Host(`${CONSOLE_HOSTNAME}`)
       - traefik.http.routers.rustfs-console.entrypoints=websecure
       - traefik.http.routers.rustfs-console.tls=true
@@ -115,6 +115,9 @@ services:
       - traefik.http.routers.rustfs-console.service=rustfs-console
       - traefik.http.services.rustfs-console.loadbalancer.server.port=9001
       - traefik.http.services.rustfs-console.loadbalancer.passhostheader=true
+      - traefik.http.services.rustfs-console.loadbalancer.healthcheck.path=/health/ready
+      - traefik.http.services.rustfs-console.loadbalancer.healthcheck.status=200
+      - traefik.http.services.rustfs-console.loadbalancer.healthcheck.followredirects=false
     networks:
       - rustfs
 
@@ -159,11 +162,20 @@ docker compose logs --follow traefik
 
 ## 5. 验证两个端点
 
-通过 Traefik 验证 S3 API 就绪状态端点和控制台健康检查端点：
+用 curl 和 jq 分别检查 S3 和管理端是否就绪。两条命令都应输出 `true`。
 
 ```bash
-curl --fail https://s3.example.com/health/ready
-curl --fail https://console.example.com/rustfs/console/health
+curl -fsS --max-time 5 -H 'Cache-Control: no-cache' \
+  -w '\n%{http_code}\n%{header_json}' https://s3.example.com/health/ready |
+  jq -se 'length == 3 and .[1] == 200 and (.[2].age // ["0"]) == ["0"] and
+    (.[2]["content-type"][0] | split(";")[0] | ascii_downcase) == "application/json" and
+    .[0].status == "ok" and .[0].ready == true'
+
+curl -fsS --max-time 5 -H 'Cache-Control: no-cache' \
+  -w '\n%{http_code}\n%{header_json}' https://console.example.com/health/ready |
+  jq -se 'length == 3 and .[1] == 200 and (.[2].age // ["0"]) == ["0"] and
+    (.[2]["content-type"][0] | split(";")[0] | ascii_downcase) == "application/json" and
+    .[0] == {"ready":true} and .[2]["cache-control"][0] == "no-store"'
 ```
 
 将 S3 客户端端点配置为 `https://s3.example.com` 并启用路径式寻址，然后打开 `https://console.example.com/rustfs/console/` 登录控制台。
@@ -210,6 +222,8 @@ http:
         passHostHeader: true
         healthCheck:
           path: /health/ready
+          status: 200
+          followRedirects: false
           interval: 10s
           timeout: 5s
         servers:
@@ -226,7 +240,9 @@ http:
             secure: true
             httpOnly: true
         healthCheck:
-          path: /rustfs/console/health
+          path: /health/ready
+          status: 200
+          followRedirects: false
           interval: 10s
           timeout: 5s
         servers:

@@ -12,6 +12,8 @@ This guide uses these example hostnames:
 
 Replace them with your public hostnames. The ACME HTTP-01 challenge requires inbound access to ports `80` and `443`.
 
+Restrict `console.example.com` to trusted clients. The examples assume independent management readiness. Check [TLS routing and probe migration](./index.md) before switching an older deployment.
+
 :::warning[Serve S3 from the root path]
 
 Do not publish the S3 API under a path such as `/s3/`. AWS Signature Version 4 includes the request path and host, so rewriting either value can invalidate signed requests.
@@ -83,6 +85,7 @@ services:
       RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY}
       RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY}
       RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_ADMIN_LEGACY_ON_S3: "false"
       RUSTFS_ADDRESS: ":9000"
       RUSTFS_CONSOLE_ADDRESS: ":9001"
       RUSTFS_OBS_LOGGER_LEVEL: error
@@ -92,12 +95,6 @@ services:
       - "9001"
     volumes:
       - rustfs-data:/data
-    healthcheck:
-      test: ["CMD-SHELL", "curl --fail http://127.0.0.1:9000/health/ready && curl --fail http://127.0.0.1:9001/rustfs/console/health"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 30s
     labels:
       - traefik.enable=true
       - traefik.docker.network=rustfs
@@ -108,6 +105,9 @@ services:
       - traefik.http.routers.rustfs-s3.service=rustfs-s3
       - traefik.http.services.rustfs-s3.loadbalancer.server.port=9000
       - traefik.http.services.rustfs-s3.loadbalancer.passhostheader=true
+      - traefik.http.services.rustfs-s3.loadbalancer.healthcheck.path=/health/ready
+      - traefik.http.services.rustfs-s3.loadbalancer.healthcheck.status=200
+      - traefik.http.services.rustfs-s3.loadbalancer.healthcheck.followredirects=false
       - traefik.http.routers.rustfs-console.rule=Host(`${CONSOLE_HOSTNAME}`)
       - traefik.http.routers.rustfs-console.entrypoints=websecure
       - traefik.http.routers.rustfs-console.tls=true
@@ -115,6 +115,9 @@ services:
       - traefik.http.routers.rustfs-console.service=rustfs-console
       - traefik.http.services.rustfs-console.loadbalancer.server.port=9001
       - traefik.http.services.rustfs-console.loadbalancer.passhostheader=true
+      - traefik.http.services.rustfs-console.loadbalancer.healthcheck.path=/health/ready
+      - traefik.http.services.rustfs-console.loadbalancer.healthcheck.status=200
+      - traefik.http.services.rustfs-console.loadbalancer.healthcheck.followredirects=false
     networks:
       - rustfs
 
@@ -159,11 +162,20 @@ If certificate issuance fails, confirm that both DNS records resolve to this hos
 
 ## 5. Verify both endpoints
 
-Verify the S3 API readiness endpoint and Console health endpoint through Traefik:
+Check S3 and management readiness separately. With curl and jq, each command should print `true`.
 
 ```bash
-curl --fail https://s3.example.com/health/ready
-curl --fail https://console.example.com/rustfs/console/health
+curl -fsS --max-time 5 -H 'Cache-Control: no-cache' \
+  -w '\n%{http_code}\n%{header_json}' https://s3.example.com/health/ready |
+  jq -se 'length == 3 and .[1] == 200 and (.[2].age // ["0"]) == ["0"] and
+    (.[2]["content-type"][0] | split(";")[0] | ascii_downcase) == "application/json" and
+    .[0].status == "ok" and .[0].ready == true'
+
+curl -fsS --max-time 5 -H 'Cache-Control: no-cache' \
+  -w '\n%{http_code}\n%{header_json}' https://console.example.com/health/ready |
+  jq -se 'length == 3 and .[1] == 200 and (.[2].age // ["0"]) == ["0"] and
+    (.[2]["content-type"][0] | split(";")[0] | ascii_downcase) == "application/json" and
+    .[0] == {"ready":true} and .[2]["cache-control"][0] == "no-store"'
 ```
 
 Configure S3 clients with `https://s3.example.com` as the endpoint and enable path-style addressing. Open `https://console.example.com/rustfs/console/` to sign in to the Console.
@@ -210,6 +222,8 @@ http:
         passHostHeader: true
         healthCheck:
           path: /health/ready
+          status: 200
+          followRedirects: false
           interval: 10s
           timeout: 5s
         servers:
@@ -226,7 +240,9 @@ http:
             secure: true
             httpOnly: true
         healthCheck:
-          path: /rustfs/console/health
+          path: /health/ready
+          status: 200
+          followRedirects: false
           interval: 10s
           timeout: 5s
         servers:

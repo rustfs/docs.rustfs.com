@@ -12,6 +12,8 @@ Diese Anleitung verwendet die folgenden Beispiel-Hostnamen:
 
 Ersetzen Sie sie durch Hostnamen, die auf den Docker-Host zeigen.
 
+Beschränken Sie den Zugriff auf `console.example.com` auf vertrauenswürdige Clients. Die Beispiele setzen eine eigene Bereitschaftsprüfung für die Verwaltung voraus. Beachten Sie bei älteren Installationen die Hinweise zu [TLS-Routing und Umstellung der Prüfungen](./index.md).
+
 :::warning[S3 unter dem Wurzelpfad bereitstellen]
 
 Veröffentlichen Sie die S3-API nicht unter einem Pfad wie `/s3/`. AWS Signature Version 4 enthält den Anfragepfad und den Host, daher kann das Umschreiben eines der beiden Werte signierte Anfragen ungültig machen.
@@ -91,7 +93,7 @@ backend rustfs_s3
 backend rustfs_console
     balance leastconn
     cookie RUSTFS_CONSOLE insert indirect nocache secure httponly
-    option httpchk GET /rustfs/console/health
+    option httpchk GET /health/ready
     http-check expect status 200
     server rustfs rustfs:9001 check inter 10s fall 3 rise 2 cookie rustfs
 ```
@@ -111,7 +113,7 @@ services:
     restart: unless-stopped
     depends_on:
       rustfs:
-        condition: service_healthy
+        condition: service_started
     ports:
       - "80:80"
       - "443:443"
@@ -128,6 +130,7 @@ services:
       RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY}
       RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY}
       RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_ADMIN_LEGACY_ON_S3: "false"
       RUSTFS_ADDRESS: ":9000"
       RUSTFS_CONSOLE_ADDRESS: ":9001"
       RUSTFS_OBS_LOGGER_LEVEL: error
@@ -137,12 +140,6 @@ services:
       - "9001"
     volumes:
       - rustfs-data:/data
-    healthcheck:
-      test: ["CMD-SHELL", "curl --fail http://127.0.0.1:9000/health/ready && curl --fail http://127.0.0.1:9001/rustfs/console/health"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 30s
     networks:
       - rustfs
 
@@ -177,7 +174,7 @@ docker compose up -d haproxy
 docker compose ps
 ```
 
-Wenn ein Dienst die Integritätsprüfung nicht besteht, prüfen Sie seine Logs:
+Compose startet den Proxy, sobald RustFS gestartet ist. Überwachen Sie die Backends getrennt und prüfen Sie bei Fehlern die Protokolle.
 
 ```bash
 docker compose logs haproxy
@@ -186,11 +183,20 @@ docker compose logs rustfs
 
 ## 6. Beide Endpunkte prüfen
 
-Prüfen Sie die API und die Console über ihre öffentlichen HTTPS-Hostnamen:
+Prüfen Sie die Bereitschaft von S3 und Verwaltung getrennt mit curl und jq. Beide Befehle müssen `true` ausgeben.
 
 ```bash
-curl --fail https://s3.example.com/health/ready
-curl --fail https://console.example.com/rustfs/console/health
+curl -fsS --max-time 5 -H 'Cache-Control: no-cache' \
+  -w '\n%{http_code}\n%{header_json}' https://s3.example.com/health/ready |
+  jq -se 'length == 3 and .[1] == 200 and (.[2].age // ["0"]) == ["0"] and
+    (.[2]["content-type"][0] | split(";")[0] | ascii_downcase) == "application/json" and
+    .[0].status == "ok" and .[0].ready == true'
+
+curl -fsS --max-time 5 -H 'Cache-Control: no-cache' \
+  -w '\n%{http_code}\n%{header_json}' https://console.example.com/health/ready |
+  jq -se 'length == 3 and .[1] == 200 and (.[2].age // ["0"]) == ["0"] and
+    (.[2]["content-type"][0] | split(";")[0] | ascii_downcase) == "application/json" and
+    .[0] == {"ready":true} and .[2]["cache-control"][0] == "no-store"'
 ```
 
 Konfigurieren Sie S3-Clients mit `https://s3.example.com` als Endpunkt und aktivieren Sie pfadbasierte Adressierung (Path-Style). Öffnen Sie `https://console.example.com/rustfs/console/`, um sich an der Console anzumelden.
@@ -219,7 +225,7 @@ backend rustfs_s3
 backend rustfs_console
 		balance leastconn
 		cookie RUSTFS_CONSOLE insert indirect nocache secure httponly
-		option httpchk GET /rustfs/console/health
+		option httpchk GET /health/ready
 		http-check expect status 200
 		server node1 node1.example.net:9001 check inter 10s fall 3 rise 2 cookie node1
 		server node2 node2.example.net:9001 check inter 10s fall 3 rise 2 cookie node2

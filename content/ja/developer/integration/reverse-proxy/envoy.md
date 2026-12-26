@@ -12,6 +12,8 @@ description: "Envoy をリバースプロキシとして TLS を終端し、S3 A
 
 Docker ホストに解決されるホスト名に置き換えます。
 
+`console.example.com` へのアクセスは信頼できるクライアントに限定します。この例は管理用の独立した準備状況チェックを前提としています。旧バージョンを切り替える前に、[TLS の振り分けとヘルスチェックの移行](./index.md)を確認してください。
+
 :::warning[S3 はルートパスから公開する]
 
 `/s3/` のようなパスの下に S3 API を公開しないでください。AWS Signature Version 4 はリクエストパスとホストを署名対象に含めるため、どちらかを書き換えると署名済みリクエストが無効になることがあります。Envoy は受信した `Host` ヘッダーを変更せずに転送するため、署名は有効なままです。
@@ -90,6 +92,14 @@ static_resources:
     connect_timeout: 5s
     type: STRICT_DNS
     lb_policy: ROUND_ROBIN
+    common_lb_config:
+      healthy_panic_threshold: {value: 0}
+    health_checks:
+    - timeout: 5s
+      interval: 10s
+      unhealthy_threshold: 3
+      healthy_threshold: 2
+      http_health_check: {path: /health/ready}
     load_assignment:
       cluster_name: rustfs_s3
       endpoints:
@@ -99,6 +109,14 @@ static_resources:
     connect_timeout: 5s
     type: STRICT_DNS
     lb_policy: ROUND_ROBIN
+    common_lb_config:
+      healthy_panic_threshold: {value: 0}
+    health_checks:
+    - timeout: 5s
+      interval: 10s
+      unhealthy_threshold: 3
+      healthy_threshold: 2
+      http_health_check: {path: /health/ready}
     load_assignment:
       cluster_name: rustfs_console
       endpoints:
@@ -121,19 +139,20 @@ docker run -d --name envoy --network oo-rustfs_default -p 8443:8443 \
 
 ## 4. 両方のエンドポイントを確認する
 
-`curl --resolve` で例示ホスト名をプロキシへ向けます（本番環境では DNS で名前解決します）。
+curl と jq を使って、S3 と管理用エンドポイントの準備状況を個別に確認します。どちらのコマンドも `true` を出力します。
 
 ```bash
-curl -sk --resolve s3.example.com:8443:127.0.0.1 \
-  https://s3.example.com:8443/health/ready -o /dev/null -w "s3 api: %{http_code}\n"
+curl -fsS --max-time 5 --cacert certs/fullchain.pem --resolve s3.example.com:8443:127.0.0.1 -H 'Cache-Control: no-cache' \
+  -w '\n%{http_code}\n%{header_json}' https://s3.example.com:8443/health/ready |
+  jq -se 'length == 3 and .[1] == 200 and (.[2].age // ["0"]) == ["0"] and
+    (.[2]["content-type"][0] | split(";")[0] | ascii_downcase) == "application/json" and
+    .[0].status == "ok" and .[0].ready == true'
 
-curl -sk --resolve console.example.com:8443:127.0.0.1 \
-  https://console.example.com:8443/rustfs/console/ -o /dev/null -w "console: %{http_code}\n"
-```
-
-```text
-s3 api: 200
-console: 200
+curl -fsS --max-time 5 --cacert certs/fullchain.pem --resolve console.example.com:8443:127.0.0.1 -H 'Cache-Control: no-cache' \
+  -w '\n%{http_code}\n%{header_json}' https://console.example.com:8443/health/ready |
+  jq -se 'length == 3 and .[1] == 200 and (.[2].age // ["0"]) == ["0"] and
+    (.[2]["content-type"][0] | split(";")[0] | ascii_downcase) == "application/json" and
+    .[0] == {"ready":true} and .[2]["cache-control"][0] == "no-store"'
 ```
 
 証明書が自己署名のため、`-k` は証明書の検証を省略します。信頼された証明書を使う場合は、このフラグを外します。
@@ -163,6 +182,14 @@ Envoy が元の `Host` ヘッダーを RustFS へ転送するため、署名の�
     connect_timeout: 5s
     type: STRICT_DNS
     lb_policy: ROUND_ROBIN
+    common_lb_config:
+      healthy_panic_threshold: {value: 0}
+    health_checks:
+    - timeout: 5s
+      interval: 10s
+      unhealthy_threshold: 3
+      healthy_threshold: 2
+      http_health_check: {path: /health/ready}
     load_assignment:
       cluster_name: rustfs_s3
       endpoints:

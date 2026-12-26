@@ -12,6 +12,8 @@ description: "自動 HTTPS に対応した Caddy をリバースプロキシと�
 
 公開するホスト名に置き換えます。Caddy のデフォルトの ACME チャレンジでは、ポート `80` と `443` への着信アクセスが必要です。
 
+`console.example.com` へのアクセスは信頼できるクライアントに限定します。この例は管理用の独立した準備状況チェックを前提としています。旧バージョンを切り替える前に、[TLS の振り分けとヘルスチェックの移行](./index.md)を確認してください。
+
 :::warning[S3 はルートパスから公開する]
 
 `/s3/` のようなパスの下に S3 API を公開しないでください。AWS Signature Version 4 はリクエストパスとホストを署名対象に含めるため、どちらかを書き換えると署名済みリクエストが無効になることがあります。
@@ -53,6 +55,7 @@ RustFS のエンドポイントごとに、サイトブロックを 1 つ持つ 
 {$S3_HOSTNAME} {
 		reverse_proxy rustfs:9000 {
 				health_uri /health/ready
+				health_status 200
 				health_interval 10s
 				health_timeout 5s
 				health_fails 3
@@ -63,7 +66,8 @@ RustFS のエンドポイントごとに、サイトブロックを 1 つ持つ 
 
 {$CONSOLE_HOSTNAME} {
 		reverse_proxy rustfs:9001 {
-				health_uri /rustfs/console/health
+				health_uri /health/ready
+				health_status 200
 				health_interval 10s
 				health_timeout 5s
 				health_fails 3
@@ -86,7 +90,7 @@ services:
     restart: unless-stopped
     depends_on:
       rustfs:
-        condition: service_healthy
+        condition: service_started
     environment:
       S3_HOSTNAME: ${S3_HOSTNAME}
       CONSOLE_HOSTNAME: ${CONSOLE_HOSTNAME}
@@ -109,6 +113,7 @@ services:
       RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY}
       RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY}
       RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_ADMIN_LEGACY_ON_S3: "false"
       RUSTFS_ADDRESS: ":9000"
       RUSTFS_CONSOLE_ADDRESS: ":9001"
       RUSTFS_OBS_LOGGER_LEVEL: error
@@ -118,12 +123,6 @@ services:
       - "9001"
     volumes:
       - rustfs-data:/data
-    healthcheck:
-      test: ["CMD-SHELL", "curl --fail http://127.0.0.1:9000/health/ready && curl --fail http://127.0.0.1:9001/rustfs/console/health"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 30s
     networks:
       - rustfs
 
@@ -165,11 +164,20 @@ Caddy はバックグラウンドで証明書を取得し、HTTP リクエスト
 
 ## 6. 両方のエンドポイントを確認する
 
-公開 HTTPS ホスト名経由で API と Console を確認します。
+curl と jq を使って、S3 と管理用エンドポイントの準備状況を個別に確認します。どちらのコマンドも `true` を出力します。
 
 ```bash
-curl --fail https://s3.example.com/health/ready
-curl --fail https://console.example.com/rustfs/console/health
+curl -fsS --max-time 5 -H 'Cache-Control: no-cache' \
+  -w '\n%{http_code}\n%{header_json}' https://s3.example.com/health/ready |
+  jq -se 'length == 3 and .[1] == 200 and (.[2].age // ["0"]) == ["0"] and
+    (.[2]["content-type"][0] | split(";")[0] | ascii_downcase) == "application/json" and
+    .[0].status == "ok" and .[0].ready == true'
+
+curl -fsS --max-time 5 -H 'Cache-Control: no-cache' \
+  -w '\n%{http_code}\n%{header_json}' https://console.example.com/health/ready |
+  jq -se 'length == 3 and .[1] == 200 and (.[2].age // ["0"]) == ["0"] and
+    (.[2]["content-type"][0] | split(";")[0] | ascii_downcase) == "application/json" and
+    .[0] == {"ready":true} and .[2]["cache-control"][0] == "no-store"'
 ```
 
 S3 クライアントのエンドポイントを `https://s3.example.com` に設定し、パススタイルアクセスを有効にします。`https://console.example.com/rustfs/console/` を開いて Console にサインインします。
@@ -183,6 +191,7 @@ S3 クライアントのエンドポイントを `https://s3.example.com` に設
 		reverse_proxy node1.example.net:9000 node2.example.net:9000 node3.example.net:9000 node4.example.net:9000 {
 				lb_policy least_conn
 				health_uri /health/ready
+				health_status 200
 				health_interval 10s
 				health_timeout 5s
 				lb_try_duration 5s
@@ -192,7 +201,8 @@ S3 クライアントのエンドポイントを `https://s3.example.com` に設
 {$CONSOLE_HOSTNAME} {
 		reverse_proxy node1.example.net:9001 node2.example.net:9001 node3.example.net:9001 node4.example.net:9001 {
 				lb_policy cookie rustfs_console <your-cookie-secret>
-				health_uri /rustfs/console/health
+				health_uri /health/ready
+				health_status 200
 				health_interval 10s
 				health_timeout 5s
 				lb_try_duration 5s

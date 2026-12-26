@@ -12,6 +12,8 @@ description: "将 RustFS 部署在 Envoy 之后，通过终结 TLS 的独立路�
 
 请将其替换为解析到 Docker 主机的主机名。
 
+仅允许受信客户端访问 `console.example.com`。示例要求管理端支持独立就绪检查。升级旧部署前请先核对 [TLS 分流与探针迁移](./index.md)。
+
 :::warning[从根路径提供 S3 服务]
 
 不要在 `/s3/` 等路径下发布 S3 API。AWS Signature Version 4 会将请求路径与主机纳入签名，改写任一值都可能导致签名失效。Envoy 会原样转发传入的 `Host` 请求头，从而确保签名有效。
@@ -90,6 +92,14 @@ static_resources:
     connect_timeout: 5s
     type: STRICT_DNS
     lb_policy: ROUND_ROBIN
+    common_lb_config:
+      healthy_panic_threshold: {value: 0}
+    health_checks:
+    - timeout: 5s
+      interval: 10s
+      unhealthy_threshold: 3
+      healthy_threshold: 2
+      http_health_check: {path: /health/ready}
     load_assignment:
       cluster_name: rustfs_s3
       endpoints:
@@ -99,6 +109,14 @@ static_resources:
     connect_timeout: 5s
     type: STRICT_DNS
     lb_policy: ROUND_ROBIN
+    common_lb_config:
+      healthy_panic_threshold: {value: 0}
+    health_checks:
+    - timeout: 5s
+      interval: 10s
+      unhealthy_threshold: 3
+      healthy_threshold: 2
+      http_health_check: {path: /health/ready}
     load_assignment:
       cluster_name: rustfs_console
       endpoints:
@@ -121,19 +139,20 @@ docker run -d --name envoy --network oo-rustfs_default -p 8443:8443 \
 
 ## 4. 验证两个端点
 
-用 `curl --resolve` 把示例主机名指向代理（生产环境由 DNS 完成）：
+用 curl 和 jq 分别检查 S3 和管理端是否就绪。两条命令都应输出 `true`。
 
 ```bash
-curl -sk --resolve s3.example.com:8443:127.0.0.1 \
-  https://s3.example.com:8443/health/ready -o /dev/null -w "s3 api: %{http_code}\n"
+curl -fsS --max-time 5 --cacert certs/fullchain.pem --resolve s3.example.com:8443:127.0.0.1 -H 'Cache-Control: no-cache' \
+  -w '\n%{http_code}\n%{header_json}' https://s3.example.com:8443/health/ready |
+  jq -se 'length == 3 and .[1] == 200 and (.[2].age // ["0"]) == ["0"] and
+    (.[2]["content-type"][0] | split(";")[0] | ascii_downcase) == "application/json" and
+    .[0].status == "ok" and .[0].ready == true'
 
-curl -sk --resolve console.example.com:8443:127.0.0.1 \
-  https://console.example.com:8443/rustfs/console/ -o /dev/null -w "console: %{http_code}\n"
-```
-
-```text
-s3 api: 200
-console: 200
+curl -fsS --max-time 5 --cacert certs/fullchain.pem --resolve console.example.com:8443:127.0.0.1 -H 'Cache-Control: no-cache' \
+  -w '\n%{http_code}\n%{header_json}' https://console.example.com:8443/health/ready |
+  jq -se 'length == 3 and .[1] == 200 and (.[2].age // ["0"]) == ["0"] and
+    (.[2]["content-type"][0] | split(";")[0] | ascii_downcase) == "application/json" and
+    .[0] == {"ready":true} and .[2]["cache-control"][0] == "no-store"'
 ```
 
 `-k` 用于跳过证书校验（此处为自签名证书）；使用受信任的证书时去掉该参数即可。
@@ -163,6 +182,14 @@ rc ls rustfs-envoy/rclone-demo/
     connect_timeout: 5s
     type: STRICT_DNS
     lb_policy: ROUND_ROBIN
+    common_lb_config:
+      healthy_panic_threshold: {value: 0}
+    health_checks:
+    - timeout: 5s
+      interval: 10s
+      unhealthy_threshold: 3
+      healthy_threshold: 2
+      http_health_check: {path: /health/ready}
     load_assignment:
       cluster_name: rustfs_s3
       endpoints:

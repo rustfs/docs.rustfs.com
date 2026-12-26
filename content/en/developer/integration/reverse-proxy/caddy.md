@@ -12,6 +12,8 @@ This guide uses these example hostnames:
 
 Replace them with your public hostnames. Caddy's default ACME challenges require inbound access to ports `80` and `443`.
 
+Restrict `console.example.com` to trusted clients. The examples assume independent management readiness. Check [TLS routing and probe migration](./index.md) before switching an older deployment.
+
 :::warning[Serve S3 from the root path]
 
 Do not publish the S3 API under a path such as `/s3/`. AWS Signature Version 4 includes the request path and host, so rewriting either value can invalidate signed requests.
@@ -53,6 +55,7 @@ Create a Caddyfile with one site block for each RustFS endpoint:
 {$S3_HOSTNAME} {
 		reverse_proxy rustfs:9000 {
 				health_uri /health/ready
+				health_status 200
 				health_interval 10s
 				health_timeout 5s
 				health_fails 3
@@ -63,7 +66,8 @@ Create a Caddyfile with one site block for each RustFS endpoint:
 
 {$CONSOLE_HOSTNAME} {
 		reverse_proxy rustfs:9001 {
-				health_uri /rustfs/console/health
+				health_uri /health/ready
+				health_status 200
 				health_interval 10s
 				health_timeout 5s
 				health_fails 3
@@ -86,7 +90,7 @@ services:
     restart: unless-stopped
     depends_on:
       rustfs:
-        condition: service_healthy
+        condition: service_started
     environment:
       S3_HOSTNAME: ${S3_HOSTNAME}
       CONSOLE_HOSTNAME: ${CONSOLE_HOSTNAME}
@@ -109,6 +113,7 @@ services:
       RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY}
       RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY}
       RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_ADMIN_LEGACY_ON_S3: "false"
       RUSTFS_ADDRESS: ":9000"
       RUSTFS_CONSOLE_ADDRESS: ":9001"
       RUSTFS_OBS_LOGGER_LEVEL: error
@@ -118,12 +123,6 @@ services:
       - "9001"
     volumes:
       - rustfs-data:/data
-    healthcheck:
-      test: ["CMD-SHELL", "curl --fail http://127.0.0.1:9000/health/ready && curl --fail http://127.0.0.1:9001/rustfs/console/health"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 30s
     networks:
       - rustfs
 
@@ -165,11 +164,20 @@ Caddy obtains certificates in the background and redirects HTTP requests to HTTP
 
 ## 6. Verify both endpoints
 
-Verify the API and Console through their public HTTPS hostnames:
+Check S3 and management readiness separately. With curl and jq, each command should print `true`.
 
 ```bash
-curl --fail https://s3.example.com/health/ready
-curl --fail https://console.example.com/rustfs/console/health
+curl -fsS --max-time 5 -H 'Cache-Control: no-cache' \
+  -w '\n%{http_code}\n%{header_json}' https://s3.example.com/health/ready |
+  jq -se 'length == 3 and .[1] == 200 and (.[2].age // ["0"]) == ["0"] and
+    (.[2]["content-type"][0] | split(";")[0] | ascii_downcase) == "application/json" and
+    .[0].status == "ok" and .[0].ready == true'
+
+curl -fsS --max-time 5 -H 'Cache-Control: no-cache' \
+  -w '\n%{http_code}\n%{header_json}' https://console.example.com/health/ready |
+  jq -se 'length == 3 and .[1] == 200 and (.[2].age // ["0"]) == ["0"] and
+    (.[2]["content-type"][0] | split(";")[0] | ascii_downcase) == "application/json" and
+    .[0] == {"ready":true} and .[2]["cache-control"][0] == "no-store"'
 ```
 
 Configure S3 clients with `https://s3.example.com` as the endpoint and enable path-style addressing. Open `https://console.example.com/rustfs/console/` to sign in to the Console.
@@ -183,6 +191,7 @@ For a distributed RustFS deployment, list every node in the corresponding site b
 		reverse_proxy node1.example.net:9000 node2.example.net:9000 node3.example.net:9000 node4.example.net:9000 {
 				lb_policy least_conn
 				health_uri /health/ready
+				health_status 200
 				health_interval 10s
 				health_timeout 5s
 				lb_try_duration 5s
@@ -192,7 +201,8 @@ For a distributed RustFS deployment, list every node in the corresponding site b
 {$CONSOLE_HOSTNAME} {
 		reverse_proxy node1.example.net:9001 node2.example.net:9001 node3.example.net:9001 node4.example.net:9001 {
 				lb_policy cookie rustfs_console <your-cookie-secret>
-				health_uri /rustfs/console/health
+				health_uri /health/ready
+				health_status 200
 				health_interval 10s
 				health_timeout 5s
 				lb_try_duration 5s
