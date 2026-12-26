@@ -58,9 +58,19 @@ N’ajoutez pas ce fichier au dépôt.
 
 ## 3. Configurer Nginx
 
-Créez la configuration Nginx :
+Signez les requêtes pour le point de terminaison HTTPS public. Le port `80` redirige uniquement les requêtes `GET` et `HEAD` sans paramètres de requête vers les chemins d’accès à la console `/` et `/rustfs/console/`. La table de correspondance n’accepte que les noms d’hôte et les ports indiqués. Si vous changez de port public, adaptez à la fois cette table et le port publié.
 
 ```nginx title="sites/rustfs.conf"
+map "$scheme:$http_host" $rustfs_site {
+    default                         "";
+    http:console.example.com        console.example.com;
+    http:console.example.com:80     console.example.com;
+    https:console.example.com       console.example.com;
+    https:console.example.com:443   console.example.com;
+    https:s3.example.com            s3.example.com;
+    https:s3.example.com:443        s3.example.com;
+}
+
 map $http_upgrade $connection_upgrade {
     default upgrade;
     ''      '';
@@ -77,11 +87,21 @@ upstream rustfs_console {
 }
 
 server {
-    listen 80;
-    listen [::]:80;
-    server_name s3.example.com console.example.com;
+    listen 80 default_server;
+    listen [::]:80 default_server;
+    server_name console.example.com;
 
-    return 301 https://$host$request_uri;
+    if ($rustfs_site != $server_name) { return 400; }
+    if ($request_method !~ ^(GET|HEAD)$) { return 400; }
+    if ($request_uri !~ ^/(rustfs/console/)?$) { return 400; }
+    return 301 https://console.example.com$request_uri;
+}
+
+server {
+    listen 443 ssl default_server;
+    listen [::]:443 ssl default_server;
+    ssl_reject_handshake on;
+    return 400;
 }
 
 server {
@@ -94,6 +114,8 @@ server {
     ssl_certificate_key /etc/nginx/certs/privkey.pem;
 
     ignore_invalid_headers off;
+    if ($rustfs_site != $server_name) { return 400; }
+
     client_max_body_size 0;
     proxy_buffering off;
     proxy_request_buffering off;
@@ -102,7 +124,11 @@ server {
         proxy_http_version 1.1;
         proxy_set_header Host $http_host;
         proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header Forwarded "";
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Host $http_host;
+        proxy_set_header X-Forwarded-Port "";
+        proxy_set_header X-Forwarded-Scheme "";
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_set_header Connection '';
         proxy_cache_convert_head off;
@@ -124,28 +150,42 @@ server {
     ssl_certificate     /etc/nginx/certs/fullchain.pem;
     ssl_certificate_key /etc/nginx/certs/privkey.pem;
 
+    if ($rustfs_site != $server_name) { return 400; }
+
     client_max_body_size 0;
     proxy_buffering off;
     proxy_request_buffering off;
 
+    proxy_http_version 1.1;
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header Forwarded "";
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Host $http_host;
+    proxy_set_header X-Forwarded-Port "";
+    proxy_set_header X-Forwarded-Scheme "";
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $connection_upgrade;
+    proxy_next_upstream off;
+    proxy_connect_timeout 5s;
+    proxy_read_timeout 300s;
+    proxy_send_timeout 300s;
+
+    location = /rustfs/admin/v5/uploads {
+        client_max_body_size 16k;
+        proxy_pass http://rustfs_console;
+    }
+
     location / {
-        proxy_http_version 1.1;
-        proxy_set_header Host $http_host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection $connection_upgrade;
-        proxy_next_upstream off;
-        proxy_connect_timeout 5s;
-        proxy_read_timeout 300s;
-        proxy_send_timeout 300s;
         proxy_pass http://rustfs_console;
     }
 }
 ```
 
-Le serveur S3 conserve l’hôte et le chemin de la requête d’origine, désactive la mise en tampon des requêtes pour les chargements en flux et ne convertit pas les requêtes `HEAD` signées. Le serveur de la Console transmet aussi les en-têtes de mise à niveau WebSocket. Les deux serveurs utilisent un `proxy_connect_timeout` court pour que les requêtes vers un nœud inaccessible échouent rapidement. `proxy_next_upstream off` empêche Nginx d’envoyer la même requête à un autre nœud en cas d’erreur de l’upstream. Les délais de lecture et d’envoi laissent le temps aux transferts volumineux de se terminer.
+Par défaut, [Nginx](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_set_header) affecte la valeur `$proxy_host` à `Host`. Ici, Nginx transmet la valeur validée de `$http_host`, y compris le port s’il est indiqué. Utilisez `proxy_pass` sans URI et évitez les réécritures pour préserver le chemin signé, les barres obliques consécutives et les paramètres encodés. Le proxy frontal reconstruit les en-têtes de transfert à partir de la connexion. Les clients ne peuvent pas choisir le serveur en amont au moyen de ces en-têtes.
+
+Les deux points de terminaison transmettent les requêtes et les réponses en continu. La limite de `16k` s’applique uniquement à la requête JSON de `CreateUpload`. Pour les médias et S3, `client_max_body_size 0` laisse RustFS contrôler la taille. La directive `proxy_next_upstream off` empêche Nginx de renvoyer une requête à un autre nœud en cas d’échec. La console prend aussi en charge le passage au protocole WebSocket. Pour les événements envoyés par le serveur (SSE), fixez `proxy_read_timeout` au-delà du plus long intervalle prévu entre deux événements ou signaux de maintien de la connexion.
 
 ## 4. Créer le fichier Compose
 
@@ -163,10 +203,11 @@ services:
       - "80:80"
       - "443:443"
     volumes:
-      - ./sites/rustfs.conf:/etc/nginx/conf.d/rustfs.conf:ro
+      - ./sites:/etc/nginx/conf.d:ro
       - ./certs:/etc/nginx/certs:ro
     networks:
-      - rustfs
+      rustfs:
+        ipv4_address: 172.28.0.2
 
   rustfs:
     image: rustfs/rustfs:latest
@@ -178,6 +219,8 @@ services:
       RUSTFS_ADMIN_LEGACY_ON_S3: "false"
       RUSTFS_ADDRESS: ":9000"
       RUSTFS_CONSOLE_ADDRESS: ":9001"
+      RUSTFS_TRUSTED_PROXY_NETWORKS: "172.28.0.2"
+      RUSTFS_BROWSER_REDIRECT_URL: "https://console.example.com"
       RUSTFS_OBS_LOGGER_LEVEL: error
       RUSTFS_OBS_LOG_DIRECTORY: /logs
     expose:
@@ -193,9 +236,12 @@ volumes:
 
 networks:
   rustfs:
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
 ```
 
-Seul Nginx publie des ports sur l’hôte. Les ports RustFS `9000` et `9001` restent accessibles à l’intérieur du réseau Compose.
+Seul Nginx publie des ports sur l’hôte. RustFS fait confiance aux adresses transmises par le conteneur Nginx à l’adresse `172.28.0.2`. Si le sous-réseau chevauche un autre réseau, modifiez ensemble le sous-réseau, `ipv4_address` et `RUSTFS_TRUSTED_PROXY_NETWORKS`. Réservez les ports `9000` et `9001` au réseau interne.
 
 ## 5. Valider et démarrer le déploiement
 
@@ -241,7 +287,7 @@ curl -fsS --max-time 5 -H 'Cache-Control: no-cache' \
 
 Configurez les clients S3 avec `https://s3.example.com` comme point de terminaison et activez l’adressage de type chemin (path-style). Ouvrez `https://console.example.com/rustfs/console/` pour vous connecter à la Console.
 
-Lorsque vous remplacez un certificat renouvelé ou une clé renouvelée dans `certs/`, validez la configuration et rechargez Nginx sans interrompre les connexions actives :
+Après avoir remplacé le certificat, vérifiez la configuration et [rechargez Nginx](https://nginx.org/en/docs/control.html). Les anciens processus continuent de traiter les connexions actives. Attendez la fin des transferts longs et des flux SSE avant d’arrêter un serveur en amont.
 
 ```bash
 docker compose exec nginx nginx -t
@@ -272,7 +318,7 @@ upstream rustfs_console {
 }
 ```
 
-L’upstream de la Console utilise l’affinité client, car une connexion OpenID Connect en cours stocke son `state` sur un seul nœud RustFS. Laissez le port `9000` ouvert entre les nœuds RustFS, car le RPC interne des nœuds utilise le même port d’écoute. Gardez ici aussi un `proxy_connect_timeout` court pour que les requêtes vers un nœud inaccessible échouent rapidement.
+Lors d’une connexion par OpenID Connect (OIDC), le nœud qui a émis `state` doit aussi recevoir le rappel. Conservez la même adresse client et la même liste de serveurs en amont pour `ip_hash` jusqu’à la fin de l’authentification. Sur tous les nœuds, attribuez à `RUSTFS_BROWSER_REDIRECT_URL` la même URL publique de la console. Conservez l’URL de rappel exacte enregistrée auprès du fournisseur, y compris le port externe et le préfixe du chemin. Laissez le port `9000` ouvert entre les nœuds pour les appels RPC internes.
 
 ## Étapes suivantes
 

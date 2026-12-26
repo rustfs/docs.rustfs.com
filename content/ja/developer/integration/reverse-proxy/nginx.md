@@ -58,9 +58,19 @@ RUSTFS_SECRET_KEY=<your-secret-key>
 
 ## 3. Nginx を設定する
 
-Nginx の設定を作成します。
+公開 HTTPS エンドポイントを指定してリクエストに署名します。ポート `80` でリダイレクトするのは、コンソールの入口 `/` と `/rustfs/console/` に対するクエリのない `GET` と `HEAD` だけです。マップに登録したホスト名とポートだけを受け付けます。外部ポートを変更する場合は、マップと公開ポートを一緒に変更してください。
 
 ```nginx title="sites/rustfs.conf"
+map "$scheme:$http_host" $rustfs_site {
+    default                         "";
+    http:console.example.com        console.example.com;
+    http:console.example.com:80     console.example.com;
+    https:console.example.com       console.example.com;
+    https:console.example.com:443   console.example.com;
+    https:s3.example.com            s3.example.com;
+    https:s3.example.com:443        s3.example.com;
+}
+
 map $http_upgrade $connection_upgrade {
     default upgrade;
     ''      '';
@@ -77,11 +87,21 @@ upstream rustfs_console {
 }
 
 server {
-    listen 80;
-    listen [::]:80;
-    server_name s3.example.com console.example.com;
+    listen 80 default_server;
+    listen [::]:80 default_server;
+    server_name console.example.com;
 
-    return 301 https://$host$request_uri;
+    if ($rustfs_site != $server_name) { return 400; }
+    if ($request_method !~ ^(GET|HEAD)$) { return 400; }
+    if ($request_uri !~ ^/(rustfs/console/)?$) { return 400; }
+    return 301 https://console.example.com$request_uri;
+}
+
+server {
+    listen 443 ssl default_server;
+    listen [::]:443 ssl default_server;
+    ssl_reject_handshake on;
+    return 400;
 }
 
 server {
@@ -94,6 +114,8 @@ server {
     ssl_certificate_key /etc/nginx/certs/privkey.pem;
 
     ignore_invalid_headers off;
+    if ($rustfs_site != $server_name) { return 400; }
+
     client_max_body_size 0;
     proxy_buffering off;
     proxy_request_buffering off;
@@ -102,7 +124,11 @@ server {
         proxy_http_version 1.1;
         proxy_set_header Host $http_host;
         proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header Forwarded "";
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Host $http_host;
+        proxy_set_header X-Forwarded-Port "";
+        proxy_set_header X-Forwarded-Scheme "";
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_set_header Connection '';
         proxy_cache_convert_head off;
@@ -124,28 +150,42 @@ server {
     ssl_certificate     /etc/nginx/certs/fullchain.pem;
     ssl_certificate_key /etc/nginx/certs/privkey.pem;
 
+    if ($rustfs_site != $server_name) { return 400; }
+
     client_max_body_size 0;
     proxy_buffering off;
     proxy_request_buffering off;
 
+    proxy_http_version 1.1;
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header Forwarded "";
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Host $http_host;
+    proxy_set_header X-Forwarded-Port "";
+    proxy_set_header X-Forwarded-Scheme "";
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $connection_upgrade;
+    proxy_next_upstream off;
+    proxy_connect_timeout 5s;
+    proxy_read_timeout 300s;
+    proxy_send_timeout 300s;
+
+    location = /rustfs/admin/v5/uploads {
+        client_max_body_size 16k;
+        proxy_pass http://rustfs_console;
+    }
+
     location / {
-        proxy_http_version 1.1;
-        proxy_set_header Host $http_host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection $connection_upgrade;
-        proxy_next_upstream off;
-        proxy_connect_timeout 5s;
-        proxy_read_timeout 300s;
-        proxy_send_timeout 300s;
         proxy_pass http://rustfs_console;
     }
 }
 ```
 
-S3 用の server ブロックは、元のホストとリクエストパスを保持し、ストリーミングアップロード向けにリクエストのバッファリングを無効にし、署名済みの `HEAD` リクエストを変換しません。Console 用の server ブロックは、WebSocket のアップグレードヘッダーも転送します。どちらのサーバーも `proxy_connect_timeout` を短く設定し、到達できないノードへのリクエストが速やかに失敗するようにします。`proxy_next_upstream off` を指定すると、上流でエラーが発生しても Nginx は同じリクエストを別のノードに送信しません。読み取りと送信のタイムアウトには、大容量の転送に必要な時間を確保します。
+[Nginx](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_set_header) は、デフォルトで `Host` に `$proxy_host` を設定します。この例では、明示したポートを含む検証済みの `$http_host` を転送します。署名対象のパス、連続するスラッシュ、エンコード済みのクエリをそのまま RustFS に渡すため、`proxy_pass` に URI を追加せず、パスの書き換えも行いません。手前のプロキシが実際の接続情報から転送ヘッダーを生成するため、クライアントが転送ヘッダーで転送先を指定することはできません。
+
+どちらのエンドポイントもリクエストとレスポンスをストリーミングします。`16k` の上限は `CreateUpload` の JSON リクエストだけに適用します。メディアと S3 では `client_max_body_size 0` を指定し、サイズの検査を RustFS に任せます。`proxy_next_upstream off` により、障害時に別のノードへの再送を防ぎます。コンソールは WebSocket へのアップグレードもサポートします。サーバー送信イベント（SSE）では、イベントまたはハートビートの送信間隔が最も長くなる場合を想定し、`proxy_read_timeout` をその間隔より長く設定してください。
 
 ## 4. Compose ファイルを作成する
 
@@ -163,10 +203,11 @@ services:
       - "80:80"
       - "443:443"
     volumes:
-      - ./sites/rustfs.conf:/etc/nginx/conf.d/rustfs.conf:ro
+      - ./sites:/etc/nginx/conf.d:ro
       - ./certs:/etc/nginx/certs:ro
     networks:
-      - rustfs
+      rustfs:
+        ipv4_address: 172.28.0.2
 
   rustfs:
     image: rustfs/rustfs:latest
@@ -178,6 +219,8 @@ services:
       RUSTFS_ADMIN_LEGACY_ON_S3: "false"
       RUSTFS_ADDRESS: ":9000"
       RUSTFS_CONSOLE_ADDRESS: ":9001"
+      RUSTFS_TRUSTED_PROXY_NETWORKS: "172.28.0.2"
+      RUSTFS_BROWSER_REDIRECT_URL: "https://console.example.com"
       RUSTFS_OBS_LOGGER_LEVEL: error
       RUSTFS_OBS_LOG_DIRECTORY: /logs
     expose:
@@ -193,9 +236,12 @@ volumes:
 
 networks:
   rustfs:
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
 ```
 
-ホストのポートを公開するのは Nginx だけです。RustFS のポート `9000` と `9001` には、Compose ネットワークの内部からのみ到達できます。
+ホストにポートを公開するのは Nginx だけです。RustFS は Nginx コンテナ（`172.28.0.2`）が転送するアドレスを信頼します。他のネットワークと重複する場合は、サブネット、`ipv4_address`、`RUSTFS_TRUSTED_PROXY_NETWORKS` を一緒に変更してください。ポート `9000` と `9001` は内部ネットワークのみで使用します。
 
 ## 5. デプロイを検証して起動する
 
@@ -241,7 +287,7 @@ curl -fsS --max-time 5 -H 'Cache-Control: no-cache' \
 
 S3 クライアントのエンドポイントを `https://s3.example.com` に設定し、パススタイルアクセスを有効にします。`https://console.example.com/rustfs/console/` を開いて Console にサインインします。
 
-`certs/` の証明書または鍵を更新したものに差し替えたら、既存の接続を中断せずに Nginx を検証して再読み込みします。
+証明書を更新したら、設定を検証して [Nginx を再読み込み](https://nginx.org/en/docs/control.html)します。既存のワーカープロセスは接続中の処理を続けます。時間のかかる転送や SSE ストリームが終了してから、転送先のノードを停止してください。
 
 ```bash
 docker compose exec nginx nginx -t
@@ -272,7 +318,7 @@ upstream rustfs_console {
 }
 ```
 
-Console のアップストリームでクライアントアフィニティを使用するのは、進行中の OpenID Connect ログインが `state` を 1 台の RustFS ノードに保存するためです。ノード間の内部 RPC は同じリスナーを使うため、RustFS ノード間ではポート `9000` を開けたままにします。ここでも `proxy_connect_timeout` を短く設定し、到達できないノードへのリクエストが速やかに失敗するようにします。
+OpenID Connect（OIDC）でログインするときは、`state` を発行したノードがコールバックを受け取る必要があります。ログインが完了するまで、クライアントのアドレスと `ip_hash` の転送先リストを変更しないでください。各ノードの `RUSTFS_BROWSER_REDIRECT_URL` に同じコンソールの公開 URL を設定します。外部ポートやパスのプレフィックスを含め、プロバイダーに登録したコールバック URL をそのまま使用してください。ノード間の内部 RPC 用にポート `9000` を開放します。
 
 ## 次のステップ
 

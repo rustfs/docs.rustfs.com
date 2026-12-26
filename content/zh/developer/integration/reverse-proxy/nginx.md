@@ -58,9 +58,19 @@ RUSTFS_SECRET_KEY=<your-secret-key>
 
 ## 3. 配置 Nginx
 
-创建 Nginx 配置：
+请使用对外的 HTTPS 地址签名。端口 `80` 仅重定向控制台入口 `/` 和 `/rustfs/console/` 上不带查询参数的 `GET` 与 `HEAD` 请求。映射表只接受列出的主机名和端口。如需改用其他外部端口，请同时修改映射表和发布端口。
 
 ```nginx title="sites/rustfs.conf"
+map "$scheme:$http_host" $rustfs_site {
+    default                         "";
+    http:console.example.com        console.example.com;
+    http:console.example.com:80     console.example.com;
+    https:console.example.com       console.example.com;
+    https:console.example.com:443   console.example.com;
+    https:s3.example.com            s3.example.com;
+    https:s3.example.com:443        s3.example.com;
+}
+
 map $http_upgrade $connection_upgrade {
     default upgrade;
     ''      '';
@@ -77,11 +87,21 @@ upstream rustfs_console {
 }
 
 server {
-    listen 80;
-    listen [::]:80;
-    server_name s3.example.com console.example.com;
+    listen 80 default_server;
+    listen [::]:80 default_server;
+    server_name console.example.com;
 
-    return 301 https://$host$request_uri;
+    if ($rustfs_site != $server_name) { return 400; }
+    if ($request_method !~ ^(GET|HEAD)$) { return 400; }
+    if ($request_uri !~ ^/(rustfs/console/)?$) { return 400; }
+    return 301 https://console.example.com$request_uri;
+}
+
+server {
+    listen 443 ssl default_server;
+    listen [::]:443 ssl default_server;
+    ssl_reject_handshake on;
+    return 400;
 }
 
 server {
@@ -94,6 +114,8 @@ server {
     ssl_certificate_key /etc/nginx/certs/privkey.pem;
 
     ignore_invalid_headers off;
+    if ($rustfs_site != $server_name) { return 400; }
+
     client_max_body_size 0;
     proxy_buffering off;
     proxy_request_buffering off;
@@ -102,7 +124,11 @@ server {
         proxy_http_version 1.1;
         proxy_set_header Host $http_host;
         proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header Forwarded "";
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Host $http_host;
+        proxy_set_header X-Forwarded-Port "";
+        proxy_set_header X-Forwarded-Scheme "";
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_set_header Connection '';
         proxy_cache_convert_head off;
@@ -124,28 +150,42 @@ server {
     ssl_certificate     /etc/nginx/certs/fullchain.pem;
     ssl_certificate_key /etc/nginx/certs/privkey.pem;
 
+    if ($rustfs_site != $server_name) { return 400; }
+
     client_max_body_size 0;
     proxy_buffering off;
     proxy_request_buffering off;
 
+    proxy_http_version 1.1;
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header Forwarded "";
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Host $http_host;
+    proxy_set_header X-Forwarded-Port "";
+    proxy_set_header X-Forwarded-Scheme "";
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $connection_upgrade;
+    proxy_next_upstream off;
+    proxy_connect_timeout 5s;
+    proxy_read_timeout 300s;
+    proxy_send_timeout 300s;
+
+    location = /rustfs/admin/v5/uploads {
+        client_max_body_size 16k;
+        proxy_pass http://rustfs_console;
+    }
+
     location / {
-        proxy_http_version 1.1;
-        proxy_set_header Host $http_host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection $connection_upgrade;
-        proxy_next_upstream off;
-        proxy_connect_timeout 5s;
-        proxy_read_timeout 300s;
-        proxy_send_timeout 300s;
         proxy_pass http://rustfs_console;
     }
 }
 ```
 
-S3 服务器会保留原始主机和请求路径，禁用请求缓冲以支持流式上传，并且不会转换已签名的 `HEAD` 请求。控制台服务器还会转发 WebSocket 升级请求头。两个服务器都设置较短的 `proxy_connect_timeout`，以便在节点不可达时快速返回失败。`proxy_next_upstream off` 避免上游出错后将同一请求再发到另一个节点。读写超时为大文件传输留出时间。
+[Nginx](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_set_header) 默认将 `Host` 设为 `$proxy_host`。这里改为传递校验后的 `$http_host`，保留显式端口。请勿在 `proxy_pass` 后追加 URI 或改写路径，确保签名路径、连续斜线和编码后的查询参数原样到达 RustFS。边缘代理根据实际连接重建转发头，客户端无法通过这些头选择上游。
+
+两个入口均以流式传输请求和响应。`16k` 上限仅适用于 `CreateUpload` 的 JSON 请求。媒体和 S3 入口通过 `client_max_body_size 0` 将大小检查交给 RustFS。`proxy_next_upstream off` 阻止 Nginx 向其他节点重发请求。控制台还支持升级到 WebSocket。使用服务器发送事件（SSE）时，请将 `proxy_read_timeout` 设为大于相邻事件或心跳的最长预期间隔。
 
 ## 4. 创建 Compose 文件
 
@@ -163,10 +203,11 @@ services:
       - "80:80"
       - "443:443"
     volumes:
-      - ./sites/rustfs.conf:/etc/nginx/conf.d/rustfs.conf:ro
+      - ./sites:/etc/nginx/conf.d:ro
       - ./certs:/etc/nginx/certs:ro
     networks:
-      - rustfs
+      rustfs:
+        ipv4_address: 172.28.0.2
 
   rustfs:
     image: rustfs/rustfs:latest
@@ -178,6 +219,8 @@ services:
       RUSTFS_ADMIN_LEGACY_ON_S3: "false"
       RUSTFS_ADDRESS: ":9000"
       RUSTFS_CONSOLE_ADDRESS: ":9001"
+      RUSTFS_TRUSTED_PROXY_NETWORKS: "172.28.0.2"
+      RUSTFS_BROWSER_REDIRECT_URL: "https://console.example.com"
       RUSTFS_OBS_LOGGER_LEVEL: error
       RUSTFS_OBS_LOG_DIRECTORY: /logs
     expose:
@@ -193,9 +236,12 @@ volumes:
 
 networks:
   rustfs:
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
 ```
 
-只有 Nginx 会发布主机端口。RustFS 端口 `9000` 和 `9001` 仅可在 Compose 网络内部访问。
+只有 Nginx 发布主机端口。RustFS 仅信任来自 Nginx 容器 `172.28.0.2` 的转发地址。如有网段冲突，请同时调整子网、`ipv4_address` 和 `RUSTFS_TRUSTED_PROXY_NETWORKS`。端口 `9000` 和 `9001` 仅对内开放。
 
 ## 5. 验证并启动部署
 
@@ -241,7 +287,7 @@ curl -fsS --max-time 5 -H 'Cache-Control: no-cache' \
 
 将 S3 客户端端点配置为 `https://s3.example.com` 并启用路径式寻址，然后打开 `https://console.example.com/rustfs/console/` 登录控制台。
 
-替换 `certs/` 中续订后的证书或密钥时，请验证配置并重新加载 Nginx，且不会中断活动连接：
+更新证书后，请先检查配置，再[重载 Nginx](https://nginx.org/en/docs/control.html)。旧工作进程会继续处理现有连接。停用上游节点前，请等待大文件传输和 SSE 长连接结束。
 
 ```bash
 docker compose exec nginx nginx -t
@@ -272,7 +318,7 @@ upstream rustfs_console {
 }
 ```
 
-控制台上游使用客户端亲和性，因为正在进行的 OpenID Connect 登录会将其 `state` 存储在一个 RustFS 节点上。请保持 RustFS 节点之间的端口 `9000` 开放，因为内部节点 RPC 使用同一监听器。这里也应设置较短的 `proxy_connect_timeout`，以便在节点不可达时快速返回失败。
+使用 OpenID Connect（OIDC）登录时，回调必须送达签发 `state` 的节点。登录完成前，请保持客户端地址和 `ip_hash` 上游列表不变。将各节点的 `RUSTFS_BROWSER_REDIRECT_URL` 设为同一个控制台外部地址。保留在身份提供商登记的完整回调地址，包括外部端口和路径前缀。节点间需开放端口 `9000`，供内部 RPC 使用。
 
 ## 后续步骤
 
