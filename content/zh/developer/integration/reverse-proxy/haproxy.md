@@ -72,8 +72,8 @@ frontend http
 frontend https
     bind :443 ssl crt /usr/local/etc/haproxy/certs/rustfs.pem alpn h2,http/1.1
 
-    acl host_s3 hdr(host) -i s3.example.com
-    acl host_console hdr(host) -i console.example.com
+    acl host_s3 hdr(host),host_only -i s3.example.com
+    acl host_console hdr(host),host_only -i console.example.com
 
     use_backend rustfs_s3 if host_s3
     use_backend rustfs_console if host_console
