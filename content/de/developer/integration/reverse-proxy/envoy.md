@@ -34,10 +34,17 @@ openssl req -x509 -newkey rsa:2048 -nodes \
   -keyout certs/privkey.pem -out certs/fullchain.pem -days 30 \
   -subj "/CN=*.example.com" \
   -addext "subjectAltName=DNS:s3.example.com,DNS:console.example.com"
-chmod 644 certs/privkey.pem
 ```
 
-Machen Sie das Zertifikat für den Benutzer ohne Root-Rechte lesbar, unter dem das Envoy-Image läuft. Ein privater Schlüssel mit `600` erzeugt den irreführenden Fehler `Failed to load incomplete private key`.
+Das Image führt Envoy als Benutzer `envoy` aus. Ermitteln Sie auf dem Linux-Docker-Host die UID dieses Benutzers aus dem Image und übertragen Sie ihm den Besitz des privaten Schlüssels. Mit den Dateirechten `0600` kann nur der Eigentümer den Schlüssel lesen und schreiben.
+
+```bash
+envoy_uid="$(docker run --rm --entrypoint id envoyproxy/envoy:v1.34-latest -u envoy)"
+chmod a+x certs
+chmod a+r certs/fullchain.pem
+sudo chmod 600 certs/privkey.pem
+sudo chown "$envoy_uid" certs/privkey.pem
+```
 
 ## 2. Envoy konfigurieren
 
@@ -175,7 +182,7 @@ Der Console-Cluster folgt demselben Muster auf Port `9001`.
 
 ### `Failed to load incomplete private key from path`
 
-Der Envoy-Container läuft als Benutzer ohne Root-Rechte und kann einen Schlüssel mit den Rechten `600`, der dem Benutzer root gehört, nicht lesen. Ändern Sie die Berechtigungen der Schlüsseldateien mit `chmod 644` (oder ändern Sie den Eigentümer auf den Container-Benutzer, UID `1001` im offiziellen Image).
+Prüfen Sie, ob die UID des Eigentümers von `certs/privkey.pem` dem Ergebnis aus Schritt 1 entspricht und die Datei die Rechte `0600` hat. Führen Sie die Befehle für Eigentümer und Dateirechte aus diesem Schritt erneut auf dem Docker-Host aus.
 
 ### Routen antworten mit `404` bei den richtigen Hostnamen
 

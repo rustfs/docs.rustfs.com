@@ -34,10 +34,17 @@ openssl req -x509 -newkey rsa:2048 -nodes \
   -keyout certs/privkey.pem -out certs/fullchain.pem -days 30 \
   -subj "/CN=*.example.com" \
   -addext "subjectAltName=DNS:s3.example.com,DNS:console.example.com"
-chmod 644 certs/privkey.pem
 ```
 
-Envoy イメージの実行ユーザー（非 root ユーザー）から証明書を読み取れるようにします。パーミッション `600` の秘密鍵では、誤解を招きやすい `Failed to load incomplete private key` エラーが発生します。
+このイメージでは、Envoy は `envoy` ユーザーで動作します。Linux の Docker ホスト上で、このユーザーの UID をイメージから取得し、秘密鍵の所有者に設定します。秘密鍵のパーミッションを `0600` にすると、所有者だけが読み書きできます。
+
+```bash
+envoy_uid="$(docker run --rm --entrypoint id envoyproxy/envoy:v1.34-latest -u envoy)"
+chmod a+x certs
+chmod a+r certs/fullchain.pem
+sudo chmod 600 certs/privkey.pem
+sudo chown "$envoy_uid" certs/privkey.pem
+```
 
 ## 2. Envoy を設定する
 
@@ -175,7 +182,7 @@ Console 用クラスターも、ポート `9001` で同じ形にします。
 
 ### `Failed to load incomplete private key from path`
 
-Envoy コンテナは非 root ユーザーで実行されるため、root 所有かつパーミッション `600` の鍵を読み取れません。鍵ファイルに `chmod 644` を実行するか、コンテナユーザー（公式イメージでは UID `1001`）へ所有者を変更（chown）します。
+`certs/privkey.pem` の所有者の UID が手順 1 で取得した値と一致し、パーミッションが `0600` であることを確認します。Docker ホスト上で、手順 1 の所有者とパーミッションを設定するコマンドを再実行します。
 
 ### 正しいホスト名でもルートが `404` を返す
 

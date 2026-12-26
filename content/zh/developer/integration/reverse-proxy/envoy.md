@@ -34,10 +34,17 @@ openssl req -x509 -newkey rsa:2048 -nodes \
   -keyout certs/privkey.pem -out certs/fullchain.pem -days 30 \
   -subj "/CN=*.example.com" \
   -addext "subjectAltName=DNS:s3.example.com,DNS:console.example.com"
-chmod 644 certs/privkey.pem
 ```
 
-Envoy 镜像以非 root 用户运行，证书必须可读——`600` 的私钥会产生误导性的 `Failed to load incomplete private key` 报错。
+镜像以 `envoy` 用户运行 Envoy。在 Linux Docker 主机上查询镜像中该用户的 UID，将私钥的属主设为该用户。私钥权限保持为 `0600`，仅允许属主读写。
+
+```bash
+envoy_uid="$(docker run --rm --entrypoint id envoyproxy/envoy:v1.34-latest -u envoy)"
+chmod a+x certs
+chmod a+r certs/fullchain.pem
+sudo chmod 600 certs/privkey.pem
+sudo chown "$envoy_uid" certs/privkey.pem
+```
 
 ## 2. 配置 Envoy
 
@@ -175,7 +182,7 @@ rc ls rustfs-envoy/rclone-demo/
 
 ### `Failed to load incomplete private key from path`
 
-Envoy 容器以非 root 用户运行，无法读取权限为 `600` 且属主为 root 的私钥。请执行 `chmod 644`（或将属主改为容器用户，官方镜像中为 UID `1001`）。
+确认 `certs/privkey.pem` 的属主 UID 与第 1 步的查询结果一致，权限为 `0600`。在 Docker 主机上重新执行该步骤中设置属主和权限的命令。
 
 ### 主机名正确但路由返回 `404`
 
