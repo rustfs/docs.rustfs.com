@@ -31,10 +31,10 @@ description: "Console または rc を使い、既存のオブジェクトを稼
 
 ### rc でリバランスを開始する
 
-クラスターのエイリアスが未設定の場合は、設定します。
+必要に応じて S3 アドレスと信頼できる管理用アドレスで [`rc` エイリアス](/operations/rc)を作成し、プロンプトに従って認証情報を入力します。
 
 ```bash
-rc alias set rustfs http://<server-ip>:9000 <your-access-key> <your-secret-key>
+rc alias set rustfs https://rustfs.example.com:9000 --admin-endpoint https://mgmt.internal.example.com:9001
 ```
 
 リバランスを開始します。

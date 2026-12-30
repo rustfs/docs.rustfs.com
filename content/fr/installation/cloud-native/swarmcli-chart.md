@@ -221,19 +221,9 @@ swarmcli charts install rustfs swarmcli-charts/rustfs \
   --set 'buckets={my-bucket}'
 ```
 
-Sans Traefik, publiez la Console d’une release autonome sur le port 9001, à côté de l’API S3 :
+:::note[Limiter l’accès à la Console]
 
-```bash
-swarmcli charts install rustfs swarmcli-charts/rustfs \
-  --set exposure.mode=published \
-  --set console.enabled=true \
-  --set console.exposure.mode=published \
-  --set 'buckets={my-bucket}'
-```
-
-:::note[Le port de la Console expose aussi l’API S3]
-
-Le point d’écoute de la Console expose également l’API S3 signée complète et l’API d’administration : exposer uniquement la Console place donc tout de même cette API sur une adresse publique. Laissez la Console désactivée si vous ne l’utilisez pas.
+Conservez `console.exposure.mode=none` et accédez à la Console depuis un réseau de confiance. Publier le port S3 ne nécessite pas de publier la Console. Limitez l’administration à distance aux opérateurs autorisés sur chaque nœud.
 
 :::
 

@@ -35,7 +35,7 @@ Wenn der OpenTelemetry-Export aktiviert ist, verwenden Sie die unter [Observabil
 - `rustfs_scanner_inline_heal_total` zählt Objekte, die der Scanner für das Healing eingereiht hat.
 - `rustfs_scanner_cycle_duration_seconds` gibt die Dauer des zuletzt abgeschlossenen Zyklus an.
 
-Wenn `rustfs_scanner_cycles_total` nicht weiter ansteigt, betrachten Sie den Scanner als blockiert und folgen Sie dem Alarmhinweis auf dieser Seite. Der Online-Status einzelner Datenträger wird in der Console und über die Admin-API angezeigt, nicht als eigene Scanner-Metrik.
+Wenn `rustfs_scanner_cycles_total` nicht weiter ansteigt, betrachten Sie den Scanner als blockiert und folgen Sie dem Alarmhinweis auf dieser Seite. Der Online-Status einzelner Datenträger wird in der Console und mit `rc admin info disk local` angezeigt, nicht als eigene Scanner-Metrik.
 
 ## Nächste Schritte
 

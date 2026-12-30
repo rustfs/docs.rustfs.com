@@ -112,17 +112,17 @@ delete markers   = N/2 + 1      (majority, both write and vote)
 
 ## 启动后验证
 
-只读管理检查：
+在 RustFS 主机上用 [`rc`](/operations/rc) 创建本地别名，按提示输入凭证。远程使用时，将两个地址换成部署环境的 HTTPS 地址，并将管理端口限制在受信网络内。
 
-```text
-GET /rustfs/admin/v3/pools/list
-GET /rustfs/admin/v3/pools/status?pool=<pool>[&by-id=true]
-GET /rustfs/admin/v3/decommission/status[?pool=<pool>&by-id=true]
-GET /rustfs/admin/v4/cluster/snapshot
-GET /rustfs/admin/v4/runtime/capabilities
+```bash
+rc alias set local http://localhost:9000 --admin-endpoint http://localhost:9001
+rc admin info cluster local
+rc admin capabilities local
+rc admin pool list local
+rc admin pool status local 0 --by-id
 ```
 
-`pool` 是存储池的启动参数表达式，或配合 `by-id=true` 使用的从 0 开始的索引。状态查询忽略未知参数；变更类请求会拒绝未知或重复参数，以及 `true`/`false` 之外的 `by-id` 取值。
+使用 `--by-id` 时，存储池编号从 0 开始。先列出存储池，再将示例中的 0 换成要查看的编号。
 
 确认项：存储池数量、每池端点数、每池集合数量与宽度、本地与远端端点，以及不存在拓扑不匹配。
 
@@ -142,12 +142,12 @@ GET /rustfs/admin/v4/runtime/capabilities
 
 ## 数据再平衡
 
-再平衡按使用率在存储池之间重新分布对象。前置条件：多于一个存储池（单池返回 `NotImplemented`）、没有正在运行或冲突的退役，且 `start` 或 `stop` 不带查询字符串。
+再平衡根据使用量在多个存储池之间重新分配对象。单池部署或正在退役存储池时无法运行。启动或停止任务前先查看状态。
 
-```text
-POST /rustfs/admin/v3/rebalance/start     → {"id": "<uuid>"}
-GET  /rustfs/admin/v3/rebalance/status
-POST /rustfs/admin/v3/rebalance/stop
+```bash
+rc admin rebalance status local
+rc admin rebalance start --help
+rc admin rebalance stop --help
 ```
 
 状态报告包含每池的 `id`、`status`、`stopping`、`used`、`lastError`、`cleanupWarnings` 和 `progress`（对象数、版本数、字节数、剩余存储桶、当前存储桶与对象、已用时间、预计完成时间），以及 `stoppedAt` 和停止传播相关字段。
@@ -158,12 +158,11 @@ POST /rustfs/admin/v3/rebalance/stop
 
 运维摘要——仅支持非旧式（省略号展开语法）的多存储池部署；其他部署一律返回 `NotImplemented`。再平衡运行期间会阻止启动退役。
 
-```text
-POST /rustfs/admin/v3/pools/decommission?pool=<a>[,<b>]      # by command line
-POST /rustfs/admin/v3/pools/decommission?pool=1&by-id=true   # by index
-GET  /rustfs/admin/v3/decommission/status[?pool=1&by-id=true]
-POST /rustfs/admin/v3/pools/cancel?pool=1&by-id=true
-POST /rustfs/admin/v3/pools/clear?pool=1&by-id=true
+```bash
+rc admin decommission status local
+rc admin decommission start --help
+rc admin decommission cancel --help
+rc admin decommission clear --help
 ```
 
 - 目标在持久化任何状态之前批量验证：未知、重复、active、queued 或 completed 的目标会被拒绝；failed 或 canceled 的目标必须先清除，除非其中还有未解决的列举条目——此时重新发起 start 就是重试路径。
@@ -176,22 +175,15 @@ POST /rustfs/admin/v3/pools/clear?pool=1&by-id=true
 
 ## 修复与磁盘更换
 
-### 管理修复
+### 查看和规划修复
 
-```text
-POST /rustfs/admin/v3/heal/                    # root: cluster, or one erasure set with pool+set
-POST /rustfs/admin/v3/heal/<bucket>
-POST /rustfs/admin/v3/heal/<bucket>/<prefix>
-POST /rustfs/admin/v3/background-heal/status
-GET  /rustfs/admin/v4/heal/replacement-recovery
+先查看是否有正在运行的任务。用 `start --help` 核对修复范围，执行修复前先用 `--dry-run` 预览。
+
+```bash
+rc admin heal status local
+rc admin heal start --help
+rc admin heal stop --help
 ```
-
-JSON 请求体携带 `recursive`、`dryRun`、`remove`、`recreate`、`scanMode`、`updateParity`、`nolock`、`readRepair`、`pool` 和 `set`。处理规则：
-
-- 根修复必须设置 `recursive=true` 或同时指定 `pool` 和 `set`；不带前缀的存储桶修复默认为递归执行，带前缀的修复则遵循 `recursive` 设置；
-- `readRepair=true` 会以 `InvalidArgument` 被拒绝；
-- `nolock` 在协议层被接受但始终被强制为 `false` ——管理修复总是获取对象命名空间锁，不存在锁旁路；
-- `clientToken` 关联 start、status 和 stop；`forceStart` 与 `forceStop` 会与它相互校验，未知或重复的查询键会被拒绝。
 
 修复会从满足法定数量的元数据中选出权威版本；当缺失分片数超过校验容忍上限，或持久化几何结构与集合不匹配时，拒绝修复。修复与 PUT、删除、分片上传完成及数据迁移共享 `(bucket, object)` 对象锁。
 
@@ -199,8 +191,8 @@ JSON 请求体携带 `recursive`、`dryRun`、`remove`、`recreate`、`scanMode`
 
 1. 确认受影响集合的对象仍满足读取法定数量（`EC:0` 下无法满足），并从存储池状态中记录存储池索引、集合索引、槽位及故障磁盘的 UUID。
 2. 在**相同**的端点和挂载路径上更换为归属 RustFS 的空文件系统。切勿复制旧盘目录；复制来的 `format.json` 会声明集合已在追踪的旧盘身份。
-3. 将节点重新上线。空磁盘不属于格式法定数量成员，其槽位会保持离线，直到纠删码集合修复任务将格式写回原槽位并重建分片——该任务会在启动或磁盘扫描器检测到挂载标识变化时自动记录换盘意图并触发，也可通过带 `pool` 和 `set` 参数的 `POST /rustfs/admin/v3/heal/` 手动触发管理纠删码集合修复。
-4. 观察 `GET /rustfs/admin/v4/heal/replacement-recovery`、后台修复状态、磁盘健康与 bitrot 计数。队列显示 `idle` 或抽样对象可读均不能作为更换完成的依据。
+3. 重启节点。等待 RustFS 在原槽位恢复磁盘格式并重建分片。恢复期间替换盘可能仍显示离线。
+4. 用 `rc admin info disk local --offline` 和 `rc admin heal status local` 检查磁盘及修复状态。仅凭队列空闲无法判断恢复完成。
 5. 当恢复接口对该实例报告 `completed`，且抽样对象的 `xl.meta` 和分片均已出现在新磁盘上时，更换才算完成。
 
 如果集合丢失的磁盘数超过其校验容忍上限，修复将无法重建数据，请从复制目标、远程分层或备份恢复。更完整的修复机制参见[节点修复](./high-availability/node-healing.md)。
@@ -208,7 +200,7 @@ JSON 请求体携带 `recursive`、`dryRun`、`remove`、`recreate`、`scanMode`
 ## 重启与恢复
 
 - **普通重启**：无进行中的拓扑变更、所有节点启动参数一致、逐个节点重启。启动时会重新加载存储池元数据、`rebalance.bin`、退役队列和修复恢复记录，并按主节点与归属规则恢复工作线程。
-- **再平衡**：先查看 `/rebalance/status`。在决定停止或重启之前，先处理好处于 active 或 stopping 状态的存储池、`lastError`、清理警告和停止传播状态。切勿删除 `rebalance.bin`。
+- **再平衡**：先查看 `rc admin rebalance status local`。在决定停止或重启之前，先处理好处于 active 或 stopping 状态的存储池、`lastError`、清理警告和停止传播状态。切勿删除 `rebalance.bin`。
 - **退役**：非终态条目会在重启后自动恢复；failed 和 canceled 条目同样保留，直至按允许路径清除或重试。
 - **根修复**：优雅关机会将未完成的集群修复持久化为 `.rustfs.sys` 下的 `root-heal-<task-id>.json`，并在重启后以相同任务 id 重放。无效、超大或不受支持的记录会被移至隔离前缀并记日志跳过，等待运维人员处理。切勿删除隔离标记，也不要复用任务 id。
 - **非正常关机**：若上次运行遗留了异常退出标记，修复管理器会为每个本地集合排队一次完整的纠删码集合修复；优雅关机会自动清除该标记。
@@ -219,8 +211,8 @@ JSON 请求体携带 `recursive`、`dryRun`、`remove`、`recreate`、`scanMode`
 |---|---|---|---|
 | PUT、DELETE、分片上传完成 | 对象锁 | 源池拒绝新的对象写入与提交 | 切勿绕过存储池围栏 |
 | 退役 | 再平衡运行期间被拒绝 | 串行队列 | 仅主节点可执行变更 |
-| 再平衡 | 仅多存储池 | 退役运行或冲突期间被拒绝 | 不接受查询参数 |
-| 管理修复 | 对象锁 | 仅修复数据，不改变退役状态 | 忽略 `nolock` |
+| 再平衡 | 仅多存储池 | 退役运行或冲突期间被拒绝 | 先检查存储池状态 |
+| 管理修复 | 对象锁 | 仅修复数据，不改变退役状态 | 核对修复范围 |
 | 磁盘更换 | 不可改变布局 | 避免对退役中的源池执行 | 相同槽位、空磁盘 |
 
 :::warning[禁止事项]
@@ -235,42 +227,6 @@ JSON 请求体携带 `recursive`、`dryRun`、`remove`、`recreate`、`scanMode`
 - **再平衡后**：无存储池处于 active 或 stopping 状态；`lastError` 为空或已查明原因；`cleanupWarnings` 已处理；停止状态已同步完成；已迁移对象可读。
 - **退役后**：状态为 `completed`；其余条目已按策略处理；源池拒绝新写入；待释放版本、分层归属和列举条目已收敛；拔盘前已更新所有节点的启动参数。
 - **修复或更换后**：更换恢复状态为 `completed`；槽位与 UUID 正确；修复队列已排空；bitrot 计数不再增长；抽样的当前与历史版本可读；无遗留临时目录。
-
-## rc 命令映射
-
-`rc` 是 RustFS 命令行客户端（参见[命令行客户端（rc）](./rc.mdx)）；其 `expand` 命令组是 `rebalance` 的别名——服务端没有独立的 expand API。以下列出常用参数，其余请运行 `rc admin <group> --help` 查看已安装版本的帮助。
-
-```bash
-rc alias set local http://localhost:9000 <your-access-key> <your-secret-key>
-rc ping local
-rc ready local --timeout 2
-rc admin info cluster local
-rc admin info disk local --offline
-rc admin pool list local
-rc admin pool status local 0 --by-id
-rc admin rebalance start local
-rc admin rebalance status local
-rc admin rebalance stop local
-rc admin decommission start local '/data/pool1/disk{1...4}'
-rc admin decommission status local 1 --by-id
-rc admin decommission cancel local 1 --by-id
-rc admin decommission clear local 1 --by-id
-rc admin heal start local --scan-mode deep
-rc admin heal start local --bucket logs --prefix 2026/ --scan-mode deep
-rc admin heal status local --client-token <TOKEN_FROM_START>
-rc admin heal stop local --client-token <TOKEN_FROM_START>
-```
-
-| `rc` 命令 | 服务端路由 |
-|---|---|
-| `rc ping` / `rc ready` | `GET /health` / `GET /health/ready` |
-| `rc admin pool list` / `status` | `GET /rustfs/admin/v3/pools/list` / `GET /rustfs/admin/v3/pools/status` |
-| `rc admin rebalance …`（别名 `expand`） | `/rustfs/admin/v3/rebalance/*` |
-| `rc admin decommission start` / `cancel` / `clear` | `POST /rustfs/admin/v3/pools/decommission` / `cancel` / `clear` |
-| `rc admin decommission status` | `GET /rustfs/admin/v3/decommission/status` |
-| `rc admin heal start` / `status` / `stop` | `/rustfs/admin/v3/heal/*`、`POST /rustfs/admin/v3/background-heal/status` |
-
-`rc admin heal start` 支持 `--bucket`、`--prefix`、`--scan-mode`、`--remove`、`--recreate` 和 `--dry-run`，不支持 `nolock`、`forceStart`、`forceStop`、`pool` 或 `set`。更换恢复暂无对应的 `rc` 命令，请直接调用 `GET /rustfs/admin/v4/heal/replacement-recovery`。
 
 ## 参考资料
 

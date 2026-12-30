@@ -10,8 +10,8 @@ RustFS integrates with **GitLab** through the OpenID Connect (OIDC) Authorizatio
 Before you begin, prepare:
 
 - A [GitLab instance](https://about.gitlab.com/install/) with access to its Admin area.
-- A RustFS deployment with a public HTTPS Console origin.
-- A RustFS policy to assign to GitLab users. The examples use `consoleAdmin`; use a policy with only the permissions your users require in production.
+- A Console reachable over HTTPS from a trusted network.
+- A RustFS policy granting only the permissions required by GitLab users.
 
 ## Overview
 
@@ -31,8 +31,6 @@ The examples use the following values. Replace the hostnames and client secret f
 | --- | --- |
 | GitLab issuer | `https://gitlab.example.com` |
 | GitLab application ID | `<gitlab-application-id>` |
-| Public RustFS origin | `https://rustfs.example.com` |
-| RustFS callback URL | `https://rustfs.example.com/rustfs/admin/v3/oidc/callback/default` |
 
 ## Configuration
 
@@ -43,104 +41,39 @@ The examples use the following values. Replace the hostnames and client secret f
 1. Sign in to GitLab as an administrator.
 2. Open **Admin Area**, select **Applications**, and select **New application**.
 3. Enter `RustFS OIDC` as the application name.
-4. Set **Redirect URI** to the exact RustFS callback URL:
-
-  ```text
-  https://rustfs.example.com/rustfs/admin/v3/oidc/callback/default
-  ```
-
+4. **Redirect URI** — Use the exact HTTPS redirect URI supplied by the operator of this Console deployment. The user’s browser must be able to reach it. Do not use a wildcard.
 5. Enable **Confidential**.
-6. Enable **Trusted** to skip the user authorization prompt for this instance-wide application.
+6. Leave **Trusted** off if users should confirm access.
 7. Select the `openid`, `profile`, and `email` scopes.
 8. Save the application, then copy the generated application ID and secret.
 
 See the [GitLab OAuth provider documentation](https://docs.gitlab.com/integration/oauth_provider/) for details about administering applications.
 
-![GitLab Admin area showing the RustFS OIDC instance OAuth application as trusted and confidential](./images/gitlab-oidc-configuration.png)
-
-:::note[Test environment shown]
-
-The screenshot shows an HTTP callback URL from a test environment. Use the public HTTPS callback URL for your RustFS deployment.
-
-:::
-
 ### RustFS configuration
 
-Configure the GitLab provider through environment variables.
-
-#### Configure with environment variables
-
-Add the GitLab provider and public browser origin to the RustFS service environment:
-
-```ini title="/etc/default/rustfs"
-RUSTFS_BROWSER_REDIRECT_URL="https://rustfs.example.com"
-
-RUSTFS_IDENTITY_OPENID_ENABLE=on
-RUSTFS_IDENTITY_OPENID_CONFIG_URL="https://gitlab.example.com"
-RUSTFS_IDENTITY_OPENID_CLIENT_ID="<gitlab-application-id>"
-RUSTFS_IDENTITY_OPENID_CLIENT_SECRET="<gitlab-application-secret>"
-RUSTFS_IDENTITY_OPENID_SCOPES="openid,profile,email"
-RUSTFS_IDENTITY_OPENID_REDIRECT_URI="https://rustfs.example.com/rustfs/admin/v3/oidc/callback/default"
-RUSTFS_IDENTITY_OPENID_REDIRECT_URI_DYNAMIC=off
-RUSTFS_IDENTITY_OPENID_DISPLAY_NAME="GitLab"
-RUSTFS_IDENTITY_OPENID_EMAIL_CLAIM="email"
-RUSTFS_IDENTITY_OPENID_USERNAME_CLAIM="preferred_username"
-RUSTFS_IDENTITY_OPENID_ROLE_POLICY="consoleAdmin"
-```
-
-Restart RustFS after applying the configuration.
-
-`RUSTFS_BROWSER_REDIRECT_URL` must contain the public scheme and authority without a path. It controls the Console success redirect and logout fallback URL. The provider callback URL must exactly match the URL registered in GitLab.
-
-:::warning[Limit the assigned policy]
-
-`RUSTFS_IDENTITY_OPENID_ROLE_POLICY` assigns the same RustFS policy to every user who signs in through this provider. Replace `consoleAdmin` with a policy that grants only the permissions required by your GitLab users.
-
-:::
+1. In the Console, open **OIDC Settings** and select **Add Provider**. If `default` already exists, select it instead. Providers managed through environment variables are read-only.
+2. For a new provider, set **Provider ID** to `default`. Set **Display Name** to `GitLab` and turn on **Enabled**.
+3. Enter the discovery URL in **Configuration URL** (for example, `https://gitlab.example.com/.well-known/openid-configuration`). Enter the **Client ID** and **Client Secret** from GitLab. Set **Scopes** to `openid,profile,email`.
+4. Turn off **Use Dynamic Redirect URI** and paste the exact URI registered in GitLab into **Redirect URI**.
+5. In **Role Policy**, enter the name of a policy appropriate for every user of this provider. All users signing in through it receive this policy.
+6. Select **Validate**. Resolve any discovery or certificate errors, then select **Save**. Restart RustFS when prompted before testing sign-in.
 
 For a reverse proxy or load balancer, preserve the callback query string and route the authorize and callback requests to the same RustFS node. The in-flight OIDC `state` is local to that node.
 
 ## Verification
 
-### Verify GitLab discovery
+In **OIDC Settings**, confirm that `default` is enabled and the issuer matches `https://gitlab.example.com`. You can also inspect the provider with `rc`.
 
-Query the GitLab discovery document:
-
-```bash
-curl -fsS "https://gitlab.example.com/.well-known/openid-configuration" | jq '{
-  issuer,
-  authorization_endpoint,
-  token_endpoint,
-  jwks_uri,
-  scopes_supported,
-  code_challenge_methods_supported
-}'
-```
-
-Confirm that:
-
-- `issuer` is `https://gitlab.example.com`.
-- `authorization_endpoint`, `token_endpoint`, and `jwks_uri` are present.
-- `scopes_supported` includes `openid`, `profile`, and `email`.
-- `code_challenge_methods_supported` includes `S256`.
-
-### Verify the RustFS provider
-
-After restarting RustFS, check that the provider is available:
+The examples use an [`rc` alias](/operations/rc) named `local` with the management address set via `--admin-endpoint`.
 
 ```bash
-curl -fsS "https://rustfs.example.com/rustfs/admin/v3/oidc/providers" | jq
+rc admin idp openid list local
+rc admin idp openid get local default
 ```
-
-The response should include the `default` provider with the display name `GitLab`.
 
 ### Test Console login
 
-Open the RustFS Console and select **GitLab**, or open the authorization endpoint directly:
-
-```text
-https://rustfs.example.com/rustfs/admin/v3/oidc/authorize/default
-```
+On the Console sign-in page, select **GitLab**.
 
 ![RustFS Console login page showing the Login with GitLab option](./images/rustfs-console-gitlab-oidc.png)
 
@@ -152,9 +85,9 @@ Verify the complete flow:
 4. RustFS validates the ID token and creates the Console session.
 5. The Console opens with the configured RustFS policy.
 
-If GitLab reports a redirect URI mismatch, confirm that the URI registered in the GitLab application exactly matches `RUSTFS_IDENTITY_OPENID_REDIRECT_URI`.
+For a redirect mismatch, compare the GitLab application’s **Redirect URI** with **Redirect URI** in the Console, including the scheme, hostname, port and path.
 
 ## Next steps
 
 - Review [users, groups, and policies](../iam/policies.md) before selecting the policy assigned to GitLab users.
-- Review the [Console security notes](/administration/console) before exposing the login endpoint publicly.
+- Review [Console access controls](/administration/console) and restrict access to trusted networks.

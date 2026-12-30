@@ -115,4 +115,4 @@ Aliase sind veraltet. Wird einer verwendet, protokolliert der Server einmalig ei
 
 ## Über die Root-Anmeldedaten hinaus
 
-Der tägliche Zugriff sollte nicht die Root-Anmeldedaten verwenden. Legen Sie eingeschränkte Benutzer, Gruppen, Richtlinien und Dienstkonten über die Console auf Port 9001 oder die IAM-Admin-APIs an und behalten Sie die Root-Anmeldedaten administrativen Vorgängen vor. Weitere Informationen finden Sie in der IAM-Dokumentation im Abschnitt Verwaltung.
+Verwenden Sie Root-Zugangsdaten nur bei Bedarf. Richten Sie für den Alltag in der Console oder mit `rc` [Benutzer, Gruppen, Richtlinien und Dienstkonten](/security-compliance/iam) mit eingeschränkten Rechten ein.

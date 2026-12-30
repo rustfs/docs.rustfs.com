@@ -35,7 +35,7 @@ With OpenTelemetry export enabled, use the scanner series documented in [Observa
 - `rustfs_scanner_inline_heal_total` counts objects the scanner queued for healing.
 - `rustfs_scanner_cycle_duration_seconds` is the duration of the last completed cycle.
 
-If `rustfs_scanner_cycles_total` does not increase, treat the scanner as stalled and follow the alert hint on that page. Per-drive online state is shown in the Console and through the Admin API, not as a dedicated scanner metric.
+If `rustfs_scanner_cycles_total` does not increase, treat the scanner as stalled and follow the alert hint on that page. Per-drive online state is shown in the Console and in `rc admin info disk local`, not as a dedicated scanner metric.
 
 ## Next steps
 

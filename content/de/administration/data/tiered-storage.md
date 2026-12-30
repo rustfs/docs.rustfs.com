@@ -88,22 +88,26 @@ Nachdem die Stufe in der Liste **Tiers** (Stufen) erscheint, konfigurieren Sie e
 
 ## Stufen mit `rc` verwalten
 
-Installieren und konfigurieren Sie [`rc`](/de/operations/rc) und listen Sie anschließend die auf der Quellbereitstellung registrierten Stufen auf:
+Die Beispiele verwenden den [`rc`-Alias](/operations/rc) `local`. Geben Sie die Verwaltungsadresse mit `--admin-endpoint` an.
 
 ```bash
 rc bucket lifecycle tier list local
 ```
 
-Fügen Sie eine RustFS-Stufe mit denselben Einstellungen hinzu, die der Ablauf in der Console beschreibt:
+Legen Sie `TIER_ENDPOINT`, `TIER_ACCESS_KEY` und `TIER_SECRET_KEY` für das Ziel fest und fügen Sie die Speicherklasse auf dem Quellcluster hinzu.
 
 ```bash
 rc bucket lifecycle tier add rustfs COLDTIER local \
-  --endpoint <target-rustfs-endpoint> \
-  --access-key <your-access-key> \
-  --secret-key <your-secret-key> \
+  --endpoint "$TIER_ENDPOINT" \
+  --access-key "$TIER_ACCESS_KEY" \
+  --secret-key "$TIER_SECRET_KEY" \
   --bucket my-bucket \
   --region us-east-1
 ```
+
+Unter [Lebenszyklusverwaltung](/de/administration/data/lifecycle-management) erstellen Sie Übergangsregeln, bestätigen Übergänge und stellen lokale Kopien wieder her. Führen Sie `rc bucket lifecycle tier <command> --help` aus, um anbieterspezifische Optionen anzuzeigen, bevor Sie eine Stufe ändern.
+
+## Stufenaktivität überwachen
 
 Zeigen Sie die Stufenkonfiguration und die verfügbaren Statistiken an:
 
@@ -111,37 +115,9 @@ Zeigen Sie die Stufenkonfiguration und die verfügbaren Statistiken an:
 rc bucket lifecycle tier info COLDTIER local
 ```
 
-Die übrigen Stufenbefehle aktualisieren Zugangsdaten oder entfernen eine Stufe:
-
-```bash
-rc bucket lifecycle tier edit COLDTIER local \
-  --access-key <your-access-key> \
-  --secret-key <your-secret-key>
-rc bucket lifecycle tier remove COLDTIER local
-```
-
-Unter [Lebenszyklusverwaltung](/de/administration/data/lifecycle-management) erstellen Sie Übergangsregeln, bestätigen Übergänge und stellen lokale Kopien wieder her. Führen Sie `rc bucket lifecycle tier <command> --help` aus, um anbieterspezifische Optionen anzuzeigen, bevor Sie eine Stufe ändern.
-
-## Stufenaktivität überwachen
-
-Verwenden Sie den Statistikendpunkt der Stufe mit einer SigV4-signierten Anfrage und der Berechtigung `admin:ListTier`:
-
-```http
-GET /rustfs/admin/v3/tier-stats?tier=COLDTIER HTTP/1.1
-Host: <hot-rustfs-endpoint>
-```
-
 Überwachen Sie Übergangsfehler zusammen mit der Kapazität des Quellclusters und der Verfügbarkeit auf der Zielseite. Bei einer konfigurierten Stufe liegen der Zieldienst und der Netzwerkpfad im Lesepfad aller Objekte, für die keine wiederhergestellte lokale Kopie vorliegt.
 
 ## Stufe ändern oder entfernen
-
-Die Admin-API stellt diese Änderungsrouten bereit; alle erfordern `admin:SetTier`:
-
-| Operation | Route |
-| --- | --- |
-| Stufe bearbeiten | `POST /rustfs/admin/v3/tier/{tiername}` |
-| Stufe entfernen | `DELETE /rustfs/admin/v3/tier/{tiername}` |
-| Alle Stufen löschen | `POST /rustfs/admin/v3/tier/clear` |
 
 Bevor Sie eine Stufe bearbeiten oder entfernen:
 
@@ -158,21 +134,12 @@ Benennen Sie erzeugte Objekte im Ziel-Bucket nicht um, überschreiben Sie sie ni
 
 :::
 
-## Referenz der Admin-API
+Die übrigen Stufenbefehle aktualisieren Zugangsdaten oder entfernen eine Stufe:
 
-Der aktuelle RustFS-Quellcode registriert diese Stufenrouten:
-
-| Methode | Route | Berechtigung |
-| --- | --- | --- |
-| `PUT` | `/rustfs/admin/v3/tier` | `admin:SetTier` |
-| `POST` | `/rustfs/admin/v3/tier/{tiername}` | `admin:SetTier` |
-| `DELETE` | `/rustfs/admin/v3/tier/{tiername}` | `admin:SetTier` |
-| `POST` | `/rustfs/admin/v3/tier/clear` | `admin:SetTier` |
-| `GET` | `/rustfs/admin/v3/tier` (Konfigurationen auflisten) | `admin:ListTier` |
-| `GET` | `/rustfs/admin/v3/tier/{tier}` (Konnektivität prüfen) | `admin:ListTier` |
-| `GET` | `/rustfs/admin/v3/tier-stats` (Statistiken lesen) | `admin:ListTier` |
-
-Alle Anfragen an die Admin-API erfordern SigV4-Authentifizierung. Diese Routen sind eine administrative Schnittstelle und keine gewöhnlichen S3-Bucket-Operationen.
+```bash
+rc bucket lifecycle tier edit --help
+rc bucket lifecycle tier remove --help
+```
 
 ## Nächste Schritte
 

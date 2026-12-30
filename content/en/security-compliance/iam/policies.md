@@ -7,22 +7,22 @@ This page covers day-to-day IAM administration: creating users and groups, attac
 
 ## Requirements
 
-- Install [`rc`](/operations/rc) before using RustFS administrative commands.
-- Configure an alias with credentials that permit the corresponding `admin:*` actions.
+Sign in with an account that has permission to manage the relevant users, groups or policies. Grant only the permissions needed for each task.
+
+On the RustFS host, create a local alias with [`rc`](/operations/rc). Enter your credentials at the prompts. For remote access, use the HTTPS addresses of your deployment and restrict the management listener to a trusted network.
+
+```bash
+rc alias set local http://localhost:9000 --admin-endpoint http://localhost:9001
+```
 
 ## Managing users
 
-You can manage users in the Console (under **Identity** in the left navigation), with `rc admin`, or through the admin REST API. The native admin endpoints live under the `/rustfs/admin/v3` prefix. Requests must be signed (AWS Signature V4) by a credential whose policies allow the corresponding `admin:*` action.
+Open **Users** in the Console to create a user or change an existing user’s status. To verify the result, list the users and inspect one account. Replace `alice` with the username you chose.
 
-| Operation | Method and path | Notes |
-| --- | --- | --- |
-| Create/update user | `PUT /rustfs/admin/v3/add-user?accessKey=<name>` | JSON body: `{"secretKey": "...", "status": "enabled"}`; `policy` is optional. Requires `admin:CreateUser`. |
-| List users | `GET /rustfs/admin/v3/list-users` | Requires `admin:ListUsers`. |
-| User details | `GET /rustfs/admin/v3/user-info?accessKey=<name>` | Requires `admin:GetUser`. |
-| Enable/disable user | `PUT /rustfs/admin/v3/set-user-status?accessKey=<name>&status=<enabled\|disabled>` | You cannot change the status of the credential making the call. |
-| Delete user | `DELETE /rustfs/admin/v3/remove-user?accessKey=<name>` | Requires `admin:DeleteUser`. |
-| Export IAM data | `GET /rustfs/admin/v3/export-iam` | Dumps users, groups, policies, and mappings. |
-| Import IAM data | `PUT /rustfs/admin/v3/import-iam` | Restores an exported dataset. |
+```bash
+rc admin user ls local
+rc admin user info local alice
+```
 
 :::note[Username and secret key rules]
 
@@ -32,47 +32,31 @@ A username (access key) must not contain spaces and cannot equal the root access
 
 ## Managing groups
 
-Groups collect users so a single policy binding covers all members. Manage group membership and status with these endpoints (Console equivalents are available under **Identity**):
+In **Groups**, create a group and select its members. Members share the policies attached to the group. Root and temporary STS identities cannot join groups. Remove all members before deleting a group.
 
-| Operation | Method and path | Notes |
-| --- | --- | --- |
-| List groups | `GET /rustfs/admin/v3/groups` | Requires `admin:ListGroups`. |
-| Group details | `GET /rustfs/admin/v3/group?group=<name>` | Requires `admin:GetGroup`. |
-| Add/remove members | `PUT /rustfs/admin/v3/update-group-members` | JSON body below. Adding members to a nonexistent group creates it. Requires `admin:AddUserToGroup` / `admin:RemoveUserFromGroup`. |
-| Enable/disable group | `PUT /rustfs/admin/v3/set-group-status?group=<name>&status=<enabled\|disabled>` | Requires `admin:EnableGroup` / `admin:DisableGroup`. |
-| Delete group | `DELETE /rustfs/admin/v3/group/{group}` | Fails while the group still has members. |
-
-Membership update body:
-
-```json
-{
-  "group": "developers",
-  "members": ["alice", "bob"],
-  "isRemove": false
-}
+```bash
+rc admin group ls local
+rc admin group info local developers
 ```
-
-Set `isRemove` to `true` to remove the listed members instead. Temporary (STS) users and the root credential cannot be added to groups.
 
 ## Attaching policies
 
-Policy bindings connect a named policy to a user or a group:
+Inspect the policy before attaching it. This example adds `readonly` to `alice` and lists the resulting bindings. To grant a group access instead, replace `--user alice` with `--group developers`.
 
-| Operation | Method and path | Notes |
-| --- | --- | --- |
-| Set policy for user or group | `PUT /rustfs/admin/v3/set-user-or-group-policy?policyName=<policy>&userOrGroup=<name>&isGroup=<true\|false>` | Replaces the binding. Also served as `/rustfs/admin/v3/set-policy`. Requires `admin:AttachUserOrGroupPolicy`. |
-| Attach policies | `POST /rustfs/admin/v3/idp/builtin/policy/attach` | JSON body: `{"policies": ["readonly"], "user": "alice"}` (or `"group"`). Adds to the existing binding. |
-| Detach policies | `POST /rustfs/admin/v3/idp/builtin/policy/detach` | Same body shape; removes policies from the binding. |
-| List policy bindings | `GET /rustfs/admin/v3/idp/builtin/policy-entities` | Shows which users/groups have which policies. |
+```bash
+rc admin policy info local readonly
+rc admin policy attach local readonly --user alice
+rc admin policy entities local
+```
 
 ## Managing policy documents
 
-| Operation | Method and path | Notes |
-| --- | --- | --- |
-| List policies | `GET /rustfs/admin/v3/list-canned-policies` | Requires `admin:GetPolicy` scope for details. |
-| Policy details | `GET /rustfs/admin/v3/info-canned-policy?name=<policy>` | Returns the JSON document. |
-| Create/replace policy | `PUT /rustfs/admin/v3/add-canned-policy?name=<policy>` | Request body is the policy JSON document. Requires `admin:CreatePolicy`. |
-| Delete policy | `DELETE /rustfs/admin/v3/remove-canned-policy?name=<policy>` | Requires `admin:DeletePolicy`. |
+Open **Policies** in the Console to review a policy or create one from a JSON document. Review the actions and resources in the examples below before saving. To list policies and check how to load a local file, use `rc`.
+
+```bash
+rc admin policy ls local
+rc admin policy create --help
+```
 
 ## Policy document format [#policy-document-format]
 

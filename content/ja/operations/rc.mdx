@@ -95,10 +95,17 @@ rc --help
 
 ### エイリアスを設定する
 
-エイリアスには、RustFS のエンドポイントと認証情報を保存できます。コマンドごとに指定し直す必要はありません。実行前にプレースホルダーを実際の認証情報に置き換えてください。
+管理コマンドを使う前に、`rc alias set --help` に `--admin-endpoint` があることを確認します。上記の v0.1.30 と v0.1.40 にはこのオプションがありません。[CLI #468](https://github.com/rustfs/cli/pull/468) を含むバージョンを使用してください。Git と Rust ツールチェーンがあれば、検証済みのリビジョンをソースからビルドできます。
 
 ```bash
-rc alias set local http://localhost:9000 <your-access-key> <your-secret-key>
+cargo install --locked --git https://github.com/rustfs/cli --rev f0da7847a9343aa2c1f9b7c859a9209c615c86d7 rustfs-cli
+rc alias set --help
+```
+
+この例では RustFS ホスト上の[分離したリスナー](/operations/status-check)を使用します。最初に S3 アドレス、次に `--admin-endpoint` で信頼できる管理用アドレスを指定し、プロンプトに従って認証情報を入力します。
+
+```bash
+rc alias set local http://localhost:9000 --admin-endpoint http://localhost:9001
 rc alias list
 ```
 
@@ -127,7 +134,7 @@ rc admin info cluster local
 rc admin pool list local
 ```
 
-管理コマンドには、対応する RustFS Admin API の権限を持つ認証情報が必要です。
+操作に必要な権限を持つ認証情報を使用してください。
 
 ### バケットとオブジェクトを確認する
 

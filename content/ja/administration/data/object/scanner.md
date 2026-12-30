@@ -35,7 +35,7 @@ OpenTelemetry エクスポートを有効にしている場合は、[オブザ�
 - `rustfs_scanner_inline_heal_total`: スキャナーがデータ修復キューに登録したオブジェクト数をカウントします。
 - `rustfs_scanner_cycle_duration_seconds`: 直近に完了したサイクルの所要時間です。
 
-`rustfs_scanner_cycles_total` が増加しない場合は、スキャナーが停滞しているとみなし、オブザーバビリティページに記載のアラート指針に従ってください。ドライブごとのオンライン状態は専用のスキャナーメトリクスではなく、Console および Admin API で確認できます。
+`rustfs_scanner_cycles_total` が増加しない場合は、スキャナーが停滞しているとみなし、オブザーバビリティページに記載のアラート指針に従ってください。ドライブごとのオンライン状態は専用のスキャナーメトリクスではなく、Console および `rc admin info disk local` で確認できます。
 
 ## 次のステップ
 

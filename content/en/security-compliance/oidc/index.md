@@ -23,8 +23,7 @@ Before configuring a provider, prepare:
 
 - An OIDC discovery URL that exposes the authorization, token, and JSON Web Key Set (JWKS) endpoints.
 - A confidential client that supports the Authorization Code Flow, S256 PKCE, and client-secret authentication in the token request body.
-- An exact callback URL in the form `https://<rustfs-host>/rustfs/admin/v3/oidc/callback/<provider-id>`.
-- A public HTTPS origin for the RustFS Console.
+- An HTTPS redirect URI registered identically in the identity provider and in the Console’s **OIDC Settings**. The browser must be able to reach it from the trusted network.
 - A flat group or role claim whose values match existing RustFS policy names.
 
 Use a dedicated client for RustFS and grant each identity only the policies it requires.
@@ -37,4 +36,4 @@ Use a dedicated client for RustFS and grant each identity only the policies it r
 ## Next steps
 
 - Review [users, groups, and policies](/security-compliance/iam/policies) before mapping identity-provider claims.
-- Review the [Console security notes](/administration/console) before exposing the login endpoint publicly.
+- Review [Console access controls](/administration/console) and restrict access to trusted networks.

@@ -28,7 +28,7 @@ The quota check reserves the full incoming object size against the bucket's curr
 
 ## Configure in the Console
 
-1. Sign in to the RustFS Console and open **Browser**.
+1. Sign in to the RustFS Console and open **S3 Buckets**.
 2. Find the bucket and select **Settings**.
 3. Under **Capacity & Metadata**, find **Bucket Quota** and select **Edit**.
 4. Enable **Bucket Quota**.
@@ -41,15 +41,11 @@ To remove the limit, open the dialog again, disable **Bucket Quota**, and save t
 
 ## Use rc
 
-Configure an alias for your RustFS deployment:
+On the RustFS host, create a local alias with [`rc`](/operations/rc). Enter your credentials at the prompts. For remote access, use the HTTPS addresses of your deployment and restrict the management listener to a trusted network.
 
 ```bash
-rc alias set rustfs http://localhost:9000 \
-	<your-access-key> <your-secret-key> \
-	--region us-east-1 --bucket-lookup path
+rc alias set rustfs http://localhost:9000 --admin-endpoint http://localhost:9001
 ```
-
-Replace `localhost` with the RustFS server address when `rc` runs on another host.
 
 ### Permissions
 
@@ -58,8 +54,7 @@ Quota operations require these policy actions:
 | Operation | Required action |
 | --- | --- |
 | Set or clear a quota | `admin:SetBucketQuota` |
-| Read quota configuration or statistics | `s3:GetBucketQuota` |
-| Check whether a proposed operation fits | `s3:GetBucketQuota` |
+| Read the quota | `s3:GetBucketQuota` |
 
 Root credentials have these permissions. For delegated administration, attach only the actions needed for the workflow.
 
@@ -71,12 +66,12 @@ Set a 1 GiB hard quota. `rc` accepts byte values or units such as `1G`, `500M`, 
 rc bucket quota set rustfs/my-bucket 1G
 ```
 
-The response includes the configured limit and current usage:
+Check the limit and quota type. On a new bucket, `Usage: unknown` means a usage measurement is not yet available. It does not mean zero usage.
 
 ```text
 Bucket: my-bucket
 Quota: 1 GiB
-Usage: 0 B
+Usage: unknown
 Type:  HARD
 ```
 
@@ -110,64 +105,6 @@ rc bucket quota info rustfs/my-bucket
 ```
 
 The bucket becomes unlimited after the configuration change is applied.
-
-## Advanced quota checks
-
-`rc 0.1.29` does not expose commands for detailed usage statistics or advisory checks for proposed writes. Use the RustFS Admin API for these operations. Requests must use AWS Signature Version 4 with active RustFS credentials.
-
-The examples use these shell variables:
-
-```bash
-export RUSTFS_ENDPOINT=http://localhost:9000
-export RUSTFS_ACCESS_KEY=<your-access-key>
-export RUSTFS_SECRET_KEY=<your-secret-key>
-export BUCKET_NAME=my-bucket
-```
-
-:::warning[Protect credentials]
-
-Environment variables are convenient for local testing but may be visible to processes running as the same operating-system user. Use your platform's secret manager or a restricted credentials file in production.
-
-:::
-
-### Read detailed usage statistics
-
-Use the statistics endpoint to retrieve the limit, current usage, remaining bytes, and percentage used:
-
-```bash
-curl --fail-with-body \
-	--aws-sigv4 "aws:amz:us-east-1:s3" \
-	--user "${RUSTFS_ACCESS_KEY}:${RUSTFS_SECRET_KEY}" \
-	"${RUSTFS_ENDPOINT}/rustfs/admin/v3/quota-stats/${BUCKET_NAME}"
-```
-
-```json
-{
-	"bucket": "my-bucket",
-	"quota_limit": 1073741824,
-	"current_usage": 1048576,
-	"remaining_quota": 1072693248,
-	"usage_percentage": 0.09765625
-}
-```
-
-Usage values come from RustFS data-usage accounting. Allow time for that view to reflect very recent changes before using the statistics response for external billing or orchestration.
-
-### Check a proposed upload
-
-Check whether a 64 MiB upload would fit without writing an object:
-
-```bash
-curl --fail-with-body \
-	--aws-sigv4 "aws:amz:us-east-1:s3" \
-	--user "${RUSTFS_ACCESS_KEY}:${RUSTFS_SECRET_KEY}" \
-	--request POST \
-	--header "Content-Type: application/json" \
-	--data '{"operation_type":"PUT","operation_size":67108864}' \
-	"${RUSTFS_ENDPOINT}/rustfs/admin/v3/quota-check/${BUCKET_NAME}"
-```
-
-The `allowed` field reports the decision. This check is advisory: another write can consume capacity before the planned upload starts, so the actual upload remains authoritative.
 
 ## Verification
 

@@ -27,7 +27,7 @@ RustFS 站点复制会在关联站点之间同步以下几类资源：
 
 关联站点前，请准备：
 
-- 两个或多个独立的 RustFS 部署，运行包含站点复制 Admin API 的版本。
+- 至少两个相互独立且支持站点复制的 RustFS 部署。
 - 每个部署具有唯一且稳定的 S3 API 端点。
 - 每个站点端点之间通过 S3 API 端口（通常为 `9000`）双向网络连通。
 - 生产端点使用可信 TLS 证书。
@@ -45,16 +45,11 @@ RustFS 站点复制会在关联站点之间同步以下几类资源：
 
 ## 1. 配置站点别名
 
-为每个站点配置一个别名。替换两个部署的端点和凭证：
+为每个站点分别配置 [`rc` 别名](/operations/rc)。替换各自的 S3 地址和受信管理地址，按提示输入凭证。
 
 ```bash
-rc alias set site1 https://site1.example.com:9000 \
-	<your-access-key> <your-secret-key> \
-	--region us-east-1 --bucket-lookup path
-
-rc alias set site2 https://site2.example.com:9000 \
-	<your-access-key> <your-secret-key> \
-	--region us-east-1 --bucket-lookup path
+rc alias set site1 https://site1.example.com:9000 --admin-endpoint https://mgmt1.internal.example.com:9001 --region us-east-1 --bucket-lookup path
+rc alias set site2 https://site2.example.com:9000 --admin-endpoint https://mgmt2.internal.example.com:9001 --region us-east-1 --bucket-lookup path
 ```
 
 检查两个站点均可访问且已就绪：

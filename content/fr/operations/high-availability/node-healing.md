@@ -46,12 +46,10 @@ Notez le nœud en panne, le pool, l’ensemble, le point de terminaison du disqu
 
 ## 1. Identifier le composant en panne
 
-Configurez un alias `rc` si vous n’en avez pas déjà un :
+Si nécessaire, créez un [alias `rc`](/operations/rc) avec l’adresse S3 et l’adresse d’administration de confiance. Saisissez vos identifiants à l’invite.
 
 ```bash
-rc alias set rustfs https://rustfs.example.com:9000 \
-	<your-access-key> <your-secret-key> \
-	--region us-east-1 --bucket-lookup path
+rc alias set rustfs https://rustfs.example.com:9000 --admin-endpoint https://mgmt.internal.example.com:9001 --region us-east-1 --bucket-lookup path
 ```
 
 Vérifiez l’état de préparation du cluster, la topologie, l’intégrité du stockage et l’activité de réparation des données :

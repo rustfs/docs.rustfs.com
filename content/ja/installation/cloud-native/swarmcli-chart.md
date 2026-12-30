@@ -221,19 +221,9 @@ swarmcli charts install rustfs swarmcli-charts/rustfs \
   --set 'buckets={my-bucket}'
 ```
 
-Traefik を使わずに、スタンドアロンモードのリリースで S3 API とあわせて Console もポート 9001 で公開するには、次のようにします。
+:::note[Console のアクセス制限]
 
-```bash
-swarmcli charts install rustfs swarmcli-charts/rustfs \
-  --set exposure.mode=published \
-  --set console.enabled=true \
-  --set console.exposure.mode=published \
-  --set 'buckets={my-bucket}'
-```
-
-:::note[Console のポートでも S3 API が提供されます]
-
-Console のリスナーは、署名付きの S3 API と管理 API もすべて提供します。そのため、Console だけを公開した場合でも、これらの API はパブリックなアドレスから到達可能になります。Console を使用しない場合は無効のままにしてください。
+`console.exposure.mode=none` を維持し、信頼できるネットワークから Console にアクセスします。S3 ポートを公開する際に Console の公開は不要です。リモート管理を有効にする場合は、各ノードで許可された管理者だけにアクセスを制限してください。
 
 :::
 

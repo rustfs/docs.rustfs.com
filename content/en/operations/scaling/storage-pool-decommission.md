@@ -51,10 +51,10 @@ After completion, remove the drained pool expression from `RUSTFS_VOLUMES` on ev
 
 ### Start decommissioning with rc
 
-Configure the cluster alias if needed, then list the pools:
+If needed, create an [`rc` alias](/operations/rc) with the S3 address and the trusted management address. Enter credentials at the prompts.
 
 ```bash
-rc alias set rustfs http://<server-ip>:9000 <your-access-key> <your-secret-key>
+rc alias set rustfs https://rustfs.example.com:9000 --admin-endpoint https://mgmt.internal.example.com:9001
 rc admin pool list rustfs
 ```
 

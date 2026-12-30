@@ -46,12 +46,10 @@ RustFS 通过集群修复队列协调多个修复来源：
 
 ## 1. 识别故障组件
 
-如果尚未配置 `rc` 别名，请先添加：
+如尚未配置，请使用 S3 地址和受信管理地址创建 [`rc` 别名](/operations/rc)，并按提示输入凭证。
 
 ```bash
-rc alias set rustfs https://rustfs.example.com:9000 \
-	<your-access-key> <your-secret-key> \
-	--region us-east-1 --bucket-lookup path
+rc alias set rustfs https://rustfs.example.com:9000 --admin-endpoint https://mgmt.internal.example.com:9001 --region us-east-1 --bucket-lookup path
 ```
 
 检查集群就绪状态、拓扑、存储健康状态和修复活动：

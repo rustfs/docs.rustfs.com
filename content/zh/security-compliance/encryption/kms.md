@@ -120,7 +120,7 @@ vault write -f transit/keys/rustfs-default-key
 
 :::note[rc 版本边界]
 
-验证主机上测试的 `rc 0.1.29` 不包含 `rc admin kms`，仅支持下文使用的存储桶和对象加密命令。执行密钥生命周期命令前，请先运行 `rc admin --help`。若缺少 KMS 子命令组，请升级至包含这些命令的新版 `rc`，或直接调用原生 RustFS KMS Admin API 预置密钥。
+管理密钥前先运行 `rc admin kms --help`。如果没有该命令，请使用控制台的**SSE 设置**，或安装[支持该命令的 `rc`](/operations/rc)。
 
 :::
 

@@ -120,7 +120,7 @@ vault write -f transit/keys/rustfs-default-key
 
 :::note[Anforderungen an die rc-Version]
 
-`rc 0.1.29` enthält `rc admin kms` nicht. Es unterstützt nur die unten verwendeten Befehle zur Bucket- und Objektverschlüsselung. Führen Sie `rc admin --help` aus, bevor Sie den Befehlen für den Schlüssel-Lebenszyklus folgen. Fehlt die KMS-Befehlsgruppe, verwenden Sie eine neuere `rc`-Version, die sie enthält, oder legen Sie den Schlüssel über die native RustFS KMS Admin API an.
+Prüfen Sie vor der Schlüsselverwaltung `rc admin kms --help`. Fehlt der Befehl, nutzen Sie **SSE-Einstellungen** in der Console oder installieren Sie eine kompatible [`rc`-Version](/operations/rc).
 
 :::
 

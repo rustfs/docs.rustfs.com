@@ -23,8 +23,7 @@ RustFS は、Proof Key for Code Exchange（PKCE）を伴う OIDC の Authorizati
 
 - 認可、トークン、JSON Web Key Set（JWKS）の各エンドポイントを公開する OIDC ディスカバリー URL。
 - Authorization Code Flow、S256 PKCE、トークンリクエスト本文でのクライアントシークレット認証に対応する機密クライアント。
-- `https://<rustfs-host>/rustfs/admin/v3/oidc/callback/<provider-id>` 形式の、完全一致するコールバック URL。
-- RustFS Console の公開 HTTPS オリジン。
+- ID プロバイダーと Console の **OIDC 設定** に同じ HTTPS リダイレクト URI を登録します。信頼できるネットワーク内のブラウザーからアクセスできる必要があります。
 - 値が既存の RustFS ポリシー名と一致する、フラットなグループまたはロールのクレーム。
 
 RustFS 専用のクライアントを使い、各アイデンティティには必要なポリシーだけを付与します。
@@ -37,4 +36,4 @@ RustFS 専用のクライアントを使い、各アイデンティティには�
 ## 次のステップ
 
 - アイデンティティプロバイダーのクレームを対応付ける前に、[ユーザー、グループ、ポリシー](/ja/security-compliance/iam/policies)を確認してください。
-- ログインエンドポイントを公開する前に、[Console のセキュリティに関する注意](/ja/administration/console)を確認してください。
+- [Console のアクセス設定](/administration/console)を確認し、アクセスを信頼できるネットワークに限定します。

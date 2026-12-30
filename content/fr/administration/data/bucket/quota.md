@@ -28,7 +28,7 @@ Le contrôle de quota réserve la taille complète de l’objet entrant, qu’il
 
 ## Configurer dans la Console
 
-1. Connectez-vous à la Console RustFS et ouvrez **Browser** (explorateur).
+1. Connectez-vous à la Console RustFS et ouvrez **Compartiments S3**.
 2. Recherchez le compartiment et sélectionnez **Settings** (paramètres).
 3. Sous **Capacity & Metadata** (capacité et métadonnées), recherchez **Bucket Quota** (quota de compartiment) et sélectionnez **Edit** (modifier).
 4. Activez **Bucket Quota**.
@@ -41,15 +41,11 @@ Pour supprimer la limite, rouvrez la boîte de dialogue, désactivez **Bucket Qu
 
 ## Utiliser rc
 
-Configurez un alias pour votre déploiement RustFS :
+Sur l’hôte RustFS, créez un alias local avec [`rc`](/operations/rc). Saisissez vos identifiants à l’invite. Pour un accès distant, utilisez les adresses HTTPS de votre déploiement et limitez le port d’administration à un réseau de confiance.
 
 ```bash
-rc alias set rustfs http://localhost:9000 \
-	<your-access-key> <your-secret-key> \
-	--region us-east-1 --bucket-lookup path
+rc alias set rustfs http://localhost:9000 --admin-endpoint http://localhost:9001
 ```
-
-Remplacez `localhost` par l’adresse du serveur RustFS lorsque `rc` s’exécute sur un autre hôte.
 
 ### Autorisations
 
@@ -58,8 +54,7 @@ Les opérations de quota exigent ces actions de politique :
 | Opération | Action requise |
 | --- | --- |
 | Définir ou effacer un quota | `admin:SetBucketQuota` |
-| Lire la configuration ou les statistiques de quota | `s3:GetBucketQuota` |
-| Vérifier si une opération envisagée respecte le quota | `s3:GetBucketQuota` |
+| Consulter le quota | `s3:GetBucketQuota` |
 
 Les identifiants racine disposent de ces autorisations. Pour une administration déléguée, n’attachez que les actions nécessaires au flux.
 
@@ -71,12 +66,12 @@ Définissez un quota strict de 1 GiB. `rc` accepte des valeurs en octets ou des 
 rc bucket quota set rustfs/my-bucket 1G
 ```
 
-La réponse indique la limite configurée et l’utilisation actuelle :
+Vérifiez la limite et le type de quota. Pour un nouveau bucket, `Usage: unknown` indique que la mesure est indisponible. Ne l’interprétez pas comme une utilisation nulle.
 
 ```text
 Bucket: my-bucket
 Quota: 1 GiB
-Usage: 0 B
+Usage: unknown
 Type:  HARD
 ```
 
@@ -110,64 +105,6 @@ rc bucket quota info rustfs/my-bucket
 ```
 
 Le compartiment devient illimité une fois la modification de configuration appliquée.
-
-## Contrôles de quota avancés
-
-`rc 0.1.29` n’expose aucune commande pour les statistiques d’utilisation détaillées ni pour les contrôles indicatifs d’écritures envisagées. Utilisez l’API d’administration RustFS pour ces opérations. Les requêtes doivent utiliser AWS Signature Version 4 avec des identifiants RustFS actifs.
-
-Les exemples utilisent ces variables shell :
-
-```bash
-export RUSTFS_ENDPOINT=http://localhost:9000
-export RUSTFS_ACCESS_KEY=<your-access-key>
-export RUSTFS_SECRET_KEY=<your-secret-key>
-export BUCKET_NAME=my-bucket
-```
-
-:::warning[Protégez les identifiants]
-
-Les variables d’environnement sont pratiques pour les tests locaux, mais elles peuvent être visibles par les processus qui s’exécutent sous le même utilisateur du système d’exploitation. En production, utilisez le gestionnaire de secrets de votre plateforme ou un fichier d’identifiants à accès restreint.
-
-:::
-
-### Lire les statistiques d’utilisation détaillées
-
-Utilisez le point de terminaison de statistiques pour obtenir la limite, l’utilisation actuelle, les octets restants et le pourcentage utilisé :
-
-```bash
-curl --fail-with-body \
-	--aws-sigv4 "aws:amz:us-east-1:s3" \
-	--user "${RUSTFS_ACCESS_KEY}:${RUSTFS_SECRET_KEY}" \
-	"${RUSTFS_ENDPOINT}/rustfs/admin/v3/quota-stats/${BUCKET_NAME}"
-```
-
-```json
-{
-	"bucket": "my-bucket",
-	"quota_limit": 1073741824,
-	"current_usage": 1048576,
-	"remaining_quota": 1072693248,
-	"usage_percentage": 0.09765625
-}
-```
-
-Les valeurs d’utilisation proviennent du suivi de la consommation des données de RustFS. Laissez à cette vue le temps de refléter les changements très récents avant d’utiliser la réponse de statistiques pour une facturation ou une orchestration externe.
-
-### Vérifier un chargement envisagé
-
-Vérifiez si un chargement de 64 MiB respecterait le quota, sans écrire d’objet :
-
-```bash
-curl --fail-with-body \
-	--aws-sigv4 "aws:amz:us-east-1:s3" \
-	--user "${RUSTFS_ACCESS_KEY}:${RUSTFS_SECRET_KEY}" \
-	--request POST \
-	--header "Content-Type: application/json" \
-	--data '{"operation_type":"PUT","operation_size":67108864}' \
-	"${RUSTFS_ENDPOINT}/rustfs/admin/v3/quota-check/${BUCKET_NAME}"
-```
-
-Le champ `allowed` indique la décision. Ce contrôle est indicatif : une autre écriture peut consommer de la capacité avant le début du chargement prévu, et le chargement effectif reste donc la référence.
 
 ## Vérification
 

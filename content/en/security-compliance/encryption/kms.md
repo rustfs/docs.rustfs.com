@@ -119,7 +119,7 @@ vault write -f transit/keys/rustfs-default-key
 
 :::note[rc version requirements]
 
-`rc 0.1.29` does not include `rc admin kms`; it supports only the bucket and object encryption commands used below. Run `rc admin --help` before following the key lifecycle commands. If the KMS command family is absent, use a newer `rc` release that includes it or provision the key through the native RustFS KMS Admin API.
+Check `rc admin kms --help` before managing keys. If the command is unavailable, use **SSE Settings** in the Console or install a compatible [`rc` build](/operations/rc).
 
 :::
 

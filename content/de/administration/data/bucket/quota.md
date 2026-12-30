@@ -28,7 +28,7 @@ Die Kontingentprüfung reserviert die vollständige Größe des eingehenden Obje
 
 ## In der Console konfigurieren
 
-1. Melden Sie sich an der RustFS-Console an und öffnen Sie **Browser**.
+1. Melden Sie sich an der RustFS Console an und öffnen Sie **S3-Buckets**.
 2. Suchen Sie den Bucket und wählen Sie **Settings** (Einstellungen).
 3. Suchen Sie unter **Capacity & Metadata** (Kapazität und Metadaten) den Eintrag **Bucket Quota** (Bucket-Kontingent) und wählen Sie **Edit** (Bearbeiten).
 4. Aktivieren Sie **Bucket Quota**.
@@ -41,15 +41,11 @@ Um das Limit zu entfernen, öffnen Sie den Dialog erneut, deaktivieren Sie **Buc
 
 ## rc verwenden
 
-Konfigurieren Sie einen Alias für Ihre RustFS-Bereitstellung:
+Richten Sie auf dem RustFS-Host mit [`rc`](/operations/rc) einen lokalen Alias ein. Geben Sie die Zugangsdaten auf Aufforderung ein. Verwenden Sie für den Fernzugriff die HTTPS-Adressen Ihrer Installation und beschränken Sie den Verwaltungsport auf ein vertrauenswürdiges Netzwerk.
 
 ```bash
-rc alias set rustfs http://localhost:9000 \
-	<your-access-key> <your-secret-key> \
-	--region us-east-1 --bucket-lookup path
+rc alias set rustfs http://localhost:9000 --admin-endpoint http://localhost:9001
 ```
-
-Ersetzen Sie `localhost` durch die Adresse des RustFS-Servers, wenn `rc` auf einem anderen Host läuft.
 
 ### Berechtigungen
 
@@ -58,8 +54,7 @@ Kontingentoperationen erfordern diese Richtlinienaktionen:
 | Operation | Erforderliche Aktion |
 | --- | --- |
 | Kontingent setzen oder löschen | `admin:SetBucketQuota` |
-| Kontingentkonfiguration oder Statistik lesen | `s3:GetBucketQuota` |
-| Prüfen, ob eine geplante Operation passt | `s3:GetBucketQuota` |
+| Kontingent anzeigen | `s3:GetBucketQuota` |
 
 Die Root-Anmeldedaten besitzen diese Berechtigungen. Hängen Sie für die delegierte Administration nur die Aktionen an, die der Ablauf benötigt.
 
@@ -71,12 +66,12 @@ Setzen Sie ein hartes Kontingent von 1 GiB. `rc` akzeptiert Bytewerte oder Einhe
 rc bucket quota set rustfs/my-bucket 1G
 ```
 
-Die Antwort enthält das konfigurierte Limit und die aktuelle Nutzung:
+Prüfen Sie Grenzwert und Kontingenttyp. Bei einem neuen Bucket bedeutet `Usage: unknown`, dass noch kein Messwert vorliegt. Die Nutzung kann größer als null sein.
 
 ```text
 Bucket: my-bucket
 Quota: 1 GiB
-Usage: 0 B
+Usage: unknown
 Type:  HARD
 ```
 
@@ -110,64 +105,6 @@ rc bucket quota info rustfs/my-bucket
 ```
 
 Der Bucket wird unbegrenzt, nachdem die Konfigurationsänderung angewendet wurde.
-
-## Erweiterte Kontingentprüfungen
-
-`rc 0.1.29` stellt keine Befehle für detaillierte Nutzungsstatistiken oder unverbindliche Prüfungen geplanter Schreibvorgänge bereit. Verwenden Sie für diese Operationen die RustFS-Admin-API. Anfragen müssen AWS Signature Version 4 mit aktiven RustFS-Zugangsdaten verwenden.
-
-Die Beispiele verwenden diese Shell-Variablen:
-
-```bash
-export RUSTFS_ENDPOINT=http://localhost:9000
-export RUSTFS_ACCESS_KEY=<your-access-key>
-export RUSTFS_SECRET_KEY=<your-secret-key>
-export BUCKET_NAME=my-bucket
-```
-
-:::warning[Zugangsdaten schützen]
-
-Umgebungsvariablen sind für lokale Tests praktisch, können aber für Prozesse sichtbar sein, die als derselbe Betriebssystembenutzer laufen. Verwenden Sie in der Produktion das Secret-Management Ihrer Plattform oder eine eingeschränkte Zugangsdatendatei.
-
-:::
-
-### Detaillierte Nutzungsstatistik lesen
-
-Verwenden Sie den Statistikendpunkt, um das Limit, die aktuelle Nutzung, die verbleibenden Bytes und den genutzten Prozentsatz abzurufen:
-
-```bash
-curl --fail-with-body \
-	--aws-sigv4 "aws:amz:us-east-1:s3" \
-	--user "${RUSTFS_ACCESS_KEY}:${RUSTFS_SECRET_KEY}" \
-	"${RUSTFS_ENDPOINT}/rustfs/admin/v3/quota-stats/${BUCKET_NAME}"
-```
-
-```json
-{
-	"bucket": "my-bucket",
-	"quota_limit": 1073741824,
-	"current_usage": 1048576,
-	"remaining_quota": 1072693248,
-	"usage_percentage": 0.09765625
-}
-```
-
-Die Nutzungswerte stammen aus der Speichernutzungserfassung von RustFS. Warten Sie, bis diese Ansicht sehr aktuelle Änderungen widerspiegelt, bevor Sie die Statistikantwort für externe Abrechnung oder Orchestrierung verwenden.
-
-### Geplanten Upload prüfen
-
-Prüfen Sie, ob ein Upload von 64 MiB passen würde, ohne ein Objekt zu schreiben:
-
-```bash
-curl --fail-with-body \
-	--aws-sigv4 "aws:amz:us-east-1:s3" \
-	--user "${RUSTFS_ACCESS_KEY}:${RUSTFS_SECRET_KEY}" \
-	--request POST \
-	--header "Content-Type: application/json" \
-	--data '{"operation_type":"PUT","operation_size":67108864}' \
-	"${RUSTFS_ENDPOINT}/rustfs/admin/v3/quota-check/${BUCKET_NAME}"
-```
-
-Das Feld `allowed` meldet die Entscheidung. Diese Prüfung ist unverbindlich: Ein anderer Schreibvorgang kann Kapazität verbrauchen, bevor der geplante Upload beginnt. Deshalb bleibt der tatsächliche Upload maßgeblich.
 
 ## Überprüfung
 

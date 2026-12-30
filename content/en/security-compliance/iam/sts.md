@@ -15,38 +15,14 @@ A service account is an access key/secret key pair that belongs to a parent IAM 
 
 Service accounts cannot call `AssumeRole`, and a service account access key cannot be turned into a regular IAM user.
 
-In the Console, manage service accounts on the **Access Keys** page. See [Access keys](./access-token.md). The admin API exposes:
+Open [**Access Keys**](./access-token.md) in the Console and create a key for your account. Set an expiration and a policy if needed. Save the generated secret in a secret manager when it appears. Creating a key for another user requires administrative permission.
 
-| Operation | Method and path | Notes |
-| --- | --- | --- |
-| Create service account | `PUT /rustfs/admin/v3/add-service-account` | Body below. Also served at `/add-service-accounts`. Requires `admin:CreateServiceAccount` when creating for another user (`targetUser`). |
-| List service accounts | `GET /rustfs/admin/v3/list-service-accounts?user=<name>` | Requires `admin:ListServiceAccounts` to list another user's accounts. |
-| List access keys (bulk) | `GET /rustfs/admin/v3/list-access-keys-bulk` | Supports filtering to users only, service accounts only, or STS keys only. |
-| Service account details | `GET /rustfs/admin/v3/info-service-account?accessKey=<key>` | Returns name, description, parent, expiration, and the session policy (or `impliedPolicy: true` when inherited). |
-| Temporary account details | `GET /rustfs/admin/v3/temporary-account-info?accessKey=<key>` | For STS-issued keys. |
-| Access key details | `GET /rustfs/admin/v3/info-access-key?accessKey=<key>` | Unified lookup across users, service accounts, and STS keys. |
-| Update service account | `POST /rustfs/admin/v3/update-service-account?accessKey=<key>` | Can rotate the secret, change status, name, description, expiration, or replace the policy. |
-| Delete service account | `DELETE /rustfs/admin/v3/delete-service-account?accessKey=<key>` | Also served at `/delete-service-accounts`. Non-admin callers can delete only their own service accounts. |
+The examples use an [`rc` alias](/operations/rc) named `local` with the management address set via `--admin-endpoint`.
 
-Creation body (all fields optional unless noted):
-
-```json
-{
-  "policy": { "Version": "2012-10-17", "Statement": [] },
-  "targetUser": "alice",
-  "accessKey": "myserviceaccount",
-  "secretKey": "mysecret",
-  "name": "ci-pipeline",
-  "description": "Key used by CI",
-  "expiration": "2027-01-01T00:00:00Z"
-}
+```bash
+rc admin service-account ls local
+rc admin service-account create --help
 ```
-
-:::note[Optional fields]
-
-Omit `accessKey`/`secretKey` to have RustFS generate a random pair. Omit `policy` to create an inherited-policy service account. `targetUser` requires admin privileges; regular users create service accounts for themselves.
-
-:::
 
 ## STS temporary credentials
 

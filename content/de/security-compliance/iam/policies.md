@@ -7,22 +7,22 @@ Diese Seite behandelt die tägliche IAM-Verwaltung: Benutzer und Gruppen anlegen
 
 ## Voraussetzungen
 
-- Installieren Sie [`rc`](/de/operations/rc), bevor Sie administrative RustFS-Befehle verwenden.
-- Konfigurieren Sie einen Alias mit Zugangsdaten, deren Richtlinien die entsprechenden Aktionen `admin:*` erlauben.
+Melden Sie sich mit einem Konto an, das die betreffenden Benutzer, Gruppen oder Richtlinien verwalten darf. Vergeben Sie nur die jeweils benötigten Rechte.
+
+Richten Sie auf dem RustFS-Host mit [`rc`](/operations/rc) einen lokalen Alias ein. Geben Sie die Zugangsdaten auf Aufforderung ein. Verwenden Sie für den Fernzugriff die HTTPS-Adressen Ihrer Installation und beschränken Sie den Verwaltungsport auf ein vertrauenswürdiges Netzwerk.
+
+```bash
+rc alias set local http://localhost:9000 --admin-endpoint http://localhost:9001
+```
 
 ## Benutzer verwalten
 
-Benutzer lassen sich in der Console (Abschnitt **Identity** in der linken Navigation), mit `rc admin` oder über die Admin-REST-API verwalten. Die nativen Admin-Endpunkte liegen unter dem Präfix `/rustfs/admin/v3`. Anfragen müssen mit AWS Signature V4 von Zugangsdaten signiert sein, deren Richtlinien die entsprechende Aktion `admin:*` erlauben.
+Öffnen Sie **Benutzer** in der Console, um einen Benutzer anzulegen oder seinen Status zu ändern. Prüfen Sie anschließend die Liste und die Kontodetails. Ersetzen Sie `alice` durch den Benutzernamen.
 
-| Operation | Methode und Pfad | Hinweise |
-| --- | --- | --- |
-| Benutzer anlegen oder aktualisieren | `PUT /rustfs/admin/v3/add-user?accessKey=<name>` | JSON-Body: `{"secretKey": "...", "status": "enabled"}`; `policy` ist optional. Erfordert `admin:CreateUser`. |
-| Benutzer auflisten | `GET /rustfs/admin/v3/list-users` | Erfordert `admin:ListUsers`. |
-| Benutzerdetails | `GET /rustfs/admin/v3/user-info?accessKey=<name>` | Erfordert `admin:GetUser`. |
-| Benutzer aktivieren oder deaktivieren | `PUT /rustfs/admin/v3/set-user-status?accessKey=<name>&status=<enabled\|disabled>` | Sie können den Status der Zugangsdaten, mit denen der Aufruf erfolgt, nicht ändern. |
-| Benutzer löschen | `DELETE /rustfs/admin/v3/remove-user?accessKey=<name>` | Erfordert `admin:DeleteUser`. |
-| IAM-Daten exportieren | `GET /rustfs/admin/v3/export-iam` | Exportiert Benutzer, Gruppen, Richtlinien und Zuordnungen. |
-| IAM-Daten importieren | `PUT /rustfs/admin/v3/import-iam` | Stellt einen exportierten Datenbestand wieder her. |
+```bash
+rc admin user ls local
+rc admin user info local alice
+```
 
 :::note
 
@@ -32,47 +32,31 @@ Ein Benutzername (Zugriffsschlüssel) darf keine Leerzeichen enthalten und darf 
 
 ## Gruppen verwalten
 
-Gruppen fassen Benutzer zusammen, damit eine einzige Richtlinienzuordnung für alle Mitglieder gilt. Mitgliedschaft und Status verwalten Sie über diese Endpunkte (entsprechende Funktionen gibt es in der Console unter **Identity**):
+Erstellen Sie unter **Gruppen** eine Gruppe und wählen Sie die Mitglieder aus. Gruppenrichtlinien gelten für alle Mitglieder. Root und temporäre STS-Identitäten können keiner Gruppe beitreten. Entfernen Sie vor dem Löschen einer Gruppe alle Mitglieder.
 
-| Operation | Methode und Pfad | Hinweise |
-| --- | --- | --- |
-| Gruppen auflisten | `GET /rustfs/admin/v3/groups` | Erfordert `admin:ListGroups`. |
-| Gruppendetails | `GET /rustfs/admin/v3/group?group=<name>` | Erfordert `admin:GetGroup`. |
-| Mitglieder hinzufügen oder entfernen | `PUT /rustfs/admin/v3/update-group-members` | JSON-Body unten. Wenn Sie Mitglieder zu einer noch nicht vorhandenen Gruppe hinzufügen, wird sie angelegt. Erfordert `admin:AddUserToGroup` / `admin:RemoveUserFromGroup`. |
-| Gruppe aktivieren oder deaktivieren | `PUT /rustfs/admin/v3/set-group-status?group=<name>&status=<enabled\|disabled>` | Erfordert `admin:EnableGroup` / `admin:DisableGroup`. |
-| Gruppe löschen | `DELETE /rustfs/admin/v3/group/{group}` | Schlägt fehl, solange die Gruppe noch Mitglieder hat. |
-
-Body für die Aktualisierung der Mitgliedschaft:
-
-```json
-{
-  "group": "developers",
-  "members": ["alice", "bob"],
-  "isRemove": false
-}
+```bash
+rc admin group ls local
+rc admin group info local developers
 ```
-
-Setzen Sie `isRemove` auf `true`, um die aufgeführten Mitglieder stattdessen zu entfernen. Temporäre STS-Benutzer und die Root-Anmeldedaten können nicht zu Gruppen hinzugefügt werden.
 
 ## Richtlinien zuweisen
 
-Richtlinienzuordnungen verbinden eine benannte Richtlinie mit einem Benutzer oder einer Gruppe:
+Prüfen Sie die Richtlinie vor der Zuweisung. Das Beispiel weist `alice` zusätzlich `readonly` zu und zeigt danach die Zuordnungen. Für eine Gruppe ersetzen Sie `--user alice` durch `--group developers`.
 
-| Operation | Methode und Pfad | Hinweise |
-| --- | --- | --- |
-| Richtlinie für Benutzer oder Gruppe setzen | `PUT /rustfs/admin/v3/set-user-or-group-policy?policyName=<policy>&userOrGroup=<name>&isGroup=<true\|false>` | Ersetzt die Zuordnung. Wird auch als `/rustfs/admin/v3/set-policy` bereitgestellt. Erfordert `admin:AttachUserOrGroupPolicy`. |
-| Richtlinien zuordnen | `POST /rustfs/admin/v3/idp/builtin/policy/attach` | JSON-Body: `{"policies": ["readonly"], "user": "alice"}` (oder `"group"`). Ergänzt die bestehende Zuordnung. |
-| Richtlinien entfernen | `POST /rustfs/admin/v3/idp/builtin/policy/detach` | Dieselbe Body-Form; entfernt Richtlinien aus der Zuordnung. |
-| Richtlinienzuordnungen auflisten | `GET /rustfs/admin/v3/idp/builtin/policy-entities` | Zeigt, welche Benutzer und Gruppen welche Richtlinien haben. |
+```bash
+rc admin policy info local readonly
+rc admin policy attach local readonly --user alice
+rc admin policy entities local
+```
 
 ## Richtliniendokumente verwalten
 
-| Operation | Methode und Pfad | Hinweise |
-| --- | --- | --- |
-| Richtlinien auflisten | `GET /rustfs/admin/v3/list-canned-policies` | Für Details ist `admin:GetPolicy` erforderlich. |
-| Richtliniendetails | `GET /rustfs/admin/v3/info-canned-policy?name=<policy>` | Gibt das JSON-Dokument zurück. |
-| Richtlinie anlegen oder ersetzen | `PUT /rustfs/admin/v3/add-canned-policy?name=<policy>` | Der Request-Body ist das JSON-Dokument der Richtlinie. Erfordert `admin:CreatePolicy`. |
-| Richtlinie löschen | `DELETE /rustfs/admin/v3/remove-canned-policy?name=<policy>` | Erfordert `admin:DeletePolicy`. |
+Unter **Richtlinien** können Sie Richtlinien prüfen oder aus einem JSON-Dokument erstellen. Prüfen Sie vor dem Speichern die Aktionen und Ressourcen der Beispiele. Mit `rc` können Sie die Richtlinien auflisten und die Hilfe zum Laden einer Datei aufrufen.
+
+```bash
+rc admin policy ls local
+rc admin policy create --help
+```
 
 ## Format des Richtliniendokuments [#policy-document-format]
 

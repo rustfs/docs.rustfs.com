@@ -46,12 +46,10 @@ Notieren Sie den ausgefallenen Knoten, den Speicherpool, das Set, den Laufwerkse
 
 ## 1. Ausgefallene Komponente identifizieren
 
-Konfigurieren Sie einen `rc`-Alias, falls Sie noch keinen haben:
+Erstellen Sie bei Bedarf einen [`rc`-Alias](/operations/rc) mit S3-Adresse und vertrauenswürdiger Verwaltungsadresse. Geben Sie Ihre Zugangsdaten auf Aufforderung ein.
 
 ```bash
-rc alias set rustfs https://rustfs.example.com:9000 \
-	<your-access-key> <your-secret-key> \
-	--region us-east-1 --bucket-lookup path
+rc alias set rustfs https://rustfs.example.com:9000 --admin-endpoint https://mgmt.internal.example.com:9001 --region us-east-1 --bucket-lookup path
 ```
 
 Prüfen Sie Clusterbereitschaft, Topologie, Speicherintegrität und Aktivität der Datenwiederherstellung:

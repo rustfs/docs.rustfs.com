@@ -35,7 +35,7 @@ description: "控制 RustFS 后台扫描器、位腐烂深度检查周期，以�
 - `rustfs_scanner_inline_heal_total`：统计扫描器提交至修复队列的对象总数。
 - `rustfs_scanner_cycle_duration_seconds`：最近一次已完成扫描周期的耗时。
 
-若 `rustfs_scanner_cycles_total` 长时间不再增长，应视作扫描器停滞，并按该页面中的告警提示排查。单块磁盘的在线状态通过控制台和 Admin API 展示，不提供单独的扫描器指标。
+若 `rustfs_scanner_cycles_total` 长时间不再增长，应视作扫描器停滞，并按该页面中的告警提示排查。单块磁盘的在线状态通过控制台和 `rc admin info disk local` 展示，不提供单独的扫描器指标。
 
 ## 后续步骤
 

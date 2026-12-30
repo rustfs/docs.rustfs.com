@@ -200,7 +200,7 @@ D’autres noms de métriques vérifiés existent, dont le type et les étiquett
 
 :::note
 
-L’utilisation par disque et l’état en ligne ou hors ligne des disques sont actuellement exposés par la Console et par l’API d’administration (informations serveur et stockage), et non comme métriques OTLP dédiées. Pour une alerte de seuil par disque, interrogez l’API d’administration depuis votre propre exporteur, ou surveillez le tableau de bord de la Console.
+L’utilisation et la disponibilité de chaque disque n’ont pas de métriques OTLP dédiées. Consultez le tableau de bord de la Console ou collectez la sortie de `rc admin info cluster local --json` avec un [alias](/operations/rc) configuré pour vos alertes.
 
 :::
 

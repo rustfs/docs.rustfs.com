@@ -7,22 +7,22 @@ description: "介绍 RustFS IAM 用户和组的管理、策略文档 JSON 格式
 
 ## 要求
 
-- 使用 RustFS 管理命令之前，请安装 [`rc`](/operations/rc)。
-- 使用允许相应 `admin:*` 操作的凭证配置别名。
+使用有权管理相应用户、用户组或策略的账号登录。只授予完成操作所需的权限。
+
+在 RustFS 主机上用 [`rc`](/operations/rc) 创建本地别名，按提示输入凭证。远程使用时，将两个地址换成部署环境的 HTTPS 地址，并将管理端口限制在受信网络内。
+
+```bash
+rc alias set local http://localhost:9000 --admin-endpoint http://localhost:9001
+```
 
 ## 管理用户
 
-可以通过控制台（左侧导航栏的 **Identity（身份）** 区域）、`rc admin` 或管理 REST API 管理用户。原生管理端点使用 `/rustfs/admin/v3` 前缀，请求必须由策略允许相应 `admin:*` 操作的凭证签名（AWS Signature V4）。
+在控制台的**用户**页面创建用户或更改已有用户的状态。用以下命令列出用户并检查账号详情，将 `alice` 替换为实际用户名。
 
-| 操作 | 方法和路径 | 说明 |
-| --- | --- | --- |
-| 创建/更新用户 | `PUT /rustfs/admin/v3/add-user?accessKey=<name>` | JSON 正文：`{"secretKey": "...", "status": "enabled"}`；`policy` 可选。需要 `admin:CreateUser`。 |
-| 列出用户 | `GET /rustfs/admin/v3/list-users` | 需要 `admin:ListUsers`。 |
-| 用户详情 | `GET /rustfs/admin/v3/user-info?accessKey=<name>` | 需要 `admin:GetUser`。 |
-| 启用/禁用用户 | `PUT /rustfs/admin/v3/set-user-status?accessKey=<name>&status=<enabled\|disabled>` | 不能更改发起调用的凭证状态。 |
-| 删除用户 | `DELETE /rustfs/admin/v3/remove-user?accessKey=<name>` | 需要 `admin:DeleteUser`。 |
-| 导出 IAM 数据 | `GET /rustfs/admin/v3/export-iam` | 导出用户、组、策略和映射。 |
-| 导入 IAM 数据 | `PUT /rustfs/admin/v3/import-iam` | 恢复导出的数据集。 |
+```bash
+rc admin user ls local
+rc admin user info local alice
+```
 
 :::note
 
@@ -32,47 +32,31 @@ description: "介绍 RustFS IAM 用户和组的管理、策略文档 JSON 格式
 
 ## 管理组
 
-组用于将多个用户归为一组，从而通过一次策略绑定覆盖所有成员。使用以下端点管理组成员关系和状态（控制台的 **Identity** 区域提供等效操作）：
+在**分组**页面创建用户组并选择成员。组内成员共享绑定到该组的策略。根账号和临时 STS 身份不能加入用户组。删除用户组前需先移除所有成员。
 
-| 操作 | 方法和路径 | 说明 |
-| --- | --- | --- |
-| 列出组 | `GET /rustfs/admin/v3/groups` | 需要 `admin:ListGroups`。 |
-| 组详情 | `GET /rustfs/admin/v3/group?group=<name>` | 需要 `admin:GetGroup`。 |
-| 添加/移除成员 | `PUT /rustfs/admin/v3/update-group-members` | JSON 正文见下文。向不存在的组添加成员会创建该组。需要 `admin:AddUserToGroup` / `admin:RemoveUserFromGroup`。 |
-| 启用/禁用组 | `PUT /rustfs/admin/v3/set-group-status?group=<name>&status=<enabled\|disabled>` | 需要 `admin:EnableGroup` / `admin:DisableGroup`。 |
-| 删除组 | `DELETE /rustfs/admin/v3/group/{group}` | 组中仍有成员时会失败。 |
-
-成员关系更新正文：
-
-```json
-{
-  "group": "developers",
-  "members": ["alice", "bob"],
-  "isRemove": false
-}
+```bash
+rc admin group ls local
+rc admin group info local developers
 ```
-
-将 `isRemove` 设置为 `true` 可移除列出的成员。临时（STS）用户和根凭证不能添加到组中。
 
 ## 附加策略
 
-策略绑定将具名策略关联到用户或组：
+绑定前先查看策略内容。以下示例给 `alice` 追加 `readonly` 策略，再查看绑定关系。如需授权给用户组，将 `--user alice` 换成 `--group developers`。
 
-| 操作 | 方法和路径 | 说明 |
-| --- | --- | --- |
-| 为用户或组设置策略 | `PUT /rustfs/admin/v3/set-user-or-group-policy?policyName=<policy>&userOrGroup=<name>&isGroup=<true\|false>` | 替换绑定。也可通过 `/rustfs/admin/v3/set-policy` 访问。需要 `admin:AttachUserOrGroupPolicy`。 |
-| 附加策略 | `POST /rustfs/admin/v3/idp/builtin/policy/attach` | JSON 正文：`{"policies": ["readonly"], "user": "alice"}`（也可使用 `"group"`）。添加到现有绑定。 |
-| 解绑策略 | `POST /rustfs/admin/v3/idp/builtin/policy/detach` | 正文格式相同；从绑定中移除策略。 |
-| 列出策略绑定 | `GET /rustfs/admin/v3/idp/builtin/policy-entities` | 显示哪些用户/组绑定了哪些策略。 |
+```bash
+rc admin policy info local readonly
+rc admin policy attach local readonly --user alice
+rc admin policy entities local
+```
 
 ## 管理策略文档
 
-| 操作 | 方法和路径 | 说明 |
-| --- | --- | --- |
-| 列出策略 | `GET /rustfs/admin/v3/list-canned-policies` | 查看详情需要 `admin:GetPolicy` 范围。 |
-| 策略详情 | `GET /rustfs/admin/v3/info-canned-policy?name=<policy>` | 返回 JSON 文档。 |
-| 创建/替换策略 | `PUT /rustfs/admin/v3/add-canned-policy?name=<policy>` | 请求正文为策略 JSON 文档。需要 `admin:CreatePolicy`。 |
-| 删除策略 | `DELETE /rustfs/admin/v3/remove-canned-policy?name=<policy>` | 需要 `admin:DeletePolicy`。 |
+在控制台的**策略**页面查看已有策略或用 JSON 文档创建策略。保存前核对下方示例中的操作和资源。以下命令可列出策略并查看从本地文件创建策略的用法。
+
+```bash
+rc admin policy ls local
+rc admin policy create --help
+```
 
 ## 策略文档格式 [#policy-document-format]
 

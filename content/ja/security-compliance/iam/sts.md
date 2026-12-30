@@ -15,38 +15,14 @@ RustFS には、既存のアイデンティティから派生した認証情報�
 
 サービスアカウントは `AssumeRole` を呼び出せず、サービスアカウントのアクセスキーを通常の IAM ユーザーに変換することもできません。
 
-Console では、サービスアカウントを **Access Keys**（アクセスキー）のページで管理します。手順は[アクセスキーの管理](./access-token.md)を参照してください。管理 API は次のエンドポイントを提供します。
+Console の [**アクセスキー**](./access-token.md) で自分のアカウント用のキーを作成し、必要に応じて有効期限とポリシーを設定します。表示されたシークレットはすぐにシークレット管理ツールに保存してください。他のユーザーのキーを作成するには管理権限が必要です。
 
-| 操作 | メソッドとパス | 備考 |
-| --- | --- | --- |
-| サービスアカウントの作成 | `PUT /rustfs/admin/v3/add-service-account` | 本文は下記のとおりです。`/add-service-accounts` でも提供されます。別のユーザー（`targetUser`）向けに作成する場合は `admin:CreateServiceAccount` が必要です。 |
-| サービスアカウントの一覧 | `GET /rustfs/admin/v3/list-service-accounts?user=<name>` | 別のユーザーのアカウントを一覧表示する場合は `admin:ListServiceAccounts` が必要です。 |
-| アクセスキーの一括一覧 | `GET /rustfs/admin/v3/list-access-keys-bulk` | ユーザーのみ、サービスアカウントのみ、または STS キーのみへの絞り込みに対応します。 |
-| サービスアカウントの詳細 | `GET /rustfs/admin/v3/info-service-account?accessKey=<key>` | 名前、説明、親、有効期限、セッションポリシーを返します（継承時は `impliedPolicy: true`）。 |
-| 一時アカウントの詳細 | `GET /rustfs/admin/v3/temporary-account-info?accessKey=<key>` | STS が発行したキー向けです。 |
-| アクセスキーの詳細 | `GET /rustfs/admin/v3/info-access-key?accessKey=<key>` | ユーザー、サービスアカウント、STS キーを横断して検索します。 |
-| サービスアカウントの更新 | `POST /rustfs/admin/v3/update-service-account?accessKey=<key>` | シークレットのローテーション、状態、名前、説明、有効期限の変更、またはポリシーの置き換えができます。 |
-| サービスアカウントの削除 | `DELETE /rustfs/admin/v3/delete-service-account?accessKey=<key>` | `/delete-service-accounts` でも提供されます。管理者以外の呼び出し元は、自分のサービスアカウントだけを削除できます。 |
+以下の例では、`--admin-endpoint` で管理用アドレスを指定した [`rc` のエイリアス](/operations/rc) `local` を使用します。
 
-作成時の本文（注記がない限り、すべてのフィールドは任意です）。
-
-```json
-{
-  "policy": { "Version": "2012-10-17", "Statement": [] },
-  "targetUser": "alice",
-  "accessKey": "myserviceaccount",
-  "secretKey": "mysecret",
-  "name": "ci-pipeline",
-  "description": "Key used by CI",
-  "expiration": "2027-01-01T00:00:00Z"
-}
+```bash
+rc admin service-account ls local
+rc admin service-account create --help
 ```
-
-:::note
-
-`accessKey` と `secretKey` を省略すると、RustFS がランダムなペアを生成します。`policy` を省略すると、継承ポリシーのサービスアカウントが作成されます。`targetUser` には管理者権限が必要です。一般ユーザーは、自分自身のサービスアカウントを作成します。
-
-:::
 
 ## STS の一時認証情報
 

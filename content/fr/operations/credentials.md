@@ -115,4 +115,4 @@ Les alias sont dépréciés. Lorsqu’un alias est utilisé, le serveur journali
 
 ## Au-delà des identifiants racine
 
-L’accès quotidien ne devrait pas utiliser la paire racine. Créez des utilisateurs, des groupes, des politiques et des comptes de service au périmètre limité via la Console sur le port 9001 ou les API d’administration IAM, et réservez les identifiants racine aux opérations d’administration. Consultez la documentation IAM dans la section administration.
+Réservez les identifiants racine aux tâches qui les exigent. Pour les opérations courantes, configurez des [utilisateurs, groupes, stratégies et comptes de service](/security-compliance/iam) aux droits limités dans la Console ou avec `rc`.

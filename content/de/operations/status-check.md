@@ -11,8 +11,8 @@ RustFS verwendet standardmäßig zwei Listener. Beide Bind-Adressen lassen sich 
 
 | Port | Listener | Konfiguriert über | Datenverkehr |
 | --- | --- | --- | --- |
-| `9000` | S3-API | `RUSTFS_ADDRESS` / `--address` | S3-Objekt-API, Admin-API und interner Knoten-zu-Knoten-RPC-Verkehr unter `/rustfs/rpc/` und `/rustfs/peer/` |
-| `9001` | Console | `RUSTFS_CONSOLE_ADDRESS` / `--console-address` | Eingebettete Weboberfläche unter `/rustfs/console/`; deaktivieren Sie sie mit `RUSTFS_CONSOLE_ENABLE=false` |
+| `9000` | S3-API | `RUSTFS_ADDRESS` / `--address` | S3-Objektzugriffe und RPC zwischen den Knoten |
+| `9001` | Console | `RUSTFS_CONSOLE_ADDRESS` / `--console-address` | Console und `rc`-Verwaltung bei getrennten Listenern |
 
 :::note[Konnektivität zwischen den Knoten]
 
@@ -20,17 +20,9 @@ Der Knoten-zu-Knoten-RPC-Verkehr nutzt ebenfalls Port 9000. In einem Cluster mit
 
 :::
 
-Öffnen Sie die Standardports mit `firewalld`, wenn Clients beide Listener erreichen müssen:
-
-```bash title="firewall-cmd"
-firewall-cmd --permanent --add-port=9000/tcp
-firewall-cmd --permanent --add-port=9001/tcp
-firewall-cmd --reload
-```
-
 :::warning[Zugriff auf die Console einschränken]
 
-Geben Sie Port 9001 nur für vertrauenswürdige Netze frei. Wenn Sie die Console nicht benötigen, setzen Sie `RUSTFS_CONSOLE_ENABLE=false` und lassen Sie den Port geschlossen.
+Beschränken Sie Port `9001` auf vertrauenswürdige Netzwerke. Bei `RUSTFS_ADMIN_LEGACY_ON_S3=false` lauscht die Verwaltung standardmäßig auf `127.0.0.1:9001` und bleibt auch aktiv, wenn `RUSTFS_CONSOLE_ENABLE=false` die Weboberfläche deaktiviert. Ohne die erste Einstellung bleibt das bisherige Listener-Verhalten erhalten. Prüfen Sie Bindeadressen und Firewallregeln vor Änderungen.
 
 :::
 
@@ -106,7 +98,7 @@ Verwenden Sie die JSON-Ausgabe, wenn Sie die Werte in einem Skript oder einer Mo
 rc admin info cluster rustfs --json
 ```
 
-Administrative Informationsbefehle erfordern Zugangsdaten mit den entsprechenden Berechtigungen der RustFS Admin API.
+Verwenden Sie Zugangsdaten mit den jeweils erforderlichen Berechtigungen.
 
 ## Nächste Schritte
 

@@ -15,38 +15,14 @@ Un compte de service est une paire clé d’accès/clé secrète qui appartient 
 
 Les comptes de service ne peuvent pas appeler `AssumeRole`, et une clé d’accès de compte de service ne peut pas être transformée en utilisateur IAM ordinaire.
 
-Dans la Console, les comptes de service se gèrent sur la page **Access Keys** (clés d’accès) — voir [Gestion des clés d’accès](./access-token.md). L’API d’administration expose :
+Dans la Console, ouvrez [**Clés d'accès**](./access-token.md) et créez une clé pour votre compte. Définissez si besoin une expiration et une stratégie. Enregistrez le secret dès son affichage dans un gestionnaire de secrets. La création de clés pour un autre utilisateur requiert des droits d’administration.
 
-| Opération | Méthode et chemin | Remarques |
-| --- | --- | --- |
-| Créer un compte de service | `PUT /rustfs/admin/v3/add-service-account` | Corps ci-dessous. Également servi sur `/add-service-accounts`. Exige `admin:CreateServiceAccount` lors de la création pour un autre utilisateur (`targetUser`). |
-| Lister les comptes de service | `GET /rustfs/admin/v3/list-service-accounts?user=<name>` | Exige `admin:ListServiceAccounts` pour lister les comptes d’un autre utilisateur. |
-| Lister les clés d’accès (en lot) | `GET /rustfs/admin/v3/list-access-keys-bulk` | Permet de filtrer uniquement les utilisateurs, uniquement les comptes de service ou uniquement les clés STS. |
-| Détail d’un compte de service | `GET /rustfs/admin/v3/info-service-account?accessKey=<key>` | Renvoie le nom, la description, le parent, l’expiration et la politique de session (ou `impliedPolicy: true` en cas d’héritage). |
-| Détail d’un compte temporaire | `GET /rustfs/admin/v3/temporary-account-info?accessKey=<key>` | Pour les clés émises par STS. |
-| Détail d’une clé d’accès | `GET /rustfs/admin/v3/info-access-key?accessKey=<key>` | Recherche unifiée parmi les utilisateurs, les comptes de service et les clés STS. |
-| Mettre à jour un compte de service | `POST /rustfs/admin/v3/update-service-account?accessKey=<key>` | Peut effectuer la rotation de la clé secrète, modifier l’état, le nom, la description ou l’expiration, ou remplacer la politique. |
-| Supprimer un compte de service | `DELETE /rustfs/admin/v3/delete-service-account?accessKey=<key>` | Également servi sur `/delete-service-accounts`. Les appelants non administrateurs ne peuvent supprimer que leurs propres comptes de service. |
+Les exemples utilisent l’[alias `rc`](/operations/rc) `local`. Indiquez l’adresse d’administration avec `--admin-endpoint`.
 
-Corps de création (tous les champs sont facultatifs, sauf mention contraire) :
-
-```json
-{
-  "policy": { "Version": "2012-10-17", "Statement": [] },
-  "targetUser": "alice",
-  "accessKey": "myserviceaccount",
-  "secretKey": "mysecret",
-  "name": "ci-pipeline",
-  "description": "Key used by CI",
-  "expiration": "2027-01-01T00:00:00Z"
-}
+```bash
+rc admin service-account ls local
+rc admin service-account create --help
 ```
-
-:::note
-
-Omettez `accessKey`/`secretKey` pour que RustFS génère une paire aléatoire. Omettez `policy` pour créer un compte de service à politique héritée. `targetUser` exige des privilèges d’administrateur ; les utilisateurs ordinaires créent des comptes de service pour eux-mêmes.
-
-:::
 
 ## Identifiants temporaires STS
 

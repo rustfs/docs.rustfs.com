@@ -166,13 +166,13 @@ RUSTFS_KMS_VAULT_CA_CERT=/data/rustfs/kms/openbao-ca.pem
 sudo systemctl restart rustfs
 ```
 
-バックエンドの検証に失敗すると、RustFS は起動を拒否し、ログに具体的な原因を出力します。対処法は[トラブルシューティング](#トラブルシューティング)を参照してください。起動後は、Console（管理画面）の **SSE Settings**（SSE 設定）または管理 API で KMS の状態を確認できます。
+バックエンドの検証に失敗すると、RustFS は起動を拒否し、ログに具体的な原因を出力します。対処法は[トラブルシューティング](#トラブルシューティング)を参照してください。起動後、Console の **SSE設定** で KMS バックエンドが正常に動作していることを確認します。`rc` でも状態を確認できます。
+
+以下の例では、`--admin-endpoint` で管理用アドレスを指定した [`rc` のエイリアス](/operations/rc) `local` を使用します。
 
 ```bash
-curl -s http://localhost:9000/rustfs/admin/v3/kms/service-status
+rc admin kms status local
 ```
-
-レスポンスは `"backend_type":"VaultTransit"` と `"healthy":true`、設定したアドレス、マウントパス、カスタム CA の使用有無を報告します。
 
 ## 4. キーを作成し、デフォルトを選択する
 

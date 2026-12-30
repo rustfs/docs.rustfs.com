@@ -27,7 +27,7 @@ Every participating site must support bucket versioning. RustFS configures the s
 
 Before linking sites, prepare:
 
-- Two or more independent RustFS deployments running a release that exposes the site replication Admin API.
+- Two or more independent RustFS deployments that support site replication.
 - A unique, stable S3 API endpoint for each deployment.
 - Bidirectional network connectivity between every site endpoint on the S3 API port, normally `9000`.
 - Trusted TLS certificates for production endpoints.
@@ -45,16 +45,11 @@ The `add` operation resolves every peer endpoint and root credential from your l
 
 ## 1. Configure site aliases
 
-Configure one alias for each site. Replace the endpoint and credentials for both deployments:
+Use a separate [`rc` alias](/operations/rc) for each site. Replace both S3 and trusted management addresses, then enter credentials at the prompts.
 
 ```bash
-rc alias set site1 https://site1.example.com:9000 \
-	<your-access-key> <your-secret-key> \
-	--region us-east-1 --bucket-lookup path
-
-rc alias set site2 https://site2.example.com:9000 \
-	<your-access-key> <your-secret-key> \
-	--region us-east-1 --bucket-lookup path
+rc alias set site1 https://site1.example.com:9000 --admin-endpoint https://mgmt1.internal.example.com:9001 --region us-east-1 --bucket-lookup path
+rc alias set site2 https://site2.example.com:9000 --admin-endpoint https://mgmt2.internal.example.com:9001 --region us-east-1 --bucket-lookup path
 ```
 
 Check that both sites are reachable and ready:

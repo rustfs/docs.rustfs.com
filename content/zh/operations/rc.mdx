@@ -95,10 +95,17 @@ rc --help
 
 ### 配置别名
 
-别名用于保存 RustFS 端点与凭证，避免在每条命令中重复输入。运行前请替换为实际凭证：
+执行管理命令前，请确认 `rc alias set --help` 列出了 `--admin-endpoint`。上面的 v0.1.30 下载包和 v0.1.40 均不含此选项。请使用包含 [CLI #468](https://github.com/rustfs/cli/pull/468) 的版本。安装 Git 和 Rust 工具链后，可从源码构建已验证的提交。
 
 ```bash
-rc alias set local http://localhost:9000 <your-access-key> <your-secret-key>
+cargo install --locked --git https://github.com/rustfs/cli --rev f0da7847a9343aa2c1f9b7c859a9209c615c86d7 rustfs-cli
+rc alias set --help
+```
+
+本例在 RustFS 主机上使用[分开的监听端口](/operations/status-check)。先指定 S3 地址，再用 `--admin-endpoint` 指定受信管理地址，按提示输入凭证。
+
+```bash
+rc alias set local http://localhost:9000 --admin-endpoint http://localhost:9001
 rc alias list
 ```
 
@@ -127,7 +134,7 @@ rc admin info cluster local
 rc admin pool list local
 ```
 
-管理命令要求凭证具有相应的 RustFS Admin API 权限。
+请使用具备相应操作权限的凭证。
 
 ### 检查存储桶和对象
 

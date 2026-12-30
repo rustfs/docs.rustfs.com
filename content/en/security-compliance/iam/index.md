@@ -3,7 +3,7 @@ title: "Identity and Access Management"
 description: "Learn how RustFS Identity and Access Management (IAM) models identity types, attaches policies, and evaluates permissions."
 ---
 
-RustFS ships a built-in Identity and Access Management (IAM) system modeled on the AWS IAM policy language. Every request — S3 data access, Console operation, or admin API call — is authenticated against a credential and then authorized against the policies attached to that identity.
+RustFS ships a built-in Identity and Access Management (IAM) system modeled on the AWS IAM policy language. Every request — S3 data access, Console operation, or `rc` command — is authenticated against a credential and then authorized against the policies attached to that identity.
 
 ## Identity types
 
@@ -12,9 +12,9 @@ RustFS distinguishes the following identity types:
 | Identity | Created by | Typical use |
 | --- | --- | --- |
 | Root credentials | `RUSTFS_ACCESS_KEY` / `RUSTFS_SECRET_KEY` environment variables at server start | Initial setup and break-glass administration. The root account bypasses IAM identity-policy evaluation (owner semantics). |
-| IAM users | Console or admin API (`add-user`) | Long-term named accounts for people or applications. |
-| Groups | Console or admin API (`update-group-members`) | Attach one policy set to many users at once. Users inherit the policies of every group they belong to. |
-| Service accounts (access keys) | Console or admin API (`add-service-account`) | Derived credentials that belong to a parent user. They inherit the parent's permissions, optionally restricted further by an embedded session policy, and can carry an expiration time. |
+| IAM users | Console → **Users** or `rc admin user` | Long-term named accounts for people or applications. |
+| Groups | Console → **Groups** or `rc admin group` | Attach one policy set to many users at once. Users inherit the policies of every group they belong to. |
+| Service accounts (access keys) | Console → **Access Keys** or `rc admin service-account` | Derived credentials that belong to a parent user. They inherit the parent's permissions, optionally restricted further by an embedded session policy, and can carry an expiration time. |
 | STS temporary credentials | `AssumeRole` / `AssumeRoleWithWebIdentity` STS calls | Short-lived credentials (15 minutes to 12 hours) with an access key, secret key, and session token. |
 | External OIDC identities | OpenID Connect providers (Keycloak, Authing, and other standard OIDC IdPs) | Console SSO. ID token claims are mapped to RustFS policy names, and RustFS issues STS credentials. |
 

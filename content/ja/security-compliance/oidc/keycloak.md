@@ -24,8 +24,6 @@ Keycloak がユーザーを認証し、RustFS のポリシーが S3 と管理操
 | Keycloak のレルム | `rustfs` |
 | Keycloak の発行者 | `https://keycloak.example.com/realms/rustfs` |
 | Keycloak のクライアント ID | `rustfs-console` |
-| 公開する RustFS のオリジン | `https://rustfs.example.com` |
-| RustFS のコールバック URL | `https://rustfs.example.com/rustfs/admin/v3/oidc/callback/default` |
 
 ## 設定
 
@@ -37,18 +35,8 @@ Keycloak がユーザーを認証し、RustFS のポリシーが S3 と管理操
 2. **Clients** を開き、クライアント ID `rustfs-console` の OpenID Connect クライアントを作成します。
 3. **Client authentication** と **Standard flow** を有効にします。
 4. **Implicit flow**、**Direct access grants**、**Service accounts roles** など、使わないフローを無効にします。
-5. **Valid redirect URIs** に、RustFS のコールバック URL を完全一致で設定します。
-
-  ```text
-  https://rustfs.example.com/rustfs/admin/v3/oidc/callback/default
-  ```
-
-6. **Web origins** に、公開する RustFS のオリジンを設定します。
-
-  ```text
-  https://rustfs.example.com
-  ```
-
+5. **Valid redirect URIs** — Console の運用担当者から提供された HTTPS リダイレクト URI をそのまま使います。ユーザーのブラウザーから到達できることを確認し、ワイルドカードは使わないでください。
+6. **Web origins** に信頼できる Console のオリジン（スキーム、ホスト、ポートのみ）を設定します。
 7. **Proof Key for Code Exchange Code Challenge Method** を `S256` に設定します。
 8. クライアントを保存し、**Credentials** からシークレットをコピーします。
 
@@ -80,30 +68,12 @@ RustFS は、ID トークンの `groups` クレームの値を RustFS のポリ�
 
 ### RustFS の設定
 
-環境変数で Keycloak プロバイダーを設定します。
-
-#### 環境変数で設定する
-
-Keycloak プロバイダーと、ブラウザ向けの公開オリジンを、RustFS サービスの環境に追加します。
-
-```ini title="/etc/default/rustfs"
-RUSTFS_BROWSER_REDIRECT_URL="https://rustfs.example.com"
-
-RUSTFS_IDENTITY_OPENID_ENABLE=on
-RUSTFS_IDENTITY_OPENID_CONFIG_URL="https://keycloak.example.com/realms/rustfs"
-RUSTFS_IDENTITY_OPENID_CLIENT_ID="rustfs-console"
-RUSTFS_IDENTITY_OPENID_CLIENT_SECRET="<keycloak-client-secret>"
-RUSTFS_IDENTITY_OPENID_SCOPES="openid,profile,email"
-RUSTFS_IDENTITY_OPENID_REDIRECT_URI="https://rustfs.example.com/rustfs/admin/v3/oidc/callback/default"
-RUSTFS_IDENTITY_OPENID_REDIRECT_URI_DYNAMIC=off
-RUSTFS_IDENTITY_OPENID_DISPLAY_NAME="Keycloak"
-RUSTFS_IDENTITY_OPENID_GROUPS_CLAIM="groups"
-RUSTFS_IDENTITY_OPENID_ROLES_CLAIM="roles"
-RUSTFS_IDENTITY_OPENID_EMAIL_CLAIM="email"
-RUSTFS_IDENTITY_OPENID_USERNAME_CLAIM="preferred_username"
-```
-
-設定を適用したあと、RustFS を再起動します。
+1. Console で **OIDC 設定** を開き、**プロバイダーを追加** を選択します。すでに `default` がある場合はその項目を選択します。環境変数で管理されるプロバイダーは読み取り専用です。
+2. 新規の場合は **プロバイダー ID** に `default` を入力します。**表示名** を `Keycloak` に設定し、**有効** をオンにします。
+3. **設定 URL** にディスカバリー URL（例 `https://keycloak.example.com/realms/rustfs/.well-known/openid-configuration`）を入力します。Keycloak で取得した **クライアント ID** と **クライアントシークレット** を入力し、**スコープ** を `openid,profile,email` に設定します。
+4. **動的リダイレクト URI を使用** をオフにし、Keycloak に登録した URI と完全に同じ値を **リダイレクト URI** に入力します。
+5. 上のマッパーに合わせて **グループクレーム** を `groups` に設定します。ロールを使う場合は **ロールクレーム** を `roles` に設定します。個別に権限を割り当てる場合、**ロールポリシー** は空欄にします。
+6. **検証** を選択します。ディスカバリーや証明書のエラーを解決し、**保存** を選択します。再起動を求められた場合は、ログインを試す前に RustFS を再起動します。
 
 :::note[プライベートネットワーク上の Keycloak]
 
@@ -119,57 +89,22 @@ RUSTFS_OUTBOUND_ALLOW_ORIGINS="http://kc:8080"
 
 :::
 
-`RUSTFS_BROWSER_REDIRECT_URL` には、パスを除いた公開スキームとオーソリティを指定します。Console の成功時リダイレクトと、ログアウト時のフォールバック URL を制御します。プロバイダーのコールバック URL は、Keycloak に登録した URL と完全に一致する必要があります。
-
-:::warning[本番ではクレームを対応付ける]
-
-恒久的な省略手段として `RUSTFS_IDENTITY_OPENID_ROLE_POLICY=consoleAdmin` を使わないでください。Keycloak のグループまたはロールを RustFS のポリシーに対応付け、各ユーザーに必要な権限だけを付与します。
-
-:::
-
 リバースプロキシまたはロードバランサーを使う場合は、コールバックのクエリ文字列を保持し、認可リクエストとコールバックリクエストを同じ RustFS ノードへルーティングします。処理中の OIDC `state` は、そのノードのローカルにあります。
 
 ## 確認
 
-### Keycloak のディスカバリーを確認する
+**OIDC 設定** で `default` が有効であり、発行者が `https://keycloak.example.com/realms/rustfs` と一致することを確認します。`rc` でもプロバイダーの設定を確認できます。
 
-レルムのディスカバリードキュメントを取得します。
-
-```bash
-curl -fsS "https://keycloak.example.com/realms/rustfs/.well-known/openid-configuration" | jq '{
-  issuer,
-  authorization_endpoint,
-  token_endpoint,
-  jwks_uri,
-  code_challenge_methods_supported,
-  token_endpoint_auth_methods_supported
-}'
-```
-
-次を確認します。
-
-- `issuer` が `https://keycloak.example.com/realms/rustfs` であること。
-- `authorization_endpoint`、`token_endpoint`、`jwks_uri` があること。
-- `code_challenge_methods_supported` に `S256` が含まれること。
-- トークンエンドポイントが、リクエスト本文でのクライアントシークレット認証に対応していること。
-
-### RustFS のプロバイダーを確認する
-
-RustFS を再起動したあと、プロバイダーが利用できることを確認します。
+以下の例では、`--admin-endpoint` で管理用アドレスを指定した [`rc` のエイリアス](/operations/rc) `local` を使用します。
 
 ```bash
-curl -fsS "https://rustfs.example.com/rustfs/admin/v3/oidc/providers" | jq
+rc admin idp openid list local
+rc admin idp openid get local default
 ```
-
-レスポンスに、表示名 `Keycloak` の `default` プロバイダーが含まれていることを確認します。
 
 ### Console ログインを試す
 
-RustFS Console を開き **Keycloak** を選択するか、認可エンドポイントを直接開きます。
-
-```text
-https://rustfs.example.com/rustfs/admin/v3/oidc/authorize/default
-```
+Console のログイン画面で **Keycloak** を選択します。
 
 一連の流れを確認します。
 
@@ -184,4 +119,4 @@ https://rustfs.example.com/rustfs/admin/v3/oidc/authorize/default
 ## 次のステップ
 
 - Keycloak のグループを割り当てる前に、[ユーザー、グループ、ポリシー](../iam/policies.md)を確認してください。
-- ログインエンドポイントを公開する前に、[Console のセキュリティに関する注意](/ja/administration/console)を確認してください。
+- [Console のアクセス設定](/administration/console)を確認し、アクセスを信頼できるネットワークに限定します。

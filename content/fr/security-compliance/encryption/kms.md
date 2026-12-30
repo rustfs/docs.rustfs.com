@@ -120,7 +120,7 @@ vault write -f transit/keys/rustfs-default-key
 
 :::note[Exigences de version de rc]
 
-`rc 0.1.29` n’inclut pas `rc admin kms` ; il ne prend en charge que les commandes de chiffrement de compartiment et d’objet utilisées ci-dessous. Exécutez `rc admin --help` avant de suivre les commandes de cycle de vie des clés. Si la famille de commandes KMS est absente, utilisez une version plus récente de `rc` qui l’inclut, ou provisionnez la clé via l’API d’administration KMS native de RustFS.
+Vérifiez `rc admin kms --help` avant de gérer les clés. Si la commande est absente, ouvrez **Paramètres SSE** dans la Console ou installez une [version compatible de `rc`](/operations/rc).
 
 :::
 

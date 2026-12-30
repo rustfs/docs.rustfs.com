@@ -49,10 +49,10 @@ Une fois l’opération terminée, retirez l’expression du pool vidé de `RUST
 
 ### Démarrer la mise hors service avec rc
 
-Configurez l’alias du cluster si nécessaire, puis listez les pools :
+Si nécessaire, créez un [alias `rc`](/operations/rc) avec l’adresse S3 et l’adresse d’administration de confiance. Saisissez vos identifiants à l’invite.
 
 ```bash
-rc alias set rustfs http://<server-ip>:9000 <your-access-key> <your-secret-key>
+rc alias set rustfs https://rustfs.example.com:9000 --admin-endpoint https://mgmt.internal.example.com:9001
 rc admin pool list rustfs
 ```
 

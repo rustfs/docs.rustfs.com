@@ -221,19 +221,9 @@ swarmcli charts install rustfs swarmcli-charts/rustfs \
   --set 'buckets={my-bucket}'
 ```
 
-不使用 Traefik 时，可以在发布 S3 API 的同时，在 9001 端口发布单机模式 Release 的控制台：
+:::note[限制控制台访问]
 
-```bash
-swarmcli charts install rustfs swarmcli-charts/rustfs \
-  --set exposure.mode=published \
-  --set console.enabled=true \
-  --set console.exposure.mode=published \
-  --set 'buckets={my-bucket}'
-```
-
-:::note[控制台端口同样提供 S3 API]
-
-控制台监听器同样提供完整的签名 S3 API 和管理 API，因此即使只暴露控制台，也会将这些 API 暴露到外部地址。不使用控制台时，请保持关闭。
+保留 `console.exposure.mode=none`，从受信网络访问控制台。发布 S3 端口时无需发布控制台端口。如需远程管理，请在每个节点上限制访问，仅允许获授权的运维人员连接。
 
 :::
 

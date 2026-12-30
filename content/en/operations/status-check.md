@@ -11,8 +11,8 @@ RustFS uses two listeners by default. You can change both bind addresses through
 
 | Port | Listener | Configured by | Traffic |
 | --- | --- | --- | --- |
-| `9000` | S3 API | `RUSTFS_ADDRESS` / `--address` | S3 object API, admin API, and internal node-to-node RPC under `/rustfs/rpc/` and `/rustfs/peer/` |
-| `9001` | Console | `RUSTFS_CONSOLE_ADDRESS` / `--console-address` | Embedded web console under `/rustfs/console/`; disable it with `RUSTFS_CONSOLE_ENABLE=false` |
+| `9000` | S3 API | `RUSTFS_ADDRESS` / `--address` | S3 object operations and internode RPC |
+| `9001` | Console | `RUSTFS_CONSOLE_ADDRESS` / `--console-address` | Console and `rc` administration with separate listeners |
 
 :::note[Internode connectivity]
 
@@ -20,17 +20,9 @@ Internode RPC shares port 9000. In a multi-node cluster, every node must be able
 
 :::
 
-Open the default ports with `firewalld` when clients need to reach both listeners:
-
-```bash title="firewall-cmd"
-firewall-cmd --permanent --add-port=9000/tcp
-firewall-cmd --permanent --add-port=9001/tcp
-firewall-cmd --reload
-```
-
 :::warning[Restrict Console access]
 
-Expose port 9001 only to trusted networks. If you do not need the Console, set `RUSTFS_CONSOLE_ENABLE=false` and leave the port closed.
+Restrict port `9001` to trusted networks. With `RUSTFS_ADMIN_LEGACY_ON_S3=false`, the management listener defaults to `127.0.0.1:9001` and stays active even when `RUSTFS_CONSOLE_ENABLE=false` hides the web interface. Leaving the first setting unset preserves the previous listener behavior. Check the configured addresses and firewall rules before changing access.
 
 :::
 
@@ -106,7 +98,7 @@ Use JSON output when collecting the values in a script or monitoring integration
 rc admin info cluster rustfs --json
 ```
 
-Administrative information commands require credentials with the corresponding RustFS Admin API permissions.
+Use credentials with permission to perform each operation.
 
 ## Next steps
 

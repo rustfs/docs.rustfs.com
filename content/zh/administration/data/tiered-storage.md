@@ -88,22 +88,26 @@ RustFS 源代码为以下目标类型定义了温存储后端实现：
 
 ## 使用 `rc` 管理层级
 
-安装并配置 [`rc`](/operations/rc)，然后列出源部署上注册的层级：
+以下示例使用 [`rc` 别名](/operations/rc) `local`，配置别名时用 `--admin-endpoint` 指定管理地址。
 
 ```bash
 rc bucket lifecycle tier list local
 ```
 
-使用控制台工作流中所述的相同设置添加 RustFS 层级：
+为目标存储设置 `TIER_ENDPOINT`、`TIER_ACCESS_KEY` 和 `TIER_SECRET_KEY`，再在源集群上添加分层。
 
 ```bash
 rc bucket lifecycle tier add rustfs COLDTIER local \
-  --endpoint <target-rustfs-endpoint> \
-  --access-key <your-access-key> \
-  --secret-key <your-secret-key> \
+  --endpoint "$TIER_ENDPOINT" \
+  --access-key "$TIER_ACCESS_KEY" \
+  --secret-key "$TIER_SECRET_KEY" \
   --bucket my-bucket \
   --region us-east-1
 ```
+
+有关创建转换规则、确认转换和恢复本地副本，请参阅[生命周期管理](/administration/data/lifecycle-management)。更改层级前，运行 `rc bucket lifecycle tier <command> --help` 查看提供商特定选项。
+
+## 监控层级活动
 
 检查层级配置和可用统计信息：
 
@@ -111,37 +115,9 @@ rc bucket lifecycle tier add rustfs COLDTIER local \
 rc bucket lifecycle tier info COLDTIER local
 ```
 
-其余层级命令用于更新凭证或删除层级：
-
-```bash
-rc bucket lifecycle tier edit COLDTIER local \
-  --access-key <your-access-key> \
-  --secret-key <your-secret-key>
-rc bucket lifecycle tier remove COLDTIER local
-```
-
-有关创建转换规则、确认转换和恢复本地副本，请参阅[生命周期管理](/administration/data/lifecycle-management)。更改层级前，运行 `rc bucket lifecycle tier <command> --help` 查看提供商特定选项。
-
-## 监控层级活动
-
-使用带 SigV4 签名且具有 `admin:ListTier` 权限的请求访问层级统计端点：
-
-```http
-GET /rustfs/admin/v3/tier-stats?tier=COLDTIER HTTP/1.1
-Host: <hot-rustfs-endpoint>
-```
-
 监控转换失败情况，同时关注源集群容量与目标端可用性。对于尚未恢复本地副本的对象，启用分层后，读取链路将经过目标服务及其网络路径。
 
 ## 更改或删除层级
-
-Admin API 提供以下变更路由，均需要 `admin:SetTier`：
-
-| 操作 | 路由 |
-| --- | --- |
-| 编辑层级 | `POST /rustfs/admin/v3/tier/{tiername}` |
-| 删除层级 | `DELETE /rustfs/admin/v3/tier/{tiername}` |
-| 清除所有层级 | `POST /rustfs/admin/v3/tier/clear` |
 
 编辑或删除层级前：
 
@@ -158,21 +134,12 @@ Admin API 提供以下变更路由，均需要 `admin:SetTier`：
 
 :::
 
-## Admin API 参考
+其余层级命令用于更新凭证或删除层级：
 
-当前 RustFS 源代码注册了以下层级路由：
-
-| 方法 | 路由 | 权限 |
-| --- | --- | --- |
-| `PUT` | `/rustfs/admin/v3/tier` | `admin:SetTier` |
-| `POST` | `/rustfs/admin/v3/tier/{tiername}` | `admin:SetTier` |
-| `DELETE` | `/rustfs/admin/v3/tier/{tiername}` | `admin:SetTier` |
-| `POST` | `/rustfs/admin/v3/tier/clear` | `admin:SetTier` |
-| `GET` | `/rustfs/admin/v3/tier`（列出配置） | `admin:ListTier` |
-| `GET` | `/rustfs/admin/v3/tier/{tier}`（验证连接） | `admin:ListTier` |
-| `GET` | `/rustfs/admin/v3/tier-stats`（读取统计信息） | `admin:ListTier` |
-
-所有 Admin API 请求都需要 SigV4 身份验证。这些路由是管理接口，不是普通 S3 存储桶操作。
+```bash
+rc bucket lifecycle tier edit --help
+rc bucket lifecycle tier remove --help
+```
 
 ## 后续步骤
 

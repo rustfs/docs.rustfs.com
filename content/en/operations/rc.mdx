@@ -95,10 +95,17 @@ rc --help
 
 ### Configure an alias
 
-An alias stores the RustFS endpoint and credentials so you do not need to repeat them for every command. Replace the placeholder credentials before running the command:
+For management commands, check that `rc alias set --help` lists `--admin-endpoint`. The v0.1.30 downloads above and v0.1.40 lack this option. Use a build that includes [CLI #468](https://github.com/rustfs/cli/pull/468). With Git and the Rust toolchain installed you can build the tested revision from source.
 
 ```bash
-rc alias set local http://localhost:9000 <your-access-key> <your-secret-key>
+cargo install --locked --git https://github.com/rustfs/cli --rev f0da7847a9343aa2c1f9b7c859a9209c615c86d7 rustfs-cli
+rc alias set --help
+```
+
+The example uses [separate listeners](/operations/status-check) on the RustFS host. Supply the S3 address first and the trusted management address with `--admin-endpoint`. Enter credentials when prompted.
+
+```bash
+rc alias set local http://localhost:9000 --admin-endpoint http://localhost:9001
 rc alias list
 ```
 
@@ -127,7 +134,7 @@ List server pools when the deployment uses multiple pools:
 rc admin pool list local
 ```
 
-Administrative commands require credentials with the corresponding RustFS Admin API permissions.
+Use credentials with permission to perform each operation.
 
 ### Inspect buckets and objects
 

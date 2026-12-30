@@ -166,13 +166,13 @@ RUSTFS_KMS_VAULT_CA_CERT=/data/rustfs/kms/openbao-ca.pem
 sudo systemctl restart rustfs
 ```
 
-If the backend fails validation, RustFS refuses to start and names the exact problem in the log — see [Troubleshooting](#troubleshooting). When it starts, check the KMS status in the Console under **SSE Settings**, or through the admin API:
+If the backend fails validation, RustFS refuses to start and names the exact problem in the log — see [Troubleshooting](#troubleshooting). After startup, open **SSE Settings** in the Console and check that the KMS backend is healthy. You can also check its status with `rc`.
+
+The examples use an [`rc` alias](/operations/rc) named `local` with the management address set via `--admin-endpoint`.
 
 ```bash
-curl -s http://localhost:9000/rustfs/admin/v3/kms/service-status
+rc admin kms status local
 ```
-
-The response reports `"backend_type":"VaultTransit"` with `"healthy":true`, the configured address, mount path, and whether a custom CA is in use.
 
 ## 4. Create a key and select the default
 

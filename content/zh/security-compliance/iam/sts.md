@@ -15,38 +15,14 @@ RustFS 提供两种从现有身份派生凭证的机制：**服务账户**（由
 
 服务账户不能调用 `AssumeRole`，也不能转换为普通 IAM 用户。
 
-在控制台中，可通过 **Access Keys（访问密钥）** 页面管理服务账户，详见[访问密钥管理](./access-token.md)。管理 API 提供以下端点：
+在控制台的[**访问密钥**](./access-token.md)页面为自己的账号创建密钥。按需设置到期时间和策略。生成后立即将密钥保存到密钥管理器。为其他用户创建密钥需要管理权限。
 
-| 操作 | 方法和路径 | 说明 |
-| --- | --- | --- |
-| 创建服务账户 | `PUT /rustfs/admin/v3/add-service-account` | 正文见下文。也可通过 `/add-service-accounts` 访问。需要 `admin:CreateServiceAccount` 才能为其他用户（`targetUser`）创建。 |
-| 列出服务账户 | `GET /rustfs/admin/v3/list-service-accounts?user=<name>` | 列出其他用户的账户需要 `admin:ListServiceAccounts`。 |
-| 批量列出访问密钥 | `GET /rustfs/admin/v3/list-access-keys-bulk` | 支持仅筛选用户、仅筛选服务账户或仅筛选 STS 密钥。 |
-| 服务账户详情 | `GET /rustfs/admin/v3/info-service-account?accessKey=<key>` | 返回名称、描述、父身份、过期时间和会话策略（继承时返回 `impliedPolicy: true`）。 |
-| 临时账户详情 | `GET /rustfs/admin/v3/temporary-account-info?accessKey=<key>` | 用于 STS 签发的密钥。 |
-| 访问密钥详情 | `GET /rustfs/admin/v3/info-access-key?accessKey=<key>` | 统一查询用户、服务账户和 STS 密钥。 |
-| 更新服务账户 | `POST /rustfs/admin/v3/update-service-account?accessKey=<key>` | 可以轮换秘密密钥，更改状态、名称、描述和过期时间，或替换策略。 |
-| 删除服务账户 | `DELETE /rustfs/admin/v3/delete-service-account?accessKey=<key>` | 也可通过 `/delete-service-accounts` 访问。非管理员调用方只能删除自己的服务账户。 |
+以下示例使用 [`rc` 别名](/operations/rc) `local`，配置别名时用 `--admin-endpoint` 指定管理地址。
 
-创建请求正文（除特别说明外，所有字段均可选）：
-
-```json
-{
-  "policy": { "Version": "2012-10-17", "Statement": [] },
-  "targetUser": "alice",
-  "accessKey": "myserviceaccount",
-  "secretKey": "mysecret",
-  "name": "ci-pipeline",
-  "description": "Key used by CI",
-  "expiration": "2027-01-01T00:00:00Z"
-}
+```bash
+rc admin service-account ls local
+rc admin service-account create --help
 ```
-
-:::note
-
-省略 `accessKey`/`secretKey` 可让 RustFS 随机生成密钥对。省略 `policy` 可创建继承策略的服务账户。使用 `targetUser` 需要管理员权限；普通用户为自己创建服务账户。
-
-:::
 
 ## STS 临时凭证
 

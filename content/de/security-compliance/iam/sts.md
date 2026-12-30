@@ -15,38 +15,14 @@ Ein Dienstkonto ist ein Paar aus Zugriffsschlüssel und geheimem Zugriffsschlüs
 
 Dienstkonten können `AssumeRole` nicht aufrufen, und ein Zugriffsschlüssel eines Dienstkontos lässt sich nicht in einen regulären IAM-Benutzer umwandeln.
 
-In der Console verwalten Sie Dienstkonten auf der Seite **Access Keys** (Zugriffsschlüssel); siehe [Zugriffsschlüssel-Verwaltung](./access-token.md). Die Admin-API stellt bereit:
+Öffnen Sie [**Zugriffsschlüssel**](./access-token.md) in der Console und erstellen Sie einen Schlüssel für Ihr Konto. Legen Sie bei Bedarf Ablaufdatum und Richtlinie fest. Speichern Sie den angezeigten geheimen Schlüssel sofort in einem Geheimnisspeicher. Für andere Benutzer benötigen Sie Verwaltungsrechte.
 
-| Operation | Methode und Pfad | Hinweise |
-| --- | --- | --- |
-| Dienstkonto anlegen | `PUT /rustfs/admin/v3/add-service-account` | JSON-Body siehe unten. Wird auch unter `/add-service-accounts` bereitgestellt. Erfordert `admin:CreateServiceAccount`, wenn das Konto für einen anderen Benutzer (`targetUser`) angelegt wird. |
-| Dienstkonten auflisten | `GET /rustfs/admin/v3/list-service-accounts?user=<name>` | Erfordert `admin:ListServiceAccounts`, um die Konten eines anderen Benutzers aufzulisten. |
-| Zugriffsschlüssel gesammelt auflisten | `GET /rustfs/admin/v3/list-access-keys-bulk` | Unterstützt die Filterung auf nur Benutzer, nur Dienstkonten oder nur STS-Schlüssel. |
-| Details eines Dienstkontos | `GET /rustfs/admin/v3/info-service-account?accessKey=<key>` | Liefert Name, Beschreibung, übergeordnetes Konto, Ablauf und die Sitzungsrichtlinie (oder `impliedPolicy: true`, wenn sie geerbt wird). |
-| Details eines temporären Kontos | `GET /rustfs/admin/v3/temporary-account-info?accessKey=<key>` | Für von STS ausgestellte Schlüssel. |
-| Details eines Zugriffsschlüssels | `GET /rustfs/admin/v3/info-access-key?accessKey=<key>` | Einheitliche Abfrage über Benutzer, Dienstkonten und STS-Schlüssel. |
-| Dienstkonto aktualisieren | `POST /rustfs/admin/v3/update-service-account?accessKey=<key>` | Kann den geheimen Zugriffsschlüssel rotieren sowie Status, Name, Beschreibung und Ablauf ändern oder die Richtlinie ersetzen. |
-| Dienstkonto löschen | `DELETE /rustfs/admin/v3/delete-service-account?accessKey=<key>` | Wird auch unter `/delete-service-accounts` bereitgestellt. Aufrufer ohne Admin-Rechte können nur ihre eigenen Dienstkonten löschen. |
+Die Beispiele verwenden den [`rc`-Alias](/operations/rc) `local`. Geben Sie die Verwaltungsadresse mit `--admin-endpoint` an.
 
-JSON-Body beim Anlegen (alle Felder optional, sofern nicht anders angegeben):
-
-```json
-{
-  "policy": { "Version": "2012-10-17", "Statement": [] },
-  "targetUser": "alice",
-  "accessKey": "myserviceaccount",
-  "secretKey": "mysecret",
-  "name": "ci-pipeline",
-  "description": "Key used by CI",
-  "expiration": "2027-01-01T00:00:00Z"
-}
+```bash
+rc admin service-account ls local
+rc admin service-account create --help
 ```
-
-:::note
-
-Lassen Sie `accessKey` und `secretKey` weg, damit RustFS ein zufälliges Paar erzeugt. Lassen Sie `policy` weg, um ein Dienstkonto mit geerbter Richtlinie anzulegen. `targetUser` erfordert Admin-Rechte; reguläre Benutzer legen Dienstkonten für sich selbst an.
-
-:::
 
 ## Temporäre STS-Zugangsdaten
 
