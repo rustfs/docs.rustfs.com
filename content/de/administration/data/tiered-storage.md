@@ -127,7 +127,7 @@ Unter [Lebenszyklusverwaltung](/de/administration/data/lifecycle-management) ers
 Verwenden Sie den Statistikendpunkt der Stufe mit einer SigV4-signierten Anfrage und der Berechtigung `admin:ListTier`:
 
 ```http
-GET /rustfs/admin/v3/tier-stats?tier=COLDTIER HTTP/1.1
+GET /rustfs/admin/v5/tierStats?tier=COLDTIER HTTP/1.1
 Host: <hot-rustfs-endpoint>
 ```
 
@@ -139,9 +139,11 @@ Die Admin-API stellt diese Änderungsrouten bereit; alle erfordern `admin:SetTie
 
 | Operation | Route |
 | --- | --- |
-| Stufe bearbeiten | `POST /rustfs/admin/v3/tier/{tiername}` |
-| Stufe entfernen | `DELETE /rustfs/admin/v3/tier/{tiername}` |
-| Alle Stufen löschen | `POST /rustfs/admin/v3/tier/clear` |
+| Stufe bearbeiten | `PATCH /rustfs/admin/v5/tiers/{tier}?updateMask=source` |
+| Stufe entfernen | `DELETE /rustfs/admin/v5/tiers/{tier}?etag={etag}` |
+| Alle Stufen löschen | `POST /rustfs/admin/v5/tiers:clear` |
+
+Verwenden Sie zum Ändern die aktuellen Werte für `name` und `etag`. Geben Sie zum Leeren alle Namen und ETags in `tiers` an und setzen Sie `confirm` auf `true`.
 
 Bevor Sie eine Stufe bearbeiten oder entfernen:
 
@@ -164,13 +166,13 @@ Der aktuelle RustFS-Quellcode registriert diese Stufenrouten:
 
 | Methode | Route | Berechtigung |
 | --- | --- | --- |
-| `PUT` | `/rustfs/admin/v3/tier` | `admin:SetTier` |
-| `POST` | `/rustfs/admin/v3/tier/{tiername}` | `admin:SetTier` |
-| `DELETE` | `/rustfs/admin/v3/tier/{tiername}` | `admin:SetTier` |
-| `POST` | `/rustfs/admin/v3/tier/clear` | `admin:SetTier` |
-| `GET` | `/rustfs/admin/v3/tier` (Konfigurationen auflisten) | `admin:ListTier` |
-| `GET` | `/rustfs/admin/v3/tier/{tier}` (Konnektivität prüfen) | `admin:ListTier` |
-| `GET` | `/rustfs/admin/v3/tier-stats` (Statistiken lesen) | `admin:ListTier` |
+| `POST` | `/rustfs/admin/v5/tiers?tierId={tier}` | `admin:SetTier` |
+| `PATCH` | `/rustfs/admin/v5/tiers/{tier}?updateMask=source` | `admin:SetTier` |
+| `DELETE` | `/rustfs/admin/v5/tiers/{tier}?etag={etag}` | `admin:SetTier` |
+| `POST` | `/rustfs/admin/v5/tiers:clear` | `admin:SetTier` |
+| `GET` | `/rustfs/admin/v5/tiers` (Konfigurationen auflisten) | `admin:ListTier` |
+| `POST` | `/rustfs/admin/v5/tiers/{tier}:verify` (Konnektivität prüfen) | `admin:ListTier` |
+| `GET` | `/rustfs/admin/v5/tierStats` (Statistiken lesen) | `admin:ListTier` |
 
 Alle Anfragen an die Admin-API erfordern SigV4-Authentifizierung. Diese Routen sind eine administrative Schnittstelle und keine gewöhnlichen S3-Bucket-Operationen.
 

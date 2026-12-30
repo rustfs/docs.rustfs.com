@@ -169,10 +169,12 @@ sudo systemctl restart rustfs
 Schlägt die Backend-Validierung fehl, verweigert RustFS den Start und benennt das genaue Problem im Log – siehe [Fehlerbehebung](#fehlerbehebung). Läuft RustFS, prüfen Sie den KMS-Status in der Console unter **SSE Settings** (SSE-Einstellungen) oder über die Admin-API:
 
 ```bash
-curl -s http://localhost:9000/rustfs/admin/v3/kms/service-status
+curl --fail-with-body --aws-sigv4 "aws:amz:us-east-1:s3" \
+  --user "${RUSTFS_ACCESS_KEY}:${RUSTFS_SECRET_KEY}" \
+  http://localhost:9001/rustfs/admin/v5/kms
 ```
 
-Die Antwort meldet `"backend_type":"VaultTransit"` mit `"healthy":true`, die konfigurierte Adresse, den Mount-Pfad und ob ein eigenes CA-Zertifikat verwendet wird.
+Prüfen Sie `provider`, `state` und `healthy`. Ein laufendes Backend meldet `RUNNING`.
 
 ## 4. Schlüssel erstellen und als Standard wählen
 

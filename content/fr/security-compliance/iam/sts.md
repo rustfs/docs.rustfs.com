@@ -19,32 +19,31 @@ Dans la Console, les comptes de service se gèrent sur la page **Access Keys** (
 
 | Opération | Méthode et chemin | Remarques |
 | --- | --- | --- |
-| Créer un compte de service | `PUT /rustfs/admin/v3/add-service-account` | Corps ci-dessous. Également servi sur `/add-service-accounts`. Exige `admin:CreateServiceAccount` lors de la création pour un autre utilisateur (`targetUser`). |
-| Lister les comptes de service | `GET /rustfs/admin/v3/list-service-accounts?user=<name>` | Exige `admin:ListServiceAccounts` pour lister les comptes d’un autre utilisateur. |
-| Lister les clés d’accès (en lot) | `GET /rustfs/admin/v3/list-access-keys-bulk` | Permet de filtrer uniquement les utilisateurs, uniquement les comptes de service ou uniquement les clés STS. |
-| Détail d’un compte de service | `GET /rustfs/admin/v3/info-service-account?accessKey=<key>` | Renvoie le nom, la description, le parent, l’expiration et la politique de session (ou `impliedPolicy: true` en cas d’héritage). |
-| Détail d’un compte temporaire | `GET /rustfs/admin/v3/temporary-account-info?accessKey=<key>` | Pour les clés émises par STS. |
-| Détail d’une clé d’accès | `GET /rustfs/admin/v3/info-access-key?accessKey=<key>` | Recherche unifiée parmi les utilisateurs, les comptes de service et les clés STS. |
-| Mettre à jour un compte de service | `POST /rustfs/admin/v3/update-service-account?accessKey=<key>` | Peut effectuer la rotation de la clé secrète, modifier l’état, le nom, la description ou l’expiration, ou remplacer la politique. |
-| Supprimer un compte de service | `DELETE /rustfs/admin/v3/delete-service-account?accessKey=<key>` | Également servi sur `/delete-service-accounts`. Les appelants non administrateurs ne peuvent supprimer que leurs propres comptes de service. |
+| Créer un compte de service | `POST /rustfs/admin/v5/serviceAccounts` / `POST /rustfs/admin/v5/serviceAccounts:issue` | `parent` = `users/alice` |
+| Lister les comptes de service | `GET /rustfs/admin/v5/serviceAccounts?parent=users%2Falice` | Exige `admin:ListServiceAccounts` pour lister les comptes d’un autre utilisateur. |
+| Lister les clés d’accès (en lot) | `POST /rustfs/admin/v5/accessKeys:search` | `provider`, `principals`, `kind` |
+| Détail d’un compte de service | `GET /rustfs/admin/v5/serviceAccounts/{key}` | Renvoie le nom, la description, le parent, l’expiration et la politique de session (ou `impliedPolicy: true` en cas d’héritage). |
+| Détail d’un compte temporaire | `GET /rustfs/admin/v5/temporaryAccounts/{key}` | Pour les clés émises par STS. |
+| Détail d’une clé d’accès | `GET /rustfs/admin/v5/accessKeys/{key}` | Recherche unifiée parmi les utilisateurs, les comptes de service et les clés STS. |
+| Mettre à jour un compte de service | `PATCH /rustfs/admin/v5/serviceAccounts/{key}?updateMask=displayName` / `POST /rustfs/admin/v5/serviceAccounts/{key}:rotateSecret` | PATCH `name`, `etag`, `displayName` |
+| Supprimer un compte de service | `DELETE /rustfs/admin/v5/serviceAccounts/{key}?etag={etag}` | `etag` |
 
-Corps de création (tous les champs sont facultatifs, sauf mention contraire) :
+`POST /rustfs/admin/v5/serviceAccounts`
 
 ```json
 {
-  "policy": { "Version": "2012-10-17", "Statement": [] },
-  "targetUser": "alice",
+  "parent": "users/alice",
   "accessKey": "myserviceaccount",
-  "secretKey": "mysecret",
-  "name": "ci-pipeline",
+  "secretKey": "<secret-key>",
+  "displayName": "ci-pipeline",
   "description": "Key used by CI",
-  "expiration": "2027-01-01T00:00:00Z"
+  "expireTime": "2030-01-01T00:00:00Z"
 }
 ```
 
 :::note
 
-Omettez `accessKey`/`secretKey` pour que RustFS génère une paire aléatoire. Omettez `policy` pour créer un compte de service à politique héritée. `targetUser` exige des privilèges d’administrateur ; les utilisateurs ordinaires créent des comptes de service pour eux-mêmes.
+Fournissez `secretKey` à la création. Pour générer les deux clés, utilisez `:issue` avec `parent` sans fournir de clé. Sans `policy`, le compte hérite de la politique du parent.
 
 :::
 

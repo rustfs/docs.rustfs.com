@@ -25,7 +25,7 @@ Keycloak 负责认证用户身份，RustFS 策略则负责授权 S3 操作和管
 | Keycloak 签发者（issuer） | `https://keycloak.example.com/realms/rustfs` |
 | Keycloak 客户端 ID | `rustfs-console` |
 | RustFS 公网源地址 | `https://rustfs.example.com` |
-| RustFS 回调 URL | `https://rustfs.example.com/rustfs/admin/v3/oidc/callback/default` |
+| RustFS 回调 URL | `https://rustfs.example.com/rustfs/admin/auth/v5/oidc/callback/default` |
 
 ## 配置
 
@@ -40,7 +40,7 @@ Keycloak 负责认证用户身份，RustFS 策略则负责授权 S3 操作和管
 5. 将 **Valid redirect URIs** 设置为精确的 RustFS 回调 URL：
 
   ```text
-  https://rustfs.example.com/rustfs/admin/v3/oidc/callback/default
+  https://rustfs.example.com/rustfs/admin/auth/v5/oidc/callback/default
   ```
 
 6. 将 **Web origins** 设置为 RustFS 公共源：
@@ -94,7 +94,7 @@ RUSTFS_IDENTITY_OPENID_CONFIG_URL="https://keycloak.example.com/realms/rustfs"
 RUSTFS_IDENTITY_OPENID_CLIENT_ID="rustfs-console"
 RUSTFS_IDENTITY_OPENID_CLIENT_SECRET="<keycloak-client-secret>"
 RUSTFS_IDENTITY_OPENID_SCOPES="openid,profile,email"
-RUSTFS_IDENTITY_OPENID_REDIRECT_URI="https://rustfs.example.com/rustfs/admin/v3/oidc/callback/default"
+RUSTFS_IDENTITY_OPENID_REDIRECT_URI="https://rustfs.example.com/rustfs/admin/auth/v5/oidc/callback/default"
 RUSTFS_IDENTITY_OPENID_REDIRECT_URI_DYNAMIC=off
 RUSTFS_IDENTITY_OPENID_DISPLAY_NAME="Keycloak"
 RUSTFS_IDENTITY_OPENID_GROUPS_CLAIM="groups"
@@ -158,7 +158,7 @@ curl -fsS "https://keycloak.example.com/realms/rustfs/.well-known/openid-configu
 重启 RustFS 后，检查提供商是否可用：
 
 ```bash
-curl -fsS "https://rustfs.example.com/rustfs/admin/v3/oidc/providers" | jq
+curl -fsS "https://rustfs.example.com/rustfs/admin/auth/v5/oidc/providers" | jq
 ```
 
 响应应包含 `default` 提供商，其显示名称为 `Keycloak`。
@@ -168,7 +168,7 @@ curl -fsS "https://rustfs.example.com/rustfs/admin/v3/oidc/providers" | jq
 打开 RustFS 控制台并选择 **Keycloak**，或直接打开授权端点：
 
 ```text
-https://rustfs.example.com/rustfs/admin/v3/oidc/authorize/default
+https://rustfs.example.com/rustfs/admin/auth/v5/oidc/authorize/default
 ```
 
 验证完整流程：

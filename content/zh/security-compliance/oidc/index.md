@@ -23,7 +23,7 @@ RustFS 采用支持 PKCE（Proof Key for Code Exchange，授权码交换证明�
 
 - OIDC 发现 URL，用于公开授权端点、令牌端点和 JSON Web 密钥集（JWKS）端点。
 - 机密客户端，支持授权码流程、S256 PKCE，以及在令牌请求正文中提交客户端密钥的身份认证方式。
-- 精确的回调 URL，格式为 `https://<rustfs-host>/rustfs/admin/v3/oidc/callback/<provider-id>`。
+- 精确的回调 URL，格式为 `https://<rustfs-host>/rustfs/admin/auth/v5/oidc/callback/<provider-id>`。
 - RustFS 控制台的公网 HTTPS 源地址。
 - 扁平结构的组或角色声明，其取值与现有 RustFS 策略名称匹配。
 

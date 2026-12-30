@@ -19,32 +19,31 @@ In the Console, manage service accounts on the **Access Keys** page. See [Access
 
 | Operation | Method and path | Notes |
 | --- | --- | --- |
-| Create service account | `PUT /rustfs/admin/v3/add-service-account` | Body below. Also served at `/add-service-accounts`. Requires `admin:CreateServiceAccount` when creating for another user (`targetUser`). |
-| List service accounts | `GET /rustfs/admin/v3/list-service-accounts?user=<name>` | Requires `admin:ListServiceAccounts` to list another user's accounts. |
-| List access keys (bulk) | `GET /rustfs/admin/v3/list-access-keys-bulk` | Supports filtering to users only, service accounts only, or STS keys only. |
-| Service account details | `GET /rustfs/admin/v3/info-service-account?accessKey=<key>` | Returns name, description, parent, expiration, and the session policy (or `impliedPolicy: true` when inherited). |
-| Temporary account details | `GET /rustfs/admin/v3/temporary-account-info?accessKey=<key>` | For STS-issued keys. |
-| Access key details | `GET /rustfs/admin/v3/info-access-key?accessKey=<key>` | Unified lookup across users, service accounts, and STS keys. |
-| Update service account | `POST /rustfs/admin/v3/update-service-account?accessKey=<key>` | Can rotate the secret, change status, name, description, expiration, or replace the policy. |
-| Delete service account | `DELETE /rustfs/admin/v3/delete-service-account?accessKey=<key>` | Also served at `/delete-service-accounts`. Non-admin callers can delete only their own service accounts. |
+| Create service account | `POST /rustfs/admin/v5/serviceAccounts` / `POST /rustfs/admin/v5/serviceAccounts:issue` | `parent` = `users/alice` |
+| List service accounts | `GET /rustfs/admin/v5/serviceAccounts?parent=users%2Falice` | Requires `admin:ListServiceAccounts` to list another user's accounts. |
+| List access keys (bulk) | `POST /rustfs/admin/v5/accessKeys:search` | `provider`, `principals`, `kind` |
+| Service account details | `GET /rustfs/admin/v5/serviceAccounts/{key}` | Returns name, description, parent, expiration, and the session policy (or `impliedPolicy: true` when inherited). |
+| Temporary account details | `GET /rustfs/admin/v5/temporaryAccounts/{key}` | For STS-issued keys. |
+| Access key details | `GET /rustfs/admin/v5/accessKeys/{key}` | Unified lookup across users, service accounts, and STS keys. |
+| Update service account | `PATCH /rustfs/admin/v5/serviceAccounts/{key}?updateMask=displayName` / `POST /rustfs/admin/v5/serviceAccounts/{key}:rotateSecret` | PATCH `name`, `etag`, `displayName` |
+| Delete service account | `DELETE /rustfs/admin/v5/serviceAccounts/{key}?etag={etag}` | `etag` |
 
-Creation body (all fields optional unless noted):
+`POST /rustfs/admin/v5/serviceAccounts`
 
 ```json
 {
-  "policy": { "Version": "2012-10-17", "Statement": [] },
-  "targetUser": "alice",
+  "parent": "users/alice",
   "accessKey": "myserviceaccount",
-  "secretKey": "mysecret",
-  "name": "ci-pipeline",
+  "secretKey": "<secret-key>",
+  "displayName": "ci-pipeline",
   "description": "Key used by CI",
-  "expiration": "2027-01-01T00:00:00Z"
+  "expireTime": "2030-01-01T00:00:00Z"
 }
 ```
 
 :::note[Optional fields]
 
-Omit `accessKey`/`secretKey` to have RustFS generate a random pair. Omit `policy` to create an inherited-policy service account. `targetUser` requires admin privileges; regular users create service accounts for themselves.
+Supply `secretKey` on creation. For a generated key pair use `:issue` with `parent` and omit both keys. Without `policy`, the account inherits the parent policy.
 
 :::
 

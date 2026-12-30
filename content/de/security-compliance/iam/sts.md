@@ -19,32 +19,31 @@ In der Console verwalten Sie Dienstkonten auf der Seite **Access Keys** (Zugriff
 
 | Operation | Methode und Pfad | Hinweise |
 | --- | --- | --- |
-| Dienstkonto anlegen | `PUT /rustfs/admin/v3/add-service-account` | JSON-Body siehe unten. Wird auch unter `/add-service-accounts` bereitgestellt. Erfordert `admin:CreateServiceAccount`, wenn das Konto für einen anderen Benutzer (`targetUser`) angelegt wird. |
-| Dienstkonten auflisten | `GET /rustfs/admin/v3/list-service-accounts?user=<name>` | Erfordert `admin:ListServiceAccounts`, um die Konten eines anderen Benutzers aufzulisten. |
-| Zugriffsschlüssel gesammelt auflisten | `GET /rustfs/admin/v3/list-access-keys-bulk` | Unterstützt die Filterung auf nur Benutzer, nur Dienstkonten oder nur STS-Schlüssel. |
-| Details eines Dienstkontos | `GET /rustfs/admin/v3/info-service-account?accessKey=<key>` | Liefert Name, Beschreibung, übergeordnetes Konto, Ablauf und die Sitzungsrichtlinie (oder `impliedPolicy: true`, wenn sie geerbt wird). |
-| Details eines temporären Kontos | `GET /rustfs/admin/v3/temporary-account-info?accessKey=<key>` | Für von STS ausgestellte Schlüssel. |
-| Details eines Zugriffsschlüssels | `GET /rustfs/admin/v3/info-access-key?accessKey=<key>` | Einheitliche Abfrage über Benutzer, Dienstkonten und STS-Schlüssel. |
-| Dienstkonto aktualisieren | `POST /rustfs/admin/v3/update-service-account?accessKey=<key>` | Kann den geheimen Zugriffsschlüssel rotieren sowie Status, Name, Beschreibung und Ablauf ändern oder die Richtlinie ersetzen. |
-| Dienstkonto löschen | `DELETE /rustfs/admin/v3/delete-service-account?accessKey=<key>` | Wird auch unter `/delete-service-accounts` bereitgestellt. Aufrufer ohne Admin-Rechte können nur ihre eigenen Dienstkonten löschen. |
+| Dienstkonto anlegen | `POST /rustfs/admin/v5/serviceAccounts` / `POST /rustfs/admin/v5/serviceAccounts:issue` | `parent` = `users/alice` |
+| Dienstkonten auflisten | `GET /rustfs/admin/v5/serviceAccounts?parent=users%2Falice` | Erfordert `admin:ListServiceAccounts`, um die Konten eines anderen Benutzers aufzulisten. |
+| Zugriffsschlüssel gesammelt auflisten | `POST /rustfs/admin/v5/accessKeys:search` | `provider`, `principals`, `kind` |
+| Details eines Dienstkontos | `GET /rustfs/admin/v5/serviceAccounts/{key}` | Liefert Name, Beschreibung, übergeordnetes Konto, Ablauf und die Sitzungsrichtlinie (oder `impliedPolicy: true`, wenn sie geerbt wird). |
+| Details eines temporären Kontos | `GET /rustfs/admin/v5/temporaryAccounts/{key}` | Für von STS ausgestellte Schlüssel. |
+| Details eines Zugriffsschlüssels | `GET /rustfs/admin/v5/accessKeys/{key}` | Einheitliche Abfrage über Benutzer, Dienstkonten und STS-Schlüssel. |
+| Dienstkonto aktualisieren | `PATCH /rustfs/admin/v5/serviceAccounts/{key}?updateMask=displayName` / `POST /rustfs/admin/v5/serviceAccounts/{key}:rotateSecret` | PATCH `name`, `etag`, `displayName` |
+| Dienstkonto löschen | `DELETE /rustfs/admin/v5/serviceAccounts/{key}?etag={etag}` | `etag` |
 
-JSON-Body beim Anlegen (alle Felder optional, sofern nicht anders angegeben):
+`POST /rustfs/admin/v5/serviceAccounts`
 
 ```json
 {
-  "policy": { "Version": "2012-10-17", "Statement": [] },
-  "targetUser": "alice",
+  "parent": "users/alice",
   "accessKey": "myserviceaccount",
-  "secretKey": "mysecret",
-  "name": "ci-pipeline",
+  "secretKey": "<secret-key>",
+  "displayName": "ci-pipeline",
   "description": "Key used by CI",
-  "expiration": "2027-01-01T00:00:00Z"
+  "expireTime": "2030-01-01T00:00:00Z"
 }
 ```
 
 :::note
 
-Lassen Sie `accessKey` und `secretKey` weg, damit RustFS ein zufälliges Paar erzeugt. Lassen Sie `policy` weg, um ein Dienstkonto mit geerbter Richtlinie anzulegen. `targetUser` erfordert Admin-Rechte; reguläre Benutzer legen Dienstkonten für sich selbst an.
+Geben Sie bei der Erstellung `secretKey` an. Für ein generiertes Schlüsselpaar verwenden Sie `:issue` mit `parent` ohne Schlüssel. Ohne `policy` gilt die Richtlinie des übergeordneten Kontos.
 
 :::
 

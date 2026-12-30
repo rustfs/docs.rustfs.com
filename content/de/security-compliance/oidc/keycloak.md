@@ -25,7 +25,7 @@ Die Beispiele verwenden die folgenden Werte. Ersetzen Sie Hostnamen und Client-S
 | Keycloak-Issuer | `https://keycloak.example.com/realms/rustfs` |
 | Keycloak-Client-ID | `rustfs-console` |
 | Öffentlicher RustFS-Origin | `https://rustfs.example.com` |
-| RustFS-Callback-URL | `https://rustfs.example.com/rustfs/admin/v3/oidc/callback/default` |
+| RustFS-Callback-URL | `https://rustfs.example.com/rustfs/admin/auth/v5/oidc/callback/default` |
 
 ## Konfiguration
 
@@ -40,7 +40,7 @@ Die Beispiele verwenden die folgenden Werte. Ersetzen Sie Hostnamen und Client-S
 5. Setzen Sie **Valid redirect URIs** auf die genaue RustFS-Callback-URL:
 
   ```text
-  https://rustfs.example.com/rustfs/admin/v3/oidc/callback/default
+  https://rustfs.example.com/rustfs/admin/auth/v5/oidc/callback/default
   ```
 
 6. Setzen Sie **Web origins** auf den öffentlichen RustFS-Origin:
@@ -94,7 +94,7 @@ RUSTFS_IDENTITY_OPENID_CONFIG_URL="https://keycloak.example.com/realms/rustfs"
 RUSTFS_IDENTITY_OPENID_CLIENT_ID="rustfs-console"
 RUSTFS_IDENTITY_OPENID_CLIENT_SECRET="<keycloak-client-secret>"
 RUSTFS_IDENTITY_OPENID_SCOPES="openid,profile,email"
-RUSTFS_IDENTITY_OPENID_REDIRECT_URI="https://rustfs.example.com/rustfs/admin/v3/oidc/callback/default"
+RUSTFS_IDENTITY_OPENID_REDIRECT_URI="https://rustfs.example.com/rustfs/admin/auth/v5/oidc/callback/default"
 RUSTFS_IDENTITY_OPENID_REDIRECT_URI_DYNAMIC=off
 RUSTFS_IDENTITY_OPENID_DISPLAY_NAME="Keycloak"
 RUSTFS_IDENTITY_OPENID_GROUPS_CLAIM="groups"
@@ -158,7 +158,7 @@ Stellen Sie sicher, dass:
 Prüfen Sie nach dem Neustart von RustFS, ob der Provider verfügbar ist:
 
 ```bash
-curl -fsS "https://rustfs.example.com/rustfs/admin/v3/oidc/providers" | jq
+curl -fsS "https://rustfs.example.com/rustfs/admin/auth/v5/oidc/providers" | jq
 ```
 
 Die Antwort sollte den Provider `default` mit dem Anzeigenamen `Keycloak` enthalten.
@@ -168,7 +168,7 @@ Die Antwort sollte den Provider `default` mit dem Anzeigenamen `Keycloak` enthal
 Öffnen Sie die RustFS Console und wählen Sie **Keycloak**, oder öffnen Sie den Autorisierungsendpunkt direkt:
 
 ```text
-https://rustfs.example.com/rustfs/admin/v3/oidc/authorize/default
+https://rustfs.example.com/rustfs/admin/auth/v5/oidc/authorize/default
 ```
 
 Prüfen Sie den vollständigen Ablauf:

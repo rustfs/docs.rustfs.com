@@ -118,9 +118,9 @@ The bucket becomes unlimited after the configuration change is applied.
 The examples use these shell variables:
 
 ```bash
-export RUSTFS_ENDPOINT=http://localhost:9000
-export RUSTFS_ACCESS_KEY=<your-access-key>
-export RUSTFS_SECRET_KEY=<your-secret-key>
+export RUSTFS_ENDPOINT=http://localhost:9001
+export RUSTFS_ACCESS_KEY="${RUSTFS_ACCESS_KEY:?}"
+export RUSTFS_SECRET_KEY="${RUSTFS_SECRET_KEY:?}"
 export BUCKET_NAME=my-bucket
 ```
 
@@ -132,22 +132,21 @@ Environment variables are convenient for local testing but may be visible to pro
 
 ### Read detailed usage statistics
 
-Use the statistics endpoint to retrieve the limit, current usage, remaining bytes, and percentage used:
+Read the quota and usage in bytes. When `usageState` is `UNKNOWN`, defer calculations until a measurement is available.
 
 ```bash
 curl --fail-with-body \
 	--aws-sigv4 "aws:amz:us-east-1:s3" \
 	--user "${RUSTFS_ACCESS_KEY}:${RUSTFS_SECRET_KEY}" \
-	"${RUSTFS_ENDPOINT}/rustfs/admin/v3/quota-stats/${BUCKET_NAME}"
+	"${RUSTFS_ENDPOINT}/rustfs/admin/v5/buckets/${BUCKET_NAME}/quotaStats"
 ```
 
 ```json
 {
-	"bucket": "my-bucket",
-	"quota_limit": 1073741824,
-	"current_usage": 1048576,
-	"remaining_quota": 1072693248,
-	"usage_percentage": 0.09765625
+	"name": "buckets/my-bucket/quotaStats",
+	"limitBytes": "1073741824",
+	"usageState": "MEASURED",
+	"usedBytes": "1048576"
 }
 ```
 
@@ -163,8 +162,8 @@ curl --fail-with-body \
 	--user "${RUSTFS_ACCESS_KEY}:${RUSTFS_SECRET_KEY}" \
 	--request POST \
 	--header "Content-Type: application/json" \
-	--data '{"operation_type":"PUT","operation_size":67108864}' \
-	"${RUSTFS_ENDPOINT}/rustfs/admin/v3/quota-check/${BUCKET_NAME}"
+	--data '{"operationSize":"67108864"}' \
+	"${RUSTFS_ENDPOINT}/rustfs/admin/v5/buckets/${BUCKET_NAME}/quota:check"
 ```
 
 The `allowed` field reports the decision. This check is advisory: another write can consume capacity before the planned upload starts, so the actual upload remains authoritative.

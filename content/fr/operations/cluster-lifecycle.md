@@ -115,14 +115,14 @@ Détail du comportement :
 Contrôles d’administration en lecture seule :
 
 ```text
-GET /rustfs/admin/v3/pools/list
-GET /rustfs/admin/v3/pools/status?pool=<pool>[&by-id=true]
-GET /rustfs/admin/v3/decommission/status[?pool=<pool>&by-id=true]
-GET /rustfs/admin/v4/cluster/snapshot
-GET /rustfs/admin/v4/runtime/capabilities
+GET /rustfs/admin/v5/pools?view=OPERATIONS
+GET /rustfs/admin/v5/pools/{pool}
+GET /rustfs/admin/v5/decommissions?pool=pools%2F{pool}
+GET /rustfs/admin/v5/clusterSnapshot
+GET /rustfs/admin/v5/runtimeCapabilities
 ```
 
-`pool` est une spécification de pool en ligne de commande, ou un index commençant à zéro avec `by-id=true`. Les requêtes d’état ignorent les paramètres inconnus ; les requêtes de mutation rejettent les paramètres inconnus ou en double, ainsi qu’une valeur de `by-id` autre que `true` ou `false`.
+Utilisez le port de gestion. Reprenez le nom du pool dans `pools[].name` et encodez-le dans les paramètres de requête. Conservez `snapshotEtag` pour le retrait.
 
 Vérifiez : le nombre de pools, les points de terminaison par pool, le nombre et la largeur d’ensembles par pool, les points de terminaison locaux et distants, et l’absence d’écart de topologie.
 
@@ -145,12 +145,12 @@ L’ajout d’un pool n’ajoute pas de parité aux objets existants et ne copie
 Le rééquilibrage redistribue les objets entre les pools selon l’utilisation. Conditions préalables : plus d’un pool (un pool unique renvoie `NotImplemented`), aucune mise hors service en cours ou en conflit, et aucune chaîne de requête sur `start` ou `stop`.
 
 ```text
-POST /rustfs/admin/v3/rebalance/start     → {"id": "<uuid>"}
-GET  /rustfs/admin/v3/rebalance/status
-POST /rustfs/admin/v3/rebalance/stop
+POST /rustfs/admin/v5/cluster:startRebalance
+GET /rustfs/admin/v5/rebalance
+POST /rustfs/admin/v5/operations/{operation}:cancel
 ```
 
-L’état indique, pour chaque pool, `id`, `status`, `stopping`, `used`, `lastError`, `cleanupWarnings` et `progress` (objets, versions, octets, compartiments restants, compartiment et objet courants, temps écoulé, temps restant estimé), ainsi que `stoppedAt` et les champs de propagation de l’arrêt.
+Démarrez avec un corps JSON tel que `{"requestId":"<uuid>"}`. Suivez `state` et `pools` dans `rebalance`. Utilisez la ressource `operation` renvoyée pour annuler.
 
 Le démarrage propage une barrière d’admission et l’état des workers vers les pairs ; un échec de propagation annule l’opération vers un état terminal et signale tout pair dont l’annulation (rollback) a échoué. L’arrêt ferme l’admission, arrête les workers locaux et distants et persiste l’état arrêté. Ne considérez un rééquilibrage comme terminé que lorsqu’aucun pool n’est actif ou en cours d’arrêt, que `lastError` est vide ou expliqué, que les avertissements `cleanupWarnings` sont compris, que la propagation de l’arrêt est terminée et que les objets migrés se lisent depuis leur nouveau pool. L’état par pool réside dans `rebalance.bin` ; ne le supprimez jamais pour débloquer une exécution. Voir [Rééquilibrage des données](./scaling/data-rebalancing.md) pour la procédure pas à pas.
 
@@ -159,12 +159,14 @@ Le démarrage propage une barrière d’admission et l’état des workers vers 
 Résumé pour l’opérateur — prise en charge seulement sur les déploiements multi-pool non hérités (avec notation par ellipses) ; tout autre cas renvoie `NotImplemented`. Un rééquilibrage en cours bloque le démarrage.
 
 ```text
-POST /rustfs/admin/v3/pools/decommission?pool=<a>[,<b>]      # by command line
-POST /rustfs/admin/v3/pools/decommission?pool=1&by-id=true   # by index
-GET  /rustfs/admin/v3/decommission/status[?pool=1&by-id=true]
-POST /rustfs/admin/v3/pools/cancel?pool=1&by-id=true
-POST /rustfs/admin/v3/pools/clear?pool=1&by-id=true
+GET /rustfs/admin/v5/pools?view=OPERATIONS
+POST /rustfs/admin/v5/decommissions?requestId={uuid}
+GET /rustfs/admin/v5/decommissions
+POST /rustfs/admin/v5/decommissions/{decommission}:cancel
+POST /rustfs/admin/v5/decommissions/{decommission}:clear
 ```
+
+Démarrez avec `{"pools":["pools/<id>"],"etag":"<snapshotEtag>"}`. Pour annuler ou effacer, utilisez le nom du retrait et son dernier `etag` dans le corps JSON.
 
 - Les cibles sont validées en lot avant toute persistance : les cibles inconnues, en double, actives, en file d’attente ou terminées sont rejetées ; les cibles en échec ou annulées doivent d’abord être effacées, sauf si elles contiennent des entrées de listage non résolues, auquel cas relancer un démarrage constitue la procédure de nouvelle tentative.
 - États d’entrée : `queued` → `active` → `completed`, `failed` ou `canceled`, persistés dans `pool.bin`. Le démarrage reprend les entrées non terminales et ignore les prédécesseurs terminaux.
@@ -179,19 +181,19 @@ Voir [Mise hors service d’un pool de stockage](./scaling/storage-pool-decommis
 ### Réparation administrative des données
 
 ```text
-POST /rustfs/admin/v3/heal/                    # root: cluster, or one erasure set with pool+set
-POST /rustfs/admin/v3/heal/<bucket>
-POST /rustfs/admin/v3/heal/<bucket>/<prefix>
-POST /rustfs/admin/v3/background-heal/status
-GET  /rustfs/admin/v4/heal/replacement-recovery
+POST /rustfs/admin/v5/healJobs?requestId={uuid}
+GET /rustfs/admin/v5/healJobs/{job}
+POST /rustfs/admin/v5/healJobs/{job}:cancel
+GET /rustfs/admin/v5/backgroundHeal
+GET /rustfs/admin/v5/replacementRecovery
 ```
 
-Le corps JSON porte `recursive`, `dryRun`, `remove`, `recreate`, `scanMode`, `updateParity`, `nolock`, `readRepair`, `pool` et `set`. Règles du gestionnaire :
+Délimitez la portée avec `bucket` et `prefix`. Placez les options dans `options`, par exemple `{"bucket":"photos","prefix":"2026/","options":{"recursive":true,"dryRun":true}}`.
 
 - une réparation à la racine des données doit définir `recursive=true` ou nommer à la fois `pool` et `set` ; une réparation de compartiment sans préfixe est toujours récursive, et une réparation de préfixe respecte `recursive` ;
 - `readRepair=true` est rejeté avec `InvalidArgument` ;
-- `nolock` est accepté tel qu’il est transmis, mais toujours forcé à `false` — les réparations administratives des données prennent toujours le verrou de l’espace de noms de l’objet, il n’existe donc pas de contournement du verrou ;
-- `clientToken` corrèle le démarrage, l’état et l’arrêt ; `forceStart` et `forceStop` sont validés par rapport à lui, et les clés de requête inconnues ou en double sont rejetées.
+- Omettez `nolock` ou indiquez `false`.
+- Suivez la tâche par son `name` et annulez-la avec son `etag` actuel. Si la réponse se perd, répétez la même requête avec le même `requestId`.
 
 La réparation des données sélectionne la version faisant autorité à partir des métadonnées de quorum et refuse lorsque plus de shards manquent que la parité ne peut en reconstruire, ou lorsque la géométrie stockée ne correspond pas à l’ensemble. Elle partage le verrou `(bucket, object)` avec PUT, la suppression, la finalisation du chargement partitionné et le déplacement de données.
 
@@ -199,8 +201,8 @@ La réparation des données sélectionne la version faisant autorité à partir 
 
 1. Vérifiez que l’ensemble concerné satisfait encore le quorum de lecture pour ses objets (impossible avec `EC:0`) et notez l’index de pool, l’index d’ensemble, l’emplacement et l’UUID du disque en panne à partir de l’état du pool.
 2. Remplacez le disque au **même** point de terminaison et au même chemin de montage par un système de fichiers vide dont RustFS est propriétaire. Ne copiez pas les répertoires de l’ancien disque ; un `format.json` copié revendique une identité que l’ensemble suit déjà.
-3. Ramenez le nœud en ligne. Le disque vide n’est pas membre du quorum de format, si bien que son emplacement reste hors ligne jusqu’à ce que la tâche de réparation des données de l’ensemble d’effacement écrive le format dans l’emplacement d’origine et reconstruise les shards — par l’intention de remplacement automatique enregistrée lorsque le démarrage ou l’analyseur de disques observe une identité de montage modifiée, ou par une réparation administrative de l’ensemble d’effacement (`POST /rustfs/admin/v3/heal/` avec `pool` et `set`).
-4. Surveillez `GET /rustfs/admin/v4/heal/replacement-recovery`, l’état de la réparation des données en arrière-plan, l’intégrité des disques et les compteurs de bitrot. Une file `idle` ou un objet lisible ne prouve pas que l’opération est terminée.
+3. Ramenez le nœud en ligne. Le disque vide n’est pas membre du quorum de format, si bien que son emplacement reste hors ligne jusqu’à ce que la tâche de réparation des données de l’ensemble d’effacement écrive le format dans l’emplacement d’origine et reconstruise les shards — par l’intention de remplacement automatique enregistrée lorsque le démarrage ou l’analyseur de disques observe une identité de montage modifiée, ou par une réparation administrative de l’ensemble d’effacement (`POST /rustfs/admin/v5/healJobs` avec `options.pool` et `options.set`).
+4. Surveillez `GET /rustfs/admin/v5/replacementRecovery`, l’état de la réparation des données en arrière-plan, l’intégrité des disques et les compteurs de bitrot. Une file `idle` ou un objet lisible ne prouve pas que l’opération est terminée.
 5. Le remplacement est terminé lorsque la reprise signale `completed` pour cette instance et que les objets échantillonnés ont `xl.meta` et leurs parties sur le nouveau disque.
 
 Si un ensemble a perdu plus de disques que sa parité, la réparation des données ne peut pas reconstruire ; récupérez les données depuis la réplication, un niveau distant ou une sauvegarde. Voir [Réparation des données des nœuds](./high-availability/node-healing.md) pour le modèle plus large de réparation des données.
@@ -208,7 +210,7 @@ Si un ensemble a perdu plus de disques que sa parité, la réparation des donné
 ## Redémarrage et reprise
 
 - **Redémarrage ordinaire.** Aucun changement de topologie en cours, arguments identiques sur chaque nœud, un nœud à la fois. Le démarrage recharge les métadonnées de pool, `rebalance.bin`, la file de mise hors service et les enregistrements de reprise de réparation des données, puis reprend les workers selon les règles de leader et de propriétaire.
-- **Rééquilibrage.** Lisez d’abord `/rebalance/status`. Traitez les pools actifs ou en cours d’arrêt, `lastError`, les avertissements de nettoyage et la propagation de l’arrêt avant de décider d’arrêter ou de redémarrer. Ne supprimez pas `rebalance.bin`.
+- **Rééquilibrage.** Lisez d’abord `/rustfs/admin/v5/rebalance`. Traitez les pools actifs ou en cours d’arrêt, `lastError`, les avertissements de nettoyage et la propagation de l’arrêt avant de décider d’arrêter ou de redémarrer. Ne supprimez pas `rebalance.bin`.
 - **Mise hors service.** Les entrées non terminales reprennent ; les entrées en échec et annulées survivent aux redémarrages jusqu’à ce qu’elles soient effacées ou relancées selon la procédure autorisée.
 - **Réparation à la racine.** Un arrêt propre persiste une réparation de cluster inachevée sous le nom `root-heal-<task-id>.json` dans `.rustfs.sys` et la rejoue avec le même identifiant de tâche. Les enregistrements invalides, trop volumineux ou non pris en charge sont déplacés vers des préfixes de quarantaine et ignorés, avec une ligne de journal, jusqu’à ce qu’un opérateur les répare. Ne supprimez pas les marqueurs de quarantaine et ne réutilisez pas un identifiant de tâche.
 - **Arrêt non propre.** Lorsque l’exécution précédente a laissé son marqueur, le gestionnaire de réparation des données met en file d’attente une réparation complète de chaque ensemble d’effacement local ; un arrêt propre efface le marqueur.
@@ -220,7 +222,7 @@ Si un ensemble a perdu plus de disques que sa parité, la réparation des donné
 | PUT, DELETE, finalisation de chargement partitionné | Verrou d’objet | Le pool source refuse toute nouvelle publication d’objet | Ne contournez jamais la barrière du pool |
 | Mise hors service | Rejetée pendant qu’un rééquilibrage s’exécute | File d’attente séquentielle | Mutation réservée au leader |
 | Rééquilibrage | Multi-pool seulement | Rejeté pendant qu’une mise hors service s’exécute ou entre en conflit | Aucun paramètre de requête |
-| Réparation administrative des données | Verrou d’objet | Répare les données, ne change jamais l’état de mise hors service | `nolock` est ignoré |
+| Réparation administrative des données | Verrou d’objet | Répare les données, ne change jamais l’état de mise hors service | `nolock=false` |
 | Remplacement de disque | Ne peut pas modifier la disposition | À éviter sur un pool source en cours de mise hors service | Même emplacement, disque vide |
 
 :::warning[Interdit]
@@ -264,13 +266,13 @@ rc admin heal stop local --client-token <TOKEN_FROM_START>
 | Commande `rc` | Route du serveur |
 |---|---|
 | `rc ping` / `rc ready` | `GET /health` / `GET /health/ready` |
-| `rc admin pool list` / `status` | `GET /rustfs/admin/v3/pools/list` / `GET /rustfs/admin/v3/pools/status` |
-| `rc admin rebalance …` (alias `expand`) | `/rustfs/admin/v3/rebalance/*` |
-| `rc admin decommission start` / `cancel` / `clear` | `POST /rustfs/admin/v3/pools/decommission` / `cancel` / `clear` |
-| `rc admin decommission status` | `GET /rustfs/admin/v3/decommission/status` |
-| `rc admin heal start` / `status` / `stop` | `/rustfs/admin/v3/heal/*`, `POST /rustfs/admin/v3/background-heal/status` |
+| `rc admin pool list` / `status` | `GET /rustfs/admin/v5/pools` / `GET /rustfs/admin/v5/pools/{pool}` |
+| `rc admin rebalance …` (alias `expand`) | `POST /rustfs/admin/v5/cluster:startRebalance` / `GET /rustfs/admin/v5/rebalance` / `POST /rustfs/admin/v5/operations/{operation}:cancel` |
+| `rc admin decommission start` / `cancel` / `clear` | `POST /rustfs/admin/v5/decommissions` / `POST /rustfs/admin/v5/decommissions/{decommission}:cancel` / `POST /rustfs/admin/v5/decommissions/{decommission}:clear` |
+| `rc admin decommission status` | `GET /rustfs/admin/v5/decommissions` |
+| `rc admin heal start` / `status` / `stop` | `POST /rustfs/admin/v5/healJobs` / `GET /rustfs/admin/v5/healJobs/{job}` / `POST /rustfs/admin/v5/healJobs/{job}:cancel` / `GET /rustfs/admin/v5/backgroundHeal` |
 
-`rc admin heal start` expose `--bucket`, `--prefix`, `--scan-mode`, `--remove`, `--recreate` et `--dry-run` ; il n’expose pas `nolock`, `forceStart`, `forceStop`, `pool` ni `set`. Il n’existe pas de commande `rc` pour la reprise après remplacement ; appelez directement `GET /rustfs/admin/v4/heal/replacement-recovery`.
+`rc admin heal start` expose `--bucket`, `--prefix`, `--scan-mode`, `--remove`, `--recreate` et `--dry-run` ; il n’expose pas `nolock`, `forceStart`, `forceStop`, `pool` ni `set`. Il n’existe pas de commande `rc` pour la reprise après remplacement ; appelez directement `GET /rustfs/admin/v5/replacementRecovery`.
 
 ## Références
 

@@ -118,9 +118,9 @@ rc bucket quota info rustfs/my-bucket
 示例使用以下 shell 变量：
 
 ```bash
-export RUSTFS_ENDPOINT=http://localhost:9000
-export RUSTFS_ACCESS_KEY=<your-access-key>
-export RUSTFS_SECRET_KEY=<your-secret-key>
+export RUSTFS_ENDPOINT=http://localhost:9001
+export RUSTFS_ACCESS_KEY="${RUSTFS_ACCESS_KEY:?}"
+export RUSTFS_SECRET_KEY="${RUSTFS_SECRET_KEY:?}"
 export BUCKET_NAME=my-bucket
 ```
 
@@ -132,22 +132,21 @@ export BUCKET_NAME=my-bucket
 
 ### 读取详细用量统计信息
 
-使用统计端点获取限制、当前用量、剩余字节数和已用百分比：
+读取配额和已用字节数。若 `usageState` 为 `UNKNOWN`，请等到计量完成后再计算剩余容量。
 
 ```bash
 curl --fail-with-body \
 	--aws-sigv4 "aws:amz:us-east-1:s3" \
 	--user "${RUSTFS_ACCESS_KEY}:${RUSTFS_SECRET_KEY}" \
-	"${RUSTFS_ENDPOINT}/rustfs/admin/v3/quota-stats/${BUCKET_NAME}"
+	"${RUSTFS_ENDPOINT}/rustfs/admin/v5/buckets/${BUCKET_NAME}/quotaStats"
 ```
 
 ```json
 {
-	"bucket": "my-bucket",
-	"quota_limit": 1073741824,
-	"current_usage": 1048576,
-	"remaining_quota": 1072693248,
-	"usage_percentage": 0.09765625
+	"name": "buckets/my-bucket/quotaStats",
+	"limitBytes": "1073741824",
+	"usageState": "MEASURED",
+	"usedBytes": "1048576"
 }
 ```
 
@@ -163,8 +162,8 @@ curl --fail-with-body \
 	--user "${RUSTFS_ACCESS_KEY}:${RUSTFS_SECRET_KEY}" \
 	--request POST \
 	--header "Content-Type: application/json" \
-	--data '{"operation_type":"PUT","operation_size":67108864}' \
-	"${RUSTFS_ENDPOINT}/rustfs/admin/v3/quota-check/${BUCKET_NAME}"
+	--data '{"operationSize":"67108864"}' \
+	"${RUSTFS_ENDPOINT}/rustfs/admin/v5/buckets/${BUCKET_NAME}/quota:check"
 ```
 
 `allowed` 字段表示预检判定结果。此结果仅供参考：其他并发写入可能在本次上传开始前占用剩余容量，因此应以实际写入结果为准。

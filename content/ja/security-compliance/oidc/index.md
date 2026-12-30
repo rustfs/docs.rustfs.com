@@ -23,7 +23,7 @@ RustFS は、Proof Key for Code Exchange（PKCE）を伴う OIDC の Authorizati
 
 - 認可、トークン、JSON Web Key Set（JWKS）の各エンドポイントを公開する OIDC ディスカバリー URL。
 - Authorization Code Flow、S256 PKCE、トークンリクエスト本文でのクライアントシークレット認証に対応する機密クライアント。
-- `https://<rustfs-host>/rustfs/admin/v3/oidc/callback/<provider-id>` 形式の、完全一致するコールバック URL。
+- `https://<rustfs-host>/rustfs/admin/auth/v5/oidc/callback/<provider-id>` 形式の、完全一致するコールバック URL。
 - RustFS Console の公開 HTTPS オリジン。
 - 値が既存の RustFS ポリシー名と一致する、フラットなグループまたはロールのクレーム。
 

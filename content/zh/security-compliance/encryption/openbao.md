@@ -169,10 +169,12 @@ sudo systemctl restart rustfs
 如果后端校验失败，RustFS 会拒绝启动并在日志中写明具体原因，详见[故障排查](#故障排查)。启动成功后，可在控制台 **SSE Settings（SSE 设置）** 下查看 KMS 状态，或直接调用管理 API：
 
 ```bash
-curl -s http://localhost:9000/rustfs/admin/v3/kms/service-status
+curl --fail-with-body --aws-sigv4 "aws:amz:us-east-1:s3" \
+  --user "${RUSTFS_ACCESS_KEY}:${RUSTFS_SECRET_KEY}" \
+  http://localhost:9001/rustfs/admin/v5/kms
 ```
 
-响应会返回 `"backend_type":"VaultTransit"`、`"healthy":true`、配置的地址、挂载路径以及是否使用自定义 CA。
+检查 `provider`、`state` 和 `healthy`。运行中的后端状态为 `RUNNING`。
 
 ## 4. 创建密钥并设置默认密钥
 

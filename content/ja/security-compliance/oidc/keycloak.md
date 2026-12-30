@@ -25,7 +25,7 @@ Keycloak がユーザーを認証し、RustFS のポリシーが S3 と管理操
 | Keycloak の発行者 | `https://keycloak.example.com/realms/rustfs` |
 | Keycloak のクライアント ID | `rustfs-console` |
 | 公開する RustFS のオリジン | `https://rustfs.example.com` |
-| RustFS のコールバック URL | `https://rustfs.example.com/rustfs/admin/v3/oidc/callback/default` |
+| RustFS のコールバック URL | `https://rustfs.example.com/rustfs/admin/auth/v5/oidc/callback/default` |
 
 ## 設定
 
@@ -40,7 +40,7 @@ Keycloak がユーザーを認証し、RustFS のポリシーが S3 と管理操
 5. **Valid redirect URIs** に、RustFS のコールバック URL を完全一致で設定します。
 
   ```text
-  https://rustfs.example.com/rustfs/admin/v3/oidc/callback/default
+  https://rustfs.example.com/rustfs/admin/auth/v5/oidc/callback/default
   ```
 
 6. **Web origins** に、公開する RustFS のオリジンを設定します。
@@ -94,7 +94,7 @@ RUSTFS_IDENTITY_OPENID_CONFIG_URL="https://keycloak.example.com/realms/rustfs"
 RUSTFS_IDENTITY_OPENID_CLIENT_ID="rustfs-console"
 RUSTFS_IDENTITY_OPENID_CLIENT_SECRET="<keycloak-client-secret>"
 RUSTFS_IDENTITY_OPENID_SCOPES="openid,profile,email"
-RUSTFS_IDENTITY_OPENID_REDIRECT_URI="https://rustfs.example.com/rustfs/admin/v3/oidc/callback/default"
+RUSTFS_IDENTITY_OPENID_REDIRECT_URI="https://rustfs.example.com/rustfs/admin/auth/v5/oidc/callback/default"
 RUSTFS_IDENTITY_OPENID_REDIRECT_URI_DYNAMIC=off
 RUSTFS_IDENTITY_OPENID_DISPLAY_NAME="Keycloak"
 RUSTFS_IDENTITY_OPENID_GROUPS_CLAIM="groups"
@@ -158,7 +158,7 @@ curl -fsS "https://keycloak.example.com/realms/rustfs/.well-known/openid-configu
 RustFS を再起動したあと、プロバイダーが利用できることを確認します。
 
 ```bash
-curl -fsS "https://rustfs.example.com/rustfs/admin/v3/oidc/providers" | jq
+curl -fsS "https://rustfs.example.com/rustfs/admin/auth/v5/oidc/providers" | jq
 ```
 
 レスポンスに、表示名 `Keycloak` の `default` プロバイダーが含まれていることを確認します。
@@ -168,7 +168,7 @@ curl -fsS "https://rustfs.example.com/rustfs/admin/v3/oidc/providers" | jq
 RustFS Console を開き **Keycloak** を選択するか、認可エンドポイントを直接開きます。
 
 ```text
-https://rustfs.example.com/rustfs/admin/v3/oidc/authorize/default
+https://rustfs.example.com/rustfs/admin/auth/v5/oidc/authorize/default
 ```
 
 一連の流れを確認します。

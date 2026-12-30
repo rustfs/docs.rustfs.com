@@ -127,7 +127,7 @@ rc bucket lifecycle tier remove COLDTIER local
 SigV4 で署名したリクエストと、`admin:ListTier` 権限を使い、階層の統計エンドポイントを呼び出します。
 
 ```http
-GET /rustfs/admin/v3/tier-stats?tier=COLDTIER HTTP/1.1
+GET /rustfs/admin/v5/tierStats?tier=COLDTIER HTTP/1.1
 Host: <hot-rustfs-endpoint>
 ```
 
@@ -139,9 +139,11 @@ Admin API は、次の変更用ルートを公開しています。いずれも 
 
 | 操作 | ルート |
 | --- | --- |
-| 階層を編集する | `POST /rustfs/admin/v3/tier/{tiername}` |
-| 階層を削除する | `DELETE /rustfs/admin/v3/tier/{tiername}` |
-| すべての階層を消去する | `POST /rustfs/admin/v3/tier/clear` |
+| 階層を編集する | `PATCH /rustfs/admin/v5/tiers/{tier}?updateMask=source` |
+| 階層を削除する | `DELETE /rustfs/admin/v5/tiers/{tier}?etag={etag}` |
+| すべての階層を消去する | `POST /rustfs/admin/v5/tiers:clear` |
+
+編集時は現在の `name` と `etag` を送ります。一括削除時は各名前と etag を `tiers` に指定し、`confirm` を `true` にします。
 
 階層を編集または削除する前に、次を行います。
 
@@ -164,13 +166,13 @@ Admin API は、次の変更用ルートを公開しています。いずれも 
 
 | メソッド | ルート | 権限 |
 | --- | --- | --- |
-| `PUT` | `/rustfs/admin/v3/tier` | `admin:SetTier` |
-| `POST` | `/rustfs/admin/v3/tier/{tiername}` | `admin:SetTier` |
-| `DELETE` | `/rustfs/admin/v3/tier/{tiername}` | `admin:SetTier` |
-| `POST` | `/rustfs/admin/v3/tier/clear` | `admin:SetTier` |
-| `GET` | `/rustfs/admin/v3/tier`（設定の一覧） | `admin:ListTier` |
-| `GET` | `/rustfs/admin/v3/tier/{tier}`（接続の確認） | `admin:ListTier` |
-| `GET` | `/rustfs/admin/v3/tier-stats`（統計の読み取り） | `admin:ListTier` |
+| `POST` | `/rustfs/admin/v5/tiers?tierId={tier}` | `admin:SetTier` |
+| `PATCH` | `/rustfs/admin/v5/tiers/{tier}?updateMask=source` | `admin:SetTier` |
+| `DELETE` | `/rustfs/admin/v5/tiers/{tier}?etag={etag}` | `admin:SetTier` |
+| `POST` | `/rustfs/admin/v5/tiers:clear` | `admin:SetTier` |
+| `GET` | `/rustfs/admin/v5/tiers`（設定の一覧） | `admin:ListTier` |
+| `POST` | `/rustfs/admin/v5/tiers/{tier}:verify`（接続の確認） | `admin:ListTier` |
+| `GET` | `/rustfs/admin/v5/tierStats`（統計の読み取り） | `admin:ListTier` |
 
 Admin API のリクエストには、すべて SigV4 認証が必要です。これらのルートは管理用インターフェースであり、通常の S3 バケット操作ではありません。
 

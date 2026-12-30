@@ -32,7 +32,7 @@ GitLab 负责认证用户身份，RustFS 策略则负责授权 S3 操作和管�
 | GitLab 签发者（issuer） | `https://gitlab.example.com` |
 | GitLab 应用 ID | `<gitlab-application-id>` |
 | RustFS 公网源地址 | `https://rustfs.example.com` |
-| RustFS 回调 URL | `https://rustfs.example.com/rustfs/admin/v3/oidc/callback/default` |
+| RustFS 回调 URL | `https://rustfs.example.com/rustfs/admin/auth/v5/oidc/callback/default` |
 
 ## 配置
 
@@ -46,7 +46,7 @@ GitLab 负责认证用户身份，RustFS 策略则负责授权 S3 操作和管�
 4. 将 **Redirect URI** 设置为精确的 RustFS 回调 URL：
 
   ```text
-  https://rustfs.example.com/rustfs/admin/v3/oidc/callback/default
+  https://rustfs.example.com/rustfs/admin/auth/v5/oidc/callback/default
   ```
 
 5. 启用 **Confidential**。
@@ -80,7 +80,7 @@ RUSTFS_IDENTITY_OPENID_CONFIG_URL="https://gitlab.example.com"
 RUSTFS_IDENTITY_OPENID_CLIENT_ID="<gitlab-application-id>"
 RUSTFS_IDENTITY_OPENID_CLIENT_SECRET="<gitlab-application-secret>"
 RUSTFS_IDENTITY_OPENID_SCOPES="openid,profile,email"
-RUSTFS_IDENTITY_OPENID_REDIRECT_URI="https://rustfs.example.com/rustfs/admin/v3/oidc/callback/default"
+RUSTFS_IDENTITY_OPENID_REDIRECT_URI="https://rustfs.example.com/rustfs/admin/auth/v5/oidc/callback/default"
 RUSTFS_IDENTITY_OPENID_REDIRECT_URI_DYNAMIC=off
 RUSTFS_IDENTITY_OPENID_DISPLAY_NAME="GitLab"
 RUSTFS_IDENTITY_OPENID_EMAIL_CLAIM="email"
@@ -129,7 +129,7 @@ curl -fsS "https://gitlab.example.com/.well-known/openid-configuration" | jq '{
 重启 RustFS 后，检查提供商是否可用：
 
 ```bash
-curl -fsS "https://rustfs.example.com/rustfs/admin/v3/oidc/providers" | jq
+curl -fsS "https://rustfs.example.com/rustfs/admin/auth/v5/oidc/providers" | jq
 ```
 
 响应应包含 `default` 提供商，其显示名称为 `GitLab`。
@@ -139,7 +139,7 @@ curl -fsS "https://rustfs.example.com/rustfs/admin/v3/oidc/providers" | jq
 打开 RustFS 控制台并选择 **GitLab**，或直接打开授权端点：
 
 ```text
-https://rustfs.example.com/rustfs/admin/v3/oidc/authorize/default
+https://rustfs.example.com/rustfs/admin/auth/v5/oidc/authorize/default
 ```
 
 ![RustFS 控制台登录页面中的 Login with GitLab 选项](./images/rustfs-console-gitlab-oidc.png)

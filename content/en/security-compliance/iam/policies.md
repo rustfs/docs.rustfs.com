@@ -12,17 +12,17 @@ This page covers day-to-day IAM administration: creating users and groups, attac
 
 ## Managing users
 
-You can manage users in the Console (under **Identity** in the left navigation), with `rc admin`, or through the admin REST API. The native admin endpoints live under the `/rustfs/admin/v3` prefix. Requests must be signed (AWS Signature V4) by a credential whose policies allow the corresponding `admin:*` action.
+You can manage users in the Console (under **Identity** in the left navigation), with `rc admin`, or through the admin REST API. The native admin endpoints live under the `/rustfs/admin/v5` prefix. Requests must be signed (AWS Signature V4) by a credential whose policies allow the corresponding `admin:*` action.
 
 | Operation | Method and path | Notes |
 | --- | --- | --- |
-| Create/update user | `PUT /rustfs/admin/v3/add-user?accessKey=<name>` | JSON body: `{"secretKey": "...", "status": "enabled"}`; `policy` is optional. Requires `admin:CreateUser`. |
-| List users | `GET /rustfs/admin/v3/list-users` | Requires `admin:ListUsers`. |
-| User details | `GET /rustfs/admin/v3/user-info?accessKey=<name>` | Requires `admin:GetUser`. |
-| Enable/disable user | `PUT /rustfs/admin/v3/set-user-status?accessKey=<name>&status=<enabled\|disabled>` | You cannot change the status of the credential making the call. |
-| Delete user | `DELETE /rustfs/admin/v3/remove-user?accessKey=<name>` | Requires `admin:DeleteUser`. |
-| Export IAM data | `GET /rustfs/admin/v3/export-iam` | Dumps users, groups, policies, and mappings. |
-| Import IAM data | `PUT /rustfs/admin/v3/import-iam` | Restores an exported dataset. |
+| Create/update user | `POST /rustfs/admin/v5/users?userId={user}` / `POST /rustfs/admin/v5/users/{user}:resetSecret` | `{"secretKey":"<secret>"}` / `{"newSecretKey":"<secret>","etag":"<etag>"}` |
+| List users | `GET /rustfs/admin/v5/users` | Requires `admin:ListUsers`. |
+| User details | `GET /rustfs/admin/v5/users/{user}` | Requires `admin:GetUser`. |
+| Enable/disable user | `POST /rustfs/admin/v5/users/{user}:enable` / `POST /rustfs/admin/v5/users/{user}:disable` | `{"etag":"<etag>"}` · You cannot change the status of the credential making the call. |
+| Delete user | `DELETE /rustfs/admin/v5/users/{user}?etag={etag}` | Requires `admin:DeleteUser`. |
+| Export IAM data | `POST /rustfs/admin/v5/iamExports` | `include` → `Operation` |
+| Import IAM data | `POST /rustfs/admin/v5/iamImports` | `upload`, `validateOnly`, `planId` → `Operation` |
 
 :::note[Username and secret key rules]
 
@@ -36,23 +36,22 @@ Groups collect users so a single policy binding covers all members. Manage group
 
 | Operation | Method and path | Notes |
 | --- | --- | --- |
-| List groups | `GET /rustfs/admin/v3/groups` | Requires `admin:ListGroups`. |
-| Group details | `GET /rustfs/admin/v3/group?group=<name>` | Requires `admin:GetGroup`. |
-| Add/remove members | `PUT /rustfs/admin/v3/update-group-members` | JSON body below. Adding members to a nonexistent group creates it. Requires `admin:AddUserToGroup` / `admin:RemoveUserFromGroup`. |
-| Enable/disable group | `PUT /rustfs/admin/v3/set-group-status?group=<name>&status=<enabled\|disabled>` | Requires `admin:EnableGroup` / `admin:DisableGroup`. |
-| Delete group | `DELETE /rustfs/admin/v3/group/{group}` | Fails while the group still has members. |
+| List groups | `GET /rustfs/admin/v5/groups` | Requires `admin:ListGroups`. |
+| Group details | `GET /rustfs/admin/v5/groups/{group}` | Requires `admin:GetGroup`. |
+| Add/remove members | `POST /rustfs/admin/v5/groups?groupId={group}` / `POST /rustfs/admin/v5/groups/{group}:addMembers` / `POST /rustfs/admin/v5/groups/{group}:removeMembers` | `members` · `etag` (`addMembers`, `removeMembers`) |
+| Enable/disable group | `POST /rustfs/admin/v5/groups/{group}:enable` / `POST /rustfs/admin/v5/groups/{group}:disable` | `{"etag":"<etag>"}` · Requires `admin:EnableGroup` / `admin:DisableGroup`. |
+| Delete group | `DELETE /rustfs/admin/v5/groups/{group}?etag={etag}` | Fails while the group still has members. |
 
 Membership update body:
 
 ```json
 {
-  "group": "developers",
-  "members": ["alice", "bob"],
-  "isRemove": false
+  "etag": "<etag>",
+  "members": ["users/alice", "users/bob"]
 }
 ```
 
-Set `isRemove` to `true` to remove the listed members instead. Temporary (STS) users and the root credential cannot be added to groups.
+Read the current group `etag` before changing membership. Temporary users and the root account cannot join groups.
 
 ## Attaching policies
 
@@ -60,19 +59,19 @@ Policy bindings connect a named policy to a user or a group:
 
 | Operation | Method and path | Notes |
 | --- | --- | --- |
-| Set policy for user or group | `PUT /rustfs/admin/v3/set-user-or-group-policy?policyName=<policy>&userOrGroup=<name>&isGroup=<true\|false>` | Replaces the binding. Also served as `/rustfs/admin/v3/set-policy`. Requires `admin:AttachUserOrGroupPolicy`. |
-| Attach policies | `POST /rustfs/admin/v3/idp/builtin/policy/attach` | JSON body: `{"policies": ["readonly"], "user": "alice"}` (or `"group"`). Adds to the existing binding. |
-| Detach policies | `POST /rustfs/admin/v3/idp/builtin/policy/detach` | Same body shape; removes policies from the binding. |
-| List policy bindings | `GET /rustfs/admin/v3/idp/builtin/policy-entities` | Shows which users/groups have which policies. |
+| Set policy for user or group | `POST /rustfs/admin/v5/policyBindings:replace` | `principal`, `policies`, `etag` |
+| Attach policies | `POST /rustfs/admin/v5/policyBindings:attach` | `{"principal":"users/alice","policies":["policies/readonly"],"etag":"<etag>"}` |
+| Detach policies | `POST /rustfs/admin/v5/policyBindings:detach` | `principal`, `policies`, `etag` |
+| List policy bindings | `POST /rustfs/admin/v5/policyBindings:search` | Shows which users/groups have which policies. |
 
 ## Managing policy documents
 
 | Operation | Method and path | Notes |
 | --- | --- | --- |
-| List policies | `GET /rustfs/admin/v3/list-canned-policies` | Requires `admin:GetPolicy` scope for details. |
-| Policy details | `GET /rustfs/admin/v3/info-canned-policy?name=<policy>` | Returns the JSON document. |
-| Create/replace policy | `PUT /rustfs/admin/v3/add-canned-policy?name=<policy>` | Request body is the policy JSON document. Requires `admin:CreatePolicy`. |
-| Delete policy | `DELETE /rustfs/admin/v3/remove-canned-policy?name=<policy>` | Requires `admin:DeletePolicy`. |
+| List policies | `GET /rustfs/admin/v5/policies` | Requires `admin:GetPolicy` scope for details. |
+| Policy details | `GET /rustfs/admin/v5/policies/{policy}` | Returns the JSON document. |
+| Create/replace policy | `POST /rustfs/admin/v5/policies?policyId={policy}` / `PATCH /rustfs/admin/v5/policies/{policy}?updateMask=document` | `document` · PATCH `name`, `etag`, `document` |
+| Delete policy | `DELETE /rustfs/admin/v5/policies/{policy}?etag={etag}` | Requires `admin:DeletePolicy`. |
 
 ## Policy document format [#policy-document-format]
 

@@ -118,9 +118,9 @@ rc bucket quota info rustfs/my-bucket
 例では、次のシェル変数を使います。
 
 ```bash
-export RUSTFS_ENDPOINT=http://localhost:9000
-export RUSTFS_ACCESS_KEY=<your-access-key>
-export RUSTFS_SECRET_KEY=<your-secret-key>
+export RUSTFS_ENDPOINT=http://localhost:9001
+export RUSTFS_ACCESS_KEY="${RUSTFS_ACCESS_KEY:?}"
+export RUSTFS_SECRET_KEY="${RUSTFS_SECRET_KEY:?}"
 export BUCKET_NAME=my-bucket
 ```
 
@@ -132,22 +132,21 @@ export BUCKET_NAME=my-bucket
 
 ### 詳細な使用量統計を読み取る
 
-統計エンドポイントを使い、上限、現在の使用量、残りのバイト数、使用率を取得します。
+クォータと使用量をバイト単位で取得します。`usageState` が `UNKNOWN` の場合は計測が終わるまで計算を控えてください。
 
 ```bash
 curl --fail-with-body \
 	--aws-sigv4 "aws:amz:us-east-1:s3" \
 	--user "${RUSTFS_ACCESS_KEY}:${RUSTFS_SECRET_KEY}" \
-	"${RUSTFS_ENDPOINT}/rustfs/admin/v3/quota-stats/${BUCKET_NAME}"
+	"${RUSTFS_ENDPOINT}/rustfs/admin/v5/buckets/${BUCKET_NAME}/quotaStats"
 ```
 
 ```json
 {
-	"bucket": "my-bucket",
-	"quota_limit": 1073741824,
-	"current_usage": 1048576,
-	"remaining_quota": 1072693248,
-	"usage_percentage": 0.09765625
+	"name": "buckets/my-bucket/quotaStats",
+	"limitBytes": "1073741824",
+	"usageState": "MEASURED",
+	"usedBytes": "1048576"
 }
 ```
 
@@ -163,8 +162,8 @@ curl --fail-with-body \
 	--user "${RUSTFS_ACCESS_KEY}:${RUSTFS_SECRET_KEY}" \
 	--request POST \
 	--header "Content-Type: application/json" \
-	--data '{"operation_type":"PUT","operation_size":67108864}' \
-	"${RUSTFS_ENDPOINT}/rustfs/admin/v3/quota-check/${BUCKET_NAME}"
+	--data '{"operationSize":"67108864"}' \
+	"${RUSTFS_ENDPOINT}/rustfs/admin/v5/buckets/${BUCKET_NAME}/quota:check"
 ```
 
 `allowed` フィールドが、その判定結果を示します。この確認は参考情報（アドバイザリー）です。アップロードが始まる前に別の書き込みが容量を消費する可能性があるため、最終的な成否は実際のアップロード実行時に判定されます。

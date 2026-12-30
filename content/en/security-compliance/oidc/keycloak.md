@@ -25,7 +25,7 @@ The examples use the following values. Replace the hostnames and client secret f
 | Keycloak issuer | `https://keycloak.example.com/realms/rustfs` |
 | Keycloak client ID | `rustfs-console` |
 | Public RustFS origin | `https://rustfs.example.com` |
-| RustFS callback URL | `https://rustfs.example.com/rustfs/admin/v3/oidc/callback/default` |
+| RustFS callback URL | `https://rustfs.example.com/rustfs/admin/auth/v5/oidc/callback/default` |
 
 ## Configuration
 
@@ -40,7 +40,7 @@ The examples use the following values. Replace the hostnames and client secret f
 5. Set **Valid redirect URIs** to the exact RustFS callback URL:
 
   ```text
-  https://rustfs.example.com/rustfs/admin/v3/oidc/callback/default
+  https://rustfs.example.com/rustfs/admin/auth/v5/oidc/callback/default
   ```
 
 6. Set **Web origins** to the public RustFS origin:
@@ -94,7 +94,7 @@ RUSTFS_IDENTITY_OPENID_CONFIG_URL="https://keycloak.example.com/realms/rustfs"
 RUSTFS_IDENTITY_OPENID_CLIENT_ID="rustfs-console"
 RUSTFS_IDENTITY_OPENID_CLIENT_SECRET="<keycloak-client-secret>"
 RUSTFS_IDENTITY_OPENID_SCOPES="openid,profile,email"
-RUSTFS_IDENTITY_OPENID_REDIRECT_URI="https://rustfs.example.com/rustfs/admin/v3/oidc/callback/default"
+RUSTFS_IDENTITY_OPENID_REDIRECT_URI="https://rustfs.example.com/rustfs/admin/auth/v5/oidc/callback/default"
 RUSTFS_IDENTITY_OPENID_REDIRECT_URI_DYNAMIC=off
 RUSTFS_IDENTITY_OPENID_DISPLAY_NAME="Keycloak"
 RUSTFS_IDENTITY_OPENID_GROUPS_CLAIM="groups"
@@ -158,7 +158,7 @@ Confirm that:
 After restarting RustFS, check that the provider is available:
 
 ```bash
-curl -fsS "https://rustfs.example.com/rustfs/admin/v3/oidc/providers" | jq
+curl -fsS "https://rustfs.example.com/rustfs/admin/auth/v5/oidc/providers" | jq
 ```
 
 The response should include the `default` provider with the display name `Keycloak`.
@@ -168,7 +168,7 @@ The response should include the `default` provider with the display name `Keyclo
 Open the RustFS Console and select **Keycloak**, or open the authorization endpoint directly:
 
 ```text
-https://rustfs.example.com/rustfs/admin/v3/oidc/authorize/default
+https://rustfs.example.com/rustfs/admin/auth/v5/oidc/authorize/default
 ```
 
 Verify the complete flow:

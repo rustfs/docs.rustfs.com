@@ -32,7 +32,7 @@ Les exemples utilisent les valeurs suivantes. Remplacez les noms d’hôte et le
 | Émetteur GitLab (issuer) | `https://gitlab.example.com` |
 | ID d’application GitLab | `<gitlab-application-id>` |
 | Origine publique RustFS | `https://rustfs.example.com` |
-| URL de rappel RustFS | `https://rustfs.example.com/rustfs/admin/v3/oidc/callback/default` |
+| URL de rappel RustFS | `https://rustfs.example.com/rustfs/admin/auth/v5/oidc/callback/default` |
 
 ## Configuration
 
@@ -46,7 +46,7 @@ Les exemples utilisent les valeurs suivantes. Remplacez les noms d’hôte et le
 4. Réglez **Redirect URI** sur l’URL de rappel RustFS exacte :
 
   ```text
-  https://rustfs.example.com/rustfs/admin/v3/oidc/callback/default
+  https://rustfs.example.com/rustfs/admin/auth/v5/oidc/callback/default
   ```
 
 5. Activez **Confidential**.
@@ -80,7 +80,7 @@ RUSTFS_IDENTITY_OPENID_CONFIG_URL="https://gitlab.example.com"
 RUSTFS_IDENTITY_OPENID_CLIENT_ID="<gitlab-application-id>"
 RUSTFS_IDENTITY_OPENID_CLIENT_SECRET="<gitlab-application-secret>"
 RUSTFS_IDENTITY_OPENID_SCOPES="openid,profile,email"
-RUSTFS_IDENTITY_OPENID_REDIRECT_URI="https://rustfs.example.com/rustfs/admin/v3/oidc/callback/default"
+RUSTFS_IDENTITY_OPENID_REDIRECT_URI="https://rustfs.example.com/rustfs/admin/auth/v5/oidc/callback/default"
 RUSTFS_IDENTITY_OPENID_REDIRECT_URI_DYNAMIC=off
 RUSTFS_IDENTITY_OPENID_DISPLAY_NAME="GitLab"
 RUSTFS_IDENTITY_OPENID_EMAIL_CLAIM="email"
@@ -129,7 +129,7 @@ Vérifiez que :
 Après le redémarrage de RustFS, vérifiez que le fournisseur est disponible :
 
 ```bash
-curl -fsS "https://rustfs.example.com/rustfs/admin/v3/oidc/providers" | jq
+curl -fsS "https://rustfs.example.com/rustfs/admin/auth/v5/oidc/providers" | jq
 ```
 
 La réponse devrait inclure le fournisseur `default` avec le nom d’affichage `GitLab`.
@@ -139,7 +139,7 @@ La réponse devrait inclure le fournisseur `default` avec le nom d’affichage `
 Ouvrez la Console RustFS et sélectionnez **GitLab**, ou ouvrez directement le point de terminaison d’autorisation :
 
 ```text
-https://rustfs.example.com/rustfs/admin/v3/oidc/authorize/default
+https://rustfs.example.com/rustfs/admin/auth/v5/oidc/authorize/default
 ```
 
 ![Page de connexion de la Console RustFS montrant l’option Login with GitLab](./images/rustfs-console-gitlab-oidc.png)

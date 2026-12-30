@@ -127,7 +127,7 @@ rc bucket lifecycle tier remove COLDTIER local
 使用带 SigV4 签名且具有 `admin:ListTier` 权限的请求访问层级统计端点：
 
 ```http
-GET /rustfs/admin/v3/tier-stats?tier=COLDTIER HTTP/1.1
+GET /rustfs/admin/v5/tierStats?tier=COLDTIER HTTP/1.1
 Host: <hot-rustfs-endpoint>
 ```
 
@@ -139,9 +139,11 @@ Admin API 提供以下变更路由，均需要 `admin:SetTier`：
 
 | 操作 | 路由 |
 | --- | --- |
-| 编辑层级 | `POST /rustfs/admin/v3/tier/{tiername}` |
-| 删除层级 | `DELETE /rustfs/admin/v3/tier/{tiername}` |
-| 清除所有层级 | `POST /rustfs/admin/v3/tier/clear` |
+| 编辑层级 | `PATCH /rustfs/admin/v5/tiers/{tier}?updateMask=source` |
+| 删除层级 | `DELETE /rustfs/admin/v5/tiers/{tier}?etag={etag}` |
+| 清除所有层级 | `POST /rustfs/admin/v5/tiers:clear` |
+
+编辑时提交当前 `name` 和 `etag`。清空时在 `tiers` 中列出各层的名称和 etag，并显式设置 `confirm` 为 `true`。
 
 编辑或删除层级前：
 
@@ -164,13 +166,13 @@ Admin API 提供以下变更路由，均需要 `admin:SetTier`：
 
 | 方法 | 路由 | 权限 |
 | --- | --- | --- |
-| `PUT` | `/rustfs/admin/v3/tier` | `admin:SetTier` |
-| `POST` | `/rustfs/admin/v3/tier/{tiername}` | `admin:SetTier` |
-| `DELETE` | `/rustfs/admin/v3/tier/{tiername}` | `admin:SetTier` |
-| `POST` | `/rustfs/admin/v3/tier/clear` | `admin:SetTier` |
-| `GET` | `/rustfs/admin/v3/tier`（列出配置） | `admin:ListTier` |
-| `GET` | `/rustfs/admin/v3/tier/{tier}`（验证连接） | `admin:ListTier` |
-| `GET` | `/rustfs/admin/v3/tier-stats`（读取统计信息） | `admin:ListTier` |
+| `POST` | `/rustfs/admin/v5/tiers?tierId={tier}` | `admin:SetTier` |
+| `PATCH` | `/rustfs/admin/v5/tiers/{tier}?updateMask=source` | `admin:SetTier` |
+| `DELETE` | `/rustfs/admin/v5/tiers/{tier}?etag={etag}` | `admin:SetTier` |
+| `POST` | `/rustfs/admin/v5/tiers:clear` | `admin:SetTier` |
+| `GET` | `/rustfs/admin/v5/tiers`（列出配置） | `admin:ListTier` |
+| `POST` | `/rustfs/admin/v5/tiers/{tier}:verify`（验证连接） | `admin:ListTier` |
+| `GET` | `/rustfs/admin/v5/tierStats`（读取统计信息） | `admin:ListTier` |
 
 所有 Admin API 请求都需要 SigV4 身份验证。这些路由是管理接口，不是普通 S3 存储桶操作。
 

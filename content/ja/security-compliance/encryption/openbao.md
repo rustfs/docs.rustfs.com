@@ -169,10 +169,12 @@ sudo systemctl restart rustfs
 バックエンドの検証に失敗すると、RustFS は起動を拒否し、ログに具体的な原因を出力します。対処法は[トラブルシューティング](#トラブルシューティング)を参照してください。起動後は、Console（管理画面）の **SSE Settings**（SSE 設定）または管理 API で KMS の状態を確認できます。
 
 ```bash
-curl -s http://localhost:9000/rustfs/admin/v3/kms/service-status
+curl --fail-with-body --aws-sigv4 "aws:amz:us-east-1:s3" \
+  --user "${RUSTFS_ACCESS_KEY}:${RUSTFS_SECRET_KEY}" \
+  http://localhost:9001/rustfs/admin/v5/kms
 ```
 
-レスポンスは `"backend_type":"VaultTransit"` と `"healthy":true`、設定したアドレス、マウントパス、カスタム CA の使用有無を報告します。
+`provider`、`state`、`healthy` を確認します。稼働中の状態は `RUNNING` です。
 
 ## 4. キーを作成し、デフォルトを選択する
 

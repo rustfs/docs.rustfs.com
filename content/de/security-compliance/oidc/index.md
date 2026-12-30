@@ -23,7 +23,7 @@ Bereiten Sie vor der Konfiguration eines Anbieters Folgendes vor:
 
 - Eine OIDC-Discovery-URL, die die Endpunkte für Autorisierung, Token und das JSON Web Key Set (JWKS) bereitstellt.
 - Einen vertraulichen Client (Confidential Client), der den Authorization Code Flow, S256-PKCE und die Authentifizierung mit dem Client-Secret im Body der Token-Anfrage unterstützt.
-- Eine exakte Callback-URL in der Form `https://<rustfs-host>/rustfs/admin/v3/oidc/callback/<provider-id>`.
+- Eine exakte Callback-URL in der Form `https://<rustfs-host>/rustfs/admin/auth/v5/oidc/callback/<provider-id>`.
 - Einen öffentlichen HTTPS-Origin (Schema und Host) für die RustFS Console.
 - Einen flachen Gruppen- oder Rollen-Claim, dessen Werte vorhandenen Namen von RustFS-Richtlinien entsprechen.
 

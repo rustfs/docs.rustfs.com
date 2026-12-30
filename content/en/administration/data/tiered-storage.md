@@ -127,7 +127,7 @@ See [Lifecycle Management](/administration/data/lifecycle-management) to create 
 Use the tier statistics endpoint with a SigV4-signed request and `admin:ListTier` permission:
 
 ```http
-GET /rustfs/admin/v3/tier-stats?tier=COLDTIER HTTP/1.1
+GET /rustfs/admin/v5/tierStats?tier=COLDTIER HTTP/1.1
 Host: <hot-rustfs-endpoint>
 ```
 
@@ -139,9 +139,11 @@ The Admin API exposes these mutation routes, all requiring `admin:SetTier`:
 
 | Operation | Route |
 | --- | --- |
-| Edit a tier | `POST /rustfs/admin/v3/tier/{tiername}` |
-| Remove a tier | `DELETE /rustfs/admin/v3/tier/{tiername}` |
-| Clear all tiers | `POST /rustfs/admin/v3/tier/clear` |
+| Edit a tier | `PATCH /rustfs/admin/v5/tiers/{tier}?updateMask=source` |
+| Remove a tier | `DELETE /rustfs/admin/v5/tiers/{tier}?etag={etag}` |
+| Clear all tiers | `POST /rustfs/admin/v5/tiers:clear` |
+
+Use the current `name` and `etag` on edits. To clear tiers, supply each name and etag in `tiers` and explicitly set `confirm` to `true`.
 
 Before editing or removing a tier:
 
@@ -164,13 +166,13 @@ RustFS exposes the following Admin API routes for tier management:
 
 | Method | Route | Permission |
 | --- | --- | --- |
-| `PUT` | `/rustfs/admin/v3/tier` | `admin:SetTier` |
-| `POST` | `/rustfs/admin/v3/tier/{tiername}` | `admin:SetTier` |
-| `DELETE` | `/rustfs/admin/v3/tier/{tiername}` | `admin:SetTier` |
-| `POST` | `/rustfs/admin/v3/tier/clear` | `admin:SetTier` |
-| `GET` | `/rustfs/admin/v3/tier` (list configurations) | `admin:ListTier` |
-| `GET` | `/rustfs/admin/v3/tier/{tier}` (verify connectivity) | `admin:ListTier` |
-| `GET` | `/rustfs/admin/v3/tier-stats` (read statistics) | `admin:ListTier` |
+| `POST` | `/rustfs/admin/v5/tiers?tierId={tier}` | `admin:SetTier` |
+| `PATCH` | `/rustfs/admin/v5/tiers/{tier}?updateMask=source` | `admin:SetTier` |
+| `DELETE` | `/rustfs/admin/v5/tiers/{tier}?etag={etag}` | `admin:SetTier` |
+| `POST` | `/rustfs/admin/v5/tiers:clear` | `admin:SetTier` |
+| `GET` | `/rustfs/admin/v5/tiers` (list configurations) | `admin:ListTier` |
+| `POST` | `/rustfs/admin/v5/tiers/{tier}:verify` (verify connectivity) | `admin:ListTier` |
+| `GET` | `/rustfs/admin/v5/tierStats` (read statistics) | `admin:ListTier` |
 
 All Admin API requests require SigV4 authentication. These routes are an administrative interface, not ordinary S3 bucket operations.
 

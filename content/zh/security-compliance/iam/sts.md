@@ -19,32 +19,31 @@ RustFS 提供两种从现有身份派生凭证的机制：**服务账户**（由
 
 | 操作 | 方法和路径 | 说明 |
 | --- | --- | --- |
-| 创建服务账户 | `PUT /rustfs/admin/v3/add-service-account` | 正文见下文。也可通过 `/add-service-accounts` 访问。需要 `admin:CreateServiceAccount` 才能为其他用户（`targetUser`）创建。 |
-| 列出服务账户 | `GET /rustfs/admin/v3/list-service-accounts?user=<name>` | 列出其他用户的账户需要 `admin:ListServiceAccounts`。 |
-| 批量列出访问密钥 | `GET /rustfs/admin/v3/list-access-keys-bulk` | 支持仅筛选用户、仅筛选服务账户或仅筛选 STS 密钥。 |
-| 服务账户详情 | `GET /rustfs/admin/v3/info-service-account?accessKey=<key>` | 返回名称、描述、父身份、过期时间和会话策略（继承时返回 `impliedPolicy: true`）。 |
-| 临时账户详情 | `GET /rustfs/admin/v3/temporary-account-info?accessKey=<key>` | 用于 STS 签发的密钥。 |
-| 访问密钥详情 | `GET /rustfs/admin/v3/info-access-key?accessKey=<key>` | 统一查询用户、服务账户和 STS 密钥。 |
-| 更新服务账户 | `POST /rustfs/admin/v3/update-service-account?accessKey=<key>` | 可以轮换秘密密钥，更改状态、名称、描述和过期时间，或替换策略。 |
-| 删除服务账户 | `DELETE /rustfs/admin/v3/delete-service-account?accessKey=<key>` | 也可通过 `/delete-service-accounts` 访问。非管理员调用方只能删除自己的服务账户。 |
+| 创建服务账户 | `POST /rustfs/admin/v5/serviceAccounts` / `POST /rustfs/admin/v5/serviceAccounts:issue` | `parent` = `users/alice` |
+| 列出服务账户 | `GET /rustfs/admin/v5/serviceAccounts?parent=users%2Falice` | 列出其他用户的账户需要 `admin:ListServiceAccounts`。 |
+| 批量列出访问密钥 | `POST /rustfs/admin/v5/accessKeys:search` | `provider`, `principals`, `kind` |
+| 服务账户详情 | `GET /rustfs/admin/v5/serviceAccounts/{key}` | 返回名称、描述、父身份、过期时间和会话策略（继承时返回 `impliedPolicy: true`）。 |
+| 临时账户详情 | `GET /rustfs/admin/v5/temporaryAccounts/{key}` | 用于 STS 签发的密钥。 |
+| 访问密钥详情 | `GET /rustfs/admin/v5/accessKeys/{key}` | 统一查询用户、服务账户和 STS 密钥。 |
+| 更新服务账户 | `PATCH /rustfs/admin/v5/serviceAccounts/{key}?updateMask=displayName` / `POST /rustfs/admin/v5/serviceAccounts/{key}:rotateSecret` | PATCH `name`, `etag`, `displayName` |
+| 删除服务账户 | `DELETE /rustfs/admin/v5/serviceAccounts/{key}?etag={etag}` | `etag` |
 
-创建请求正文（除特别说明外，所有字段均可选）：
+`POST /rustfs/admin/v5/serviceAccounts`
 
 ```json
 {
-  "policy": { "Version": "2012-10-17", "Statement": [] },
-  "targetUser": "alice",
+  "parent": "users/alice",
   "accessKey": "myserviceaccount",
-  "secretKey": "mysecret",
-  "name": "ci-pipeline",
+  "secretKey": "<secret-key>",
+  "displayName": "ci-pipeline",
   "description": "Key used by CI",
-  "expiration": "2027-01-01T00:00:00Z"
+  "expireTime": "2030-01-01T00:00:00Z"
 }
 ```
 
 :::note
 
-省略 `accessKey`/`secretKey` 可让 RustFS 随机生成密钥对。省略 `policy` 可创建继承策略的服务账户。使用 `targetUser` 需要管理员权限；普通用户为自己创建服务账户。
+创建时提供 `secretKey`。如需自动生成密钥对，调用 `:issue` 并传入 `parent`，省略两个密钥字段。不传 `policy` 时继承父账户策略。
 
 :::
 

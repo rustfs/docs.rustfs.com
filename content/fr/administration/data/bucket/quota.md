@@ -118,9 +118,9 @@ Le compartiment devient illimité une fois la modification de configuration appl
 Les exemples utilisent ces variables shell :
 
 ```bash
-export RUSTFS_ENDPOINT=http://localhost:9000
-export RUSTFS_ACCESS_KEY=<your-access-key>
-export RUSTFS_SECRET_KEY=<your-secret-key>
+export RUSTFS_ENDPOINT=http://localhost:9001
+export RUSTFS_ACCESS_KEY="${RUSTFS_ACCESS_KEY:?}"
+export RUSTFS_SECRET_KEY="${RUSTFS_SECRET_KEY:?}"
 export BUCKET_NAME=my-bucket
 ```
 
@@ -132,22 +132,21 @@ Les variables d’environnement sont pratiques pour les tests locaux, mais elles
 
 ### Lire les statistiques d’utilisation détaillées
 
-Utilisez le point de terminaison de statistiques pour obtenir la limite, l’utilisation actuelle, les octets restants et le pourcentage utilisé :
+Consultez le quota et la consommation en octets. Si `usageState` vaut `UNKNOWN`, attendez une mesure avant tout calcul.
 
 ```bash
 curl --fail-with-body \
 	--aws-sigv4 "aws:amz:us-east-1:s3" \
 	--user "${RUSTFS_ACCESS_KEY}:${RUSTFS_SECRET_KEY}" \
-	"${RUSTFS_ENDPOINT}/rustfs/admin/v3/quota-stats/${BUCKET_NAME}"
+	"${RUSTFS_ENDPOINT}/rustfs/admin/v5/buckets/${BUCKET_NAME}/quotaStats"
 ```
 
 ```json
 {
-	"bucket": "my-bucket",
-	"quota_limit": 1073741824,
-	"current_usage": 1048576,
-	"remaining_quota": 1072693248,
-	"usage_percentage": 0.09765625
+	"name": "buckets/my-bucket/quotaStats",
+	"limitBytes": "1073741824",
+	"usageState": "MEASURED",
+	"usedBytes": "1048576"
 }
 ```
 
@@ -163,8 +162,8 @@ curl --fail-with-body \
 	--user "${RUSTFS_ACCESS_KEY}:${RUSTFS_SECRET_KEY}" \
 	--request POST \
 	--header "Content-Type: application/json" \
-	--data '{"operation_type":"PUT","operation_size":67108864}' \
-	"${RUSTFS_ENDPOINT}/rustfs/admin/v3/quota-check/${BUCKET_NAME}"
+	--data '{"operationSize":"67108864"}' \
+	"${RUSTFS_ENDPOINT}/rustfs/admin/v5/buckets/${BUCKET_NAME}/quota:check"
 ```
 
 Le champ `allowed` indique la décision. Ce contrôle est indicatif : une autre écriture peut consommer de la capacité avant le début du chargement prévu, et le chargement effectif reste donc la référence.

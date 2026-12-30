@@ -32,7 +32,7 @@ GitLab がユーザーを認証し、RustFS のポリシーが S3 と管理操�
 | GitLab の発行者 | `https://gitlab.example.com` |
 | GitLab のアプリケーション ID | `<gitlab-application-id>` |
 | 公開する RustFS のオリジン | `https://rustfs.example.com` |
-| RustFS のコールバック URL | `https://rustfs.example.com/rustfs/admin/v3/oidc/callback/default` |
+| RustFS のコールバック URL | `https://rustfs.example.com/rustfs/admin/auth/v5/oidc/callback/default` |
 
 ## 設定
 
@@ -46,7 +46,7 @@ GitLab がユーザーを認証し、RustFS のポリシーが S3 と管理操�
 4. **Redirect URI**（リダイレクト URI）を、RustFS のコールバック URL に完全一致で設定します。
 
   ```text
-  https://rustfs.example.com/rustfs/admin/v3/oidc/callback/default
+  https://rustfs.example.com/rustfs/admin/auth/v5/oidc/callback/default
   ```
 
 5. **Confidential**（機密）を有効にします。
@@ -80,7 +80,7 @@ RUSTFS_IDENTITY_OPENID_CONFIG_URL="https://gitlab.example.com"
 RUSTFS_IDENTITY_OPENID_CLIENT_ID="<gitlab-application-id>"
 RUSTFS_IDENTITY_OPENID_CLIENT_SECRET="<gitlab-application-secret>"
 RUSTFS_IDENTITY_OPENID_SCOPES="openid,profile,email"
-RUSTFS_IDENTITY_OPENID_REDIRECT_URI="https://rustfs.example.com/rustfs/admin/v3/oidc/callback/default"
+RUSTFS_IDENTITY_OPENID_REDIRECT_URI="https://rustfs.example.com/rustfs/admin/auth/v5/oidc/callback/default"
 RUSTFS_IDENTITY_OPENID_REDIRECT_URI_DYNAMIC=off
 RUSTFS_IDENTITY_OPENID_DISPLAY_NAME="GitLab"
 RUSTFS_IDENTITY_OPENID_EMAIL_CLAIM="email"
@@ -129,7 +129,7 @@ curl -fsS "https://gitlab.example.com/.well-known/openid-configuration" | jq '{
 RustFS を再起動したあと、プロバイダーが利用できることを確認します。
 
 ```bash
-curl -fsS "https://rustfs.example.com/rustfs/admin/v3/oidc/providers" | jq
+curl -fsS "https://rustfs.example.com/rustfs/admin/auth/v5/oidc/providers" | jq
 ```
 
 レスポンスに、表示名 `GitLab` の `default` プロバイダーが含まれていることを確認します。
@@ -139,7 +139,7 @@ curl -fsS "https://rustfs.example.com/rustfs/admin/v3/oidc/providers" | jq
 RustFS Console を開き **GitLab** を選択するか、認可エンドポイントを直接開きます。
 
 ```text
-https://rustfs.example.com/rustfs/admin/v3/oidc/authorize/default
+https://rustfs.example.com/rustfs/admin/auth/v5/oidc/authorize/default
 ```
 
 ![Login with GitLab の選択肢を示す RustFS Console のログインページ](./images/rustfs-console-gitlab-oidc.png)

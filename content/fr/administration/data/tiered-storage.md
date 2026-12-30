@@ -127,7 +127,7 @@ Consultez [Gestion du cycle de vie](/fr/administration/data/lifecycle-management
 Utilisez le point de terminaison de statistiques de niveau avec une requête signée en SigV4 et l’autorisation `admin:ListTier` :
 
 ```http
-GET /rustfs/admin/v3/tier-stats?tier=COLDTIER HTTP/1.1
+GET /rustfs/admin/v5/tierStats?tier=COLDTIER HTTP/1.1
 Host: <hot-rustfs-endpoint>
 ```
 
@@ -139,9 +139,11 @@ L’API d’administration expose ces routes de modification, qui exigent toutes
 
 | Opération | Route |
 | --- | --- |
-| Modifier un niveau | `POST /rustfs/admin/v3/tier/{tiername}` |
-| Supprimer un niveau | `DELETE /rustfs/admin/v3/tier/{tiername}` |
-| Effacer tous les niveaux | `POST /rustfs/admin/v3/tier/clear` |
+| Modifier un niveau | `PATCH /rustfs/admin/v5/tiers/{tier}?updateMask=source` |
+| Supprimer un niveau | `DELETE /rustfs/admin/v5/tiers/{tier}?etag={etag}` |
+| Effacer tous les niveaux | `POST /rustfs/admin/v5/tiers:clear` |
+
+Pour modifier un niveau, fournissez `name` et `etag` à jour. Pour tout effacer, indiquez chaque nom et etag dans `tiers` et fixez `confirm` à `true`.
 
 Avant de modifier ou de supprimer un niveau :
 
@@ -164,13 +166,13 @@ Le code source actuel de RustFS enregistre ces routes de niveau :
 
 | Méthode | Route | Autorisation |
 | --- | --- | --- |
-| `PUT` | `/rustfs/admin/v3/tier` | `admin:SetTier` |
-| `POST` | `/rustfs/admin/v3/tier/{tiername}` | `admin:SetTier` |
-| `DELETE` | `/rustfs/admin/v3/tier/{tiername}` | `admin:SetTier` |
-| `POST` | `/rustfs/admin/v3/tier/clear` | `admin:SetTier` |
-| `GET` | `/rustfs/admin/v3/tier` (lister les configurations) | `admin:ListTier` |
-| `GET` | `/rustfs/admin/v3/tier/{tier}` (vérifier la connectivité) | `admin:ListTier` |
-| `GET` | `/rustfs/admin/v3/tier-stats` (lire les statistiques) | `admin:ListTier` |
+| `POST` | `/rustfs/admin/v5/tiers?tierId={tier}` | `admin:SetTier` |
+| `PATCH` | `/rustfs/admin/v5/tiers/{tier}?updateMask=source` | `admin:SetTier` |
+| `DELETE` | `/rustfs/admin/v5/tiers/{tier}?etag={etag}` | `admin:SetTier` |
+| `POST` | `/rustfs/admin/v5/tiers:clear` | `admin:SetTier` |
+| `GET` | `/rustfs/admin/v5/tiers` (lister les configurations) | `admin:ListTier` |
+| `POST` | `/rustfs/admin/v5/tiers/{tier}:verify` (vérifier la connectivité) | `admin:ListTier` |
+| `GET` | `/rustfs/admin/v5/tierStats` (lire les statistiques) | `admin:ListTier` |
 
 Toutes les requêtes de l’API d’administration exigent une authentification SigV4. Ces routes forment une interface d’administration, et non des opérations S3 ordinaires sur les compartiments.
 

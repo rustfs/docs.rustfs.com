@@ -23,7 +23,7 @@ Avant de configurer un fournisseur, préparez :
 
 - Une URL de découverte OIDC qui expose les points de terminaison d’autorisation, de jeton et de jeu de clés JSON Web (JWKS).
 - Un client confidentiel qui prend en charge le flux Authorization Code, PKCE S256 et l’authentification par secret client dans le corps de la requête de jeton.
-- Une URL de rappel exacte de la forme `https://<rustfs-host>/rustfs/admin/v3/oidc/callback/<provider-id>`.
+- Une URL de rappel exacte de la forme `https://<rustfs-host>/rustfs/admin/auth/v5/oidc/callback/<provider-id>`.
 - Une origine HTTPS publique pour la Console RustFS.
 - Une revendication de groupe ou de rôle à plat dont les valeurs correspondent à des noms de politiques RustFS existants.
 

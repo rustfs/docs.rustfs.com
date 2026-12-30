@@ -12,17 +12,17 @@ description: "介绍 RustFS IAM 用户和组的管理、策略文档 JSON 格式
 
 ## 管理用户
 
-可以通过控制台（左侧导航栏的 **Identity（身份）** 区域）、`rc admin` 或管理 REST API 管理用户。原生管理端点使用 `/rustfs/admin/v3` 前缀，请求必须由策略允许相应 `admin:*` 操作的凭证签名（AWS Signature V4）。
+可以通过控制台（左侧导航栏的 **Identity（身份）** 区域）、`rc admin` 或管理 REST API 管理用户。原生管理端点使用 `/rustfs/admin/v5` 前缀，请求必须由策略允许相应 `admin:*` 操作的凭证签名（AWS Signature V4）。
 
 | 操作 | 方法和路径 | 说明 |
 | --- | --- | --- |
-| 创建/更新用户 | `PUT /rustfs/admin/v3/add-user?accessKey=<name>` | JSON 正文：`{"secretKey": "...", "status": "enabled"}`；`policy` 可选。需要 `admin:CreateUser`。 |
-| 列出用户 | `GET /rustfs/admin/v3/list-users` | 需要 `admin:ListUsers`。 |
-| 用户详情 | `GET /rustfs/admin/v3/user-info?accessKey=<name>` | 需要 `admin:GetUser`。 |
-| 启用/禁用用户 | `PUT /rustfs/admin/v3/set-user-status?accessKey=<name>&status=<enabled\|disabled>` | 不能更改发起调用的凭证状态。 |
-| 删除用户 | `DELETE /rustfs/admin/v3/remove-user?accessKey=<name>` | 需要 `admin:DeleteUser`。 |
-| 导出 IAM 数据 | `GET /rustfs/admin/v3/export-iam` | 导出用户、组、策略和映射。 |
-| 导入 IAM 数据 | `PUT /rustfs/admin/v3/import-iam` | 恢复导出的数据集。 |
+| 创建/更新用户 | `POST /rustfs/admin/v5/users?userId={user}` / `POST /rustfs/admin/v5/users/{user}:resetSecret` | `{"secretKey":"<secret>"}` / `{"newSecretKey":"<secret>","etag":"<etag>"}` |
+| 列出用户 | `GET /rustfs/admin/v5/users` | 需要 `admin:ListUsers`。 |
+| 用户详情 | `GET /rustfs/admin/v5/users/{user}` | 需要 `admin:GetUser`。 |
+| 启用/禁用用户 | `POST /rustfs/admin/v5/users/{user}:enable` / `POST /rustfs/admin/v5/users/{user}:disable` | `{"etag":"<etag>"}` · 不能更改发起调用的凭证状态。 |
+| 删除用户 | `DELETE /rustfs/admin/v5/users/{user}?etag={etag}` | 需要 `admin:DeleteUser`。 |
+| 导出 IAM 数据 | `POST /rustfs/admin/v5/iamExports` | `include` → `Operation` |
+| 导入 IAM 数据 | `POST /rustfs/admin/v5/iamImports` | `upload`, `validateOnly`, `planId` → `Operation` |
 
 :::note
 
@@ -36,23 +36,22 @@ description: "介绍 RustFS IAM 用户和组的管理、策略文档 JSON 格式
 
 | 操作 | 方法和路径 | 说明 |
 | --- | --- | --- |
-| 列出组 | `GET /rustfs/admin/v3/groups` | 需要 `admin:ListGroups`。 |
-| 组详情 | `GET /rustfs/admin/v3/group?group=<name>` | 需要 `admin:GetGroup`。 |
-| 添加/移除成员 | `PUT /rustfs/admin/v3/update-group-members` | JSON 正文见下文。向不存在的组添加成员会创建该组。需要 `admin:AddUserToGroup` / `admin:RemoveUserFromGroup`。 |
-| 启用/禁用组 | `PUT /rustfs/admin/v3/set-group-status?group=<name>&status=<enabled\|disabled>` | 需要 `admin:EnableGroup` / `admin:DisableGroup`。 |
-| 删除组 | `DELETE /rustfs/admin/v3/group/{group}` | 组中仍有成员时会失败。 |
+| 列出组 | `GET /rustfs/admin/v5/groups` | 需要 `admin:ListGroups`。 |
+| 组详情 | `GET /rustfs/admin/v5/groups/{group}` | 需要 `admin:GetGroup`。 |
+| 添加/移除成员 | `POST /rustfs/admin/v5/groups?groupId={group}` / `POST /rustfs/admin/v5/groups/{group}:addMembers` / `POST /rustfs/admin/v5/groups/{group}:removeMembers` | `members` · `etag` (`addMembers`, `removeMembers`) |
+| 启用/禁用组 | `POST /rustfs/admin/v5/groups/{group}:enable` / `POST /rustfs/admin/v5/groups/{group}:disable` | `{"etag":"<etag>"}` · 需要 `admin:EnableGroup` / `admin:DisableGroup`。 |
+| 删除组 | `DELETE /rustfs/admin/v5/groups/{group}?etag={etag}` | 组中仍有成员时会失败。 |
 
 成员关系更新正文：
 
 ```json
 {
-  "group": "developers",
-  "members": ["alice", "bob"],
-  "isRemove": false
+  "etag": "<etag>",
+  "members": ["users/alice", "users/bob"]
 }
 ```
 
-将 `isRemove` 设置为 `true` 可移除列出的成员。临时（STS）用户和根凭证不能添加到组中。
+修改成员前先读取当前组的 `etag`。临时用户和根账户不能加入组。
 
 ## 附加策略
 
@@ -60,19 +59,19 @@ description: "介绍 RustFS IAM 用户和组的管理、策略文档 JSON 格式
 
 | 操作 | 方法和路径 | 说明 |
 | --- | --- | --- |
-| 为用户或组设置策略 | `PUT /rustfs/admin/v3/set-user-or-group-policy?policyName=<policy>&userOrGroup=<name>&isGroup=<true\|false>` | 替换绑定。也可通过 `/rustfs/admin/v3/set-policy` 访问。需要 `admin:AttachUserOrGroupPolicy`。 |
-| 附加策略 | `POST /rustfs/admin/v3/idp/builtin/policy/attach` | JSON 正文：`{"policies": ["readonly"], "user": "alice"}`（也可使用 `"group"`）。添加到现有绑定。 |
-| 解绑策略 | `POST /rustfs/admin/v3/idp/builtin/policy/detach` | 正文格式相同；从绑定中移除策略。 |
-| 列出策略绑定 | `GET /rustfs/admin/v3/idp/builtin/policy-entities` | 显示哪些用户/组绑定了哪些策略。 |
+| 为用户或组设置策略 | `POST /rustfs/admin/v5/policyBindings:replace` | `principal`, `policies`, `etag` |
+| 附加策略 | `POST /rustfs/admin/v5/policyBindings:attach` | `{"principal":"users/alice","policies":["policies/readonly"],"etag":"<etag>"}` |
+| 解绑策略 | `POST /rustfs/admin/v5/policyBindings:detach` | `principal`, `policies`, `etag` |
+| 列出策略绑定 | `POST /rustfs/admin/v5/policyBindings:search` | 显示哪些用户/组绑定了哪些策略。 |
 
 ## 管理策略文档
 
 | 操作 | 方法和路径 | 说明 |
 | --- | --- | --- |
-| 列出策略 | `GET /rustfs/admin/v3/list-canned-policies` | 查看详情需要 `admin:GetPolicy` 范围。 |
-| 策略详情 | `GET /rustfs/admin/v3/info-canned-policy?name=<policy>` | 返回 JSON 文档。 |
-| 创建/替换策略 | `PUT /rustfs/admin/v3/add-canned-policy?name=<policy>` | 请求正文为策略 JSON 文档。需要 `admin:CreatePolicy`。 |
-| 删除策略 | `DELETE /rustfs/admin/v3/remove-canned-policy?name=<policy>` | 需要 `admin:DeletePolicy`。 |
+| 列出策略 | `GET /rustfs/admin/v5/policies` | 查看详情需要 `admin:GetPolicy` 范围。 |
+| 策略详情 | `GET /rustfs/admin/v5/policies/{policy}` | 返回 JSON 文档。 |
+| 创建/替换策略 | `POST /rustfs/admin/v5/policies?policyId={policy}` / `PATCH /rustfs/admin/v5/policies/{policy}?updateMask=document` | `document` · PATCH `name`, `etag`, `document` |
+| 删除策略 | `DELETE /rustfs/admin/v5/policies/{policy}?etag={etag}` | 需要 `admin:DeletePolicy`。 |
 
 ## 策略文档格式 [#policy-document-format]
 
