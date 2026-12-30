@@ -49,10 +49,10 @@ Entfernen Sie nach dem Abschluss den Ausdruck des geleerten Speicherpools auf je
 
 ### Außerbetriebnahme mit rc starten
 
-Konfigurieren Sie bei Bedarf den Cluster-Alias und listen Sie dann die Speicherpools auf:
+Erstellen Sie bei Bedarf einen [`rc`-Alias](/operations/rc) mit S3-Adresse und vertrauenswürdiger Verwaltungsadresse. Geben Sie Ihre Zugangsdaten auf Aufforderung ein.
 
 ```bash
-rc alias set rustfs http://<server-ip>:9000 <your-access-key> <your-secret-key>
+rc alias set rustfs https://rustfs.example.com:9000 --admin-endpoint https://mgmt.internal.example.com:9001
 rc admin pool list rustfs
 ```
 

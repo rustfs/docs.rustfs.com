@@ -33,10 +33,10 @@ Before starting, verify that all nodes and disks are healthy, no decommission is
 
 ### Start rebalancing with rc
 
-Configure the cluster alias if it does not already exist:
+If needed, create an [`rc` alias](/operations/rc) with the S3 address and the trusted management address. Enter credentials at the prompts.
 
 ```bash
-rc alias set rustfs http://<server-ip>:9000 <your-access-key> <your-secret-key>
+rc alias set rustfs https://rustfs.example.com:9000 --admin-endpoint https://mgmt.internal.example.com:9001
 ```
 
 Start the rebalance:

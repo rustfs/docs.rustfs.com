@@ -46,12 +46,10 @@ RustFS は、クラスターの heal キューを通じて、複数のデータ�
 
 ## 1. 障害のあるコンポーネントを特定する
 
-まだ設定されていない場合は、`rc` のエイリアスを設定します。
+必要に応じて S3 アドレスと信頼できる管理用アドレスで [`rc` エイリアス](/operations/rc)を作成し、プロンプトに従って認証情報を入力します。
 
 ```bash
-rc alias set rustfs https://rustfs.example.com:9000 \
-	<your-access-key> <your-secret-key> \
-	--region us-east-1 --bucket-lookup path
+rc alias set rustfs https://rustfs.example.com:9000 --admin-endpoint https://mgmt.internal.example.com:9001 --region us-east-1 --bucket-lookup path
 ```
 
 クラスターの準備完了、トポロジ、ストレージの健全性、heal の活動を確認します。

@@ -88,22 +88,26 @@ After the tier appears in the **Tiers** list, configure a transition rule in [Li
 
 ## Manage tiers with `rc`
 
-Install and configure [`rc`](/operations/rc), then list the tiers registered on the source deployment:
+The examples use an [`rc` alias](/operations/rc) named `local` with the management address set via `--admin-endpoint`.
 
 ```bash
 rc bucket lifecycle tier list local
 ```
 
-Add a RustFS tier with the same settings as the Console steps above:
+Set `TIER_ENDPOINT`, `TIER_ACCESS_KEY` and `TIER_SECRET_KEY` for the target, then add the tier on the source cluster.
 
 ```bash
 rc bucket lifecycle tier add rustfs COLDTIER local \
-  --endpoint <target-rustfs-endpoint> \
-  --access-key <your-access-key> \
-  --secret-key <your-secret-key> \
+  --endpoint "$TIER_ENDPOINT" \
+  --access-key "$TIER_ACCESS_KEY" \
+  --secret-key "$TIER_SECRET_KEY" \
   --bucket my-bucket \
   --region us-east-1
 ```
+
+See [Lifecycle Management](/administration/data/lifecycle-management) to create transition rules, confirm transitions, and restore local copies. Run `rc bucket lifecycle tier <command> --help` to inspect provider-specific options before changing a tier.
+
+## Monitor tier activity
 
 Inspect the tier configuration and available statistics:
 
@@ -111,39 +115,9 @@ Inspect the tier configuration and available statistics:
 rc bucket lifecycle tier info COLDTIER local
 ```
 
-The remaining tier commands update credentials or remove a tier:
-
-```bash
-rc bucket lifecycle tier edit COLDTIER local \
-  --access-key <your-access-key> \
-  --secret-key <your-secret-key>
-rc bucket lifecycle tier remove COLDTIER local
-```
-
-See [Lifecycle Management](/administration/data/lifecycle-management) to create transition rules, confirm transitions, and restore local copies. Run `rc bucket lifecycle tier <command> --help` to inspect provider-specific options before changing a tier.
-
-## Monitor tier activity
-
-Use the tier statistics endpoint with a SigV4-signed request and `admin:ListTier` permission:
-
-```http
-GET /rustfs/admin/v5/tierStats?tier=COLDTIER HTTP/1.1
-Host: <hot-rustfs-endpoint>
-```
-
 Monitor transition failures together with source-cluster capacity and target-side availability. A configured tier adds the target service and network path to the read path for objects that do not have a restored local copy.
 
 ## Change or remove a tier
-
-The Admin API exposes these mutation routes, all requiring `admin:SetTier`:
-
-| Operation | Route |
-| --- | --- |
-| Edit a tier | `PATCH /rustfs/admin/v5/tiers/{tier}?updateMask=source` |
-| Remove a tier | `DELETE /rustfs/admin/v5/tiers/{tier}?etag={etag}` |
-| Clear all tiers | `POST /rustfs/admin/v5/tiers:clear` |
-
-Use the current `name` and `etag` on edits. To clear tiers, supply each name and etag in `tiers` and explicitly set `confirm` to `true`.
 
 Before editing or removing a tier:
 
@@ -160,21 +134,12 @@ Do not rename, overwrite, or delete generated objects in the target bucket. Mana
 
 :::
 
-## Admin API reference
+The remaining tier commands update credentials or remove a tier:
 
-RustFS exposes the following Admin API routes for tier management:
-
-| Method | Route | Permission |
-| --- | --- | --- |
-| `POST` | `/rustfs/admin/v5/tiers?tierId={tier}` | `admin:SetTier` |
-| `PATCH` | `/rustfs/admin/v5/tiers/{tier}?updateMask=source` | `admin:SetTier` |
-| `DELETE` | `/rustfs/admin/v5/tiers/{tier}?etag={etag}` | `admin:SetTier` |
-| `POST` | `/rustfs/admin/v5/tiers:clear` | `admin:SetTier` |
-| `GET` | `/rustfs/admin/v5/tiers` (list configurations) | `admin:ListTier` |
-| `POST` | `/rustfs/admin/v5/tiers/{tier}:verify` (verify connectivity) | `admin:ListTier` |
-| `GET` | `/rustfs/admin/v5/tierStats` (read statistics) | `admin:ListTier` |
-
-All Admin API requests require SigV4 authentication. These routes are an administrative interface, not ordinary S3 bucket operations.
+```bash
+rc bucket lifecycle tier edit --help
+rc bucket lifecycle tier remove --help
+```
 
 ## Next steps
 

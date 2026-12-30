@@ -166,15 +166,13 @@ RUSTFS_KMS_VAULT_CA_CERT=/data/rustfs/kms/openbao-ca.pem
 sudo systemctl restart rustfs
 ```
 
-如果后端校验失败，RustFS 会拒绝启动并在日志中写明具体原因，详见[故障排查](#故障排查)。启动成功后，可在控制台 **SSE Settings（SSE 设置）** 下查看 KMS 状态，或直接调用管理 API：
+如果后端校验失败，RustFS 会拒绝启动并在日志中写明具体原因，详见[故障排查](#故障排查)。启动后，打开控制台的**SSE 设置**，确认 KMS 后端运行正常。也可以使用 `rc` 检查状态。
+
+以下示例使用 [`rc` 别名](/operations/rc) `local`，配置别名时用 `--admin-endpoint` 指定管理地址。
 
 ```bash
-curl --fail-with-body --aws-sigv4 "aws:amz:us-east-1:s3" \
-  --user "${RUSTFS_ACCESS_KEY}:${RUSTFS_SECRET_KEY}" \
-  http://localhost:9001/rustfs/admin/v5/kms
+rc admin kms status local
 ```
-
-检查 `provider`、`state` 和 `healthy`。运行中的后端状态为 `RUNNING`。
 
 ## 4. 创建密钥并设置默认密钥
 

@@ -24,8 +24,6 @@ Keycloak 负责认证用户身份，RustFS 策略则负责授权 S3 操作和管
 | Keycloak realm | `rustfs` |
 | Keycloak 签发者（issuer） | `https://keycloak.example.com/realms/rustfs` |
 | Keycloak 客户端 ID | `rustfs-console` |
-| RustFS 公网源地址 | `https://rustfs.example.com` |
-| RustFS 回调 URL | `https://rustfs.example.com/rustfs/admin/auth/v5/oidc/callback/default` |
 
 ## 配置
 
@@ -37,18 +35,8 @@ Keycloak 负责认证用户身份，RustFS 策略则负责授权 S3 操作和管
 2. 打开 **Clients**，创建客户端 ID 为 `rustfs-console` 的 OpenID Connect 客户端。
 3. 启用 **Client authentication** 和 **Standard flow**。
 4. 禁用未使用的流程，包括 **Implicit flow**、**Direct access grants** 和 **Service accounts roles**。
-5. 将 **Valid redirect URIs** 设置为精确的 RustFS 回调 URL：
-
-  ```text
-  https://rustfs.example.com/rustfs/admin/auth/v5/oidc/callback/default
-  ```
-
-6. 将 **Web origins** 设置为 RustFS 公共源：
-
-  ```text
-  https://rustfs.example.com
-  ```
-
+5. **Valid redirect URIs** — 使用该控制台部署的运维人员提供的完整 HTTPS 重定向 URI。用户浏览器必须能访问这个地址。不要使用通配符。
+6. 将 **Web origins** 设为受信的控制台来源，仅包含协议、主机和端口。
 7. 将 **Proof Key for Code Exchange Code Challenge Method** 设置为 `S256`。
 8. 保存客户端，并从 **Credentials** 复制其密钥。
 
@@ -80,30 +68,12 @@ RustFS 将 ID 令牌 `groups` 声明中的值映射到 RustFS 策略名称。创
 
 ### RustFS 配置
 
-通过环境变量配置 Keycloak 提供商。
-
-#### 使用环境变量配置
-
-将 Keycloak 提供商和公共浏览器源添加到 RustFS 服务环境：
-
-```ini title="/etc/default/rustfs"
-RUSTFS_BROWSER_REDIRECT_URL="https://rustfs.example.com"
-
-RUSTFS_IDENTITY_OPENID_ENABLE=on
-RUSTFS_IDENTITY_OPENID_CONFIG_URL="https://keycloak.example.com/realms/rustfs"
-RUSTFS_IDENTITY_OPENID_CLIENT_ID="rustfs-console"
-RUSTFS_IDENTITY_OPENID_CLIENT_SECRET="<keycloak-client-secret>"
-RUSTFS_IDENTITY_OPENID_SCOPES="openid,profile,email"
-RUSTFS_IDENTITY_OPENID_REDIRECT_URI="https://rustfs.example.com/rustfs/admin/auth/v5/oidc/callback/default"
-RUSTFS_IDENTITY_OPENID_REDIRECT_URI_DYNAMIC=off
-RUSTFS_IDENTITY_OPENID_DISPLAY_NAME="Keycloak"
-RUSTFS_IDENTITY_OPENID_GROUPS_CLAIM="groups"
-RUSTFS_IDENTITY_OPENID_ROLES_CLAIM="roles"
-RUSTFS_IDENTITY_OPENID_EMAIL_CLAIM="email"
-RUSTFS_IDENTITY_OPENID_USERNAME_CLAIM="preferred_username"
-```
-
-应用配置后重启 RustFS。
+1. 在控制台打开**OIDC 配置**，选择**新增提供方**。如果已有 `default`，直接选中它。由环境变量管理的提供方在控制台中只读。
+2. 新增时将**提供方 ID**设为 `default`。将**显示名称**设为 `Keycloak`，打开**已启用**。
+3. 在**配置 URL**中填入发现文档地址，例如 `https://keycloak.example.com/realms/rustfs/.well-known/openid-configuration`。填写 Keycloak 提供的**客户端 ID**和**客户端密钥**。将**作用域**设为 `openid,profile,email`。
+4. 关闭**使用动态重定向 URI**，将已在 Keycloak 登记的 URI 原样填入**重定向 URI**。
+5. 将**分组声明**设为 `groups`，与上面的映射器一致。使用角色映射器时，将**角色声明**设为 `roles`。按用户映射权限时，将**角色策略**留空。
+6. 选择**校验**。解决发现文档或证书错误后，选择**保存**。如果控制台提示需要重启，先重启 RustFS，再测试登录。
 
 :::note[内网中的 Keycloak]
 
@@ -119,57 +89,22 @@ RUSTFS_OUTBOUND_ALLOW_ORIGINS="http://kc:8080"
 
 :::
 
-`RUSTFS_BROWSER_REDIRECT_URL` 必须仅包含公网协议与主机部分（scheme 与 authority），不得包含路径。该配置决定控制台登录成功后的重定向地址和注销回退 URL。提供商回调 URL 必须与 Keycloak 中注册的地址完全一致。
-
-:::warning[在生产环境中映射声明]
-
-不要将 `RUSTFS_IDENTITY_OPENID_ROLE_POLICY=consoleAdmin` 用作永久捷径。请将 Keycloak 组或角色映射到 RustFS 策略，确保每个用户只获得所需权限。
-
-:::
-
 使用反向代理或负载均衡器时，请保留回调查询字符串，并将授权请求和回调请求路由到同一个 RustFS 节点。进行中的 OIDC `state` 位于该节点本地。
 
 ## 验证
 
-### 验证 Keycloak 发现信息
+在**OIDC 配置**中确认 `default` 已启用，并核对签发者地址是否与 `https://keycloak.example.com/realms/rustfs` 一致。也可用 `rc` 查看提供方配置。
 
-查询 realm 发现文档：
-
-```bash
-curl -fsS "https://keycloak.example.com/realms/rustfs/.well-known/openid-configuration" | jq '{
-  issuer,
-  authorization_endpoint,
-  token_endpoint,
-  jwks_uri,
-  code_challenge_methods_supported,
-  token_endpoint_auth_methods_supported
-}'
-```
-
-确认：
-
-- `issuer` 为 `https://keycloak.example.com/realms/rustfs`。
-- 存在 `authorization_endpoint`、`token_endpoint` 和 `jwks_uri`。
-- `code_challenge_methods_supported` 包含 `S256`。
-- 令牌端点支持在请求正文中提交客户端密钥完成身份认证。
-
-### 验证 RustFS 提供商
-
-重启 RustFS 后，检查提供商是否可用：
+以下示例使用 [`rc` 别名](/operations/rc) `local`，配置别名时用 `--admin-endpoint` 指定管理地址。
 
 ```bash
-curl -fsS "https://rustfs.example.com/rustfs/admin/auth/v5/oidc/providers" | jq
+rc admin idp openid list local
+rc admin idp openid get local default
 ```
-
-响应应包含 `default` 提供商，其显示名称为 `Keycloak`。
 
 ### 测试控制台登录
 
-打开 RustFS 控制台并选择 **Keycloak**，或直接打开授权端点：
-
-```text
-https://rustfs.example.com/rustfs/admin/auth/v5/oidc/authorize/default
-```
+在控制台登录页选择 **Keycloak**。
 
 验证完整流程：
 
@@ -184,4 +119,4 @@ https://rustfs.example.com/rustfs/admin/auth/v5/oidc/authorize/default
 ## 后续步骤
 
 - 分配 Keycloak 组之前，请查看[用户、组和策略](../iam/policies.md)。
-- 公开登录端点之前，请查看[控制台安全说明](/administration/console)。
+- 参阅[控制台访问说明](/administration/console)，仅允许受信网络访问控制台。

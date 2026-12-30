@@ -3,7 +3,7 @@ title: "Gestion des identités et des accès"
 description: "Présentation de la gestion des identités et des accès (IAM) de RustFS : types d’identité, association des politiques et sémantique d’évaluation des politiques."
 ---
 
-RustFS inclut un système intégré de gestion des identités et des accès (IAM), modelé sur le langage de politiques d’AWS IAM. Chaque requête — accès aux données S3, opération de la Console ou appel à l’API d’administration — est authentifiée à l’aide d’un identifiant, puis autorisée selon les politiques associées à cette identité.
+RustFS inclut un système intégré de gestion des identités et des accès (IAM), modelé sur le langage de politiques d’AWS IAM. Chaque requête — accès aux données S3, opération de la Console ou commande `rc` — est authentifiée à l’aide d’un identifiant, puis autorisée selon les politiques associées à cette identité.
 
 ## Types d’identité
 
@@ -12,9 +12,9 @@ RustFS distingue les types d’identité suivants :
 | Identité | Créée par | Usage typique |
 | --- | --- | --- |
 | Identifiants racine | Variables d’environnement `RUSTFS_ACCESS_KEY` / `RUSTFS_SECRET_KEY` au démarrage du serveur | Configuration initiale et administration d’urgence (break-glass). Le compte racine contourne l’évaluation des politiques d’identité IAM (sémantique de propriétaire). |
-| Utilisateurs IAM | Console ou API d’administration (`add-user`) | Comptes nommés de longue durée pour des personnes ou des applications. |
-| Groupes | Console ou API d’administration (`update-group-members`) | Associer un même ensemble de politiques à plusieurs utilisateurs à la fois. Les utilisateurs héritent des politiques de chaque groupe auquel ils appartiennent. |
-| Comptes de service (clés d’accès) | Console ou API d’administration (`add-service-account`) | Identifiants dérivés qui appartiennent à un utilisateur parent. Ils héritent des autorisations du parent, éventuellement restreintes davantage par une politique de session intégrée, et peuvent comporter une expiration. |
+| Utilisateurs IAM | Console → **Utilisateurs** ou `rc admin user` | Comptes nommés de longue durée pour des personnes ou des applications. |
+| Groupes | Console → **Groupes** ou `rc admin group` | Associer un même ensemble de politiques à plusieurs utilisateurs à la fois. Les utilisateurs héritent des politiques de chaque groupe auquel ils appartiennent. |
+| Comptes de service (clés d’accès) | Console → **Clés d'accès** ou `rc admin service-account` | Identifiants dérivés qui appartiennent à un utilisateur parent. Ils héritent des autorisations du parent, éventuellement restreintes davantage par une politique de session intégrée, et peuvent comporter une expiration. |
 | Identifiants temporaires STS | Appels STS `AssumeRole` / `AssumeRoleWithWebIdentity` | Identifiants de courte durée (15 minutes à 12 heures), avec une clé d’accès, une clé secrète et un jeton de session. |
 | Identités OIDC externes | Fournisseurs OpenID Connect (Keycloak, Authing et d’autres IdP OIDC standards) | Authentification unique de la Console. Les revendications (claims) du jeton d’identité sont associées aux noms de politiques RustFS, et RustFS émet des identifiants STS. |
 

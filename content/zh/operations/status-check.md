@@ -11,8 +11,8 @@ RustFS 默认开启两个监听器，可通过环境变量或命令行参数更�
 
 | 端口 | 监听服务 | 配置方式 | 承载流量 |
 | --- | --- | --- | --- |
-| `9000` | S3 API | `RUSTFS_ADDRESS` / `--address` | S3 对象 API、管理 API，以及 `/rustfs/rpc/` 和 `/rustfs/peer/` 下的内部节点间 RPC |
-| `9001` | 控制台 | `RUSTFS_CONSOLE_ADDRESS` / `--console-address` | `/rustfs/console/` 下的嵌入式 Web 控制台；使用 `RUSTFS_CONSOLE_ENABLE=false` 将其禁用 |
+| `9000` | S3 API | `RUSTFS_ADDRESS` / `--address` | S3 对象操作和节点间 RPC |
+| `9001` | 控制台 | `RUSTFS_CONSOLE_ADDRESS` / `--console-address` | 分端口部署时供控制台和 `rc` 管理命令使用 |
 
 :::note[节点间连接]
 
@@ -20,17 +20,9 @@ RustFS 默认开启两个监听器，可通过环境变量或命令行参数更�
 
 :::
 
-当客户端需要访问两个监听器时，使用 `firewalld` 开放默认端口：
-
-```bash title="firewall-cmd"
-firewall-cmd --permanent --add-port=9000/tcp
-firewall-cmd --permanent --add-port=9001/tcp
-firewall-cmd --reload
-```
-
 :::warning[限制控制台访问]
 
-仅向可信网络开放端口 9001。如果不需要控制台，请设置 `RUSTFS_CONSOLE_ENABLE=false` 并保持端口关闭。
+将 `9001` 端口限制在受信网络内。设置 `RUSTFS_ADMIN_LEGACY_ON_S3=false` 后，管理端口默认监听 `127.0.0.1:9001`。即使通过 `RUSTFS_CONSOLE_ENABLE=false` 禁用网页控制台，管理端口仍会监听。未设置前一项时，服务沿用原有监听方式。调整访问范围前请核对监听地址和防火墙规则。
 
 :::
 
@@ -106,7 +98,7 @@ rc admin info cluster rustfs
 rc admin info cluster rustfs --json
 ```
 
-管理信息命令要求凭证具有相应的 RustFS Admin API 权限。
+请使用具备相应操作权限的凭证。
 
 ## 后续步骤
 

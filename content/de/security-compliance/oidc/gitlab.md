@@ -10,8 +10,8 @@ RustFS lässt sich über den OpenID-Connect-Ablauf Authorization Code Flow (OIDC
 Bereiten Sie vor dem Beginn Folgendes vor:
 
 - Eine [installierte GitLab-Instanz](https://about.gitlab.com/install/) und Zugriff auf ihren Administrationsbereich.
-- Eine RustFS-Bereitstellung mit einem öffentlichen HTTPS-Origin der Console.
-- Eine RustFS-Richtlinie, die Sie GitLab-Benutzern zuweisen. Die Beispiele verwenden `consoleAdmin`. Verwenden Sie in der Produktion eine Richtlinie, die nur die Berechtigungen enthält, die Ihre Benutzer benötigen.
+- Eine per HTTPS aus einem vertrauenswürdigen Netzwerk erreichbare Console.
+- Eine RustFS-Richtlinie mit den für GitLab-Benutzer erforderlichen Rechten.
 
 ## Überblick
 
@@ -31,8 +31,6 @@ Die Beispiele verwenden die folgenden Werte. Ersetzen Sie Hostnamen und Client-S
 | --- | --- |
 | GitLab-Issuer | `https://gitlab.example.com` |
 | GitLab-Anwendungs-ID | `<gitlab-application-id>` |
-| Öffentlicher RustFS-Origin | `https://rustfs.example.com` |
-| RustFS-Callback-URL | `https://rustfs.example.com/rustfs/admin/auth/v5/oidc/callback/default` |
 
 ## Konfiguration
 
@@ -43,104 +41,39 @@ Die Beispiele verwenden die folgenden Werte. Ersetzen Sie Hostnamen und Client-S
 1. Melden Sie sich bei GitLab als Administrator an.
 2. Öffnen Sie **Admin Area** (Administrationsbereich), wählen Sie **Applications** (Anwendungen) und wählen Sie **New application** (Neue Anwendung).
 3. Geben Sie `RustFS OIDC` als Anwendungsnamen ein.
-4. Setzen Sie **Redirect URI** (Umleitungs-URI) auf die genaue RustFS-Callback-URL:
-
-  ```text
-  https://rustfs.example.com/rustfs/admin/auth/v5/oidc/callback/default
-  ```
-
+4. **Redirect URI** — Verwenden Sie exakt die vom Betreiber dieser Console bereitgestellte HTTPS-Weiterleitungs-URI. Sie muss im Browser der Benutzer erreichbar sein. Verwenden Sie keine Platzhalter.
 5. Aktivieren Sie **Confidential** (Vertraulich).
-6. Aktivieren Sie **Trusted** (Vertrauenswürdig), um die Benutzerabfrage zur Autorisierung für diese instanzweite Anwendung zu überspringen.
+6. Lassen Sie **Trusted** deaktiviert, wenn Benutzer den Zugriff bestätigen sollen.
 7. Wählen Sie die Scopes `openid`, `profile` und `email`.
 8. Speichern Sie die Anwendung und kopieren Sie die erzeugte Anwendungs-ID und das Secret.
 
 Einzelheiten zur Verwaltung von Anwendungen finden Sie in der [GitLab-Dokumentation zum OAuth-Provider](https://docs.gitlab.com/integration/oauth_provider/).
 
-![GitLab-Administrationsbereich mit der vertrauenswürdigen und vertraulichen Instanz-OAuth-Anwendung RustFS OIDC](./images/gitlab-oidc-configuration.png)
-
-:::note[Gezeigte Testumgebung]
-
-Der Screenshot zeigt eine HTTP-Callback-URL aus einer Testumgebung. Verwenden Sie für Ihre RustFS-Bereitstellung die öffentliche HTTPS-Callback-URL.
-
-:::
-
 ### RustFS konfigurieren
 
-Konfigurieren Sie den GitLab-Anbieter über Umgebungsvariablen.
-
-#### Mit Umgebungsvariablen konfigurieren
-
-Fügen Sie den GitLab-Anbieter und den öffentlichen Browser-Origin zur Dienstumgebung von RustFS hinzu:
-
-```ini title="/etc/default/rustfs"
-RUSTFS_BROWSER_REDIRECT_URL="https://rustfs.example.com"
-
-RUSTFS_IDENTITY_OPENID_ENABLE=on
-RUSTFS_IDENTITY_OPENID_CONFIG_URL="https://gitlab.example.com"
-RUSTFS_IDENTITY_OPENID_CLIENT_ID="<gitlab-application-id>"
-RUSTFS_IDENTITY_OPENID_CLIENT_SECRET="<gitlab-application-secret>"
-RUSTFS_IDENTITY_OPENID_SCOPES="openid,profile,email"
-RUSTFS_IDENTITY_OPENID_REDIRECT_URI="https://rustfs.example.com/rustfs/admin/auth/v5/oidc/callback/default"
-RUSTFS_IDENTITY_OPENID_REDIRECT_URI_DYNAMIC=off
-RUSTFS_IDENTITY_OPENID_DISPLAY_NAME="GitLab"
-RUSTFS_IDENTITY_OPENID_EMAIL_CLAIM="email"
-RUSTFS_IDENTITY_OPENID_USERNAME_CLAIM="preferred_username"
-RUSTFS_IDENTITY_OPENID_ROLE_POLICY="consoleAdmin"
-```
-
-Starten Sie RustFS neu, nachdem Sie die Konfiguration angewendet haben.
-
-`RUSTFS_BROWSER_REDIRECT_URL` muss das öffentliche Schema und die Authority (Host, optional mit Port) ohne Pfad enthalten. Die Variable steuert die Weiterleitung nach erfolgreicher Console-Anmeldung und die Fallback-URL beim Abmelden. Die Callback-URL des Anbieters muss exakt der in GitLab registrierten URL entsprechen.
-
-:::warning[Zugewiesene Richtlinie begrenzen]
-
-`RUSTFS_IDENTITY_OPENID_ROLE_POLICY` weist jedem Benutzer, der sich über diesen Anbieter anmeldet, dieselbe RustFS-Richtlinie zu. Ersetzen Sie `consoleAdmin` durch eine Richtlinie, die nur die Berechtigungen gewährt, die Ihre GitLab-Benutzer benötigen.
-
-:::
+1. Öffnen Sie in der Console **OIDC-Einstellungen** und wählen Sie **Anbieter hinzufügen**. Ist `default` bereits vorhanden, wählen Sie diesen Eintrag aus. Über Umgebungsvariablen verwaltete Anbieter sind schreibgeschützt.
+2. Geben Sie bei einem neuen Anbieter für **Anbieter-ID** den Wert `default` ein. Setzen Sie **Anzeigename** auf `GitLab` und schalten Sie **Aktiviert** ein.
+3. Tragen Sie unter **Konfigurations-URL** die Discovery-URL ein, etwa `https://gitlab.example.com/.well-known/openid-configuration`. Übernehmen Sie **Client-ID** und **Client-Secret** aus GitLab. Setzen Sie **Scopes** auf `openid,profile,email`.
+4. Deaktivieren Sie **Dynamische Redirect-URI verwenden**. Tragen Sie unter **Redirect-URI** genau die in GitLab registrierte URI ein.
+5. Geben Sie unter **Rollenrichtlinie** den Namen einer geeigneten Richtlinie ein. Sie gilt für alle Benutzer, die sich über diesen Anbieter anmelden.
+6. Wählen Sie **Validieren**. Beheben Sie Fehler bei der Erkennung oder der Zertifikatsprüfung und wählen Sie **Speichern**. Starten Sie RustFS bei entsprechender Aufforderung vor dem Anmeldetest neu.
 
 Bewahren Sie bei einem Reverse-Proxy oder Load Balancer die Query-Parameter des Callbacks auf und leiten Sie Autorisierungs- und Callback-Anfragen an denselben RustFS-Knoten. Der laufende OIDC-`state` gilt nur auf diesem Knoten.
 
 ## Überprüfung
 
-### GitLab-Discovery prüfen
+Prüfen Sie unter **OIDC-Einstellungen**, ob `default` aktiviert ist und der Aussteller mit `https://gitlab.example.com` übereinstimmt. Die Konfiguration lässt sich auch mit `rc` prüfen.
 
-Fragen Sie das Discovery-Dokument von GitLab ab:
-
-```bash
-curl -fsS "https://gitlab.example.com/.well-known/openid-configuration" | jq '{
-  issuer,
-  authorization_endpoint,
-  token_endpoint,
-  jwks_uri,
-  scopes_supported,
-  code_challenge_methods_supported
-}'
-```
-
-Stellen Sie sicher, dass:
-
-- `issuer` den Wert `https://gitlab.example.com` hat.
-- `authorization_endpoint`, `token_endpoint` und `jwks_uri` vorhanden sind.
-- `scopes_supported` die Werte `openid`, `profile` und `email` enthält.
-- `code_challenge_methods_supported` den Wert `S256` enthält.
-
-### RustFS-Provider prüfen
-
-Prüfen Sie nach dem Neustart von RustFS, ob der Anbieter verfügbar ist:
+Die Beispiele verwenden den [`rc`-Alias](/operations/rc) `local`. Geben Sie die Verwaltungsadresse mit `--admin-endpoint` an.
 
 ```bash
-curl -fsS "https://rustfs.example.com/rustfs/admin/auth/v5/oidc/providers" | jq
+rc admin idp openid list local
+rc admin idp openid get local default
 ```
-
-Die Antwort sollte den Anbieter `default` mit dem Anzeigenamen `GitLab` enthalten.
 
 ### Console-Anmeldung testen
 
-Öffnen Sie die RustFS Console und wählen Sie **GitLab**, oder öffnen Sie den Autorisierungsendpunkt direkt:
-
-```text
-https://rustfs.example.com/rustfs/admin/auth/v5/oidc/authorize/default
-```
+Wählen Sie auf der Anmeldeseite der Console **GitLab** aus.
 
 ![Anmeldeseite der RustFS Console mit der Option Login with GitLab](./images/rustfs-console-gitlab-oidc.png)
 
@@ -152,9 +85,9 @@ Prüfen Sie den vollständigen Ablauf:
 4. RustFS prüft das ID-Token und legt die Console-Sitzung an.
 5. Die Console öffnet sich mit der konfigurierten RustFS-Richtlinie.
 
-Wenn GitLab eine abweichende Redirect-URI meldet, prüfen Sie, dass die in der GitLab-Anwendung registrierte URI exakt `RUSTFS_IDENTITY_OPENID_REDIRECT_URI` entspricht.
+Vergleichen Sie bei einem Umleitungsfehler die **Redirect URI** in GitLab und **Redirect-URI** in der Console einschließlich Schema, Hostname, Port und Pfad.
 
 ## Nächste Schritte
 
 - Lesen Sie [Benutzer, Gruppen und Richtlinien](../iam/policies.md), bevor Sie die Richtlinie auswählen, die GitLab-Benutzern zugewiesen wird.
-- Lesen Sie die [Sicherheitshinweise zur Console](/de/administration/console), bevor Sie den Anmeldeendpunkt öffentlich bereitstellen.
+- Beachten Sie die [Zugriffshinweise für die Console](/administration/console) und beschränken Sie den Zugriff auf vertrauenswürdige Netzwerke.

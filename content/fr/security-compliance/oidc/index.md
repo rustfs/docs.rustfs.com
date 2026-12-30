@@ -23,8 +23,7 @@ Avant de configurer un fournisseur, préparez :
 
 - Une URL de découverte OIDC qui expose les points de terminaison d’autorisation, de jeton et de jeu de clés JSON Web (JWKS).
 - Un client confidentiel qui prend en charge le flux Authorization Code, PKCE S256 et l’authentification par secret client dans le corps de la requête de jeton.
-- Une URL de rappel exacte de la forme `https://<rustfs-host>/rustfs/admin/auth/v5/oidc/callback/<provider-id>`.
-- Une origine HTTPS publique pour la Console RustFS.
+- Une URI de redirection HTTPS identique chez le fournisseur d’identité et dans **Paramètres OIDC** de la Console. Le navigateur doit pouvoir y accéder depuis le réseau de confiance.
 - Une revendication de groupe ou de rôle à plat dont les valeurs correspondent à des noms de politiques RustFS existants.
 
 Utilisez un client dédié à RustFS et n’accordez à chaque identité que les politiques dont elle a besoin.
@@ -37,4 +36,4 @@ Utilisez un client dédié à RustFS et n’accordez à chaque identité que les
 ## Étapes suivantes
 
 - Consultez [Utilisateurs, groupes et politiques](/fr/security-compliance/iam/policies) avant d’associer les revendications du fournisseur d’identité.
-- Consultez les [notes de sécurité de la Console](/fr/administration/console) avant d’exposer publiquement le point de terminaison de connexion.
+- Consultez les [consignes d’accès à la Console](/administration/console) et limitez cet accès aux réseaux de confiance.

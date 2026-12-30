@@ -11,8 +11,8 @@ RustFS utilise deux écouteurs par défaut. Vous pouvez modifier les deux adress
 
 | Port | Écouteur | Configuré par | Trafic |
 | --- | --- | --- | --- |
-| `9000` | API S3 | `RUSTFS_ADDRESS` / `--address` | API objet S3, API d’administration et RPC interne de nœud à nœud sous `/rustfs/rpc/` et `/rustfs/peer/` |
-| `9001` | Console | `RUSTFS_CONSOLE_ADDRESS` / `--console-address` | Console intégrée (interface web) sous `/rustfs/console/` ; désactivez-la avec `RUSTFS_CONSOLE_ENABLE=false` |
+| `9000` | API S3 | `RUSTFS_ADDRESS` / `--address` | Opérations S3 sur les objets et RPC entre nœuds |
+| `9001` | Console | `RUSTFS_CONSOLE_ADDRESS` / `--console-address` | Console et administration avec `rc` en mode séparé |
 
 :::note[Connectivité entre nœuds]
 
@@ -20,17 +20,9 @@ Le RPC entre nœuds partage le port 9000. Dans un cluster multi-nœuds, chaque n
 
 :::
 
-Ouvrez les ports par défaut avec `firewalld` lorsque les clients doivent joindre les deux écouteurs :
-
-```bash title="firewall-cmd"
-firewall-cmd --permanent --add-port=9000/tcp
-firewall-cmd --permanent --add-port=9001/tcp
-firewall-cmd --reload
-```
-
 :::warning[Limitez l’accès à la Console]
 
-N’exposez le port 9001 qu’à des réseaux de confiance. Si vous n’avez pas besoin de la Console, définissez `RUSTFS_CONSOLE_ENABLE=false` et laissez le port fermé.
+Limitez le port `9001` aux réseaux de confiance. Avec `RUSTFS_ADMIN_LEGACY_ON_S3=false`, le service d’administration écoute par défaut sur `127.0.0.1:9001` et reste actif même si `RUSTFS_CONSOLE_ENABLE=false` désactive l’interface web. Sans le premier paramètre, le fonctionnement antérieur est conservé. Vérifiez les adresses d’écoute et les règles de pare-feu avant de modifier les accès.
 
 :::
 
@@ -106,7 +98,7 @@ Utilisez la sortie JSON lorsque vous collectez les valeurs dans un script ou une
 rc admin info cluster rustfs --json
 ```
 
-Les commandes d’information d’administration exigent des identifiants disposant des autorisations correspondantes de l’API d’administration RustFS.
+Utilisez des identifiants autorisés à effectuer chaque opération.
 
 ## Étapes suivantes
 

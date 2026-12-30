@@ -27,7 +27,7 @@ La prise en charge de la gestion des versions des compartiments est requise sur 
 
 Avant de lier les sites, préparez :
 
-- Deux déploiements RustFS indépendants ou plus, exécutant une version qui expose l’API d’administration de réplication de site.
+- Au moins deux déploiements RustFS indépendants prenant en charge la réplication de sites.
 - Un point de terminaison d’API S3 unique et stable pour chaque déploiement.
 - Une connectivité réseau bidirectionnelle entre chaque point de terminaison de site sur le port de l’API S3, normalement `9000`.
 - Des certificats TLS de confiance pour les points de terminaison de production.
@@ -45,16 +45,11 @@ L’opération `add` résout chaque point de terminaison pair et ses identifiant
 
 ## 1. Configurer les alias de site
 
-Configurez un alias pour chaque site. Remplacez le point de terminaison et les identifiants des deux déploiements :
+Configurez un [alias `rc`](/operations/rc) par site. Remplacez les adresses S3 et d’administration de confiance, puis saisissez vos identifiants à l’invite.
 
 ```bash
-rc alias set site1 https://site1.example.com:9000 \
-	<your-access-key> <your-secret-key> \
-	--region us-east-1 --bucket-lookup path
-
-rc alias set site2 https://site2.example.com:9000 \
-	<your-access-key> <your-secret-key> \
-	--region us-east-1 --bucket-lookup path
+rc alias set site1 https://site1.example.com:9000 --admin-endpoint https://mgmt1.internal.example.com:9001 --region us-east-1 --bucket-lookup path
+rc alias set site2 https://site2.example.com:9000 --admin-endpoint https://mgmt2.internal.example.com:9001 --region us-east-1 --bucket-lookup path
 ```
 
 Vérifiez que les deux sites sont joignables et prêts :

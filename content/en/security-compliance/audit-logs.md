@@ -68,7 +68,7 @@ RustFS fans each audit record out to all enabled targets. A failure in one targe
 
 :::note[Environment-managed targets]
 
-A target defined by environment variables cannot be edited or removed through the Console or admin API. Change its environment variables and restart RustFS instead. Do not define the same target through both environment variables and persisted configuration.
+A target defined by environment variables cannot be edited or removed through the Console or `rc`. Change its environment variables and restart RustFS instead. Do not define the same target through both environment variables and persisted configuration.
 
 :::
 

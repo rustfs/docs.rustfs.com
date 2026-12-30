@@ -95,10 +95,17 @@ rc --help
 
 ### Alias konfigurieren
 
-Ein Alias speichert den RustFS-Endpunkt und die Zugangsdaten, damit Sie sie nicht bei jedem Befehl wiederholen müssen. Ersetzen Sie die Zugangsdaten, bevor Sie den Befehl ausführen:
+Prüfen Sie für Verwaltungsbefehle, ob `rc alias set --help` die Option `--admin-endpoint` anzeigt. Sie fehlt in den oben verlinkten Downloads v0.1.30 und in v0.1.40. Verwenden Sie eine Version mit [CLI #468](https://github.com/rustfs/cli/pull/468). Mit Git und der Rust-Toolchain können Sie den geprüften Stand aus dem Quellcode erstellen.
 
 ```bash
-rc alias set local http://localhost:9000 <your-access-key> <your-secret-key>
+cargo install --locked --git https://github.com/rustfs/cli --rev f0da7847a9343aa2c1f9b7c859a9209c615c86d7 rustfs-cli
+rc alias set --help
+```
+
+Das Beispiel verwendet [getrennte Listener](/operations/status-check) auf dem RustFS-Host. Geben Sie zuerst die S3-Adresse und mit `--admin-endpoint` die vertrauenswürdige Verwaltungsadresse an. Geben Sie die Zugangsdaten auf Aufforderung ein.
+
+```bash
+rc alias set local http://localhost:9000 --admin-endpoint http://localhost:9001
 rc alias list
 ```
 
@@ -127,7 +134,7 @@ Listen Sie die Serverpools auf, wenn die Bereitstellung mehrere Speicherpools ve
 rc admin pool list local
 ```
 
-Administrative Befehle erfordern Zugangsdaten mit den entsprechenden Berechtigungen der RustFS Admin API.
+Verwenden Sie Zugangsdaten mit den jeweils erforderlichen Berechtigungen.
 
 ### Buckets und Objekte anzeigen
 

@@ -117,4 +117,4 @@ Aliases are deprecated. When one is used, the server logs a one-time warning of 
 
 ## Beyond root credentials
 
-Do not use the root credential pair for day-to-day access. Create scoped users, groups, policies, and service accounts in the Console on port 9001 or through the IAM admin APIs, and reserve the root credentials for administrative operations. See [Identity and Access Management](/security-compliance/iam).
+Reserve root credentials for tasks that require them. Use the Console or `rc` to set up [users, groups, policies and service accounts](/security-compliance/iam) with limited permissions for daily work.

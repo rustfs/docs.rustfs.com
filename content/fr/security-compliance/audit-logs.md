@@ -68,7 +68,7 @@ RustFS diffuse chaque enregistrement d’audit vers toutes les cibles activées.
 
 :::note[Cibles définies par variables d’environnement]
 
-Une cible définie par des variables d’environnement ne peut être ni modifiée ni supprimée via la Console ou l’API d’administration. Modifiez ses variables d’environnement, puis redémarrez RustFS. Ne définissez pas la même cible à la fois par des variables d’environnement et par une configuration persistée.
+Une cible définie par des variables d’environnement ne peut être ni modifiée ni supprimée via la Console ou `rc`. Modifiez ses variables d’environnement, puis redémarrez RustFS. Ne définissez pas la même cible à la fois par des variables d’environnement et par une configuration persistée.
 
 :::
 

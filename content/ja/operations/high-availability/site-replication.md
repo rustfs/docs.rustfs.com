@@ -27,7 +27,7 @@ RustFS のサイトレプリケーションは、リンクしたサイトのあ�
 
 サイトをリンクする前に、次を準備します。
 
-- サイトレプリケーションの Admin API を公開しているリリースで動作する、2 つ以上の独立した RustFS デプロイ。
+- サイトレプリケーションをサポートする独立した RustFS デプロイメントが 2 つ以上。
 - 各デプロイに固有で安定した S3 API エンドポイント。
 - すべてのサイトエンドポイントのあいだで、S3 API ポート（通常は `9000`）の双方向ネットワーク接続。
 - 本番エンドポイント向けの、信頼された TLS 証明書。
@@ -45,16 +45,11 @@ RustFS のサイトレプリケーションは、リンクしたサイトのあ�
 
 ## 1. サイトのエイリアスを設定する
 
-サイトごとにエイリアスを 1 つ設定します。両方のデプロイについて、エンドポイントと認証情報を置き換えます。
+各サイトに [`rc` エイリアス](/operations/rc)を設定します。S3 と信頼できる管理用アドレスを置き換え、プロンプトに従って認証情報を入力します。
 
 ```bash
-rc alias set site1 https://site1.example.com:9000 \
-	<your-access-key> <your-secret-key> \
-	--region us-east-1 --bucket-lookup path
-
-rc alias set site2 https://site2.example.com:9000 \
-	<your-access-key> <your-secret-key> \
-	--region us-east-1 --bucket-lookup path
+rc alias set site1 https://site1.example.com:9000 --admin-endpoint https://mgmt1.internal.example.com:9001 --region us-east-1 --bucket-lookup path
+rc alias set site2 https://site2.example.com:9000 --admin-endpoint https://mgmt2.internal.example.com:9001 --region us-east-1 --bucket-lookup path
 ```
 
 両方のサイトに到達でき、準備完了であることを確認します。

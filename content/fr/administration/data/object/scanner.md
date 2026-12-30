@@ -35,7 +35,7 @@ Lorsque l’export OpenTelemetry est activé, utilisez les séries de métriques
 - `rustfs_scanner_inline_heal_total` compte les objets que le scanner a placés en file d’attente pour réparation.
 - `rustfs_scanner_cycle_duration_seconds` indique la durée du dernier cycle terminé.
 
-Si `rustfs_scanner_cycles_total` n’augmente plus, considérez le scanner comme bloqué et suivez la recommandation d’alerte figurant sur cette page. L’état en ligne de chaque disque est affiché dans la Console et via l’API d’administration, et non sous forme de métrique dédiée au scanner.
+Si `rustfs_scanner_cycles_total` n’augmente plus, considérez le scanner comme bloqué et suivez la recommandation d’alerte figurant sur cette page. L’état en ligne de chaque disque est affiché dans la Console et avec `rc admin info disk local`, et non sous forme de métrique dédiée au scanner.
 
 ## Étapes suivantes
 

@@ -24,8 +24,6 @@ Die Beispiele verwenden die folgenden Werte. Ersetzen Sie Hostnamen und Client-S
 | Keycloak-Realm | `rustfs` |
 | Keycloak-Issuer | `https://keycloak.example.com/realms/rustfs` |
 | Keycloak-Client-ID | `rustfs-console` |
-| Öffentlicher RustFS-Origin | `https://rustfs.example.com` |
-| RustFS-Callback-URL | `https://rustfs.example.com/rustfs/admin/auth/v5/oidc/callback/default` |
 
 ## Konfiguration
 
@@ -37,18 +35,8 @@ Die Beispiele verwenden die folgenden Werte. Ersetzen Sie Hostnamen und Client-S
 2. Öffnen Sie **Clients** und legen Sie einen OpenID-Connect-Client mit der Client-ID `rustfs-console` an.
 3. Aktivieren Sie **Client authentication** und **Standard flow**.
 4. Deaktivieren Sie nicht verwendete Flows, darunter **Implicit flow**, **Direct access grants** und **Service accounts roles**.
-5. Setzen Sie **Valid redirect URIs** auf die genaue RustFS-Callback-URL:
-
-  ```text
-  https://rustfs.example.com/rustfs/admin/auth/v5/oidc/callback/default
-  ```
-
-6. Setzen Sie **Web origins** auf den öffentlichen RustFS-Origin:
-
-  ```text
-  https://rustfs.example.com
-  ```
-
+5. **Valid redirect URIs** — Verwenden Sie exakt die vom Betreiber dieser Console bereitgestellte HTTPS-Weiterleitungs-URI. Sie muss im Browser der Benutzer erreichbar sein. Verwenden Sie keine Platzhalter.
+6. Geben Sie für **Web origins** den vertrauenswürdigen Ursprung der Console ein (nur Schema, Host und Port).
 7. Setzen Sie **Proof Key for Code Exchange Code Challenge Method** auf `S256`.
 8. Speichern Sie den Client und kopieren Sie sein Secret aus **Credentials**.
 
@@ -80,30 +68,12 @@ Wenn Sie Realm- oder Client-Rollen statt Gruppen verwenden, fügen Sie einen Rol
 
 ### RustFS konfigurieren
 
-Konfigurieren Sie den Keycloak-Provider über Umgebungsvariablen.
-
-#### Mit Umgebungsvariablen konfigurieren
-
-Tragen Sie den Keycloak-Provider und den öffentlichen Browser-Origin in die Dienstumgebung von RustFS ein:
-
-```ini title="/etc/default/rustfs"
-RUSTFS_BROWSER_REDIRECT_URL="https://rustfs.example.com"
-
-RUSTFS_IDENTITY_OPENID_ENABLE=on
-RUSTFS_IDENTITY_OPENID_CONFIG_URL="https://keycloak.example.com/realms/rustfs"
-RUSTFS_IDENTITY_OPENID_CLIENT_ID="rustfs-console"
-RUSTFS_IDENTITY_OPENID_CLIENT_SECRET="<keycloak-client-secret>"
-RUSTFS_IDENTITY_OPENID_SCOPES="openid,profile,email"
-RUSTFS_IDENTITY_OPENID_REDIRECT_URI="https://rustfs.example.com/rustfs/admin/auth/v5/oidc/callback/default"
-RUSTFS_IDENTITY_OPENID_REDIRECT_URI_DYNAMIC=off
-RUSTFS_IDENTITY_OPENID_DISPLAY_NAME="Keycloak"
-RUSTFS_IDENTITY_OPENID_GROUPS_CLAIM="groups"
-RUSTFS_IDENTITY_OPENID_ROLES_CLAIM="roles"
-RUSTFS_IDENTITY_OPENID_EMAIL_CLAIM="email"
-RUSTFS_IDENTITY_OPENID_USERNAME_CLAIM="preferred_username"
-```
-
-Starten Sie RustFS neu, nachdem Sie die Konfiguration übernommen haben.
+1. Öffnen Sie in der Console **OIDC-Einstellungen** und wählen Sie **Anbieter hinzufügen**. Ist `default` bereits vorhanden, wählen Sie diesen Eintrag aus. Über Umgebungsvariablen verwaltete Anbieter sind schreibgeschützt.
+2. Geben Sie bei einem neuen Anbieter für **Anbieter-ID** den Wert `default` ein. Setzen Sie **Anzeigename** auf `Keycloak` und schalten Sie **Aktiviert** ein.
+3. Tragen Sie unter **Konfigurations-URL** die Discovery-URL ein, etwa `https://keycloak.example.com/realms/rustfs/.well-known/openid-configuration`. Übernehmen Sie **Client-ID** und **Client-Secret** aus Keycloak. Setzen Sie **Scopes** auf `openid,profile,email`.
+4. Deaktivieren Sie **Dynamische Redirect-URI verwenden**. Tragen Sie unter **Redirect-URI** genau die in Keycloak registrierte URI ein.
+5. Setzen Sie **Gruppen-Claim** passend zum Mapper auf `groups`. Beim Rollen-Mapper setzen Sie **Rollen-Claim** auf `roles`. Lassen Sie **Rollenrichtlinie** für individuelle Zuordnungen leer.
+6. Wählen Sie **Validieren**. Beheben Sie Fehler bei der Erkennung oder der Zertifikatsprüfung und wählen Sie **Speichern**. Starten Sie RustFS bei entsprechender Aufforderung vor dem Anmeldetest neu.
 
 :::note[Keycloak in einem privaten Netzwerk]
 
@@ -119,57 +89,22 @@ Ohne die erforderliche Freigabeliste schlägt die Discovery beim Start fehl. Der
 
 :::
 
-`RUSTFS_BROWSER_REDIRECT_URL` muss das öffentliche Schema und die Authority ohne Pfad enthalten. Die Variable steuert die Weiterleitung nach erfolgreicher Console-Anmeldung und die Fallback-URL beim Abmelden. Die Callback-URL des Providers muss genau der in Keycloak registrierten URL entsprechen.
-
-:::warning[Claims in der Produktion zuordnen]
-
-Verwenden Sie `RUSTFS_IDENTITY_OPENID_ROLE_POLICY=consoleAdmin` nicht als dauerhafte Abkürzung. Ordnen Sie Keycloak-Gruppen oder -Rollen RustFS-Richtlinien zu, damit jeder Benutzer nur die erforderlichen Berechtigungen erhält.
-
-:::
-
 Hinter einem Reverse-Proxy oder Load Balancer müssen Sie die Query-Parameter des Callbacks beibehalten und die Autorisierungs- und Callback-Anfragen an denselben RustFS-Knoten leiten. Der laufende OIDC-`state` gilt nur für diesen Knoten.
 
 ## Überprüfung
 
-### Keycloak-Discovery prüfen
+Prüfen Sie unter **OIDC-Einstellungen**, ob `default` aktiviert ist und der Aussteller mit `https://keycloak.example.com/realms/rustfs` übereinstimmt. Die Konfiguration lässt sich auch mit `rc` prüfen.
 
-Fragen Sie das Discovery-Dokument des Realms ab:
-
-```bash
-curl -fsS "https://keycloak.example.com/realms/rustfs/.well-known/openid-configuration" | jq '{
-  issuer,
-  authorization_endpoint,
-  token_endpoint,
-  jwks_uri,
-  code_challenge_methods_supported,
-  token_endpoint_auth_methods_supported
-}'
-```
-
-Stellen Sie sicher, dass:
-
-- `issuer` den Wert `https://keycloak.example.com/realms/rustfs` hat.
-- `authorization_endpoint`, `token_endpoint` und `jwks_uri` vorhanden sind.
-- `code_challenge_methods_supported` den Wert `S256` enthält.
-- der Token-Endpunkt die Authentifizierung mit dem Client-Secret im Anfrage-Body unterstützt.
-
-### RustFS-Provider prüfen
-
-Prüfen Sie nach dem Neustart von RustFS, ob der Provider verfügbar ist:
+Die Beispiele verwenden den [`rc`-Alias](/operations/rc) `local`. Geben Sie die Verwaltungsadresse mit `--admin-endpoint` an.
 
 ```bash
-curl -fsS "https://rustfs.example.com/rustfs/admin/auth/v5/oidc/providers" | jq
+rc admin idp openid list local
+rc admin idp openid get local default
 ```
-
-Die Antwort sollte den Provider `default` mit dem Anzeigenamen `Keycloak` enthalten.
 
 ### Console-Anmeldung testen
 
-Öffnen Sie die RustFS Console und wählen Sie **Keycloak**, oder öffnen Sie den Autorisierungsendpunkt direkt:
-
-```text
-https://rustfs.example.com/rustfs/admin/auth/v5/oidc/authorize/default
-```
+Wählen Sie auf der Anmeldeseite der Console **Keycloak** aus.
 
 Prüfen Sie den vollständigen Ablauf:
 
@@ -184,4 +119,4 @@ Wenn die Authentifizierung gelingt, der Zugriff aber verweigert wird, prüfen Si
 ## Nächste Schritte
 
 - Lesen Sie [Benutzer, Gruppen und Richtlinien](../iam/policies.md), bevor Sie Keycloak-Gruppen zuweisen.
-- Lesen Sie die [Sicherheitshinweise zur Console](/de/administration/console), bevor Sie den Anmeldeendpunkt öffentlich bereitstellen.
+- Beachten Sie die [Zugriffshinweise für die Console](/administration/console) und beschränken Sie den Zugriff auf vertrauenswürdige Netzwerke.

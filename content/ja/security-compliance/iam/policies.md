@@ -7,22 +7,22 @@ description: "RustFS の IAM ユーザーとグループの管理、ポリシー
 
 ## 要件
 
-- RustFS の管理コマンドを使う前に、[`rc`](/ja/operations/rc) をインストールします。
-- 対応する `admin:*` アクションを許可する認証情報で、エイリアスを設定します。
+対象のユーザー、グループ、ポリシーを管理できるアカウントでサインインします。各操作に必要な権限だけを付与してください。
+
+RustFS ホスト上で [`rc`](/operations/rc) を使ってローカルのエイリアスを作成し、プロンプトに従って認証情報を入力します。リモートから接続する場合は環境に合わせて両方のアドレスを HTTPS に変更し、管理ポートへのアクセスを信頼できるネットワークに限定してください。
+
+```bash
+rc alias set local http://localhost:9000 --admin-endpoint http://localhost:9001
+```
 
 ## ユーザーの管理
 
-ユーザーは Console（左ナビゲーションの **Identity**）、`rc admin`、または管理用 REST API から管理できます。ネイティブの管理エンドポイントは `/rustfs/admin/v5` プレフィックスの下にあります。リクエストは、対応する `admin:*` アクションをポリシーで許可された認証情報で署名する必要があります（AWS Signature V4）。
+Console の **ユーザー** でユーザーを作成したり、既存ユーザーの状態を変更したりできます。以下の `alice` を実際のユーザー名に置き換えて、一覧とアカウントの詳細を確認します。
 
-| 操作 | メソッドとパス | 説明 |
-| --- | --- | --- |
-| ユーザーの作成または更新 | `POST /rustfs/admin/v5/users?userId={user}` / `POST /rustfs/admin/v5/users/{user}:resetSecret` | `{"secretKey":"<secret>"}` / `{"newSecretKey":"<secret>","etag":"<etag>"}` |
-| ユーザーの一覧 | `GET /rustfs/admin/v5/users` | `admin:ListUsers` が必要です。 |
-| ユーザーの詳細 | `GET /rustfs/admin/v5/users/{user}` | `admin:GetUser` が必要です。 |
-| ユーザーの有効化または無効化 | `POST /rustfs/admin/v5/users/{user}:enable` / `POST /rustfs/admin/v5/users/{user}:disable` | `{"etag":"<etag>"}` · 呼び出しに使っている認証情報自身の状態は変更できません。 |
-| ユーザーの削除 | `DELETE /rustfs/admin/v5/users/{user}?etag={etag}` | `admin:DeleteUser` が必要です。 |
-| IAM データのエクスポート | `POST /rustfs/admin/v5/iamExports` | `include` → `Operation` |
-| IAM データのインポート | `POST /rustfs/admin/v5/iamImports` | `upload`, `validateOnly`, `planId` → `Operation` |
+```bash
+rc admin user ls local
+rc admin user info local alice
+```
 
 :::note
 
@@ -32,46 +32,31 @@ description: "RustFS の IAM ユーザーとグループの管理、ポリシー
 
 ## グループの管理
 
-グループはユーザーをまとめ、1 つのポリシー割り当てを全メンバーに適用します。グループのメンバーシップと状態は、次のエンドポイントで管理します（Console では **Identity** に対応する操作があります）。
+Console の **グループ** でグループを作成し、メンバーを選択します。グループのポリシーは全メンバーに適用されます。ルートアカウントと STS の一時的な ID は追加できません。グループを削除する前に、全メンバーを削除します。
 
-| 操作 | メソッドとパス | 説明 |
-| --- | --- | --- |
-| グループの一覧 | `GET /rustfs/admin/v5/groups` | `admin:ListGroups` が必要です。 |
-| グループの詳細 | `GET /rustfs/admin/v5/groups/{group}` | `admin:GetGroup` が必要です。 |
-| メンバーの追加または削除 | `POST /rustfs/admin/v5/groups?groupId={group}` / `POST /rustfs/admin/v5/groups/{group}:addMembers` / `POST /rustfs/admin/v5/groups/{group}:removeMembers` | `members` · `etag` (`addMembers`, `removeMembers`) |
-| グループの有効化または無効化 | `POST /rustfs/admin/v5/groups/{group}:enable` / `POST /rustfs/admin/v5/groups/{group}:disable` | `{"etag":"<etag>"}` · `admin:EnableGroup` または `admin:DisableGroup` が必要です。 |
-| グループの削除 | `DELETE /rustfs/admin/v5/groups/{group}?etag={etag}` | グループにメンバーが残っている間は失敗します。 |
-
-メンバーシップ更新の本文は次のとおりです。
-
-```json
-{
-  "etag": "<etag>",
-  "members": ["users/alice", "users/bob"]
-}
+```bash
+rc admin group ls local
+rc admin group info local developers
 ```
-
-メンバー変更の前にグループの最新の `etag` を取得します。一時ユーザーとルートアカウントは追加できません。
 
 ## ポリシーの割り当て
 
-ポリシーの割り当てにより、名前付きポリシーをユーザーまたはグループにアタッチします。
+割り当てる前にポリシーの内容を確認します。以下の例では `alice` に `readonly` を追加し、割り当て結果を表示します。グループに付与する場合は `--user alice` を `--group developers` に置き換えます。
 
-| 操作 | メソッドとパス | 説明 |
-| --- | --- | --- |
-| ユーザーまたはグループへのポリシー設定 | `POST /rustfs/admin/v5/policyBindings:replace` | `principal`, `policies`, `etag` |
-| ポリシーのアタッチ | `POST /rustfs/admin/v5/policyBindings:attach` | `{"principal":"users/alice","policies":["policies/readonly"],"etag":"<etag>"}` |
-| ポリシーのデタッチ | `POST /rustfs/admin/v5/policyBindings:detach` | `principal`, `policies`, `etag` |
-| ポリシー割り当ての一覧 | `POST /rustfs/admin/v5/policyBindings:search` | どのユーザーまたはグループがどのポリシーを持つかを表示します。 |
+```bash
+rc admin policy info local readonly
+rc admin policy attach local readonly --user alice
+rc admin policy entities local
+```
 
 ## ポリシードキュメントの管理
 
-| 操作 | メソッドとパス | 説明 |
-| --- | --- | --- |
-| ポリシーの一覧 | `GET /rustfs/admin/v5/policies` | 詳細を取得するには `admin:GetPolicy` 権限が必要です。 |
-| ポリシーの詳細 | `GET /rustfs/admin/v5/policies/{policy}` | JSON ドキュメントを返します。 |
-| ポリシーの作成または置換 | `POST /rustfs/admin/v5/policies?policyId={policy}` / `PATCH /rustfs/admin/v5/policies/{policy}?updateMask=document` | `document` · PATCH `name`, `etag`, `document` |
-| ポリシーの削除 | `DELETE /rustfs/admin/v5/policies/{policy}?etag={etag}` | `admin:DeletePolicy` が必要です。 |
+Console の **ポリシー** でポリシーを確認したり、JSON 文書から作成したりできます。保存する前に以下の例のアクションとリソースを確認します。次のコマンドで一覧とローカルファイルの読み込み方法を確認できます。
+
+```bash
+rc admin policy ls local
+rc admin policy create --help
+```
 
 ## ポリシードキュメントの形式 [#policy-document-format]
 

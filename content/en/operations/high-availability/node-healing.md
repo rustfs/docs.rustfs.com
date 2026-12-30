@@ -46,12 +46,10 @@ Record the failed node, pool, set, disk endpoint, mount path, and file-system UU
 
 ## 1. Identify the failed component
 
-Configure an `rc` alias if you do not already have one:
+If needed, create an [`rc` alias](/operations/rc) with the S3 address and the trusted management address. Enter credentials at the prompts.
 
 ```bash
-rc alias set rustfs https://rustfs.example.com:9000 \
-	<your-access-key> <your-secret-key> \
-	--region us-east-1 --bucket-lookup path
+rc alias set rustfs https://rustfs.example.com:9000 --admin-endpoint https://mgmt.internal.example.com:9001 --region us-east-1 --bucket-lookup path
 ```
 
 Check cluster readiness, topology, storage health, and heal activity:

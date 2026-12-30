@@ -49,10 +49,10 @@ description: "Console または rc で RustFS のストレージプールをデ�
 
 ### rc でデコミッションを開始する
 
-必要に応じてクラスターのエイリアスを設定し、プールを一覧表示します。
+必要に応じて S3 アドレスと信頼できる管理用アドレスで [`rc` エイリアス](/operations/rc)を作成し、プロンプトに従って認証情報を入力します。
 
 ```bash
-rc alias set rustfs http://<server-ip>:9000 <your-access-key> <your-secret-key>
+rc alias set rustfs https://rustfs.example.com:9000 --admin-endpoint https://mgmt.internal.example.com:9001
 rc admin pool list rustfs
 ```
 

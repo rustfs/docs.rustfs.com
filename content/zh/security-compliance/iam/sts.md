@@ -15,37 +15,14 @@ RustFS 提供两种从现有身份派生凭证的机制：**服务账户**（由
 
 服务账户不能调用 `AssumeRole`，也不能转换为普通 IAM 用户。
 
-在控制台中，可通过 **Access Keys（访问密钥）** 页面管理服务账户，详见[访问密钥管理](./access-token.md)。管理 API 提供以下端点：
+在控制台的[**访问密钥**](./access-token.md)页面为自己的账号创建密钥。按需设置到期时间和策略。生成后立即将密钥保存到密钥管理器。为其他用户创建密钥需要管理权限。
 
-| 操作 | 方法和路径 | 说明 |
-| --- | --- | --- |
-| 创建服务账户 | `POST /rustfs/admin/v5/serviceAccounts` / `POST /rustfs/admin/v5/serviceAccounts:issue` | `parent` = `users/alice` |
-| 列出服务账户 | `GET /rustfs/admin/v5/serviceAccounts?parent=users%2Falice` | 列出其他用户的账户需要 `admin:ListServiceAccounts`。 |
-| 批量列出访问密钥 | `POST /rustfs/admin/v5/accessKeys:search` | `provider`, `principals`, `kind` |
-| 服务账户详情 | `GET /rustfs/admin/v5/serviceAccounts/{key}` | 返回名称、描述、父身份、过期时间和会话策略（继承时返回 `impliedPolicy: true`）。 |
-| 临时账户详情 | `GET /rustfs/admin/v5/temporaryAccounts/{key}` | 用于 STS 签发的密钥。 |
-| 访问密钥详情 | `GET /rustfs/admin/v5/accessKeys/{key}` | 统一查询用户、服务账户和 STS 密钥。 |
-| 更新服务账户 | `PATCH /rustfs/admin/v5/serviceAccounts/{key}?updateMask=displayName` / `POST /rustfs/admin/v5/serviceAccounts/{key}:rotateSecret` | PATCH `name`, `etag`, `displayName` |
-| 删除服务账户 | `DELETE /rustfs/admin/v5/serviceAccounts/{key}?etag={etag}` | `etag` |
+以下示例使用 [`rc` 别名](/operations/rc) `local`，配置别名时用 `--admin-endpoint` 指定管理地址。
 
-`POST /rustfs/admin/v5/serviceAccounts`
-
-```json
-{
-  "parent": "users/alice",
-  "accessKey": "myserviceaccount",
-  "secretKey": "<secret-key>",
-  "displayName": "ci-pipeline",
-  "description": "Key used by CI",
-  "expireTime": "2030-01-01T00:00:00Z"
-}
+```bash
+rc admin service-account ls local
+rc admin service-account create --help
 ```
-
-:::note
-
-创建时提供 `secretKey`。如需自动生成密钥对，调用 `:issue` 并传入 `parent`，省略两个密钥字段。不传 `policy` 时继承父账户策略。
-
-:::
 
 ## STS 临时凭证
 

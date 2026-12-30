@@ -120,7 +120,7 @@ vault write -f transit/keys/rustfs-default-key
 
 :::note[rc のバージョン要件]
 
-`rc 0.1.29` には `rc admin kms` が含まれていません。対応しているのは、以下で使うバケットとオブジェクトの暗号化コマンドだけです。鍵のライフサイクルコマンドを実行する前に、`rc admin --help` で対応状況を確認してください。KMS コマンドグループが存在しない場合は、対応する新しい `rc` リリースを使用するか、ネイティブの RustFS KMS Admin API で鍵を用意します。
+キーを管理する前に `rc admin kms --help` を実行します。コマンドがない場合は Console の **SSE設定** を使うか、[対応する `rc`](/operations/rc) をインストールしてください。
 
 :::
 

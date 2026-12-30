@@ -3,7 +3,7 @@ title: "Identitäts- und Zugriffsverwaltung"
 description: "Überblick über die Identitäts- und Zugriffsverwaltung (IAM) in RustFS: Identitätstypen, Richtlinienzuordnung und Auswertungssemantik."
 ---
 
-RustFS verfügt über eine integrierte Identitäts- und Zugriffsverwaltung (IAM), die sich an der Richtliniensprache von AWS IAM orientiert. Jede Anfrage – ob S3-Datenzugriff, Console-Operation oder Admin-API-Aufruf – wird mit Zugangsdaten authentifiziert und anschließend anhand der Richtlinien autorisiert, die dieser Identität zugeordnet sind.
+RustFS verfügt über eine integrierte Identitäts- und Zugriffsverwaltung (IAM), die sich an der Richtliniensprache von AWS IAM orientiert. Jede Anfrage – ob S3-Datenzugriff, Console-Operation oder `rc`-Befehl – wird mit Zugangsdaten authentifiziert und anschließend anhand der Richtlinien autorisiert, die dieser Identität zugeordnet sind.
 
 ## Identitätstypen
 
@@ -12,9 +12,9 @@ RustFS unterscheidet die folgenden Identitätstypen:
 | Identität | Angelegt durch | Typische Verwendung |
 | --- | --- | --- |
 | Root-Anmeldedaten | Umgebungsvariablen `RUSTFS_ACCESS_KEY` / `RUSTFS_SECRET_KEY` beim Serverstart | Erstkonfiguration und Administration im Notfall (Break-Glass). Das Root-Konto umgeht die Auswertung der IAM-Identitätsrichtlinien (Eigentümer-Semantik). |
-| IAM-Benutzer | Console oder Admin-API (`add-user`) | Langfristige benannte Konten für Personen oder Anwendungen. |
-| Gruppen | Console oder Admin-API (`update-group-members`) | Zuordnung eines Richtliniensatzes zu vielen Benutzern gleichzeitig. Benutzer erben die Richtlinien jeder Gruppe, der sie angehören. |
-| Dienstkonten (Zugriffsschlüssel) | Console oder Admin-API (`add-service-account`) | Abgeleitete Zugangsdaten, die einem übergeordneten Benutzer gehören. Sie erben die Berechtigungen des übergeordneten Kontos, optional weiter eingeschränkt durch eine eingebettete Sitzungsrichtlinie, und können mit einer Ablaufzeit versehen werden. |
+| IAM-Benutzer | Console → **Benutzer** oder `rc admin user` | Langfristige benannte Konten für Personen oder Anwendungen. |
+| Gruppen | Console → **Gruppen** oder `rc admin group` | Zuordnung eines Richtliniensatzes zu vielen Benutzern gleichzeitig. Benutzer erben die Richtlinien jeder Gruppe, der sie angehören. |
+| Dienstkonten (Zugriffsschlüssel) | Console → **Zugriffsschlüssel** oder `rc admin service-account` | Abgeleitete Zugangsdaten, die einem übergeordneten Benutzer gehören. Sie erben die Berechtigungen des übergeordneten Kontos, optional weiter eingeschränkt durch eine eingebettete Sitzungsrichtlinie, und können mit einer Ablaufzeit versehen werden. |
 | Temporäre STS-Zugangsdaten | STS-Aufrufe `AssumeRole` / `AssumeRoleWithWebIdentity` | Kurzlebige Zugangsdaten (15 Minuten bis 12 Stunden) mit Zugriffsschlüssel, geheimem Zugriffsschlüssel und Sitzungstoken. |
 | Externe OIDC-Identitäten | OpenID-Connect-Anbieter (Keycloak, Authing und andere standardkonforme OIDC-Identitätsanbieter) | SSO für die Console. Claims des ID-Tokens werden auf Namen von RustFS-Richtlinien abgebildet, und RustFS stellt STS-Zugangsdaten aus. |
 

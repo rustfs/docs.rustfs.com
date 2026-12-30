@@ -24,8 +24,6 @@ The examples use the following values. Replace the hostnames and client secret f
 | Keycloak realm | `rustfs` |
 | Keycloak issuer | `https://keycloak.example.com/realms/rustfs` |
 | Keycloak client ID | `rustfs-console` |
-| Public RustFS origin | `https://rustfs.example.com` |
-| RustFS callback URL | `https://rustfs.example.com/rustfs/admin/auth/v5/oidc/callback/default` |
 
 ## Configuration
 
@@ -37,18 +35,8 @@ The examples use the following values. Replace the hostnames and client secret f
 2. Open **Clients** and create an OpenID Connect client with the client ID `rustfs-console`.
 3. Enable **Client authentication** and **Standard flow**.
 4. Disable unused flows, including **Implicit flow**, **Direct access grants**, and **Service accounts roles**.
-5. Set **Valid redirect URIs** to the exact RustFS callback URL:
-
-  ```text
-  https://rustfs.example.com/rustfs/admin/auth/v5/oidc/callback/default
-  ```
-
-6. Set **Web origins** to the public RustFS origin:
-
-  ```text
-  https://rustfs.example.com
-  ```
-
+5. **Valid redirect URIs** — Use the exact HTTPS redirect URI supplied by the operator of this Console deployment. The user’s browser must be able to reach it. Do not use a wildcard.
+6. Set **Web origins** to the trusted Console origin (scheme, host and port only).
 7. Set **Proof Key for Code Exchange Code Challenge Method** to `S256`.
 8. Save the client and copy its secret from **Credentials**.
 
@@ -80,30 +68,12 @@ If you use realm or client roles instead of groups, add a role mapper that emits
 
 ### RustFS configuration
 
-Configure the Keycloak provider through environment variables.
-
-#### Configure with environment variables
-
-Add the Keycloak provider and public browser origin to the RustFS service environment:
-
-```ini title="/etc/default/rustfs"
-RUSTFS_BROWSER_REDIRECT_URL="https://rustfs.example.com"
-
-RUSTFS_IDENTITY_OPENID_ENABLE=on
-RUSTFS_IDENTITY_OPENID_CONFIG_URL="https://keycloak.example.com/realms/rustfs"
-RUSTFS_IDENTITY_OPENID_CLIENT_ID="rustfs-console"
-RUSTFS_IDENTITY_OPENID_CLIENT_SECRET="<keycloak-client-secret>"
-RUSTFS_IDENTITY_OPENID_SCOPES="openid,profile,email"
-RUSTFS_IDENTITY_OPENID_REDIRECT_URI="https://rustfs.example.com/rustfs/admin/auth/v5/oidc/callback/default"
-RUSTFS_IDENTITY_OPENID_REDIRECT_URI_DYNAMIC=off
-RUSTFS_IDENTITY_OPENID_DISPLAY_NAME="Keycloak"
-RUSTFS_IDENTITY_OPENID_GROUPS_CLAIM="groups"
-RUSTFS_IDENTITY_OPENID_ROLES_CLAIM="roles"
-RUSTFS_IDENTITY_OPENID_EMAIL_CLAIM="email"
-RUSTFS_IDENTITY_OPENID_USERNAME_CLAIM="preferred_username"
-```
-
-Restart RustFS after applying the configuration.
+1. In the Console, open **OIDC Settings** and select **Add Provider**. If `default` already exists, select it instead. Providers managed through environment variables are read-only.
+2. For a new provider, set **Provider ID** to `default`. Set **Display Name** to `Keycloak` and turn on **Enabled**.
+3. Enter the discovery URL in **Configuration URL** (for example, `https://keycloak.example.com/realms/rustfs/.well-known/openid-configuration`). Enter the **Client ID** and **Client Secret** from Keycloak. Set **Scopes** to `openid,profile,email`.
+4. Turn off **Use Dynamic Redirect URI** and paste the exact URI registered in Keycloak into **Redirect URI**.
+5. Set **Groups Claim** to `groups` to match the mapper above. For the role mapper, set **Roles Claim** to `roles`. Leave **Role Policy** empty to use individual mappings.
+6. Select **Validate**. Resolve any discovery or certificate errors, then select **Save**. Restart RustFS when prompted before testing sign-in.
 
 :::note[Keycloak on a private network]
 
@@ -119,57 +89,22 @@ Without the required allowlist, startup discovery fails and the provider is unav
 
 :::
 
-`RUSTFS_BROWSER_REDIRECT_URL` must contain the public scheme and authority without a path. It controls the Console success redirect and logout fallback URL. The provider callback URL must exactly match the URL registered in Keycloak.
-
-:::warning[Map claims in production]
-
-Do not use `RUSTFS_IDENTITY_OPENID_ROLE_POLICY=consoleAdmin` as a permanent shortcut. Map Keycloak groups or roles to RustFS policies so each user receives only the required permissions.
-
-:::
-
 For a reverse proxy or load balancer, preserve the callback query string and route the authorize and callback requests to the same RustFS node. The in-flight OIDC `state` is local to that node.
 
 ## Verification
 
-### Verify Keycloak discovery
+In **OIDC Settings**, confirm that `default` is enabled and the issuer matches `https://keycloak.example.com/realms/rustfs`. You can also inspect the provider with `rc`.
 
-Query the realm discovery document:
-
-```bash
-curl -fsS "https://keycloak.example.com/realms/rustfs/.well-known/openid-configuration" | jq '{
-  issuer,
-  authorization_endpoint,
-  token_endpoint,
-  jwks_uri,
-  code_challenge_methods_supported,
-  token_endpoint_auth_methods_supported
-}'
-```
-
-Confirm that:
-
-- `issuer` is `https://keycloak.example.com/realms/rustfs`.
-- `authorization_endpoint`, `token_endpoint`, and `jwks_uri` are present.
-- `code_challenge_methods_supported` includes `S256`.
-- The token endpoint supports client-secret authentication in the request body.
-
-### Verify the RustFS provider
-
-After restarting RustFS, check that the provider is available:
+The examples use an [`rc` alias](/operations/rc) named `local` with the management address set via `--admin-endpoint`.
 
 ```bash
-curl -fsS "https://rustfs.example.com/rustfs/admin/auth/v5/oidc/providers" | jq
+rc admin idp openid list local
+rc admin idp openid get local default
 ```
-
-The response should include the `default` provider with the display name `Keycloak`.
 
 ### Test Console login
 
-Open the RustFS Console and select **Keycloak**, or open the authorization endpoint directly:
-
-```text
-https://rustfs.example.com/rustfs/admin/auth/v5/oidc/authorize/default
-```
+On the Console sign-in page, select **Keycloak**.
 
 Verify the complete flow:
 
@@ -184,4 +119,4 @@ If authentication succeeds but access is denied, confirm that the ID token conta
 ## Next steps
 
 - Review [users, groups, and policies](../iam/policies.md) before assigning Keycloak groups.
-- Review the [Console security notes](/administration/console) before exposing the login endpoint publicly.
+- Review [Console access controls](/administration/console) and restrict access to trusted networks.

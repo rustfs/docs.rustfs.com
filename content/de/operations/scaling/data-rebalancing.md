@@ -31,10 +31,10 @@ Prüfen Sie vor dem Start, dass alle Knoten und Laufwerke betriebsbereit sind, k
 
 ### Rebalancing mit rc starten
 
-Konfigurieren Sie den Cluster-Alias, falls er noch nicht existiert:
+Erstellen Sie bei Bedarf einen [`rc`-Alias](/operations/rc) mit S3-Adresse und vertrauenswürdiger Verwaltungsadresse. Geben Sie Ihre Zugangsdaten auf Aufforderung ein.
 
 ```bash
-rc alias set rustfs http://<server-ip>:9000 <your-access-key> <your-secret-key>
+rc alias set rustfs https://rustfs.example.com:9000 --admin-endpoint https://mgmt.internal.example.com:9001
 ```
 
 Starten Sie das Rebalancing:

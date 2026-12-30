@@ -200,7 +200,7 @@ Weitere geprüfte Metriknamen existieren, deren Typ- und Label-Details hier nich
 
 :::note
 
-Die Nutzung je Laufwerk und der Online- oder Offline-Zustand eines Laufwerks erscheinen derzeit über die Console und die Admin-API (Server- und Speicherinformationen), nicht als eigene OTLP-Metriken. Für einen Alarm zum Schwellenwert je Laufwerk fragen Sie die Admin-API aus Ihrem eigenen Exporter ab oder beobachten Sie das Dashboard der Console.
+Für Auslastung und Verfügbarkeit einzelner Laufwerke gibt es keine eigenen OTLP-Metriken. Prüfen Sie das Dashboard der Console oder erfassen Sie für Warnungen die Ausgabe von `rc admin info cluster local --json` mit einem konfigurierten [Alias](/operations/rc).
 
 :::
 

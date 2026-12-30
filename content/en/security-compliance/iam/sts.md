@@ -15,37 +15,14 @@ A service account is an access key/secret key pair that belongs to a parent IAM 
 
 Service accounts cannot call `AssumeRole`, and a service account access key cannot be turned into a regular IAM user.
 
-In the Console, manage service accounts on the **Access Keys** page. See [Access keys](./access-token.md). The admin API exposes:
+Open [**Access Keys**](./access-token.md) in the Console and create a key for your account. Set an expiration and a policy if needed. Save the generated secret in a secret manager when it appears. Creating a key for another user requires administrative permission.
 
-| Operation | Method and path | Notes |
-| --- | --- | --- |
-| Create service account | `POST /rustfs/admin/v5/serviceAccounts` / `POST /rustfs/admin/v5/serviceAccounts:issue` | `parent` = `users/alice` |
-| List service accounts | `GET /rustfs/admin/v5/serviceAccounts?parent=users%2Falice` | Requires `admin:ListServiceAccounts` to list another user's accounts. |
-| List access keys (bulk) | `POST /rustfs/admin/v5/accessKeys:search` | `provider`, `principals`, `kind` |
-| Service account details | `GET /rustfs/admin/v5/serviceAccounts/{key}` | Returns name, description, parent, expiration, and the session policy (or `impliedPolicy: true` when inherited). |
-| Temporary account details | `GET /rustfs/admin/v5/temporaryAccounts/{key}` | For STS-issued keys. |
-| Access key details | `GET /rustfs/admin/v5/accessKeys/{key}` | Unified lookup across users, service accounts, and STS keys. |
-| Update service account | `PATCH /rustfs/admin/v5/serviceAccounts/{key}?updateMask=displayName` / `POST /rustfs/admin/v5/serviceAccounts/{key}:rotateSecret` | PATCH `name`, `etag`, `displayName` |
-| Delete service account | `DELETE /rustfs/admin/v5/serviceAccounts/{key}?etag={etag}` | `etag` |
+The examples use an [`rc` alias](/operations/rc) named `local` with the management address set via `--admin-endpoint`.
 
-`POST /rustfs/admin/v5/serviceAccounts`
-
-```json
-{
-  "parent": "users/alice",
-  "accessKey": "myserviceaccount",
-  "secretKey": "<secret-key>",
-  "displayName": "ci-pipeline",
-  "description": "Key used by CI",
-  "expireTime": "2030-01-01T00:00:00Z"
-}
+```bash
+rc admin service-account ls local
+rc admin service-account create --help
 ```
-
-:::note[Optional fields]
-
-Supply `secretKey` on creation. For a generated key pair use `:issue` with `parent` and omit both keys. Without `policy`, the account inherits the parent policy.
-
-:::
 
 ## STS temporary credentials
 

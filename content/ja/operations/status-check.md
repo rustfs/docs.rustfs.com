@@ -11,8 +11,8 @@ RustFS は既定で 2 つのリスナーを使います。両方のバインド�
 
 | ポート | リスナー | 設定方法 | トラフィック |
 | --- | --- | --- | --- |
-| `9000` | S3 API | `RUSTFS_ADDRESS` / `--address` | S3 オブジェクト API、管理 API、および `/rustfs/rpc/` と `/rustfs/peer/` 配下のノード間内部 RPC |
-| `9001` | Console | `RUSTFS_CONSOLE_ADDRESS` / `--console-address` | `/rustfs/console/` 配下の組み込み Web Console。`RUSTFS_CONSOLE_ENABLE=false` で無効にします |
+| `9000` | S3 API | `RUSTFS_ADDRESS` / `--address` | S3 オブジェクト操作とノード間 RPC |
+| `9001` | Console | `RUSTFS_CONSOLE_ADDRESS` / `--console-address` | リスナー分離時の Console と `rc` による管理 |
 
 :::note[ノード間の接続]
 
@@ -20,17 +20,9 @@ RustFS は既定で 2 つのリスナーを使います。両方のバインド�
 
 :::
 
-クライアントが両方のリスナーへ到達する必要がある場合は、`firewalld` で既定のポートを開きます。
-
-```bash title="firewall-cmd"
-firewall-cmd --permanent --add-port=9000/tcp
-firewall-cmd --permanent --add-port=9001/tcp
-firewall-cmd --reload
-```
-
 :::warning[Console へのアクセスを制限する]
 
-ポート 9001 は信頼できるネットワークのみに公開してください。Console が不要な場合は、`RUSTFS_CONSOLE_ENABLE=false` を設定し、ポートは閉じたままにします。
+ポート `9001` へのアクセスを信頼できるネットワークに制限します。`RUSTFS_ADMIN_LEGACY_ON_S3=false` の場合、管理リスナーは既定で `127.0.0.1:9001` を使用し、`RUSTFS_CONSOLE_ENABLE=false` で Web 画面を無効にしても動作します。前者が未設定の場合は従来の動作が維持されます。アクセスを変更する前に、待ち受けアドレスとファイアウォールのルールを確認してください。
 
 :::
 
@@ -106,7 +98,7 @@ rc admin info cluster rustfs
 rc admin info cluster rustfs --json
 ```
 
-管理情報のコマンドには、対応する RustFS Admin API の権限を持つ認証情報が必要です。
+操作に必要な権限を持つ認証情報を使用してください。
 
 ## 次のステップ
 

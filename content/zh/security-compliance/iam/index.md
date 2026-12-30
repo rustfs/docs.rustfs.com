@@ -3,7 +3,7 @@ title: "RustFS IAM 管理"
 description: "概述 RustFS 身份与访问管理（IAM）的身份类型、策略附加方式和策略评估语义。"
 ---
 
-RustFS 内置了一套参照 AWS IAM 策略语言设计的身份与访问管理（Identity and Access Management，IAM）系统。无论是 S3 数据访问、控制台操作还是管理 API 调用，每个请求都先依据凭证完成身份认证，再按该身份绑定的策略执行授权。
+RustFS 内置了一套参照 AWS IAM 策略语言设计的身份与访问管理（Identity and Access Management，IAM）系统。无论是 S3 数据访问、控制台操作还是`rc` 命令，每个请求都先依据凭证完成身份认证，再按该身份绑定的策略执行授权。
 
 ## 身份类型
 
@@ -12,9 +12,9 @@ RustFS 区分以下身份类型：
 | 身份 | 创建方式 | 典型用途 |
 | --- | --- | --- |
 | 根凭证 | 服务器启动时通过 `RUSTFS_ACCESS_KEY` / `RUSTFS_SECRET_KEY` 环境变量创建 | 初始设置和紧急管理。根账户绕过 IAM 身份策略评估（所有者语义）。 |
-| IAM 用户 | 控制台或管理 API（`add-user`） | 面向人员或应用程序的长期命名账户。 |
-| 组 | 控制台或管理 API（`update-group-members`） | 一次将一组策略附加到多个用户。用户会继承其所属每个组的策略。 |
-| 服务账户（访问密钥） | 控制台或管理 API（`add-service-account`） | 属于父用户的派生凭证。它们继承父用户的权限，可选择通过嵌入式会话策略进一步限制权限，还可以设置过期时间。 |
+| IAM 用户 | Console → **用户** 或 `rc admin user` | 面向人员或应用程序的长期命名账户。 |
+| 组 | Console → **分组** 或 `rc admin group` | 一次将一组策略附加到多个用户。用户会继承其所属每个组的策略。 |
+| 服务账户（访问密钥） | Console → **访问密钥** 或 `rc admin service-account` | 属于父用户的派生凭证。它们继承父用户的权限，可选择通过嵌入式会话策略进一步限制权限，还可以设置过期时间。 |
 | STS 临时凭证 | `AssumeRole` / `AssumeRoleWithWebIdentity` STS 调用 | 有效期较短（15 分钟至 12 小时）的凭证，包含访问密钥、秘密密钥和会话令牌。 |
 | 外部 OIDC 身份 | OpenID Connect 提供商（Keycloak、Authing 和其他标准 OIDC IdP） | 控制台 SSO。ID 令牌声明映射到 RustFS 策略名称，RustFS 随后签发 STS 凭证。 |
 

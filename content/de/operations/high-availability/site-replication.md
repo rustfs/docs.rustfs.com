@@ -27,7 +27,7 @@ Die Unterstützung der Bucket-Versionierung ist an jedem beteiligten Standort er
 
 Bereiten Sie vor dem Verknüpfen der Standorte Folgendes vor:
 
-- Zwei oder mehr unabhängige RustFS-Bereitstellungen, auf denen ein Release läuft, das die Admin-API für die Site-Replikation unterstützt.
+- Mindestens zwei unabhängige RustFS-Installationen mit Unterstützung für Standortreplikation.
 - Einen eindeutigen, stabilen S3-API-Endpunkt für jede Bereitstellung.
 - Bidirektionale Netzwerkkonnektivität zwischen jedem Standort-Endpunkt auf dem S3-API-Port, normalerweise `9000`.
 - Vertrauenswürdige TLS-Zertifikate für Produktionsendpunkte.
@@ -45,16 +45,11 @@ Die Operation `add` löst jeden Peer-Endpunkt und die Root-Anmeldedaten aus Ihre
 
 ## 1. Standort-Aliase konfigurieren
 
-Konfigurieren Sie einen Alias je Standort. Ersetzen Sie Endpunkt und Zugangsdaten für beide Bereitstellungen:
+Richten Sie pro Standort einen eigenen [`rc`-Alias](/operations/rc) ein. Ersetzen Sie die S3- und Verwaltungsadressen und geben Sie die Zugangsdaten auf Aufforderung ein.
 
 ```bash
-rc alias set site1 https://site1.example.com:9000 \
-	<your-access-key> <your-secret-key> \
-	--region us-east-1 --bucket-lookup path
-
-rc alias set site2 https://site2.example.com:9000 \
-	<your-access-key> <your-secret-key> \
-	--region us-east-1 --bucket-lookup path
+rc alias set site1 https://site1.example.com:9000 --admin-endpoint https://mgmt1.internal.example.com:9001 --region us-east-1 --bucket-lookup path
+rc alias set site2 https://site2.example.com:9000 --admin-endpoint https://mgmt2.internal.example.com:9001 --region us-east-1 --bucket-lookup path
 ```
 
 Prüfen Sie, dass beide Standorte erreichbar und bereit sind:

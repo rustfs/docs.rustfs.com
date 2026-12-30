@@ -31,10 +31,10 @@ description: "通过控制台或 rc 在活跃的 RustFS 存储池之间重新分
 
 ### 使用 rc 启动数据再平衡
 
-如果尚未配置集群别名，请先添加：
+如尚未配置，请使用 S3 地址和受信管理地址创建 [`rc` 别名](/operations/rc)，并按提示输入凭证。
 
 ```bash
-rc alias set rustfs http://<server-ip>:9000 <your-access-key> <your-secret-key>
+rc alias set rustfs https://rustfs.example.com:9000 --admin-endpoint https://mgmt.internal.example.com:9001
 ```
 
 启动数据再平衡：

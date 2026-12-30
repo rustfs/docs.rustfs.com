@@ -7,22 +7,22 @@ description: "介绍 RustFS IAM 用户和组的管理、策略文档 JSON 格式
 
 ## 要求
 
-- 使用 RustFS 管理命令之前，请安装 [`rc`](/operations/rc)。
-- 使用允许相应 `admin:*` 操作的凭证配置别名。
+使用有权管理相应用户、用户组或策略的账号登录。只授予完成操作所需的权限。
+
+在 RustFS 主机上用 [`rc`](/operations/rc) 创建本地别名，按提示输入凭证。远程使用时，将两个地址换成部署环境的 HTTPS 地址，并将管理端口限制在受信网络内。
+
+```bash
+rc alias set local http://localhost:9000 --admin-endpoint http://localhost:9001
+```
 
 ## 管理用户
 
-可以通过控制台（左侧导航栏的 **Identity（身份）** 区域）、`rc admin` 或管理 REST API 管理用户。原生管理端点使用 `/rustfs/admin/v5` 前缀，请求必须由策略允许相应 `admin:*` 操作的凭证签名（AWS Signature V4）。
+在控制台的**用户**页面创建用户或更改已有用户的状态。用以下命令列出用户并检查账号详情，将 `alice` 替换为实际用户名。
 
-| 操作 | 方法和路径 | 说明 |
-| --- | --- | --- |
-| 创建/更新用户 | `POST /rustfs/admin/v5/users?userId={user}` / `POST /rustfs/admin/v5/users/{user}:resetSecret` | `{"secretKey":"<secret>"}` / `{"newSecretKey":"<secret>","etag":"<etag>"}` |
-| 列出用户 | `GET /rustfs/admin/v5/users` | 需要 `admin:ListUsers`。 |
-| 用户详情 | `GET /rustfs/admin/v5/users/{user}` | 需要 `admin:GetUser`。 |
-| 启用/禁用用户 | `POST /rustfs/admin/v5/users/{user}:enable` / `POST /rustfs/admin/v5/users/{user}:disable` | `{"etag":"<etag>"}` · 不能更改发起调用的凭证状态。 |
-| 删除用户 | `DELETE /rustfs/admin/v5/users/{user}?etag={etag}` | 需要 `admin:DeleteUser`。 |
-| 导出 IAM 数据 | `POST /rustfs/admin/v5/iamExports` | `include` → `Operation` |
-| 导入 IAM 数据 | `POST /rustfs/admin/v5/iamImports` | `upload`, `validateOnly`, `planId` → `Operation` |
+```bash
+rc admin user ls local
+rc admin user info local alice
+```
 
 :::note
 
@@ -32,46 +32,31 @@ description: "介绍 RustFS IAM 用户和组的管理、策略文档 JSON 格式
 
 ## 管理组
 
-组用于将多个用户归为一组，从而通过一次策略绑定覆盖所有成员。使用以下端点管理组成员关系和状态（控制台的 **Identity** 区域提供等效操作）：
+在**分组**页面创建用户组并选择成员。组内成员共享绑定到该组的策略。根账号和临时 STS 身份不能加入用户组。删除用户组前需先移除所有成员。
 
-| 操作 | 方法和路径 | 说明 |
-| --- | --- | --- |
-| 列出组 | `GET /rustfs/admin/v5/groups` | 需要 `admin:ListGroups`。 |
-| 组详情 | `GET /rustfs/admin/v5/groups/{group}` | 需要 `admin:GetGroup`。 |
-| 添加/移除成员 | `POST /rustfs/admin/v5/groups?groupId={group}` / `POST /rustfs/admin/v5/groups/{group}:addMembers` / `POST /rustfs/admin/v5/groups/{group}:removeMembers` | `members` · `etag` (`addMembers`, `removeMembers`) |
-| 启用/禁用组 | `POST /rustfs/admin/v5/groups/{group}:enable` / `POST /rustfs/admin/v5/groups/{group}:disable` | `{"etag":"<etag>"}` · 需要 `admin:EnableGroup` / `admin:DisableGroup`。 |
-| 删除组 | `DELETE /rustfs/admin/v5/groups/{group}?etag={etag}` | 组中仍有成员时会失败。 |
-
-成员关系更新正文：
-
-```json
-{
-  "etag": "<etag>",
-  "members": ["users/alice", "users/bob"]
-}
+```bash
+rc admin group ls local
+rc admin group info local developers
 ```
-
-修改成员前先读取当前组的 `etag`。临时用户和根账户不能加入组。
 
 ## 附加策略
 
-策略绑定将具名策略关联到用户或组：
+绑定前先查看策略内容。以下示例给 `alice` 追加 `readonly` 策略，再查看绑定关系。如需授权给用户组，将 `--user alice` 换成 `--group developers`。
 
-| 操作 | 方法和路径 | 说明 |
-| --- | --- | --- |
-| 为用户或组设置策略 | `POST /rustfs/admin/v5/policyBindings:replace` | `principal`, `policies`, `etag` |
-| 附加策略 | `POST /rustfs/admin/v5/policyBindings:attach` | `{"principal":"users/alice","policies":["policies/readonly"],"etag":"<etag>"}` |
-| 解绑策略 | `POST /rustfs/admin/v5/policyBindings:detach` | `principal`, `policies`, `etag` |
-| 列出策略绑定 | `POST /rustfs/admin/v5/policyBindings:search` | 显示哪些用户/组绑定了哪些策略。 |
+```bash
+rc admin policy info local readonly
+rc admin policy attach local readonly --user alice
+rc admin policy entities local
+```
 
 ## 管理策略文档
 
-| 操作 | 方法和路径 | 说明 |
-| --- | --- | --- |
-| 列出策略 | `GET /rustfs/admin/v5/policies` | 查看详情需要 `admin:GetPolicy` 范围。 |
-| 策略详情 | `GET /rustfs/admin/v5/policies/{policy}` | 返回 JSON 文档。 |
-| 创建/替换策略 | `POST /rustfs/admin/v5/policies?policyId={policy}` / `PATCH /rustfs/admin/v5/policies/{policy}?updateMask=document` | `document` · PATCH `name`, `etag`, `document` |
-| 删除策略 | `DELETE /rustfs/admin/v5/policies/{policy}?etag={etag}` | 需要 `admin:DeletePolicy`。 |
+在控制台的**策略**页面查看已有策略或用 JSON 文档创建策略。保存前核对下方示例中的操作和资源。以下命令可列出策略并查看从本地文件创建策略的用法。
+
+```bash
+rc admin policy ls local
+rc admin policy create --help
+```
 
 ## 策略文档格式 [#policy-document-format]
 

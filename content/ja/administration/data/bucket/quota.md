@@ -28,7 +28,7 @@ RustFS が現在サポートするのは、バイト単位のハードクォー�
 
 ## Console で設定する
 
-1. RustFS Console にサインインし、**Browser**（ブラウザ）を開きます。
+1. RustFS Console にサインインし、**S3 バケット** を開きます。
 2. バケットを見つけ、**Settings**（設定）を選びます。
 3. **Capacity & Metadata**（容量とメタデータ）で **Bucket Quota**（バケットクォータ）を見つけ、**Edit**（編集）を選びます。
 4. **Bucket Quota** を有効にします。
@@ -41,15 +41,11 @@ RustFS が現在サポートするのは、バイト単位のハードクォー�
 
 ## rc を使う
 
-RustFS デプロイ向けのエイリアスを設定します。
+RustFS ホスト上で [`rc`](/operations/rc) を使ってローカルのエイリアスを作成し、プロンプトに従って認証情報を入力します。リモートから接続する場合は環境に合わせて両方のアドレスを HTTPS に変更し、管理ポートへのアクセスを信頼できるネットワークに限定してください。
 
 ```bash
-rc alias set rustfs http://localhost:9000 \
-	<your-access-key> <your-secret-key> \
-	--region us-east-1 --bucket-lookup path
+rc alias set rustfs http://localhost:9000 --admin-endpoint http://localhost:9001
 ```
-
-`rc` を別のホストで実行する場合は、`localhost` を RustFS サーバーのアドレスに置き換えます。
 
 ### 権限
 
@@ -58,8 +54,7 @@ rc alias set rustfs http://localhost:9000 \
 | 操作 | 必要なアクション |
 | --- | --- |
 | クォータの設定または解除 | `admin:SetBucketQuota` |
-| クォータ設定または統計の読み取り | `s3:GetBucketQuota` |
-| 予定している操作がクォータに収まるかの確認 | `s3:GetBucketQuota` |
+| クォータの確認 | `s3:GetBucketQuota` |
 
 ルート認証情報には、これらの権限があります。管理を委任する場合は、そのワークフローに必要なアクションだけを付与します。
 
@@ -71,12 +66,12 @@ rc alias set rustfs http://localhost:9000 \
 rc bucket quota set rustfs/my-bucket 1G
 ```
 
-応答には、設定した上限と現在の使用量が含まれます。
+上限とクォータの種類を確認します。新しいバケットの `Usage: unknown` は使用量の測定値がまだないことを示します。使用量がゼロとは限りません。
 
 ```text
 Bucket: my-bucket
 Quota: 1 GiB
-Usage: 0 B
+Usage: unknown
 Type:  HARD
 ```
 
@@ -110,63 +105,6 @@ rc bucket quota info rustfs/my-bucket
 ```
 
 設定の変更が適用されると、バケットは無制限になります。
-
-## 高度なクォータ確認
-
-`rc 0.1.29` には、詳細な使用量統計や、予定している書き込みの事前確認を行うコマンドがありません。これらの操作には、RustFS の Admin API を使用します。リクエストは、有効な RustFS 認証情報を使い、AWS 署名バージョン 4 で署名する必要があります。
-
-例では、次のシェル変数を使います。
-
-```bash
-export RUSTFS_ENDPOINT=http://localhost:9001
-export RUSTFS_ACCESS_KEY="${RUSTFS_ACCESS_KEY:?}"
-export RUSTFS_SECRET_KEY="${RUSTFS_SECRET_KEY:?}"
-export BUCKET_NAME=my-bucket
-```
-
-:::warning[認証情報を保護する]
-
-環境変数はローカルテストには便利ですが、同じ OS ユーザーで動作する他のプロセスから参照されるおそれがあります。本番環境では、プラットフォームのシークレットマネージャー、またはアクセスを制限した認証情報ファイルを使用します。
-
-:::
-
-### 詳細な使用量統計を読み取る
-
-クォータと使用量をバイト単位で取得します。`usageState` が `UNKNOWN` の場合は計測が終わるまで計算を控えてください。
-
-```bash
-curl --fail-with-body \
-	--aws-sigv4 "aws:amz:us-east-1:s3" \
-	--user "${RUSTFS_ACCESS_KEY}:${RUSTFS_SECRET_KEY}" \
-	"${RUSTFS_ENDPOINT}/rustfs/admin/v5/buckets/${BUCKET_NAME}/quotaStats"
-```
-
-```json
-{
-	"name": "buckets/my-bucket/quotaStats",
-	"limitBytes": "1073741824",
-	"usageState": "MEASURED",
-	"usedBytes": "1048576"
-}
-```
-
-使用量の値は、RustFS のデータ使用量集計から得られます。統計のレスポンスを外部の課金やオーケストレーションに利用する前に、直近の変更が集計結果に反映されるまで少し待ってください。
-
-### 予定しているアップロードの容量を確認する
-
-オブジェクトを書き込まずに、64 MiB のアップロードがクォータに収まるかを確認します。
-
-```bash
-curl --fail-with-body \
-	--aws-sigv4 "aws:amz:us-east-1:s3" \
-	--user "${RUSTFS_ACCESS_KEY}:${RUSTFS_SECRET_KEY}" \
-	--request POST \
-	--header "Content-Type: application/json" \
-	--data '{"operationSize":"67108864"}' \
-	"${RUSTFS_ENDPOINT}/rustfs/admin/v5/buckets/${BUCKET_NAME}/quota:check"
-```
-
-`allowed` フィールドが、その判定結果を示します。この確認は参考情報（アドバイザリー）です。アップロードが始まる前に別の書き込みが容量を消費する可能性があるため、最終的な成否は実際のアップロード実行時に判定されます。
 
 ## 検証
 

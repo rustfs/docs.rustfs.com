@@ -166,15 +166,13 @@ RUSTFS_KMS_VAULT_CA_CERT=/data/rustfs/kms/openbao-ca.pem
 sudo systemctl restart rustfs
 ```
 
-Si la validation du backend échoue, RustFS refuse de démarrer et indique le problème exact dans le journal — voir [Dépannage](#dépannage). Une fois le serveur démarré, consultez l’état KMS dans la Console sous **SSE Settings** (paramètres SSE), ou via l’API d’administration :
+Si la validation du backend échoue, RustFS refuse de démarrer et indique le problème exact dans le journal — voir [Dépannage](#dépannage). Après le démarrage, ouvrez **Paramètres SSE** dans la Console et vérifiez le bon fonctionnement du service KMS. Vous pouvez aussi consulter son état avec `rc`.
+
+Les exemples utilisent l’[alias `rc`](/operations/rc) `local`. Indiquez l’adresse d’administration avec `--admin-endpoint`.
 
 ```bash
-curl --fail-with-body --aws-sigv4 "aws:amz:us-east-1:s3" \
-  --user "${RUSTFS_ACCESS_KEY}:${RUSTFS_SECRET_KEY}" \
-  http://localhost:9001/rustfs/admin/v5/kms
+rc admin kms status local
 ```
-
-Vérifiez `provider`, `state` et `healthy`. Un service en cours d’exécution indique `RUNNING`.
 
 ## 4. Créer une clé et sélectionner la clé par défaut
 

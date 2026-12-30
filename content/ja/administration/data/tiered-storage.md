@@ -88,22 +88,26 @@ RustFS のソースは、次のターゲット種別について、ウォーム�
 
 ## `rc` で階層を管理する
 
-[`rc`](/ja/operations/rc) をインストールして設定し、ソースデプロイに登録された階層を一覧表示します。
+以下の例では、`--admin-endpoint` で管理用アドレスを指定した [`rc` のエイリアス](/operations/rc) `local` を使用します。
 
 ```bash
 rc bucket lifecycle tier list local
 ```
 
-Console の手順で説明したのと同じ設定で、RustFS の階層を追加します。
+移行先の `TIER_ENDPOINT`、`TIER_ACCESS_KEY`、`TIER_SECRET_KEY` を設定し、移行元クラスターにティアを追加します。
 
 ```bash
 rc bucket lifecycle tier add rustfs COLDTIER local \
-  --endpoint <target-rustfs-endpoint> \
-  --access-key <your-access-key> \
-  --secret-key <your-secret-key> \
+  --endpoint "$TIER_ENDPOINT" \
+  --access-key "$TIER_ACCESS_KEY" \
+  --secret-key "$TIER_SECRET_KEY" \
   --bucket my-bucket \
   --region us-east-1
 ```
+
+移行ルールの作成、移行の確認、ローカルコピーの復元については、[ライフサイクル管理](/ja/administration/data/lifecycle-management) を参照してください。階層を変更する前に `rc bucket lifecycle tier <command> --help` を実行し、プロバイダー固有のオプションを確認します。
+
+## 階層の稼働状況を監視する
 
 階層の設定と、取得できる統計を確認します。
 
@@ -111,39 +115,9 @@ rc bucket lifecycle tier add rustfs COLDTIER local \
 rc bucket lifecycle tier info COLDTIER local
 ```
 
-残りの階層コマンドは、認証情報の更新と、階層の削除です。
-
-```bash
-rc bucket lifecycle tier edit COLDTIER local \
-  --access-key <your-access-key> \
-  --secret-key <your-secret-key>
-rc bucket lifecycle tier remove COLDTIER local
-```
-
-移行ルールの作成、移行の確認、ローカルコピーの復元については、[ライフサイクル管理](/ja/administration/data/lifecycle-management) を参照してください。階層を変更する前に `rc bucket lifecycle tier <command> --help` を実行し、プロバイダー固有のオプションを確認します。
-
-## 階層の稼働状況を監視する
-
-SigV4 で署名したリクエストと、`admin:ListTier` 権限を使い、階層の統計エンドポイントを呼び出します。
-
-```http
-GET /rustfs/admin/v5/tierStats?tier=COLDTIER HTTP/1.1
-Host: <hot-rustfs-endpoint>
-```
-
 移行の失敗は、ソースクラスターの容量と、ターゲット側の可用性とともに監視します。階層を設定すると、復元済みのローカルコピーがないオブジェクトの読み取り経路に、ターゲットのサービスとネットワーク経路が加わります。
 
 ## 階層を変更または削除する
-
-Admin API は、次の変更用ルートを公開しています。いずれも `admin:SetTier` が必要です。
-
-| 操作 | ルート |
-| --- | --- |
-| 階層を編集する | `PATCH /rustfs/admin/v5/tiers/{tier}?updateMask=source` |
-| 階層を削除する | `DELETE /rustfs/admin/v5/tiers/{tier}?etag={etag}` |
-| すべての階層を消去する | `POST /rustfs/admin/v5/tiers:clear` |
-
-編集時は現在の `name` と `etag` を送ります。一括削除時は各名前と etag を `tiers` に指定し、`confirm` を `true` にします。
 
 階層を編集または削除する前に、次を行います。
 
@@ -160,21 +134,12 @@ Admin API は、次の変更用ルートを公開しています。いずれも 
 
 :::
 
-## Admin API リファレンス
+残りの階層コマンドは、認証情報の更新と、階層の削除です。
 
-現在の RustFS では、以下の階層化ストレージ用ルートが登録されています。
-
-| メソッド | ルート | 権限 |
-| --- | --- | --- |
-| `POST` | `/rustfs/admin/v5/tiers?tierId={tier}` | `admin:SetTier` |
-| `PATCH` | `/rustfs/admin/v5/tiers/{tier}?updateMask=source` | `admin:SetTier` |
-| `DELETE` | `/rustfs/admin/v5/tiers/{tier}?etag={etag}` | `admin:SetTier` |
-| `POST` | `/rustfs/admin/v5/tiers:clear` | `admin:SetTier` |
-| `GET` | `/rustfs/admin/v5/tiers`（設定の一覧） | `admin:ListTier` |
-| `POST` | `/rustfs/admin/v5/tiers/{tier}:verify`（接続の確認） | `admin:ListTier` |
-| `GET` | `/rustfs/admin/v5/tierStats`（統計の読み取り） | `admin:ListTier` |
-
-Admin API のリクエストには、すべて SigV4 認証が必要です。これらのルートは管理用インターフェースであり、通常の S3 バケット操作ではありません。
+```bash
+rc bucket lifecycle tier edit --help
+rc bucket lifecycle tier remove --help
+```
 
 ## 次のステップ
 

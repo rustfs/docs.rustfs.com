@@ -112,17 +112,17 @@ Behavior details:
 
 ## Post-start verification
 
-Read-only admin checks:
+On the RustFS host, create a local alias with [`rc`](/operations/rc). Enter your credentials at the prompts. For remote access, use the HTTPS addresses of your deployment and restrict the management listener to a trusted network.
 
-```text
-GET /rustfs/admin/v5/pools?view=OPERATIONS
-GET /rustfs/admin/v5/pools/{pool}
-GET /rustfs/admin/v5/decommissions?pool=pools%2F{pool}
-GET /rustfs/admin/v5/clusterSnapshot
-GET /rustfs/admin/v5/runtimeCapabilities
+```bash
+rc alias set local http://localhost:9000 --admin-endpoint http://localhost:9001
+rc admin info cluster local
+rc admin capabilities local
+rc admin pool list local
+rc admin pool status local 0 --by-id
 ```
 
-Use the management port. Take the pool name from `pools[].name` and URL-encode it in query parameters. Keep `snapshotEtag` for decommission requests.
+With `--by-id`, pool numbers start at zero. Check the list first and substitute the ID of the pool you want to inspect.
 
 Confirm: pool count, endpoints per pool, set count and width per pool, local versus remote endpoints, and no topology mismatch.
 
@@ -142,15 +142,15 @@ Adding a pool does not add parity to existing objects and does not copy anything
 
 ## Rebalance
 
-Rebalance redistributes objects across pools by usage. Preconditions: more than one pool (a single pool returns `NotImplemented`), no decommission running or conflicting, and no query string on `start` or `stop`.
+Rebalance redistributes objects across pools according to usage. It requires multiple pools and cannot run during decommissioning. Check the current status before starting or stopping a job.
 
-```text
-POST /rustfs/admin/v5/cluster:startRebalance
-GET /rustfs/admin/v5/rebalance
-POST /rustfs/admin/v5/operations/{operation}:cancel
+```bash
+rc admin rebalance status local
+rc admin rebalance start --help
+rc admin rebalance stop --help
 ```
 
-Start with a JSON body such as `{"requestId":"<uuid>"}`. Track `state` and `pools` on `rebalance`. Use the returned `operation` resource when cancelling.
+Status reports per-pool `id`, `status`, `stopping`, `used`, `lastError`, `cleanupWarnings`, and `progress` (objects, versions, bytes, remaining buckets, current bucket and object, elapsed, ETA), plus `stoppedAt` and stop-propagation fields.
 
 Start propagates an admission fence and worker state to peers; a propagation failure rolls back to a terminal state and reports any peer that did not roll back. Stop closes admission, stops local and remote workers, and persists the stopped state. Treat a rebalance as finished only when no pool is active or stopping, `lastError` is empty or explained, `cleanupWarnings` are understood, stop propagation has completed, and migrated objects can be read from their new pool. Per-pool state lives in `rebalance.bin`; never delete it to unblock a run. See [Data Rebalancing](./scaling/data-rebalancing.md) for the walkthrough.
 
@@ -158,15 +158,12 @@ Start propagates an admission fence and worker state to peers; a propagation fai
 
 Decommissioning is supported only on multi-pool, non-legacy (ellipsis) deployments; all other deployments return `NotImplemented`. A rebalance in progress blocks start.
 
-```text
-GET /rustfs/admin/v5/pools?view=OPERATIONS
-POST /rustfs/admin/v5/decommissions?requestId={uuid}
-GET /rustfs/admin/v5/decommissions
-POST /rustfs/admin/v5/decommissions/{decommission}:cancel
-POST /rustfs/admin/v5/decommissions/{decommission}:clear
+```bash
+rc admin decommission status local
+rc admin decommission start --help
+rc admin decommission cancel --help
+rc admin decommission clear --help
 ```
-
-Start with `{"pools":["pools/<id>"],"etag":"<snapshotEtag>"}`. For cancel or clear, use the returned decommission name and send its latest `etag` in the JSON body.
 
 - Targets are validated as a batch before anything is persisted: unknown, duplicate, active, queued, or completed targets are rejected; failed or canceled targets must be cleared first unless they hold unresolved listing entries, in which case a new start is the retry path.
 - Entry states: `queued` → `active` → `completed`, `failed`, or `canceled`, persisted in `pool.bin`. Startup resumes non-terminal entries and skips terminal predecessors.
@@ -178,22 +175,15 @@ See [Storage Pool Decommission](./scaling/storage-pool-decommission.md) for the 
 
 ## Heal and drive replacement
 
-### Admin heal
+### Check and plan a heal
 
-```text
-POST /rustfs/admin/v5/healJobs?requestId={uuid}
-GET /rustfs/admin/v5/healJobs/{job}
-POST /rustfs/admin/v5/healJobs/{job}:cancel
-GET /rustfs/admin/v5/backgroundHeal
-GET /rustfs/admin/v5/replacementRecovery
+Check for an active task first. Review the scope in `start --help` and use `--dry-run` to preview the work before making repairs.
+
+```bash
+rc admin heal status local
+rc admin heal start --help
+rc admin heal stop --help
 ```
-
-Select the scope with `bucket` and `prefix`. Put scan settings in `options`, for example `{"bucket":"photos","prefix":"2026/","options":{"recursive":true,"dryRun":true}}`.
-
-- A root heal must set `recursive=true` or specify both `pool` and `set`; a bucket heal without a prefix is always recursive, and a prefix heal honors `recursive`.
-- `readRepair=true` is rejected with `InvalidArgument`.
-- Omit `nolock` or set it to `false`.
-- Use the returned `name` to poll the job. Cancel with its current `etag`. If the start response is lost, repeat the same request with the same `requestId`.
 
 Heal selects the authoritative version from quorum metadata and refuses to run when more shards are missing than parity can rebuild or when the stored geometry does not match the set. It shares the `(bucket, object)` lock with PUT, delete, multipart complete, and data movement.
 
@@ -201,8 +191,8 @@ Heal selects the authoritative version from quorum metadata and refuses to run w
 
 1. Confirm the affected set still meets read quorum for its objects (impossible at `EC:0`) and record pool index, set index, slot, and the failed disk's UUID from the pool status.
 2. Replace the drive at the **same** endpoint and mount path with an empty filesystem owned by RustFS. Do not copy the old drive's directories; a copied `format.json` claims an identity the set already tracks.
-3. Bring the node back. The empty drive is not a format-quorum member, so its slot stays offline until the erasure-set heal task writes the format into the original slot and rebuilds the shards — through the recorded automatic replacement intent when startup or the disk scanner observes a changed mount identity, or through an admin erasure-set heal (`POST /rustfs/admin/v5/healJobs` with `options.pool` and `options.set`).
-4. Watch `GET /rustfs/admin/v5/replacementRecovery`, background heal status, disk health, and bitrot counters. An `idle` queue or a readable object is not proof of completion.
+3. Restart the node. The replacement drive stays offline until RustFS restores the format in its original slot and rebuilds the shards.
+4. Check `rc admin info disk local --offline` and `rc admin heal status local`. An idle queue alone does not prove that the drive has recovered.
 5. The replacement is done when recovery reports `completed` for that instance and sampled objects have `xl.meta` and parts on the new drive.
 
 If a set has lost more drives than its parity, heal cannot rebuild; recover from replication, a remote tier, or backup. See [Node Healing](./high-availability/node-healing.md) for the broader healing model.
@@ -210,7 +200,7 @@ If a set has lost more drives than its parity, heal cannot rebuild; recover from
 ## Restart and recovery
 
 - **Ordinary restart.** No topology change in flight, identical arguments on every node, one node at a time. Startup reloads pool metadata, `rebalance.bin`, the decommission queue, and heal recovery records, and resumes workers by leader and owner rules.
-- **Rebalance.** Read `/rustfs/admin/v5/rebalance` first. Handle active or stopping pools, `lastError`, cleanup warnings, and stop propagation before deciding to stop or restart. Do not delete `rebalance.bin`.
+- **Rebalance.** Read `rc admin rebalance status local` first. Handle active or stopping pools, `lastError`, cleanup warnings, and stop propagation before deciding to stop or restart. Do not delete `rebalance.bin`.
 - **Decommission.** Non-terminal entries resume; failed and canceled entries survive restarts until cleared or retried through the allowed path.
 - **Root heal.** A graceful shutdown persists an unfinished cluster heal as `root-heal-<task-id>.json` under `.rustfs.sys` and replays it with the same task ID. Invalid, oversized, or unsupported records move to quarantine prefixes and are skipped with a log line until an operator repairs them. Do not delete quarantine markers or reuse a task ID.
 - **Unclean shutdown.** When the previous run left its marker behind, the heal manager enqueues a full erasure-set heal for every local set; graceful shutdown clears the marker.
@@ -221,8 +211,8 @@ If a set has lost more drives than its parity, heal cannot rebuild; recover from
 |---|---|---|---|
 | PUT, DELETE, multipart complete | Object lock | Source pool rejects new object writes | Never bypass the pool fence |
 | Decommission | Rejected while rebalance runs | Serial queue | Leader-only mutation |
-| Rebalance | Multi-pool only | Rejected while decommission runs or conflicts | No query parameters |
-| Admin heal | Object lock | Repairs data, never changes decommission state | `nolock=false` |
+| Rebalance | Multi-pool only | Rejected while decommission runs or conflicts | Check pool status first |
+| Admin heal | Object lock | Repairs data, never changes decommission state | Check the repair scope |
 | Drive replacement | Cannot change the layout | Avoid on a source pool mid-decommission | Same slot, empty drive |
 
 :::warning[Prohibited operational actions]
@@ -237,42 +227,6 @@ Do not change launch endpoints while rebalance or decommission runs; do not dele
 - **After rebalance**: no pool active or stopping; `lastError` empty or explained; `cleanupWarnings` handled; stop propagation complete; migrated objects readable.
 - **After decommission**: status `completed`; other entries handled by policy; source pool rejects new writes; free versions, tier ownership, and listing entries converged; launch arguments updated on every node before drives are detached.
 - **After heal or replacement**: replacement recovery `completed`; slot and UUID correct; heal queue drained; no growing bitrot count; sampled current and historical versions readable; no leftover temporary directories.
-
-## rc command mapping
-
-`rc` is the RustFS CLI (see [CLI Client (rc)](./rc.mdx)); its `expand` group is an alias of `rebalance` — there is no server-side expand API. The flags below are the most common; check `rc admin <group> --help` for your installed version.
-
-```bash
-rc alias set local http://localhost:9000 <your-access-key> <your-secret-key>
-rc ping local
-rc ready local --timeout 2
-rc admin info cluster local
-rc admin info disk local --offline
-rc admin pool list local
-rc admin pool status local 0 --by-id
-rc admin rebalance start local
-rc admin rebalance status local
-rc admin rebalance stop local
-rc admin decommission start local '/data/pool1/disk{1...4}'
-rc admin decommission status local 1 --by-id
-rc admin decommission cancel local 1 --by-id
-rc admin decommission clear local 1 --by-id
-rc admin heal start local --scan-mode deep
-rc admin heal start local --bucket logs --prefix 2026/ --scan-mode deep
-rc admin heal status local --client-token <TOKEN_FROM_START>
-rc admin heal stop local --client-token <TOKEN_FROM_START>
-```
-
-| `rc` command | Server route |
-|---|---|
-| `rc ping` / `rc ready` | `GET /health` / `GET /health/ready` |
-| `rc admin pool list` / `status` | `GET /rustfs/admin/v5/pools` / `GET /rustfs/admin/v5/pools/{pool}` |
-| `rc admin rebalance …` (alias `expand`) | `POST /rustfs/admin/v5/cluster:startRebalance` / `GET /rustfs/admin/v5/rebalance` / `POST /rustfs/admin/v5/operations/{operation}:cancel` |
-| `rc admin decommission start` / `cancel` / `clear` | `POST /rustfs/admin/v5/decommissions` / `POST /rustfs/admin/v5/decommissions/{decommission}:cancel` / `POST /rustfs/admin/v5/decommissions/{decommission}:clear` |
-| `rc admin decommission status` | `GET /rustfs/admin/v5/decommissions` |
-| `rc admin heal start` / `status` / `stop` | `POST /rustfs/admin/v5/healJobs` / `GET /rustfs/admin/v5/healJobs/{job}` / `POST /rustfs/admin/v5/healJobs/{job}:cancel` / `GET /rustfs/admin/v5/backgroundHeal` |
-
-`rc admin heal start` exposes `--bucket`, `--prefix`, `--scan-mode`, `--remove`, `--recreate`, and `--dry-run`; it does not expose `nolock`, `forceStart`, `forceStop`, `pool`, or `set`. There is no `rc` command for replacement recovery; call `GET /rustfs/admin/v5/replacementRecovery` directly.
 
 ## References
 

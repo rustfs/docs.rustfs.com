@@ -15,37 +15,14 @@ RustFS には、既存のアイデンティティから派生した認証情報�
 
 サービスアカウントは `AssumeRole` を呼び出せず、サービスアカウントのアクセスキーを通常の IAM ユーザーに変換することもできません。
 
-Console では、サービスアカウントを **Access Keys**（アクセスキー）のページで管理します。手順は[アクセスキーの管理](./access-token.md)を参照してください。管理 API は次のエンドポイントを提供します。
+Console の [**アクセスキー**](./access-token.md) で自分のアカウント用のキーを作成し、必要に応じて有効期限とポリシーを設定します。表示されたシークレットはすぐにシークレット管理ツールに保存してください。他のユーザーのキーを作成するには管理権限が必要です。
 
-| 操作 | メソッドとパス | 備考 |
-| --- | --- | --- |
-| サービスアカウントの作成 | `POST /rustfs/admin/v5/serviceAccounts` / `POST /rustfs/admin/v5/serviceAccounts:issue` | `parent` = `users/alice` |
-| サービスアカウントの一覧 | `GET /rustfs/admin/v5/serviceAccounts?parent=users%2Falice` | 別のユーザーのアカウントを一覧表示する場合は `admin:ListServiceAccounts` が必要です。 |
-| アクセスキーの一括一覧 | `POST /rustfs/admin/v5/accessKeys:search` | `provider`, `principals`, `kind` |
-| サービスアカウントの詳細 | `GET /rustfs/admin/v5/serviceAccounts/{key}` | 名前、説明、親、有効期限、セッションポリシーを返します（継承時は `impliedPolicy: true`）。 |
-| 一時アカウントの詳細 | `GET /rustfs/admin/v5/temporaryAccounts/{key}` | STS が発行したキー向けです。 |
-| アクセスキーの詳細 | `GET /rustfs/admin/v5/accessKeys/{key}` | ユーザー、サービスアカウント、STS キーを横断して検索します。 |
-| サービスアカウントの更新 | `PATCH /rustfs/admin/v5/serviceAccounts/{key}?updateMask=displayName` / `POST /rustfs/admin/v5/serviceAccounts/{key}:rotateSecret` | PATCH `name`, `etag`, `displayName` |
-| サービスアカウントの削除 | `DELETE /rustfs/admin/v5/serviceAccounts/{key}?etag={etag}` | `etag` |
+以下の例では、`--admin-endpoint` で管理用アドレスを指定した [`rc` のエイリアス](/operations/rc) `local` を使用します。
 
-`POST /rustfs/admin/v5/serviceAccounts`
-
-```json
-{
-  "parent": "users/alice",
-  "accessKey": "myserviceaccount",
-  "secretKey": "<secret-key>",
-  "displayName": "ci-pipeline",
-  "description": "Key used by CI",
-  "expireTime": "2030-01-01T00:00:00Z"
-}
+```bash
+rc admin service-account ls local
+rc admin service-account create --help
 ```
-
-:::note
-
-作成時に `secretKey` を指定します。自動生成する場合は `:issue` に `parent` を渡し、両方のキーを省略します。`policy` を省略すると親のポリシーを継承します。
-
-:::
 
 ## STS の一時認証情報
 

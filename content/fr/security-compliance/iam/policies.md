@@ -7,22 +7,22 @@ Cette page couvre l’administration IAM au quotidien : création d’utilisat
 
 ## Prérequis
 
-- Installez [`rc`](/fr/operations/rc) avant d’utiliser les commandes d’administration RustFS.
-- Configurez un alias avec des identifiants autorisés à effectuer les actions `admin:*` correspondantes.
+Connectez-vous avec un compte autorisé à gérer les utilisateurs, les groupes ou les stratégies concernés. Accordez uniquement les droits nécessaires à chaque tâche.
+
+Sur l’hôte RustFS, créez un alias local avec [`rc`](/operations/rc). Saisissez vos identifiants à l’invite. Pour un accès distant, utilisez les adresses HTTPS de votre déploiement et limitez le port d’administration à un réseau de confiance.
+
+```bash
+rc alias set local http://localhost:9000 --admin-endpoint http://localhost:9001
+```
 
 ## Gérer les utilisateurs
 
-Les utilisateurs se gèrent depuis la Console (section **Identity** de la navigation de gauche), avec `rc admin` ou via l’API REST d’administration. Les points de terminaison d’administration natifs se trouvent sous le préfixe `/rustfs/admin/v5`. Les requêtes doivent être signées (AWS Signature V4) par un identifiant dont les politiques autorisent l’action `admin:*` correspondante.
+Dans la Console, ouvrez **Utilisateurs** pour créer un utilisateur ou modifier son état. Affichez ensuite la liste et les détails du compte en remplaçant `alice` par le nom choisi.
 
-| Opération | Méthode et chemin | Remarques |
-| --- | --- | --- |
-| Créer ou mettre à jour un utilisateur | `POST /rustfs/admin/v5/users?userId={user}` / `POST /rustfs/admin/v5/users/{user}:resetSecret` | `{"secretKey":"<secret>"}` / `{"newSecretKey":"<secret>","etag":"<etag>"}` |
-| Lister les utilisateurs | `GET /rustfs/admin/v5/users` | Exige `admin:ListUsers`. |
-| Détail d’un utilisateur | `GET /rustfs/admin/v5/users/{user}` | Exige `admin:GetUser`. |
-| Activer ou désactiver un utilisateur | `POST /rustfs/admin/v5/users/{user}:enable` / `POST /rustfs/admin/v5/users/{user}:disable` | `{"etag":"<etag>"}` · Vous ne pouvez pas modifier l’état de l’identifiant qui effectue l’appel. |
-| Supprimer un utilisateur | `DELETE /rustfs/admin/v5/users/{user}?etag={etag}` | Exige `admin:DeleteUser`. |
-| Exporter les données IAM | `POST /rustfs/admin/v5/iamExports` | `include` → `Operation` |
-| Importer les données IAM | `POST /rustfs/admin/v5/iamImports` | `upload`, `validateOnly`, `planId` → `Operation` |
+```bash
+rc admin user ls local
+rc admin user info local alice
+```
 
 :::note
 
@@ -32,46 +32,31 @@ Un nom d’utilisateur (clé d’accès) ne doit pas contenir d’espace et ne p
 
 ## Gérer les groupes
 
-Les groupes rassemblent des utilisateurs afin qu’une seule association de politique couvre tous les membres. L’appartenance et l’état d’un groupe se gèrent avec ces points de terminaison (la Console propose les équivalents sous **Identity**) :
+Dans **Groupes**, créez un groupe et sélectionnez ses membres. Les stratégies du groupe s’appliquent à tous ses membres. Le compte racine et les identités STS temporaires ne peuvent pas rejoindre un groupe. Retirez tous les membres avant de supprimer le groupe.
 
-| Opération | Méthode et chemin | Remarques |
-| --- | --- | --- |
-| Lister les groupes | `GET /rustfs/admin/v5/groups` | Exige `admin:ListGroups`. |
-| Détail d’un groupe | `GET /rustfs/admin/v5/groups/{group}` | Exige `admin:GetGroup`. |
-| Ajouter ou retirer des membres | `POST /rustfs/admin/v5/groups?groupId={group}` / `POST /rustfs/admin/v5/groups/{group}:addMembers` / `POST /rustfs/admin/v5/groups/{group}:removeMembers` | `members` · `etag` (`addMembers`, `removeMembers`) |
-| Activer ou désactiver un groupe | `POST /rustfs/admin/v5/groups/{group}:enable` / `POST /rustfs/admin/v5/groups/{group}:disable` | `{"etag":"<etag>"}` · Exige `admin:EnableGroup` / `admin:DisableGroup`. |
-| Supprimer un groupe | `DELETE /rustfs/admin/v5/groups/{group}?etag={etag}` | Échoue tant que le groupe contient encore des membres. |
-
-Corps de mise à jour de l’appartenance :
-
-```json
-{
-  "etag": "<etag>",
-  "members": ["users/alice", "users/bob"]
-}
+```bash
+rc admin group ls local
+rc admin group info local developers
 ```
-
-Lisez le `etag` du groupe avant de modifier les membres. Les utilisateurs temporaires et le compte racine ne peuvent pas rejoindre un groupe.
 
 ## Associer des politiques
 
-Une association relie une politique nommée à un utilisateur ou à un groupe :
+Vérifiez la stratégie avant de l’associer. Cet exemple ajoute `readonly` à `alice` et affiche les associations. Pour cibler un groupe, remplacez `--user alice` par `--group developers`.
 
-| Opération | Méthode et chemin | Remarques |
-| --- | --- | --- |
-| Définir la politique d’un utilisateur ou d’un groupe | `POST /rustfs/admin/v5/policyBindings:replace` | `principal`, `policies`, `etag` |
-| Associer des politiques | `POST /rustfs/admin/v5/policyBindings:attach` | `{"principal":"users/alice","policies":["policies/readonly"],"etag":"<etag>"}` |
-| Dissocier des politiques | `POST /rustfs/admin/v5/policyBindings:detach` | `principal`, `policies`, `etag` |
-| Lister les associations de politiques | `POST /rustfs/admin/v5/policyBindings:search` | Indique quels utilisateurs et groupes possèdent quelles politiques. |
+```bash
+rc admin policy info local readonly
+rc admin policy attach local readonly --user alice
+rc admin policy entities local
+```
 
 ## Gérer les documents de politique
 
-| Opération | Méthode et chemin | Remarques |
-| --- | --- | --- |
-| Lister les politiques | `GET /rustfs/admin/v5/policies` | Le détail exige le périmètre `admin:GetPolicy`. |
-| Détail d’une politique | `GET /rustfs/admin/v5/policies/{policy}` | Renvoie le document JSON. |
-| Créer ou remplacer une politique | `POST /rustfs/admin/v5/policies?policyId={policy}` / `PATCH /rustfs/admin/v5/policies/{policy}?updateMask=document` | `document` · PATCH `name`, `etag`, `document` |
-| Supprimer une politique | `DELETE /rustfs/admin/v5/policies/{policy}?etag={etag}` | Exige `admin:DeletePolicy`. |
+Ouvrez **Politiques** dans la Console pour consulter une stratégie ou en créer une à partir d’un document JSON. Vérifiez les actions et les ressources des exemples avant d’enregistrer. Utilisez `rc` pour afficher les stratégies et consulter l’aide sur le chargement d’un fichier local.
+
+```bash
+rc admin policy ls local
+rc admin policy create --help
+```
 
 ## Format du document de politique [#policy-document-format]
 

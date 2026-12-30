@@ -202,7 +202,7 @@ Additional verified metric names exist whose type/label details are not document
 
 :::note[Per-disk capacity and health]
 
-Per-disk usage and disk online/offline state are currently surfaced through the Console and the admin API (server/storage info), not as dedicated OTLP metrics. For a per-disk watermark alert, poll the admin API from your own exporter or monitor the Console dashboard.
+Per-drive usage and availability are not dedicated OTLP metrics. Check the Console dashboard or collect `rc admin info cluster local --json` with a configured [alias](/operations/rc) for disk alerts.
 
 :::
 

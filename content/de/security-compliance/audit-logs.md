@@ -68,7 +68,7 @@ RustFS verteilt jeden Audit-Datensatz an alle aktivierten Ziele. Ein Fehler in e
 
 :::note[Über Umgebungsvariablen verwaltete Ziele]
 
-Ein Ziel, das durch Umgebungsvariablen definiert ist, lässt sich nicht über die Console oder die Admin-API bearbeiten oder entfernen. Ändern Sie stattdessen seine Umgebungsvariablen und starten Sie RustFS neu. Definieren Sie dasselbe Ziel nicht gleichzeitig über Umgebungsvariablen und über die persistierte Konfiguration.
+Ein Ziel, das durch Umgebungsvariablen definiert ist, lässt sich nicht über die Console oder `rc` bearbeiten oder entfernen. Ändern Sie stattdessen seine Umgebungsvariablen und starten Sie RustFS neu. Definieren Sie dasselbe Ziel nicht gleichzeitig über Umgebungsvariablen und über die persistierte Konfiguration.
 
 :::
 

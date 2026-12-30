@@ -112,17 +112,17 @@ delete markers   = N/2 + 1      (majority, both write and vote)
 
 ## 起動後の検証
 
-読み取り専用の管理 API による確認項目は次のとおりです。
+RustFS ホスト上で [`rc`](/operations/rc) を使ってローカルのエイリアスを作成し、プロンプトに従って認証情報を入力します。リモートから接続する場合は環境に合わせて両方のアドレスを HTTPS に変更し、管理ポートへのアクセスを信頼できるネットワークに限定してください。
 
-```text
-GET /rustfs/admin/v5/pools?view=OPERATIONS
-GET /rustfs/admin/v5/pools/{pool}
-GET /rustfs/admin/v5/decommissions?pool=pools%2F{pool}
-GET /rustfs/admin/v5/clusterSnapshot
-GET /rustfs/admin/v5/runtimeCapabilities
+```bash
+rc alias set local http://localhost:9000 --admin-endpoint http://localhost:9001
+rc admin info cluster local
+rc admin capabilities local
+rc admin pool list local
+rc admin pool status local 0 --by-id
 ```
 
-管理ポートを使用します。`pools[].name` のリソース名はクエリで URL エンコードしてください。廃止処理に備えて `snapshotEtag` を保持します。
+`--by-id` を使う場合、プール番号は 0 から始まります。一覧を確認し、`0` を目的のプール ID に置き換えます。
 
 プール数、プールごとのエンドポイント、プールごとのセット数と幅、ローカルおよびリモートのエンドポイント、さらにトポロジの不一致がないことを確認します。
 
@@ -142,15 +142,15 @@ GET /rustfs/admin/v5/runtimeCapabilities
 
 ## リバランス
 
-リバランスは、使用量に基づいてオブジェクトをプール間で再配置します。前提は、プールが複数あること（単一プールは `NotImplemented` を返す）、実行中または競合するデコミッションがないこと、`start` と `stop` にクエリ文字列がないことです。
+リバランスは使用量に応じて複数のプール間でオブジェクトを再配置します。プールの廃止処理中は実行できません。開始または停止する前に状態を確認します。
 
-```text
-POST /rustfs/admin/v5/cluster:startRebalance
-GET /rustfs/admin/v5/rebalance
-POST /rustfs/admin/v5/operations/{operation}:cancel
+```bash
+rc admin rebalance status local
+rc admin rebalance start --help
+rc admin rebalance stop --help
 ```
 
-開始時の JSON 本文には `{"requestId":"<uuid>"}` を指定できます。`rebalance` の `state` と `pools` を確認し、キャンセルには返された `operation` を使用します。
+状態は、プールごとに `id`、`status`、`stopping`、`used`、`lastError`、`cleanupWarnings`、`progress`（オブジェクト数、バージョン数、バイト数、残りのバケット、現在のバケットとオブジェクト、経過時間、ETA）を報告します。加えて `stoppedAt` と、停止伝播のフィールドも報告します。
 
 開始時は、新規受付を制御するフェンスとワーカー状態をピアへ伝播します。伝播に失敗すると終端状態へロールバックし、ロールバックできなかったピアを報告します。停止時は受付を閉じ、ローカルとリモートのワーカーを止め、停止状態を永続化します。リバランスを完了と見なしてよいのは、active または stopping のプールがなく、`lastError` が空か説明済みで、`cleanupWarnings` の内容を把握し、停止伝播が完了し、移行したオブジェクトを新しいプールから読めるときだけです。プールごとの状態は `rebalance.bin` に保存されます。処理を進めるために削除してはなりません。手順は [データリバランス](./scaling/data-rebalancing.md) を参照してください。
 
@@ -158,15 +158,12 @@ POST /rustfs/admin/v5/operations/{operation}:cancel
 
 運用上の要点として、対応しているのはマルチプールかつ非レガシー（省略記号を使う）デプロイのみです。それ以外は `NotImplemented` を返します。実行中のリバランスがあると、デコミッションの開始はブロックされます。
 
-```text
-GET /rustfs/admin/v5/pools?view=OPERATIONS
-POST /rustfs/admin/v5/decommissions?requestId={uuid}
-GET /rustfs/admin/v5/decommissions
-POST /rustfs/admin/v5/decommissions/{decommission}:cancel
-POST /rustfs/admin/v5/decommissions/{decommission}:clear
+```bash
+rc admin decommission status local
+rc admin decommission start --help
+rc admin decommission cancel --help
+rc admin decommission clear --help
 ```
-
-開始時に `{"pools":["pools/<id>"],"etag":"<snapshotEtag>"}` を送ります。キャンセルとクリアには廃止タスク名を使い、JSON 本文に最新の `etag` を指定します。
 
 - ターゲットは、何も永続化する前にまとめて検証されます。未知、重複、active、queued、completed のターゲットは拒否されます。failed または canceled のターゲットは、先にクリアする必要があります。未解決の一覧エントリを持っている場合は、新たに開始することが再試行の経路です。
 - エントリの状態は `queued` → `active` → `completed`、`failed`、または `canceled` で、`pool.bin` に永続化されます。起動時は非終端のエントリを再開し、終端になっている先行エントリはスキップします。
@@ -178,22 +175,15 @@ POST /rustfs/admin/v5/decommissions/{decommission}:clear
 
 ## データ修復とドライブ交換
 
-### 管理 heal
+### 修復の確認と計画
 
-```text
-POST /rustfs/admin/v5/healJobs?requestId={uuid}
-GET /rustfs/admin/v5/healJobs/{job}
-POST /rustfs/admin/v5/healJobs/{job}:cancel
-GET /rustfs/admin/v5/backgroundHeal
-GET /rustfs/admin/v5/replacementRecovery
+まず実行中のタスクを確認します。`start --help` で対象範囲を確認し、修復前に `--dry-run` で処理内容を確認します。
+
+```bash
+rc admin heal status local
+rc admin heal start --help
+rc admin heal stop --help
 ```
-
-`bucket` と `prefix` で範囲を選び、`options` でスキャン設定を指定します。例 `{"bucket":"photos","prefix":"2026/","options":{"recursive":true,"dryRun":true}}`。
-
-- ルート heal は `recursive=true` を指定するか、`pool` と `set` の両方を指定する必要があります。プレフィックスのないバケット heal は常に再帰的です。プレフィックス heal は `recursive` に従います。
-- `readRepair=true` は `InvalidArgument` で拒否されます。
-- `nolock` は省略するか `false` にします。
-- 返された `name` で状態を確認し、最新の `etag` でキャンセルします。応答を受け取れなかった場合は同じ `requestId` で同じリクエストを再送します。
 
 データ修復は、クォーラムのメタデータから正規のバージョンを選び、欠落シャードがパリティで再構築できる数を超える場合、または保存されている幾何構成がセットと一致しない場合は拒否します。`(bucket, object)` のロックを、PUT、削除、マルチパート完了、データ移動と共有します。
 
@@ -201,8 +191,8 @@ GET /rustfs/admin/v5/replacementRecovery
 
 1. 影響を受けるセットが、そのオブジェクトの読み取りクォーラムをまだ満たしていることを確認します（`EC:0` では不可能です）。プールの状態から、プールのインデックス、セットのインデックス、スロット、障害ディスクの UUID を記録します。
 2. **同じ**エンドポイントとマウントパスで、RustFS が所有する空のファイルシステムにドライブを交換します。古いドライブのディレクトリをコピーしてはなりません。コピーした `format.json` には、セットがすでに追跡しているドライブ識別子が含まれてしまうためです。
-3. ノードを復帰させます。空のドライブはフォーマットクォーラムのメンバーではないため、イレイジャーセットの heal タスクが元のスロットへフォーマットを書き、シャードを再構築するまで、そのスロットはオフラインのままです。再構築は、起動時またはディスクスキャナーがマウント識別情報の変化を検知した際に記録される自動交換インテント、または管理用のイレイジャーセット heal（`options.pool` と `options.set` を指定した `POST /rustfs/admin/v5/healJobs`）によって実行されます。
-4. `GET /rustfs/admin/v5/replacementRecovery`、バックグラウンド heal の状態、ディスクの健全性、ビットロットカウンターを監視します。キューが `idle` であることや、オブジェクトが読めることは、完了の証明にはなりません。
+3. ノードを再起動します。元のスロットで RustFS がフォーマットを復元し、シャードを再構築するまで交換用ドライブはオフラインのままです。
+4. `rc admin info disk local --offline` と `rc admin heal status local` で状態を確認します。キューが空でも復旧が完了したとは限りません。
 5. 交換が完了するのは、そのインスタンスについてリカバリが `completed` を報告し、サンプリングしたオブジェクトの `xl.meta` とパートが新しいドライブ上に確認できたときです。
 
 セットが失ったドライブ数がパリティを超えている場合、データ修復では再構築できません。レプリケーション、リモートティア、またはバックアップから復旧します。より広いデータ修復のモデルは [ノードのデータ修復](./high-availability/node-healing.md) を参照してください。
@@ -210,7 +200,7 @@ GET /rustfs/admin/v5/replacementRecovery
 ## 再起動と復旧
 
 - **通常の再起動**: 進行中のトポロジ変更はなく、すべてのノードで引数は同一で、一度に 1 ノードずつ再起動します。起動時にプールメタデータ、`rebalance.bin`、デコミッションキュー、heal の復旧レコードを読み込み、リーダーと所有者の規則に従ってワーカーを再開します。
-- **リバランス**: まず `/rustfs/admin/v5/rebalance` を確認します。停止するか再起動するかを判断する前に、active または stopping のプール、`lastError`、クリーンアップ警告、停止伝播を確認し対処します。`rebalance.bin` は削除しないでください。
+- **リバランス**: まず `rc admin rebalance status local` を確認します。停止するか再起動するかを判断する前に、active または stopping のプール、`lastError`、クリーンアップ警告、停止伝播を確認し対処します。`rebalance.bin` は削除しないでください。
 - **デコミッション**: 未完了（非終端）のエントリは再開されます。failed と canceled のエントリは、クリアされるか、許可された経路で再試行されるまで再起動をまたいで残ります。
 - **ルート heal**: 正常なシャットダウンは、未完了のクラスター heal を `.rustfs.sys` 以下の `root-heal-<task-id>.json` として永続化し、同じタスク ID で再実行します。無効、サイズ超過、または未対応のレコードは隔離用プレフィックスへ移され、運用担当者が修復するまでログを出してスキップされます。隔離マーカーを削除したり、タスク ID を再利用したりしてはなりません。
 - **異常なシャットダウン**: 前回の実行がマーカーを残している場合、heal マネージャーはローカルのすべてのセットに対して、イレイジャーセット全体の heal をキューに入れます。正常なシャットダウンではマーカーが消去されます。
@@ -221,8 +211,8 @@ GET /rustfs/admin/v5/replacementRecovery
 |---|---|---|---|
 | PUT、DELETE、マルチパート完了 | オブジェクトロックで制御 | ソースプールは新規書き込みの確定を拒否 | プールのフェンスを回避しない |
 | デコミッション | リバランス実行中は拒否 | 直列キュー | 変更はリーダーのみ |
-| リバランス | マルチプールのみ | デコミッション実行中または競合時は拒否 | クエリパラメーター不可 |
-| 管理 heal | オブジェクトロックで制御 | データを修復（デコミッション状態は不変） | `nolock=false` |
+| リバランス | マルチプールのみ | デコミッション実行中または競合時は拒否 | 先にプールの状態を確認 |
+| 管理 heal | オブジェクトロックで制御 | データを修復（デコミッション状態は不変） | 修復範囲を確認 |
 | ドライブ交換 | レイアウト変更不可 | デコミッション途中のソースプールでは回避 | 同一スロットに空ドライブを配置 |
 
 :::warning[禁止事項]
@@ -237,42 +227,6 @@ GET /rustfs/admin/v5/replacementRecovery
 - **リバランスのあと**: active または stopping のプールがないこと。`lastError` が空か説明済みであること。`cleanupWarnings` を処理済みであること。停止伝播が完了していること。移行したオブジェクトが読めること。
 - **デコミッションのあと**: 状態が `completed` であること。他のエントリが方針どおりに処理されていること。ソースプールが新規の書き込みを拒否すること。解放されたバージョン、ティアの所有権、一覧エントリが収束していること。ドライブを切り離す前に、すべてのノードで起動引数を更新していること。
 - **データ修復または交換のあと**: 交換リカバリが `completed` であること。スロットと UUID が正しいこと。heal キューが空であること。ビットロット数が増えていないこと。サンプリングした現行バージョンと過去バージョンが読めること。一時ディレクトリが残っていないこと。
-
-## rc コマンドの対応
-
-`rc` は RustFS の CLI です（[CLI クライアント（rc）](./rc.mdx) を参照）。`expand` グループは `rebalance` のエイリアスです。サーバー側の expand API はありません。以下はよく使うフラグの例です。インストール済みバージョンでの仕様は `rc admin <group> --help` で確認してください。
-
-```bash
-rc alias set local http://localhost:9000 <your-access-key> <your-secret-key>
-rc ping local
-rc ready local --timeout 2
-rc admin info cluster local
-rc admin info disk local --offline
-rc admin pool list local
-rc admin pool status local 0 --by-id
-rc admin rebalance start local
-rc admin rebalance status local
-rc admin rebalance stop local
-rc admin decommission start local '/data/pool1/disk{1...4}'
-rc admin decommission status local 1 --by-id
-rc admin decommission cancel local 1 --by-id
-rc admin decommission clear local 1 --by-id
-rc admin heal start local --scan-mode deep
-rc admin heal start local --bucket logs --prefix 2026/ --scan-mode deep
-rc admin heal status local --client-token <TOKEN_FROM_START>
-rc admin heal stop local --client-token <TOKEN_FROM_START>
-```
-
-| `rc` コマンド | サーバー側のパス |
-|---|---|
-| `rc ping` / `rc ready` | `GET /health` / `GET /health/ready` |
-| `rc admin pool list` / `status` | `GET /rustfs/admin/v5/pools` / `GET /rustfs/admin/v5/pools/{pool}` |
-| `rc admin rebalance …` (エイリアス `expand`) | `POST /rustfs/admin/v5/cluster:startRebalance` / `GET /rustfs/admin/v5/rebalance` / `POST /rustfs/admin/v5/operations/{operation}:cancel` |
-| `rc admin decommission start` / `cancel` / `clear` | `POST /rustfs/admin/v5/decommissions` / `POST /rustfs/admin/v5/decommissions/{decommission}:cancel` / `POST /rustfs/admin/v5/decommissions/{decommission}:clear` |
-| `rc admin decommission status` | `GET /rustfs/admin/v5/decommissions` |
-| `rc admin heal start` / `status` / `stop` | `POST /rustfs/admin/v5/healJobs` / `GET /rustfs/admin/v5/healJobs/{job}` / `POST /rustfs/admin/v5/healJobs/{job}:cancel` / `GET /rustfs/admin/v5/backgroundHeal` |
-
-`rc admin heal start` が公開するのは `--bucket`、`--prefix`、`--scan-mode`、`--remove`、`--recreate`、`--dry-run` です。`nolock`、`forceStart`、`forceStop`、`pool`、`set` は公開しません。交換リカバリ用の `rc` コマンドはありません。`GET /rustfs/admin/v5/replacementRecovery` を直接呼び出します。
 
 ## 参考資料
 

@@ -49,10 +49,10 @@ description: "通过控制台或 rc 排空并退役 RustFS 存储池，然后验
 
 ### 使用 rc 启动退役
 
-根据需要配置集群别名，然后列出存储池：
+如尚未配置，请使用 S3 地址和受信管理地址创建 [`rc` 别名](/operations/rc)，并按提示输入凭证。
 
 ```bash
-rc alias set rustfs http://<server-ip>:9000 <your-access-key> <your-secret-key>
+rc alias set rustfs https://rustfs.example.com:9000 --admin-endpoint https://mgmt.internal.example.com:9001
 rc admin pool list rustfs
 ```
 

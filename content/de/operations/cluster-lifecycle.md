@@ -112,17 +112,17 @@ Verhaltensdetails:
 
 ## Überprüfung nach dem Start
 
-Schreibgeschützte Admin-Prüfungen:
+Richten Sie auf dem RustFS-Host mit [`rc`](/operations/rc) einen lokalen Alias ein. Geben Sie die Zugangsdaten auf Aufforderung ein. Verwenden Sie für den Fernzugriff die HTTPS-Adressen Ihrer Installation und beschränken Sie den Verwaltungsport auf ein vertrauenswürdiges Netzwerk.
 
-```text
-GET /rustfs/admin/v5/pools?view=OPERATIONS
-GET /rustfs/admin/v5/pools/{pool}
-GET /rustfs/admin/v5/decommissions?pool=pools%2F{pool}
-GET /rustfs/admin/v5/clusterSnapshot
-GET /rustfs/admin/v5/runtimeCapabilities
+```bash
+rc alias set local http://localhost:9000 --admin-endpoint http://localhost:9001
+rc admin info cluster local
+rc admin capabilities local
+rc admin pool list local
+rc admin pool status local 0 --by-id
 ```
 
-Verwenden Sie den Verwaltungsport. Lesen Sie den Poolnamen aus `pools[].name` und kodieren Sie ihn in Abfrageparametern als URL. Bewahren Sie `snapshotEtag` für die Außerbetriebnahme auf.
+Mit `--by-id` beginnt die Nummerierung bei null. Prüfen Sie die Liste und ersetzen Sie `0` durch die gewünschte Pool-ID.
 
 Bestätigen Sie: Poolzahl, Endpunkte je Speicherpool, Set-Zahl und Breite je Speicherpool, lokale gegenüber entfernten Endpunkten und keine Topologieabweichung.
 
@@ -142,15 +142,15 @@ Das Hinzufügen eines Speicherpools fügt vorhandenen Objekten keine Parität hi
 
 ## Rebalancing
 
-Rebalancing verteilt Objekte nach Nutzung über die Speicherpools neu. Vorbedingungen: mehr als ein Speicherpool (ein einzelner Speicherpool liefert `NotImplemented`), keine laufende oder im Konflikt stehende Außerbetriebnahme und keine Abfragezeichenfolge bei `start` oder `stop`.
+Rebalance verteilt Objekte nach Auslastung auf mehrere Pools. Während einer Außerbetriebnahme ist dies gesperrt. Prüfen Sie den Status, bevor Sie einen Auftrag starten oder stoppen.
 
-```text
-POST /rustfs/admin/v5/cluster:startRebalance
-GET /rustfs/admin/v5/rebalance
-POST /rustfs/admin/v5/operations/{operation}:cancel
+```bash
+rc admin rebalance status local
+rc admin rebalance start --help
+rc admin rebalance stop --help
 ```
 
-Starten Sie mit einem JSON-Text wie `{"requestId":"<uuid>"}`. Prüfen Sie `state` und `pools` in `rebalance`. Verwenden Sie zum Abbrechen die zurückgegebene `operation`.
+Der Status meldet je Speicherpool `id`, `status`, `stopping`, `used`, `lastError`, `cleanupWarnings` und `progress` (Objekte, Versionen, Bytes, verbleibende Buckets, aktueller Bucket und aktuelles Objekt, vergangene Zeit, ETA) sowie `stoppedAt` und Felder zur Stopp-Weitergabe.
 
 Start propagiert eine Zulassungssperre (Admission Fence) und den Worker-Zustand an die Peers. Schlägt die Weitergabe fehl, wird auf einen Endzustand zurückgerollt, und jeder Peer, der nicht zurückgerollt ist, wird gemeldet. Stop schließt die Zulassung, stoppt lokale und entfernte Worker und persistiert den gestoppten Zustand. Behandeln Sie ein Rebalancing nur dann als abgeschlossen, wenn kein Speicherpool aktiv ist oder stoppt, `lastError` leer oder erklärt ist, `cleanupWarnings` verstanden sind, die Stopp-Weitergabe abgeschlossen ist und migrierte Objekte aus ihrem neuen Speicherpool gelesen werden können. Der Zustand je Speicherpool liegt in `rebalance.bin`. Löschen Sie die Datei niemals, um einen Lauf freizugeben. Die Durchführung steht unter [Daten-Rebalancing](./scaling/data-rebalancing.md).
 
@@ -158,15 +158,12 @@ Start propagiert eine Zulassungssperre (Admission Fence) und den Worker-Zustand 
 
 Kurz für den Betrieb: nur bei Bereitstellungen mit mehreren Speicherpools unterstützt, die das Format mit Auslassungspunkten verwenden. Alles andere liefert `NotImplemented`. Ein laufendes Rebalancing blockiert den Start.
 
-```text
-GET /rustfs/admin/v5/pools?view=OPERATIONS
-POST /rustfs/admin/v5/decommissions?requestId={uuid}
-GET /rustfs/admin/v5/decommissions
-POST /rustfs/admin/v5/decommissions/{decommission}:cancel
-POST /rustfs/admin/v5/decommissions/{decommission}:clear
+```bash
+rc admin decommission status local
+rc admin decommission start --help
+rc admin decommission cancel --help
+rc admin decommission clear --help
 ```
-
-Starten Sie mit `{"pools":["pools/<id>"],"etag":"<snapshotEtag>"}`. Verwenden Sie zum Abbrechen oder Löschen den Namen der Außerbetriebnahme und deren aktuelles `etag` im JSON-Text.
 
 - Ziele werden als Stapel geprüft, bevor etwas persistiert wird. Unbekannte, doppelte, aktive, eingereihte oder abgeschlossene Ziele werden abgelehnt. Fehlgeschlagene oder abgebrochene Ziele müssen zuerst gelöscht werden, außer sie enthalten unaufgelöste Auflistungseinträge. Dann ist ein neuer Start der Pfad für einen erneuten Versuch.
 - Zustände der Einträge: `queued` → `active` → `completed`, `failed` oder `canceled`, persistiert in `pool.bin`. Der Start setzt Einträge fort, die noch keinen Endzustand haben, und überspringt vorangehende Einträge im Endzustand.
@@ -178,22 +175,15 @@ Die Durchführung steht unter [Speicherpool-Außerbetriebnahme](./scaling/storag
 
 ## Datenwiederherstellung und Laufwerksaustausch
 
-### Admin-Heal
+### Reparatur prüfen und planen
 
-```text
-POST /rustfs/admin/v5/healJobs?requestId={uuid}
-GET /rustfs/admin/v5/healJobs/{job}
-POST /rustfs/admin/v5/healJobs/{job}:cancel
-GET /rustfs/admin/v5/backgroundHeal
-GET /rustfs/admin/v5/replacementRecovery
+Prüfen Sie zunächst, ob bereits eine Reparatur läuft. Prüfen Sie den Umfang mit `start --help` und führen Sie vor der Reparatur einen Probelauf mit `--dry-run` durch.
+
+```bash
+rc admin heal status local
+rc admin heal start --help
+rc admin heal stop --help
 ```
-
-Wählen Sie den Bereich mit `bucket` und `prefix`. Beispiel für `options` mit rekursivem Testlauf: `{"bucket":"photos","prefix":"2026/","options":{"recursive":true,"dryRun":true}}`.
-
-- Ein Root-Heal muss `recursive=true` setzen oder sowohl `pool` als auch `set` nennen. Ein Bucket-Heal ohne Präfix ist immer rekursiv, und ein Präfix-Heal beachtet `recursive`.
-- `readRepair=true` wird mit `InvalidArgument` abgelehnt.
-- Lassen Sie `nolock` weg oder setzen Sie es auf `false`.
-- Fragen Sie den Auftrag über `name` ab. Zum Abbrechen benötigen Sie das aktuelle `etag`. Bei Verlust der Antwort wiederholen Sie denselben Startauftrag mit derselben `requestId`.
 
 Die Datenwiederherstellung wählt die maßgebliche Version aus den Quorum-Metadaten und verweigert den Vorgang, wenn mehr Shards fehlen, als die Parität wiederaufbauen kann, oder wenn die gespeicherte Geometrie nicht zum Set passt. Sie teilt die Sperre `(bucket, object)` mit PUT, Löschen, Abschluss eines mehrteiligen Uploads und Datenverschiebung.
 
@@ -201,8 +191,8 @@ Die Datenwiederherstellung wählt die maßgebliche Version aus den Quorum-Metada
 
 1. Bestätigen Sie, dass das betroffene Set für seine Objekte noch das Lesequorum erfüllt (bei `EC:0` unmöglich), und notieren Sie Pool-Index, Set-Index, Slot und die UUID des ausgefallenen Laufwerks aus dem Poolstatus.
 2. Ersetzen Sie das Laufwerk am **selben** Endpunkt und Einhängepfad durch ein leeres Dateisystem, das RustFS gehört. Kopieren Sie die Verzeichnisse des alten Laufwerks nicht. Eine kopierte `format.json` beansprucht eine Identität, die das Set bereits führt.
-3. Nehmen Sie den Knoten wieder in Betrieb. Das leere Laufwerk ist kein Mitglied des Format-Quorums, deshalb bleibt sein Slot offline, bis die Heal-Aufgabe des Erasure-Sets das Format in den ursprünglichen Slot schreibt und die Shards wiederaufbaut. Das geschieht über die aufgezeichnete automatische Austauschabsicht, wenn der Start oder der Laufwerksscanner eine geänderte Einhängeidentität erkennt, oder über einen Admin-Heal des Erasure-Sets (`POST /rustfs/admin/v5/healJobs` mit `options.pool` und `options.set`).
-4. Beobachten Sie `GET /rustfs/admin/v5/replacementRecovery`, den Status der Hintergrund-Datenwiederherstellung, die Laufwerksintegrität und die Bitrot-Zähler. Eine Warteschlange im Zustand `idle` oder ein lesbares Objekt belegen den Abschluss nicht.
+3. Starten Sie den Knoten neu. Das neue Laufwerk bleibt offline, bis RustFS das Format im ursprünglichen Steckplatz wiederhergestellt und die Shards rekonstruiert hat.
+4. Prüfen Sie `rc admin info disk local --offline` und `rc admin heal status local`. Eine leere Warteschlange allein belegt keine erfolgreiche Wiederherstellung.
 5. Der Austausch ist abgeschlossen, wenn die Wiederherstellung für diese Instanz `completed` meldet und stichprobenartig geprüfte Objekte `xl.meta` und Teile auf dem neuen Laufwerk haben.
 
 Wenn ein Set mehr Laufwerke verloren hat, als seine Parität abdeckt, kann die Datenwiederherstellung nichts wiederaufbauen. Stellen Sie die Daten aus der Replikation, einer entfernten Stufe oder einer Sicherung wieder her. Das umfassendere Modell der Datenwiederherstellung steht unter [Datenwiederherstellung von Knoten](./high-availability/node-healing.md).
@@ -210,7 +200,7 @@ Wenn ein Set mehr Laufwerke verloren hat, als seine Parität abdeckt, kann die D
 ## Neustart und Wiederherstellung
 
 - **Gewöhnlicher Neustart.** Keine laufende Topologieänderung, identische Argumente auf jedem Knoten, jeweils ein Knoten. Der Start lädt Pool-Metadaten, `rebalance.bin`, die Außerbetriebnahme-Warteschlange und die Wiederherstellungsdatensätze des Heal neu und setzt Worker nach den Regeln für Leader und Eigentümer fort.
-- **Rebalancing.** Lesen Sie zuerst `/rustfs/admin/v5/rebalance`. Behandeln Sie aktive oder stoppende Speicherpools, `lastError`, Bereinigungswarnungen und die Stopp-Weitergabe, bevor Sie sich für Stopp oder Neustart entscheiden. Löschen Sie `rebalance.bin` nicht.
+- **Rebalancing.** Lesen Sie zuerst `rc admin rebalance status local`. Behandeln Sie aktive oder stoppende Speicherpools, `lastError`, Bereinigungswarnungen und die Stopp-Weitergabe, bevor Sie sich für Stopp oder Neustart entscheiden. Löschen Sie `rebalance.bin` nicht.
 - **Außerbetriebnahme.** Nicht endgültige Einträge werden fortgesetzt. Fehlgeschlagene und abgebrochene Einträge überdauern Neustarts, bis sie gelöscht oder über den zulässigen Pfad erneut versucht werden.
 - **Root-Heal.** Ein geordnetes Herunterfahren persistiert eine unfertige clusterweite Datenwiederherstellung als `root-heal-<task-id>.json` unter `.rustfs.sys` und spielt sie mit derselben Aufgaben-ID erneut ab. Ungültige, zu große oder nicht unterstützte Datensätze werden unter Quarantäne-Präfixen abgelegt und mit einer Protokollzeile übersprungen, bis das Betriebsteam sie bereinigt. Löschen Sie Quarantäne-Markierungen nicht und verwenden Sie eine Aufgaben-ID nicht erneut.
 - **Unsauberes Herunterfahren.** Wenn der vorherige Lauf seine Markierung hinterlassen hat, reiht der Heal-Manager für jedes lokale Set eine vollständige Datenwiederherstellung des Erasure-Sets ein. Ein geordnetes Herunterfahren löscht die Markierung.
@@ -221,8 +211,8 @@ Wenn ein Set mehr Laufwerke verloren hat, als seine Parität abdeckt, kann die D
 |---|---|---|---|
 | PUT, DELETE, Abschluss eines mehrteiligen Uploads | Objektsperre | Der Quellpool lehnt neue Veröffentlichung ab | Umgehen Sie die Poolsperre niemals |
 | Außerbetriebnahme | Abgelehnt, solange Rebalancing läuft | Serielle Warteschlange | Änderung nur durch den Leader |
-| Rebalancing | Nur bei mehreren Speicherpools | Abgelehnt, solange eine Außerbetriebnahme läuft oder im Konflikt steht | Keine Abfrageparameter |
-| Admin-Heal | Objektsperre | Repariert Daten, ändert den Außerbetriebnahmezustand niemals | `nolock=false` |
+| Rebalancing | Nur bei mehreren Speicherpools | Abgelehnt, solange eine Außerbetriebnahme läuft oder im Konflikt steht | Zuerst Poolstatus prüfen |
+| Admin-Heal | Objektsperre | Repariert Daten, ändert den Außerbetriebnahmezustand niemals | Reparaturumfang prüfen |
 | Laufwerksaustausch | Kann das Layout nicht ändern | Vermeiden Sie ihn auf einem Quellpool während der Außerbetriebnahme | Derselbe Slot, leeres Laufwerk |
 
 :::warning[Unzulässig]
@@ -237,42 +227,6 @@ Wenn ein Set mehr Laufwerke verloren hat, als seine Parität abdeckt, kann die D
 - **Nach dem Rebalancing:** kein Speicherpool aktiv oder stoppend; `lastError` leer oder erklärt; `cleanupWarnings` behandelt; Stopp-Weitergabe abgeschlossen; migrierte Objekte lesbar.
 - **Nach der Außerbetriebnahme:** Status `completed`; andere Einträge gemäß Richtlinie behandelt; der Quellpool lehnt neue Schreibvorgänge ab; freie Versionen, Tier-Zugehörigkeit und Auflistungseinträge sind konvergiert; Startargumente auf jedem Knoten aktualisiert, bevor Laufwerke getrennt werden.
 - **Nach Datenwiederherstellung oder Austausch:** Ersatzwiederherstellung `completed`; Slot und UUID korrekt; Heal-Warteschlange geleert; keine wachsende Bitrot-Zahl; stichprobenartig geprüfte aktuelle und historische Versionen lesbar; keine übrig gebliebenen temporären Verzeichnisse.
-
-## Zuordnung der rc-Befehle
-
-`rc` ist die RustFS-CLI (siehe [CLI-Client (rc)](./rc.mdx)). Die Gruppe `expand` ist ein Alias von `rebalance`. Eine serverseitige Expand-API gibt es nicht. Die folgenden Optionen sind die häufig verwendeten. Prüfen Sie `rc admin <group> --help` für die installierte Version.
-
-```bash
-rc alias set local http://localhost:9000 <your-access-key> <your-secret-key>
-rc ping local
-rc ready local --timeout 2
-rc admin info cluster local
-rc admin info disk local --offline
-rc admin pool list local
-rc admin pool status local 0 --by-id
-rc admin rebalance start local
-rc admin rebalance status local
-rc admin rebalance stop local
-rc admin decommission start local '/data/pool1/disk{1...4}'
-rc admin decommission status local 1 --by-id
-rc admin decommission cancel local 1 --by-id
-rc admin decommission clear local 1 --by-id
-rc admin heal start local --scan-mode deep
-rc admin heal start local --bucket logs --prefix 2026/ --scan-mode deep
-rc admin heal status local --client-token <TOKEN_FROM_START>
-rc admin heal stop local --client-token <TOKEN_FROM_START>
-```
-
-| `rc`-Befehl | Serverroute |
-|---|---|
-| `rc ping` / `rc ready` | `GET /health` / `GET /health/ready` |
-| `rc admin pool list` / `status` | `GET /rustfs/admin/v5/pools` / `GET /rustfs/admin/v5/pools/{pool}` |
-| `rc admin rebalance …` (Alias `expand`) | `POST /rustfs/admin/v5/cluster:startRebalance` / `GET /rustfs/admin/v5/rebalance` / `POST /rustfs/admin/v5/operations/{operation}:cancel` |
-| `rc admin decommission start` / `cancel` / `clear` | `POST /rustfs/admin/v5/decommissions` / `POST /rustfs/admin/v5/decommissions/{decommission}:cancel` / `POST /rustfs/admin/v5/decommissions/{decommission}:clear` |
-| `rc admin decommission status` | `GET /rustfs/admin/v5/decommissions` |
-| `rc admin heal start` / `status` / `stop` | `POST /rustfs/admin/v5/healJobs` / `GET /rustfs/admin/v5/healJobs/{job}` / `POST /rustfs/admin/v5/healJobs/{job}:cancel` / `GET /rustfs/admin/v5/backgroundHeal` |
-
-`rc admin heal start` stellt `--bucket`, `--prefix`, `--scan-mode`, `--remove`, `--recreate` und `--dry-run` bereit. `nolock`, `forceStart`, `forceStop`, `pool` und `set` stellt es nicht bereit. Für die Ersatzwiederherstellung gibt es keinen `rc`-Befehl. Rufen Sie `GET /rustfs/admin/v5/replacementRecovery` direkt auf.
 
 ## Referenzen
 

@@ -15,37 +15,14 @@ Ein Dienstkonto ist ein Paar aus Zugriffsschlüssel und geheimem Zugriffsschlüs
 
 Dienstkonten können `AssumeRole` nicht aufrufen, und ein Zugriffsschlüssel eines Dienstkontos lässt sich nicht in einen regulären IAM-Benutzer umwandeln.
 
-In der Console verwalten Sie Dienstkonten auf der Seite **Access Keys** (Zugriffsschlüssel); siehe [Zugriffsschlüssel-Verwaltung](./access-token.md). Die Admin-API stellt bereit:
+Öffnen Sie [**Zugriffsschlüssel**](./access-token.md) in der Console und erstellen Sie einen Schlüssel für Ihr Konto. Legen Sie bei Bedarf Ablaufdatum und Richtlinie fest. Speichern Sie den angezeigten geheimen Schlüssel sofort in einem Geheimnisspeicher. Für andere Benutzer benötigen Sie Verwaltungsrechte.
 
-| Operation | Methode und Pfad | Hinweise |
-| --- | --- | --- |
-| Dienstkonto anlegen | `POST /rustfs/admin/v5/serviceAccounts` / `POST /rustfs/admin/v5/serviceAccounts:issue` | `parent` = `users/alice` |
-| Dienstkonten auflisten | `GET /rustfs/admin/v5/serviceAccounts?parent=users%2Falice` | Erfordert `admin:ListServiceAccounts`, um die Konten eines anderen Benutzers aufzulisten. |
-| Zugriffsschlüssel gesammelt auflisten | `POST /rustfs/admin/v5/accessKeys:search` | `provider`, `principals`, `kind` |
-| Details eines Dienstkontos | `GET /rustfs/admin/v5/serviceAccounts/{key}` | Liefert Name, Beschreibung, übergeordnetes Konto, Ablauf und die Sitzungsrichtlinie (oder `impliedPolicy: true`, wenn sie geerbt wird). |
-| Details eines temporären Kontos | `GET /rustfs/admin/v5/temporaryAccounts/{key}` | Für von STS ausgestellte Schlüssel. |
-| Details eines Zugriffsschlüssels | `GET /rustfs/admin/v5/accessKeys/{key}` | Einheitliche Abfrage über Benutzer, Dienstkonten und STS-Schlüssel. |
-| Dienstkonto aktualisieren | `PATCH /rustfs/admin/v5/serviceAccounts/{key}?updateMask=displayName` / `POST /rustfs/admin/v5/serviceAccounts/{key}:rotateSecret` | PATCH `name`, `etag`, `displayName` |
-| Dienstkonto löschen | `DELETE /rustfs/admin/v5/serviceAccounts/{key}?etag={etag}` | `etag` |
+Die Beispiele verwenden den [`rc`-Alias](/operations/rc) `local`. Geben Sie die Verwaltungsadresse mit `--admin-endpoint` an.
 
-`POST /rustfs/admin/v5/serviceAccounts`
-
-```json
-{
-  "parent": "users/alice",
-  "accessKey": "myserviceaccount",
-  "secretKey": "<secret-key>",
-  "displayName": "ci-pipeline",
-  "description": "Key used by CI",
-  "expireTime": "2030-01-01T00:00:00Z"
-}
+```bash
+rc admin service-account ls local
+rc admin service-account create --help
 ```
-
-:::note
-
-Geben Sie bei der Erstellung `secretKey` an. Für ein generiertes Schlüsselpaar verwenden Sie `:issue` mit `parent` ohne Schlüssel. Ohne `policy` gilt die Richtlinie des übergeordneten Kontos.
-
-:::
 
 ## Temporäre STS-Zugangsdaten
 
