@@ -24,7 +24,10 @@
 /reference/metrics /en/operations/observability 301
 /concepts/principle/erasure-coding /en/installation/requirement/ec-configuration 301
 /integration/nginx /en/developer/integration/reverse-proxy/nginx 301
-/concepts/architecture /en 301
+/concepts/architecture /en/reference/distributed-architecture 301
+/concepts/principle /en/reference/distributed-architecture 301
+/features/distributed /en/reference/distributed-architecture 301
+/features/cloud-native /en/reference/distributed-architecture#hybrid-cloud 301
 /concepts/comparison /en 301
 /concepts/comparison.html /en 301
 /concepts/glossary /en/reference 301
@@ -61,8 +64,8 @@
 /administration/iam /en/security-compliance/iam 301
 /features/replication /en/operations/high-availability/site-replication 301
 /features/integration /en/developer/integration 301
-/features/ai /en 301
-/features/data-lake /en 301
+/features/ai /en/developer/integration/ai 301
+/features/data-lake /en/developer/integration/big-data 301
 # One-to-one moves. worker.mjs applies the same path to zh/de/fr/ja.
 /installation/docker/index /en/installation/container/docker 301
 /features/s3-compatibility /en/reference/s3-compatibility 301

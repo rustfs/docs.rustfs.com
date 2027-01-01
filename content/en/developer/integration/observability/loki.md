@@ -1,5 +1,5 @@
 ---
-title: "Loki"
+title: "Run Grafana Loki with RustFS as S3 Storage in Docker Compose"
 description: "Run Grafana Loki with RustFS as its S3 object storage backend, deployed with Docker Compose."
 ---
 
@@ -290,6 +290,7 @@ docker compose logs create-bucket
 
 ## Next steps
 
+- Monitor the storage cluster with [RustFS observability tools](/en/operations/observability).
 - Review [S3 compatibility notes](/administration/protocols/s3) before adopting additional S3 operations.
 - Create dedicated production credentials with [Access Key Management](/security-compliance/iam/access-token).
 - Follow the [Grafana Loki documentation](https://grafana.com/docs/loki/latest/) to connect Promtail, Alloy, or the OpenTelemetry Collector as log producers.

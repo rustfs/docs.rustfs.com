@@ -21,7 +21,7 @@ RUSTFS_OBS_LOG_DIRECTORY="/var/log/rustfs/"
 
 对应的命令行选项是 `--console-enable` 和 `--console-address`。完整的服务器配置请参阅 [CLI 参考](/reference/cli)和[环境变量参考](/reference/environment-variables)。
 
-## 打开控制台
+## 打开控制台 [#open-the-console]
 
 打开以下地址，并将 `<server-ip>` 替换为 RustFS 服务器地址：
 
@@ -35,7 +35,7 @@ http://<server-ip>:9001
 
 如果登录页面无法连接目标 RustFS 服务，请选择 **Server Configuration（服务器配置）** 或直接打开 `/config`，输入可从外部访问的 RustFS 服务地址并在健康检查通过后保存。**Reset** 会清除已保存的地址；**Skip** 会返回登录页面且不做更改。
 
-## 登录
+## 登录 [#sign-in]
 
 显示的登录方式取决于部署配置：
 

@@ -10,3 +10,5 @@ Use this section for concise technical references while configuring, operating, 
 - [Environment Variables](./environment-variables.md)
 - [CLI](./cli.md)
 - [S3 Compatibility Matrix](./s3-compatibility.md)
+- [MinIO migration](./minio-migration.md)
+- [Distributed architecture](./distributed-architecture.md)

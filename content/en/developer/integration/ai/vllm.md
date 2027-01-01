@@ -1,5 +1,5 @@
 ---
-title: "vLLM"
+title: "Load vLLM Model Weights from RustFS with rclone"
 description: "Serve LLM inference with vLLM by loading model weights stored in RustFS."
 ---
 
@@ -149,6 +149,7 @@ The default KV-cache reservation is 90% of system RAM. Lower it with `--gpu-memo
 
 ## Next steps
 
+- Mount the model bucket with [rclone](/en/developer/integration/others/rclone) before starting vLLM.
 - Review the [S3 compatibility notes](/administration/protocols/s3) before adopting additional serving setups.
 - Create dedicated production credentials with [Access Key Management](/security-compliance/iam/access-token).
 - See the [vLLM documentation](https://docs.vllm.ai/serving/openai_compatible_server.html) for chat templates, tensor parallelism, and quantized weights on the same bucket-backed model store.

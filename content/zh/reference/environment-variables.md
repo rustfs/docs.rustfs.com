@@ -5,6 +5,10 @@ description: "介绍用于配置 RustFS 服务器、控制台、TLS、KMS、可�
 
 本页列出 `rustfs` 服务器二进制文件可识别的环境变量，涵盖已根据 RustFS 源代码验证且与运维相关的部分；部分内部调优选项有意省略。如果存在对应的命令行参数，每个变量也可以通过该参数提供（请参阅 [CLI 参考](./cli)）。
 
+## 服务器默认值 [#defaults]
+
+S3 和控制台默认分别监听端口 `9000` 和 `9001`。如果未设置区域，S3 客户端可使用 `us-east-1`。配置客户端前请核对部署的实际值。
+
 :::note[布尔值]
 
 布尔变量接受 `true`/`false`。显示为“未设置”的值没有默认值，对应功能会保持禁用或回退到内置行为。
@@ -28,7 +32,7 @@ description: "介绍用于配置 RustFS 服务器、控制台、TLS、KMS、可�
 | `RUSTFS_STARTUP_READINESS_MAX_WAIT_SECS` | `120` | 就绪探针报告“starting”的最长时间，超过后视为启动失败。 |
 | `RUSTFS_CHECK_UPDATE` | `true` | 启动时向 `version.rustfs.com` 发送一次 HTTPS 请求，检查是否有新版本的 RustFS（请求的 User-Agent 会携带当前版本号）。结果仅记录日志，RustFS 不会自动升级。设置为 `false` 可跳过该出站请求，例如在隔离网络部署中；无法识别的取值会回退为 `true`。 |
 
-## 控制台
+## 控制台 [#console]
 
 | 变量 | 默认值 | 说明 |
 | --- | --- | --- |
@@ -179,7 +183,15 @@ Webhook 目标的子键如下（`RUSTFS_AUDIT_WEBHOOK_*` 下存在相同的键�
 
 其他目标采用相同结构并使用目标特定的键，例如 `RUSTFS_NOTIFY_KAFKA_BROKERS`、`RUSTFS_NOTIFY_KAFKA_TOPIC`、`RUSTFS_NOTIFY_MQTT_BROKER`、`RUSTFS_NOTIFY_MQTT_TOPIC`、`RUSTFS_NOTIFY_MYSQL_DSN_STRING`、`RUSTFS_NOTIFY_NATS_ADDRESS`、`RUSTFS_NOTIFY_REDIS_URL`、`RUSTFS_NOTIFY_AMQP_URL`、`RUSTFS_NOTIFY_PULSAR_BROKER`。
 
-## 旧版兼容性
+## 版本核对 [#version-checks]
+
+对照[发行说明](https://github.com/rustfs/rustfs/releases)核对服务端版本或镜像标签。Helm Chart 和 Operator 单独发布。切换版本前，请查阅[升级指南](/zh/operations/upgrade)和[旧版别名](#legacy-compatibility)。
+
+## 故障排查 [#troubleshooting]
+
+登录页面无法打开时，请检查[控制台监听设置](#console)和[服务器地址](/zh/administration/console#open-the-console)。如果环境变量未生效，请确认进程确实收到配置，修改环境后重新创建 [Docker 容器](/zh/installation/container/docker)。能连接但请求失败时，请核对 [S3 端点、区域和寻址方式](/zh/administration/protocols/s3)。请勿在诊断输出中包含密钥。
+
+## 旧版兼容性 [#legacy-compatibility]
 
 ### MINIO_* 变量映射
 

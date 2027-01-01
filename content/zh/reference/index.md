@@ -9,3 +9,6 @@ description: "查阅 RustFS 配置变量和命令行选项。"
 
 - [环境变量](./environment-variables.md)
 - [CLI](./cli.md)
+- [S3 兼容性矩阵](./s3-compatibility.md)
+- [MinIO 迁移](./minio-migration.md)
+- [分布式架构](./distributed-architecture.md)

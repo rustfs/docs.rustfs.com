@@ -5,6 +5,8 @@ description: "Übernehmen Sie fehlende Objekte bei einem Lesevorgang oder per Ba
 
 Diese Seite erklärt die On-demand Migration, die Voraussetzungen und den praktischen Ablauf einer Migration am Beispiel von Cloudflare R2.
 
+Wenn Sie von MinIO migrieren, vergleichen Sie zuerst die [Migrationswege und Voraussetzungen für eine Rückkehr](/de/reference/minio-migration).
+
 ## 1. Überblick
 
 Die On-demand Migration ist eine bedarfsgesteuerte Migration (eingehender Abruf). Wenn ein Client einen Schlüssel liest, der im lokalen Bucket fehlt, ruft RustFS das Objekt von der konfigurierten Quelle ab, liefert es aus und speichert es lokal. Sie können zusätzlich einen Backfill (Hintergrundübernahme) starten, um Schlüssel abzurufen, die noch kein Client angefordert hat. Das Aktivierungsformular weist darauf hin, dass RustFS auf der Quelle weder schreibt noch löscht. Die Migrationsseite erläutert, dass neue `PUT`- und `DELETE`-Operationen in RustFS nicht zur Quelle synchronisiert werden und spätere Änderungen an der Quelle lokale Kopien nicht aktualisieren. Die On-demand Migration ist keine fortlaufende Replikation von der Quelle.

@@ -1,5 +1,5 @@
 ---
-title: "ClickHouse"
+title: "Use RustFS as an S3 Disk for ClickHouse MergeTree Tables"
 description: "Run ClickHouse with an S3 disk backed by RustFS for MergeTree table data."
 ---
 
@@ -155,6 +155,7 @@ docker logs clickhouse | grep -i s3 | tail
 
 ## Next steps
 
+- Use the [AWS CLI](/en/developer/examples/aws-cli) to inspect table objects in the bucket.
 - Review the [S3 compatibility notes](/administration/protocols/s3) before adopting additional ClickHouse operations.
 - Create dedicated production credentials with [Access Key Management](/security-compliance/iam/access-token).
 - See the [ClickHouse S3 disk documentation](https://clickhouse.com/docs/engines/table-engines/mergetree-family/mergetree#table_engine-mergetree-s3) to add a cache disk or a tiered hot/cold policy.

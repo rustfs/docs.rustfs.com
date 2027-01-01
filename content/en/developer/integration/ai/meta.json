@@ -1,11 +1,11 @@
 {
   "title": "AI",
   "pages": [
-    "mlflow",
+    "[MLflow](/en/developer/integration/ai/mlflow)",
     "ray",
     "sglang",
-    "vllm",
-    "dify",
+    "[vLLM](/en/developer/integration/ai/vllm)",
+    "[Dify](/en/developer/integration/ai/dify)",
     "ragflow",
     "cocoindex",
     "feast",

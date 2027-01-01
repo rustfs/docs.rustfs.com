@@ -1,11 +1,11 @@
 ---
 title: "Matrice de compatibilité S3"
-description: "Consultez les comportements Amazon S3 testés et volontairement exclus du contrôle de compatibilité RustFS actuel."
+description: "Comparez les listes de tests Amazon S3 de RustFS 1.1.0 avec celles du mois d’août 2026."
 ---
 
 RustFS implémente un sous-ensemble testé de l’API Amazon S3. Cette matrice résume les listes exécutables Ceph s3tests maintenues dans `rustfs/rustfs` ; elle ne prétend pas couvrir tous les comportements S3 standard ou propres à un fournisseur.
 
-L’instantané ci-dessous a été vérifié le 9 août 2026 à partir du commit RustFS [`1e6f5f1e`](https://github.com/rustfs/rustfs/commit/1e6f5f1e35f188f28844a7f81361ccca4d5d0c7b).
+L’instantané ci-dessous a été vérifié le 9 août 2026 à partir du commit RustFS [`1e6f5f1e`](https://github.com/rustfs/rustfs/commit/1e6f5f1e35f188f28844a7f81361ccca4d5d0c7b). Les tableaux de fonctionnalités décrivent cet instantané. Consultez la [matrice de la version 1.1.0](https://github.com/rustfs/rustfs/blob/1.1.0/docs/architecture/s3-compatibility-matrix.md) et les [notes de version](https://github.com/rustfs/rustfs/releases/tag/1.1.0) pour connaître le comportement de cette version et les échecs connus.
 
 ## Légende des états
 
@@ -17,14 +17,14 @@ L’instantané ci-dessous a été vérifié le 9 août 2026 à partir du commit
 
 ## Listes de tests exécutables
 
-| Liste | Cas | Rôle |
-| --- | ---: | --- |
-| [Tests implémentés](https://github.com/rustfs/rustfs/blob/main/scripts/s3-tests/implemented_tests.txt) | 455 | Cas standard censés réussir dans le contrôle par défaut |
-| [Tests du cycle de vie](https://github.com/rustfs/rustfs/blob/main/scripts/s3-tests/lifecycle_behavior_tests.txt) | 5 | Cas d’expiration exécutés dans le contrôle dédié au cycle de vie |
-| [Tests non implémentés](https://github.com/rustfs/rustfs/blob/main/scripts/s3-tests/unimplemented_tests.txt) | 17 | Comportements standard encore planifiés |
-| [Tests exclus](https://github.com/rustfs/rustfs/blob/main/scripts/s3-tests/excluded_tests.txt) | 270 | Cas qui ne bloquent pas le contrôle de compatibilité RustFS |
+| Liste | 1e6f5f1e | 1.1.0 | Rôle |
+| --- | ---: | ---: | --- |
+| Tests implémentés | [455](https://github.com/rustfs/rustfs/blob/1e6f5f1e35f188f28844a7f81361ccca4d5d0c7b/scripts/s3-tests/implemented_tests.txt) | [458](https://github.com/rustfs/rustfs/blob/1.1.0/scripts/s3-tests/implemented_tests.txt) | Cas standard censés réussir dans le contrôle par défaut |
+| Tests du cycle de vie | [5](https://github.com/rustfs/rustfs/blob/1e6f5f1e35f188f28844a7f81361ccca4d5d0c7b/scripts/s3-tests/lifecycle_behavior_tests.txt) | [6](https://github.com/rustfs/rustfs/blob/1.1.0/scripts/s3-tests/lifecycle_behavior_tests.txt) | Cas d’expiration exécutés dans le contrôle dédié au cycle de vie |
+| Tests non implémentés | [17](https://github.com/rustfs/rustfs/blob/1e6f5f1e35f188f28844a7f81361ccca4d5d0c7b/scripts/s3-tests/unimplemented_tests.txt) | [21](https://github.com/rustfs/rustfs/blob/1.1.0/scripts/s3-tests/unimplemented_tests.txt) | Comportements standard encore planifiés |
+| Tests exclus | [270](https://github.com/rustfs/rustfs/blob/1e6f5f1e35f188f28844a7f81361ccca4d5d0c7b/scripts/s3-tests/excluded_tests.txt) | [275](https://github.com/rustfs/rustfs/blob/1.1.0/scripts/s3-tests/excluded_tests.txt) | Cas qui ne bloquent pas le contrôle de compatibilité RustFS |
 
-Le comptage ignore les lignes vides et les commentaires. Les tests changent de liste au fil des évolutions ; consultez les fichiers liés pour obtenir l’état le plus récent.
+Le nombre de cas répertoriés exclut les lignes vides et les commentaires. Un test répertorié peut échouer à l’exécution.
 
 ## Opérations sur les compartiments
 
@@ -51,7 +51,7 @@ Le comptage ignore les lignes vides et les commentaires. Les tests changent de l
 | SSE-C et certains comportements SSE-KMS | ✅ Testé | Uniquement les objets gérés de bout en bout par RustFS |
 | Gestion des sommes de contrôle des formulaires POST Object | ❌ Planifié | Répertoriée dans la liste non implémentée |
 
-Les formats d’objets chiffrés ne sont pas portables entre RustFS et les autres implémentations S3. La réussite d’un test de chiffrement signifie que RustFS peut lire les objets chiffrés par RustFS ; elle ne garantit pas la lecture d’un objet chiffré copié directement depuis une autre implémentation.
+Ces tests portent sur les objets chiffrés par RustFS. Le [tableau de migration](./minio-migration.md) précise les formats de disque MinIO et les limites des variantes.
 
 ## Chargements partitionnés
 

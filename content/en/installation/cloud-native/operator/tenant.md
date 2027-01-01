@@ -20,6 +20,8 @@ kubectl -n storage-a create secret generic rustfs-tenant-creds \
 
 This development example creates one RustFS Pod and one `10Gi` PVC. Replace `standard` with a StorageClass in your cluster.
 
+Replace `<server-tag>` with a [RustFS server release](https://github.com/rustfs/rustfs/releases) you have tested with your Operator version.
+
 ```yaml title="tenant.yaml"
 apiVersion: rustfs.com/v1alpha1
 kind: Tenant
@@ -27,7 +29,7 @@ metadata:
   name: tenant-a
   namespace: storage-a
 spec:
-  image: rustfs/rustfs:1.0.0-beta.10
+  image: rustfs/rustfs:<server-tag>
   credsSecret:
     name: rustfs-tenant-creds
   pools:

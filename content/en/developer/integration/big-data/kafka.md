@@ -1,5 +1,5 @@
 ---
-title: "Kafka"
+title: "Export Kafka Topics to RustFS with the Kafka Connect S3 Sink"
 description: "Offload Kafka topic data to RustFS with the Kafka Connect S3 sink connector."
 ---
 
@@ -173,6 +173,7 @@ The plain connector JAR from Maven lacks its dependencies. Use the Confluent Hub
 
 ## Next steps
 
+- Plan [lifecycle rules](/en/administration/data/lifecycle-management) for exported records.
 - Review the [S3 compatibility notes](/administration/protocols/s3) before adopting additional connectors.
 - Create dedicated production credentials with [Access Key Management](/security-compliance/iam/access-token).
 - See the [Kafka Connect S3 sink documentation](https://docs.confluent.io/kafka-connect-s3/current/index.html) for Parquet and Avro formats, partitioning by time, and IAM-based credential chains.

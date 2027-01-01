@@ -57,6 +57,25 @@ const metaFiles = allFiles.filter((f) => path.basename(f) === 'meta.json');
 /** @param {string} file */
 const rel = (file) => path.relative(ROOT, file);
 
+/** @type {string[]} */
+const bannedHits = [];
+
+// Keep SDK names, configuration keys and migration paths. Reject promotional
+// comparisons even when words are separated by markup or split across lines.
+const promotionalComparison =
+  /\b(?:minio(?: community(?: server)?| server)? alternatives?|alternatives? (?:to|for) (?:the )?minio)\b/i;
+
+/** @param {string} file @param {string} text */
+function checkComparison(file, text) {
+  const words = text
+    .replace(/&(?:nbsp|reg|trade);|[®™]/gi, ' ')
+    .normalize('NFKC')
+    .replace(/[\s\p{Pd}_*~`[\]()]+/gu, ' ');
+  if (promotionalComparison.test(words)) {
+    bannedHits.push(`${rel(file)}  describe the migration or compatibility requirement directly`);
+  }
+}
+
 // ---------- check 1: orphan pages ----------
 
 /** @type {Set<string>} */
@@ -77,6 +96,7 @@ for (const metaFile of metaFiles) {
   } catch {
     continue;
   }
+  checkComparison(metaFile, JSON.stringify(meta));
   const pages = Array.isArray(meta.pages) ? meta.pages : [];
   for (const entry of pages) {
     if (typeof entry !== 'string') continue;
@@ -120,14 +140,13 @@ const brokenLinks = [];
 /** @type {string[]} */
 const bareFences = [];
 /** @type {string[]} */
-const bannedHits = [];
-/** @type {string[]} */
 const largeImages = [];
 /** @type {Set<string>} */
 const seenLargeImages = new Set();
 
 for (const file of mdFiles) {
   const text = fs.readFileSync(file, 'utf8');
+  checkComparison(file, text);
   const lines = text.split('\n');
   const dir = path.dirname(file);
 

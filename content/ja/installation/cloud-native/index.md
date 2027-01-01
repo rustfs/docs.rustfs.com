@@ -5,6 +5,10 @@ description: "公式の Helm チャートを使い、スタンドアロンまた
 
 RustFS の公式 Helm チャートは、単一ノードのインスタンス（PVC が 1 つの `Deployment`）、または分散クラスター（複数の Pod と PVC を持つ `StatefulSet`）をデプロイします。このガイドでは、チャートのインストール、デプロイモードの選択、ストレージ容量の適切な設定、チャートが提供する本番向けのオプションを説明します。
 
+## Kubernetes のデプロイ方式を選ぶ [#kubernetes-options]
+
+単一のスタンドアロンまたは分散クラスターには [Helm チャート](/ja/installation/cloud-native/helm-chart/installation)を使います。複数のテナントとストレージプールを管理する場合は、[Operator](/ja/installation/cloud-native/operator) のリリース状況を確認し、サーバーイメージを別途検証します。
+
 **前提条件**
 
 - Kubernetes クラスターと `kubectl` によるアクセス

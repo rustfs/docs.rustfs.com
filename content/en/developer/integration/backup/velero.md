@@ -1,5 +1,5 @@
 ---
-title: "Velero"
+title: "Back Up Kubernetes Resources to RustFS with Velero"
 description: "Back up Kubernetes cluster resources to RustFS with Velero's AWS object store provider."
 ---
 
@@ -148,6 +148,7 @@ The first backup attempt ran against a location that had not yet been validated.
 
 ## Next steps
 
+- Review [bucket replication](/en/administration/data/bucket/replication) if you need a second copy of your backups.
 - Review the [S3 compatibility notes](/administration/protocols/s3) before adopting additional Velero operations.
 - Create dedicated production credentials with [Access Key Management](/security-compliance/iam/access-token).
 - See the [Velero documentation](https://velero.io/docs/main/) to add schedules, volume snapshots, and cluster migration flows.

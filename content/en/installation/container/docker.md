@@ -1,9 +1,9 @@
 ---
-title: "Install and configure RustFS with Docker"
-description: "Run RustFS with Docker: single-node setup, host-directory permissions, Docker Compose, TLS, and multi-node deployment."
+title: "RustFS Docker Quick Start | Docker Run & Compose"
+description: "Start RustFS with Docker Run or Compose, persist object data, check the S3 API and sign in to the Console."
 ---
 
-This page covers running the official RustFS image with Docker: a single-node instance with persistent storage, host-directory permissions for the non-root container user, Docker Compose with optional observability services, TLS, and a multi-node deployment. You need a working Docker Engine and permission to run containers.
+Run one local RustFS instance with persistent storage. Check the prerequisites, then choose [Docker Run](#docker-run) or [Docker Compose](#docker-compose). Both examples use the same host ports. Run only one at a time.
 
 ## 1. Prerequisites
 
@@ -11,7 +11,7 @@ This page covers running the official RustFS image with Docker: a single-node in
 * Host ports 9000 (S3 API) and 9001 (Console) available, or the custom ports you plan to use
 * If you bind-mount a host directory, the directory owner must match the container user — see [Bind-mount a host directory](#bind-mount-a-host-directory)
 
-## 2. Pull the image
+## 2. Pull the image [#docker-run]
 
 ```bash
 docker pull rustfs/rustfs:latest
@@ -79,7 +79,7 @@ The named volume above needs no extra setup. If you bind-mount a host directory 
 chown -R 10001:10001 /path/to/host_directory
 ```
 
-## 6. Verify the deployment
+## 6. Verify the deployment [#verify-the-deployment]
 
 Check the container and the S3 API health endpoint:
 
@@ -88,9 +88,11 @@ docker ps --filter name=rustfs
 curl --fail http://localhost:9000/health
 ```
 
-The S3 API is available at `http://localhost:9000`, and the Console is available at `http://localhost:9001`.
+Check that the container is running and the health request succeeds. Open `http://localhost:9001` and [sign in to the Console](/en/administration/console#sign-in) with the credentials you configured. [Create a bucket](/en/administration/data/bucket/creation), [upload a test object](/en/administration/data/object/creation), then download it and compare it with your original file.
 
-## Docker Compose
+## Docker Compose [#docker-compose]
+
+Before you start, set unique credentials for the RustFS service. After startup, follow the [verification steps](#verify-the-deployment).
 
 The RustFS repository includes a [`docker-compose.yml`](https://github.com/rustfs/rustfs/blob/main/docker-compose.yml) with optional observability services (`grafana`, `prometheus`, `otel-collector`, and `jaeger`). To deploy RustFS together with these services, clone the [RustFS repository](https://github.com/rustfs/rustfs) locally:
 

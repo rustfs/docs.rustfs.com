@@ -1,5 +1,5 @@
 ---
-title: "MLflow"
+title: "Set Up MLflow Artifact Storage on RustFS with Docker Compose"
 description: "Run MLflow with RustFS as the S3 artifact store for experiment tracking, deployed with Docker Compose."
 ---
 
@@ -239,6 +239,7 @@ docker compose logs create-bucket
 
 ## Next steps
 
+- Enable [object versioning](/en/administration/data/object/versioning) if you need to recover overwritten artifacts.
 - Review the [S3 compatibility notes](/administration/protocols/s3) before adopting additional MLflow operations.
 - Create dedicated production credentials with [Access Key Management](/security-compliance/iam/access-token).
 - See the [MLflow documentation](https://mlflow.org/docs/latest/) to add a model registry or move the metadata store to a managed database.

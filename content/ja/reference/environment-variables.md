@@ -5,6 +5,10 @@ description: "RustFS サーバー、Console、TLS、KMS、オブザーバビリ�
 
 このページでは、`rustfs` サーバーバイナリが認識する環境変数を一覧で示します。対象は、RustFS のソースコードで確認した運用に関係する変数に限ります。内部向けの調整項目の一部は意図的に省略しています。対応するコマンドラインフラグがある変数は、そのフラグでも指定できます（[CLI リファレンス](./cli) を参照）。
 
+## サーバーのデフォルト値 [#defaults]
+
+デフォルトのポートは S3 が `9000`、Console が `9001` です。リージョン未設定の場合、S3 クライアントでは `us-east-1` を使用できます。クライアントの設定前に実際の値を確認します。
+
 :::note[真偽値]
 
 真偽値の変数は `true`/`false` を受け付けます。「unset」と示した値には既定値がなく、対応する機能は無効のままか、組み込みの動作にフォールバックします。
@@ -28,7 +32,7 @@ description: "RustFS サーバー、Console、TLS、KMS、オブザーバビリ�
 | `RUSTFS_STARTUP_READINESS_MAX_WAIT_SECS` | `120` | 準備完了プローブが「starting」と報告する最長時間です。この時間を超えると、起動に失敗したとみなします。単位は秒です。 |
 | `RUSTFS_CHECK_UPDATE` | `true` | 起動時に `version.rustfs.com` へ HTTPS リクエストを 1 回送り、新しい RustFS リリースがあるか確認します。ユーザーエージェントには現在のバージョンが含まれます。結果はログに記録されるだけで、RustFS が自動的に更新を実行することはありません。エアギャップ環境などでは `false` に設定し、外部へのリクエストを省略します。認識できない値は `true` にフォールバックします。 |
 
-## Console
+## Console [#console]
 
 | 変数 | 既定値 | 説明 |
 | --- | --- | --- |
@@ -179,7 +183,15 @@ Webhook ターゲットのサブキーです（同じキーが `RUSTFS_AUDIT_WEB
 
 ほかのターゲットも同じ形で、ターゲット固有のキーを持ちます。例: `RUSTFS_NOTIFY_KAFKA_BROKERS`、`RUSTFS_NOTIFY_KAFKA_TOPIC`、`RUSTFS_NOTIFY_MQTT_BROKER`、`RUSTFS_NOTIFY_MQTT_TOPIC`、`RUSTFS_NOTIFY_MYSQL_DSN_STRING`、`RUSTFS_NOTIFY_NATS_ADDRESS`、`RUSTFS_NOTIFY_REDIS_URL`、`RUSTFS_NOTIFY_AMQP_URL`、`RUSTFS_NOTIFY_PULSAR_BROKER`。
 
-## 従来互換
+## バージョンの確認 [#version-checks]
+
+サーバーのバージョンまたはイメージタグを[リリースノート](https://github.com/rustfs/rustfs/releases)と照合します。Helm チャートと Operator のリリース周期はそれぞれ異なります。変更前に[アップグレードガイド](/ja/operations/upgrade)と[旧エイリアス](#legacy-compatibility)を確認します。
+
+## トラブルシューティング [#troubleshooting]
+
+ログインページを開けない場合は [Console のリスナー](#console)と[サーバーアドレス](/ja/administration/console#open-the-console)を確認します。設定が反映されない場合はプロセスに渡した値を確認し、環境を変更したら [Docker コンテナ](/ja/installation/container/docker)を再作成します。リクエストが失敗する場合は [S3 エンドポイント、リージョン、アドレス指定](/ja/administration/protocols/s3)を確認します。診断出力に秘密情報を含めないでください。
+
+## 従来互換 [#legacy-compatibility]
 
 ### MINIO_* 変数の対応
 

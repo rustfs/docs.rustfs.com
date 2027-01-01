@@ -32,9 +32,7 @@ Amazon S3（Simple Storage Service，简单存储服务）是首个得到广泛�
 
 ## 与 MinIO SDK 的兼容性
 
-RustFS 兼容 MinIO SDK。
-
-如需使用 MinIO SDK 连接 RustFS，将端点（Endpoint）、访问密钥（AK）和秘密密钥（SK）修改为 RustFS 的对应值即可。
+使用 MinIO SDK 连接 RustFS 时，请配置 RustFS 的端点、访问密钥和秘密密钥。参阅 [S3 兼容性矩阵](../../reference/s3-compatibility.md)，用项目实际采用的 SDK 版本验证应用所需的操作。
 
 ## 处理不兼容的 SDK
 

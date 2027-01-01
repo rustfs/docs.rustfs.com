@@ -5,6 +5,8 @@
   "pages": [
     "environment-variables",
     "cli",
-    "s3-compatibility"
+    "s3-compatibility",
+    "[MinIO-Migration](/de/reference/minio-migration)",
+    "[Verteilte Architektur](/de/reference/distributed-architecture)"
   ]
 }

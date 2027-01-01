@@ -5,13 +5,15 @@ description: "Docker で RustFS を実行するときの、シングルノード
 
 このページでは、公式の RustFS イメージを Docker で実行する方法を説明します。永続ストレージを使ったシングルノードのインスタンス、非 root コンテナユーザー向けのホストディレクトリ権限、任意のオブザーバビリティサービスを含む Docker Compose、TLS、マルチノードデプロイを扱います。稼働中の Docker Engine と、コンテナを実行するための権限が必要です。
 
+[Docker Run](#docker-run) と [Docker Compose](#docker-compose) は同じホストポートを使うため、どちらか一方を選びます。
+
 ## 1. 前提条件
 
 * Docker Engine（20.10 以上）がインストールされ、イメージの取得とコンテナの実行ができること
 * ホストのポート 9000（S3 API）と 9001（Console）が空いていること。使う予定のカスタムポートでも構いません
 * ホストディレクトリをバインドマウントする場合、ディレクトリの所有者はコンテナユーザーと一致している必要があります。[ホストディレクトリをバインドマウントする](#bind-mount-a-host-directory)を参照してください
 
-## 2. イメージを取得する
+## 2. イメージを取得する [#docker-run]
 
 ```bash
 docker pull rustfs/rustfs:latest
@@ -79,7 +81,7 @@ docker run -d \
 chown -R 10001:10001 /path/to/host_directory
 ```
 
-## 6. デプロイを確認する
+## 6. デプロイを確認する [#verify-the-deployment]
 
 コンテナと、S3 API のヘルスチェックエンドポイントを確認します。
 
@@ -88,9 +90,9 @@ docker ps --filter name=rustfs
 curl --fail http://localhost:9000/health
 ```
 
-S3 API は `http://localhost:9000` で、Console は `http://localhost:9001` で利用できます。
+`http://localhost:9001` を開いて [Console にログイン](/ja/administration/console#sign-in)し、[バケットを作成](/ja/administration/data/bucket/creation)して[テストオブジェクトをアップロード](/ja/administration/data/object/creation)します。ダウンロードして元のファイルと比較します。
 
-## Docker Compose
+## Docker Compose [#docker-compose]
 
 RustFS のリポジトリには、主にオブザーバビリティ向けの `grafana`、`prometheus`、`otel-collector`、`jaeger` サービスを含む [`docker-compose.yml`](https://github.com/rustfs/rustfs/blob/main/docker-compose.yml) があります。これらのサービスと一緒に RustFS をデプロイするには、[RustFS のコードリポジトリ](https://github.com/rustfs/rustfs) をローカルにクローンします。
 

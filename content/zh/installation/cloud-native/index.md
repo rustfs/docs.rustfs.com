@@ -5,6 +5,10 @@ description: "使用官方 Helm Chart 在 Kubernetes 上部署 RustFS：单机�
 
 RustFS 提供官方 Helm Chart，支持部署单节点实例（含单个 PVC 的 `Deployment`）或分布式集群（含多个 Pod 与 PVC 的 `StatefulSet`）。本指南介绍如何安装 Chart、选择部署模式、规划存储容量，以及配置生产环境加固选项。
 
+## 选择 Kubernetes 部署方式 [#kubernetes-options]
+
+使用 [Helm Chart](/zh/installation/cloud-native/helm-chart/installation) 部署一个单机或分布式 RustFS 集群。若需要按租户管理多个集群及其存储池，请查看 [Operator](/zh/installation/cloud-native/operator) 的发布状态，并单独验证服务端镜像。
+
 **前提条件**
 
 - Kubernetes 集群和 `kubectl` 访问权限

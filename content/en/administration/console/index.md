@@ -1,9 +1,9 @@
 ---
-title: "Console"
+title: "RustFS Console | Login, Port 9001 and Server Setup"
 description: "Enable the RustFS Console, connect it to a server, and sign in securely."
 ---
 
-The **RustFS Console** is the web administration interface for RustFS. Use this page to enable the Console, open the login page, and choose the appropriate sign-in method. Detailed procedures for buckets, objects, and identity management are covered in their respective documentation sections.
+For a local server with default ports, open `http://localhost:9001` to [sign in](#sign-in). S3 clients connect to port `9000`. If the login page cannot reach the server, [check the server address](#open-the-console) and [Console settings](/en/reference/environment-variables#console).
 
 ## Enable the Console
 
@@ -21,7 +21,7 @@ Restart RustFS after changing these values. Set `RUSTFS_CONSOLE_ENABLE=false` to
 
 The equivalent command-line options are `--console-enable` and `--console-address`. See the [CLI reference](/reference/cli) and [environment variable reference](/reference/environment-variables) for the complete server configuration.
 
-## Open the Console
+## Open the Console [#open-the-console]
 
 Open the following address, replacing `<server-ip>` with the RustFS server address:
 
@@ -31,11 +31,11 @@ http://<server-ip>:9001
 
 ![RustFS Console login page with key, STS, and OIDC sign-in options](./images/rustfs-console-login.png)
 
-For a local deployment, including the Windows and macOS desktop launchers, open `http://localhost:9001`. The S3 API listens on port `9000`.
+If you use a desktop launcher, proxy or custom port mapping, open the Console address shown by that deployment.
 
 If the login page cannot reach the target RustFS service, select **Server Configuration** or open `/config`. Enter the externally reachable RustFS service address and save it after the health check succeeds. **Reset** clears the saved address; **Skip** returns to login without changing it.
 
-## Sign in
+## Sign in [#sign-in]
 
 The login methods shown depend on the deployment configuration:
 

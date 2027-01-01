@@ -18,9 +18,14 @@ import { collectLanguageRedirects } from "./language-redirects.mjs";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const worker = (await import(path.join(here, "..", "worker.mjs"))).default;
 
+/**
+ * @param {string} rulesText
+ * @param {{assetPaths?: Set<string>}} [options]
+ */
 function makeEnv(rulesText, { assetPaths = new Set() } = {}) {
   return {
     ASSETS: {
+      /** @param {Request} req */
       async fetch(req) {
         const assetPath = new URL(req.url).pathname;
         if (assetPath === "/_redirects") {
@@ -46,6 +51,7 @@ const FIXTURE_RULES = [
   "",
 ].join("\n");
 
+/** @param {ReturnType<typeof makeEnv>} env @param {string} pathAndQuery */
 async function request(env, pathAndQuery, { method = "GET" } = {}) {
   return worker.fetch(new Request(`https://docs.rustfs.com${pathAndQuery}`, { method }), env);
 }
@@ -273,10 +279,10 @@ test("historical and migrated paths redirect permanently for every locale", asyn
   );
 
   // English homepage dumps stay English-only. Other locales are not sent home.
-  const enHome = await request(env, "/en/concepts/architecture");
+  const enHome = await request(env, "/en/concepts/comparison");
   assert.equal(enHome.status, 301);
   assert.equal(enHome.headers.get("location"), "https://docs.rustfs.com/en");
-  const deHome = await request(env, "/de/concepts/architecture");
+  const deHome = await request(env, "/de/concepts/comparison");
   assert.equal(deHome.status, 200);
 
   // Splats stay English-only so /de/management/iam/users is not guessed.
@@ -304,10 +310,69 @@ test("historical and migrated paths redirect permanently for every locale", asyn
   assert.equal(duck.status, 200);
 });
 
+test("legacy backlinks resolve directly in static assets and through the Worker", async () => {
+  const rules = collectLanguageRedirects();
+  const env = makeEnv([...rules].map(([from, to]) => `${from} ${to}`).join("\n"));
+  for (const [from, to] of [
+    ["/installation/docker/index.html", "/installation/container/docker"],
+    ["/features/cloud-native/", "/reference/distributed-architecture#hybrid-cloud"],
+    ["/features/distributed/", "/reference/distributed-architecture"],
+    ["/concepts/architecture.html", "/reference/distributed-architecture"],
+    ["/concepts/principle/", "/reference/distributed-architecture"],
+    ["/features/ai/index.html", "/developer/integration/ai"],
+    ["/features/data-lake/", "/developer/integration/big-data"],
+    ["/installation/checklists/hardware-checklists.html", "/installation/requirement/checklists/hardware-checklists"],
+  ]) {
+    for (const prefix of ["", "/en", "/zh", "/de", "/fr", "/ja"]) {
+      const source = prefix + from;
+      const dest = (prefix || "/en") + to;
+      assert.equal(rules.get(source), `${dest} 301`, source);
+      const res = await request(env, source + "?ref=archive");
+      assert.equal(res.status, 301, source);
+      const expected = new URL(dest, "https://docs.rustfs.com");
+      expected.search = "?ref=archive";
+      assert.equal(res.headers.get("location"), expected.href, source);
+      assert.equal((await request(env, dest)).status, 200, dest);
+    }
+  }
+});
+
 test("language redirect rules pin the docs root to English", () => {
   const rules = collectLanguageRedirects();
   assert.equal(rules.get("/"), "/en 301");
   assert.equal(rules.get("/index.html"), "/en 301");
+});
+
+test("published references have localized HTML, Markdown and stable section links", (t) => {
+  const output = path.join(here, "..", "dist", "public");
+  const sitemapPath = path.join(output, "sitemap.xml");
+  if (!existsSync(sitemapPath)) return t.skip("build the static site first");
+  const sitemap = readFileSync(sitemapPath, "utf8");
+  const llms = readFileSync(path.join(output, "llms.txt"), "utf8");
+  for (const locale of ["en", "zh", "de", "fr", "ja"]) {
+    for (const [slug, anchor] of [
+      ["reference/distributed-architecture", "hybrid-cloud"],
+      ["reference/minio-migration", "decision-table"],
+      ["installation/cloud-native", "kubernetes-options"],
+      ["installation/container/docker", "docker-compose"],
+      ["administration/console", "sign-in"],
+      ["reference/environment-variables", "troubleshooting"],
+    ]) {
+      const route = `/${locale}/${slug}`;
+      const canonical = `https://docs.rustfs.com${route}`;
+      const html = readFileSync(path.join(output, route, "index.html"), "utf8");
+      const md = readFileSync(path.join(output, route + ".md"), "utf8");
+      assert.ok(html.includes(`rel="canonical" href="${canonical}"`), route);
+      assert.ok(sitemap.includes(`<loc>${canonical}</loc>`), route);
+      assert.ok(llms.includes(`](${route})`), route);
+      assert.ok(html.includes(`id="${anchor}"`), route);
+      assert.ok(md.includes(`[#${anchor}]`), route);
+      if (slug === "reference/minio-migration") {
+        assert.ok(html.includes(`href="/${locale}/reference/s3-compatibility"`), route);
+        assert.ok(md.includes("m-compatible"), route);
+      }
+    }
+  }
 });
 
 test("real build output (if present): /installation and /installation/ both 301", async (t) => {
@@ -387,9 +452,9 @@ test("real build output (if present): /installation and /installation/ both 301"
   assert.equal(helmJa.status, 301);
   assert.equal(helmJa.headers.get("location"), "https://docs.rustfs.com/ja/installation/cloud-native/helm-chart");
   assert.match(enHtml, /<title>RustFS Documentation \| S3-Compatible Object Storage<\/title>/);
-  assert.match(enHtml, /MinIO-compatible migration, and cluster operations\./);
+  assert.match(enHtml, /<meta[^>]*name="description"[^>]*data migration, and cluster operations\./);
   assert.match(zhHtml, /<title>RustFS 文档 \| 兼容 S3 的对象存储<\/title>/);
-  assert.match(zhHtml, /兼容 MinIO 的迁移和集群运维。/);
+  assert.match(zhHtml, /<meta[^>]*name="description"[^>]*数据迁移和集群运维。/);
 
   const fallback = readFileSync(path.join(here, "..", "dist", "public", "index.html"), "utf8");
   assert.match(fallback, /noindex, follow/);

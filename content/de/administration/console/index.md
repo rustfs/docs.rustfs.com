@@ -21,7 +21,7 @@ Starten Sie RustFS neu, nachdem Sie diese Werte geändert haben. Setzen Sie `RUS
 
 Die entsprechenden Kommandozeilenoptionen sind `--console-enable` und `--console-address`. Die vollständige Serverkonfiguration finden Sie in der [CLI-Referenz](/de/reference/cli) und in der [Referenz der Umgebungsvariablen](/de/reference/environment-variables).
 
-## Console öffnen
+## Console öffnen [#open-the-console]
 
 Öffnen Sie die folgende Adresse und ersetzen Sie `<server-ip>` durch die Adresse des RustFS-Servers:
 
@@ -35,7 +35,7 @@ Für eine lokale Bereitstellung, einschließlich der Desktop-Launcher für Windo
 
 Wenn die Anmeldeseite den RustFS-Zieldienst nicht erreicht, wählen Sie **Server Configuration** (Serverkonfiguration) oder öffnen Sie `/config`. Geben Sie die von außen erreichbare Adresse des RustFS-Dienstes ein und speichern Sie sie, nachdem die Integritätsprüfung erfolgreich war. **Reset** (Zurücksetzen) löscht die gespeicherte Adresse. **Skip** (Überspringen) kehrt zur Anmeldung zurück, ohne sie zu ändern.
 
-## Anmelden
+## Anmelden [#sign-in]
 
 Welche Anmeldeverfahren angezeigt werden, hängt von der Konfiguration der Bereitstellung ab:
 

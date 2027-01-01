@@ -1,9 +1,15 @@
 ---
-title: "Environment Variables"
+title: "RustFS Environment Variables | Defaults and Troubleshooting"
 description: "Reference for the environment variables that configure the RustFS server, Console, TLS, KMS, observability, scanner, healing, storage classes, credentials, and event targets."
 ---
 
 This page lists the environment variables recognized by the `rustfs` server binary. It covers the operator-facing variables supported by RustFS; internal tuning knobs are omitted. Every variable can also be supplied through the matching command-line flag where one exists (see the [CLI reference](./cli)).
+
+Jump to [server defaults](#defaults), [Console settings](#console), [version checks](#version-checks) or [troubleshooting](#troubleshooting).
+
+## Server defaults [#defaults]
+
+By default, S3 listens on port `9000` and the Console on port `9001`. When no region is set, S3 clients can use `us-east-1`. Check the effective values in your deployment before configuring a client.
 
 :::note[Boolean values]
 
@@ -28,7 +34,7 @@ Boolean variables accept `true`/`false`. Values shown as "unset" have no default
 | `RUSTFS_STARTUP_READINESS_MAX_WAIT_SECS` | `120` | Maximum time the readiness probe reports "starting" before startup is considered failed. |
 | `RUSTFS_CHECK_UPDATE` | `true` | Check for a newer RustFS release at startup by sending one HTTPS request to `version.rustfs.com`; the user agent carries the current version. The result is logged only, and RustFS never updates itself. Set to `false` to disable the outbound request (for example, in air-gapped deployments); unrecognized values fall back to `true`. |
 
-## Console
+## Console [#console]
 
 | Variable | Default | Description |
 | --- | --- | --- |
@@ -179,7 +185,19 @@ Sub-keys for the webhook target (the same keys exist under `RUSTFS_AUDIT_WEBHOOK
 
 Other targets follow the same naming pattern with target-specific keys, such as `RUSTFS_NOTIFY_KAFKA_BROKERS`, `RUSTFS_NOTIFY_KAFKA_TOPIC`, `RUSTFS_NOTIFY_MQTT_BROKER`, `RUSTFS_NOTIFY_MQTT_TOPIC`, `RUSTFS_NOTIFY_MYSQL_DSN_STRING`, `RUSTFS_NOTIFY_NATS_ADDRESS`, `RUSTFS_NOTIFY_REDIS_URL`, `RUSTFS_NOTIFY_AMQP_URL`, and `RUSTFS_NOTIFY_PULSAR_BROKER`.
 
-## Legacy compatibility
+## Version checks [#version-checks]
+
+Record the exact server binary or image tag and compare it with the [release notes](https://github.com/rustfs/rustfs/releases). Helm chart and Operator versions have their own release cycles. Check the [upgrade guide](/en/operations/upgrade) before changing versions and review [legacy aliases](#legacy-compatibility) when carrying settings forward.
+
+## Troubleshooting [#troubleshooting]
+
+| Symptom | Check |
+| --- | --- |
+| S3 works but the login page does not load | Confirm that the [Console listener](#console) is enabled and its port is reachable. Check the [Console server address](/en/administration/console#open-the-console). |
+| An environment change has no effect | Confirm that the running process received the setting. Recreate the [Docker container](/en/installation/container/docker) after changing its environment. |
+| A client can connect but requests fail | Compare the endpoint, region and addressing style with the [S3 configuration](/en/administration/protocols/s3). Keep secrets out of diagnostic output. |
+
+## Legacy compatibility [#legacy-compatibility]
 
 ### MINIO_* variable mapping
 

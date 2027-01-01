@@ -1,11 +1,11 @@
 ---
 title: "S3-Kompatibilitätsmatrix"
-description: "Prüfen Sie das getestete und bewusst ausgeschlossene Amazon-S3-Verhalten in der aktuellen RustFS-Kompatibilitätsprüfung (Compatibility Gate)."
+description: "Vergleichen Sie die Amazon-S3-Testlisten von RustFS 1.1.0 mit dem Stand von August 2026."
 ---
 
 RustFS implementiert eine getestete Teilmenge der Amazon-S3-API. Diese Matrix fasst die ausführbaren Ceph-s3tests-Listen im Repository `rustfs/rustfs` zusammen; sie erhebt keinen Anspruch auf vollständige Abdeckung aller standardmäßigen oder anbieterspezifischen S3-Verhaltensweisen.
 
-Der folgende Stand wurde am 9. August 2026 gegen den RustFS-Commit [`1e6f5f1e`](https://github.com/rustfs/rustfs/commit/1e6f5f1e35f188f28844a7f81361ccca4d5d0c7b) geprüft.
+Der folgende Stand wurde am 9. August 2026 gegen den RustFS-Commit [`1e6f5f1e`](https://github.com/rustfs/rustfs/commit/1e6f5f1e35f188f28844a7f81361ccca4d5d0c7b) geprüft. Die Funktionstabellen beziehen sich auf diesen Stand. Die [Matrix für 1.1.0](https://github.com/rustfs/rustfs/blob/1.1.0/docs/architecture/s3-compatibility-matrix.md) und die [Versionshinweise](https://github.com/rustfs/rustfs/releases/tag/1.1.0) beschreiben das Verhalten und bekannte Fehler dieser Version.
 
 ## Statuslegende
 
@@ -17,14 +17,14 @@ Der folgende Stand wurde am 9. August 2026 gegen den RustFS-Commit [`1e6f5f1e`](
 
 ## Ausführbare Testlisten
 
-| Liste | Fälle | Aufgabe |
-| --- | ---: | --- |
-| [Implementierte Tests](https://github.com/rustfs/rustfs/blob/main/scripts/s3-tests/implemented_tests.txt) | 455 | Standardfälle, die in der standardmäßigen Kompatibilitätsprüfung bestehen müssen |
-| [Lebenszyklus-Verhaltenstests](https://github.com/rustfs/rustfs/blob/main/scripts/s3-tests/lifecycle_behavior_tests.txt) | 5 | Ablauf-Fälle in der separaten Lebenszyklus-Kompatibilitätsprüfung |
-| [Nicht implementierte Tests](https://github.com/rustfs/rustfs/blob/main/scripts/s3-tests/unimplemented_tests.txt) | 17 | Standardverhalten, das weiterhin geplant ist |
-| [Ausgeschlossene Tests](https://github.com/rustfs/rustfs/blob/main/scripts/s3-tests/excluded_tests.txt) | 270 | Fälle, die die RustFS-Kompatibilitätsprüfung nicht blockieren |
+| Liste | 1e6f5f1e | 1.1.0 | Aufgabe |
+| --- | ---: | ---: | --- |
+| Implementierte Tests | [455](https://github.com/rustfs/rustfs/blob/1e6f5f1e35f188f28844a7f81361ccca4d5d0c7b/scripts/s3-tests/implemented_tests.txt) | [458](https://github.com/rustfs/rustfs/blob/1.1.0/scripts/s3-tests/implemented_tests.txt) | Standardfälle, die in der standardmäßigen Kompatibilitätsprüfung bestehen müssen |
+| Lebenszyklus-Verhaltenstests | [5](https://github.com/rustfs/rustfs/blob/1e6f5f1e35f188f28844a7f81361ccca4d5d0c7b/scripts/s3-tests/lifecycle_behavior_tests.txt) | [6](https://github.com/rustfs/rustfs/blob/1.1.0/scripts/s3-tests/lifecycle_behavior_tests.txt) | Ablauf-Fälle in der separaten Lebenszyklus-Kompatibilitätsprüfung |
+| Nicht implementierte Tests | [17](https://github.com/rustfs/rustfs/blob/1e6f5f1e35f188f28844a7f81361ccca4d5d0c7b/scripts/s3-tests/unimplemented_tests.txt) | [21](https://github.com/rustfs/rustfs/blob/1.1.0/scripts/s3-tests/unimplemented_tests.txt) | Standardverhalten, das weiterhin geplant ist |
+| Ausgeschlossene Tests | [270](https://github.com/rustfs/rustfs/blob/1e6f5f1e35f188f28844a7f81361ccca4d5d0c7b/scripts/s3-tests/excluded_tests.txt) | [275](https://github.com/rustfs/rustfs/blob/1.1.0/scripts/s3-tests/excluded_tests.txt) | Fälle, die die RustFS-Kompatibilitätsprüfung nicht blockieren |
 
-Die Zählung ignoriert Leerzeilen und Kommentare. Tests wechseln bei Änderungen zwischen den Listen; die verlinkten Dateien enthalten den neuesten Stand.
+Die Anzahl der aufgeführten Testfälle schließt Leerzeilen und Kommentare aus. Aufgeführte Tests können bei der Ausführung fehlschlagen.
 
 ## Bucket-Operationen
 
@@ -51,7 +51,7 @@ Die Zählung ignoriert Leerzeilen und Kommentare. Tests wechseln bei Änderungen
 | SSE-C und ausgewähltes SSE-KMS-Verhalten | ✅ Getestet | Nur Schreib- und Lese-Roundtrips für von RustFS verwaltete Objekte |
 | Prüfsummen bei POST-Object-Formularuploads | ❌ Geplant | In der nicht implementierten Liste erfasst |
 
-Verschlüsselte Objektformate sind zwischen RustFS und anderen S3-Implementierungen nicht portabel. Ein bestandener Verschlüsselungstest bedeutet, dass RustFS von RustFS verschlüsselte Objekte lesen kann; er garantiert nicht, dass RustFS direkt kopierte verschlüsselte Objekte einer anderen Implementierung lesen kann.
+Diese Tests betreffen von RustFS verschlüsselte Objekte. Die [Entscheidungstabelle zur Migration](./minio-migration.md) beschreibt MinIO-Laufwerksformate und Einschränkungen der Builds.
 
 ## Mehrteilige Uploads
 

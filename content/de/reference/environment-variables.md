@@ -5,6 +5,10 @@ description: "Referenz der Umgebungsvariablen, die Server, Console, TLS, KMS, Ob
 
 Diese Seite listet die Umgebungsvariablen, die das Server-Binary `rustfs` erkennt. Sie umfasst die betrieblich relevante Teilmenge, die gegen den Quellcode von RustFS geprüft wurde; einige interne Stellschrauben sind absichtlich ausgelassen. Jede Variable lässt sich auch über das passende Befehlszeilen-Flag setzen, sofern eines existiert (siehe [CLI-Referenz](./cli)).
 
+## Standardwerte des Servers [#defaults]
+
+S3 verwendet standardmäßig Port `9000`, die Console Port `9001`. Ohne konfigurierte Region können S3-Clients `us-east-1` verwenden. Prüfen Sie zuerst die tatsächlichen Einstellungen.
+
 :::note[Boolesche Werte]
 
 Boolesche Variablen akzeptieren `true` und `false`. Als „nicht gesetzt“ angegebene Werte haben keinen Standard; die zugehörige Funktion bleibt deaktiviert oder fällt auf das integrierte Standardverhalten zurück.
@@ -28,7 +32,7 @@ Boolesche Variablen akzeptieren `true` und `false`. Als „nicht gesetzt“ ange
 | `RUSTFS_STARTUP_READINESS_MAX_WAIT_SECS` | `120` | Maximale Zeit, in der die Bereitschaftsprüfung „starting“ meldet, bevor der Start als fehlgeschlagen gilt. |
 | `RUSTFS_CHECK_UPDATE` | `true` | Prüft beim Start auf eine neuere RustFS-Version, indem eine HTTPS-Anfrage an `version.rustfs.com` gesendet wird; der User-Agent enthält die aktuelle Version. Das Ergebnis wird nur protokolliert, und RustFS aktualisiert sich nie selbst. Setzen Sie `false`, um die ausgehende Anfrage zu überspringen, zum Beispiel in Bereitstellungen ohne ausgehenden Netzzugriff. Nicht erkannte Werte fallen auf `true` zurück. |
 
-## Console
+## Console [#console]
 
 | Variable | Standard | Beschreibung |
 | --- | --- | --- |
@@ -181,7 +185,15 @@ Unterschlüssel für das Webhook-Ziel (dieselben Schlüssel gibt es unter `RUSTF
 
 Andere Ziele folgen demselben Muster mit zielspezifischen Schlüsseln, zum Beispiel `RUSTFS_NOTIFY_KAFKA_BROKERS`, `RUSTFS_NOTIFY_KAFKA_TOPIC`, `RUSTFS_NOTIFY_MQTT_BROKER`, `RUSTFS_NOTIFY_MQTT_TOPIC`, `RUSTFS_NOTIFY_MYSQL_DSN_STRING`, `RUSTFS_NOTIFY_NATS_ADDRESS`, `RUSTFS_NOTIFY_REDIS_URL`, `RUSTFS_NOTIFY_AMQP_URL`, `RUSTFS_NOTIFY_PULSAR_BROKER`.
 
-## Abwärtskompatibilität
+## Versionsprüfung [#version-checks]
+
+Vergleichen Sie Serverversion oder Image-Tag mit den [Versionshinweisen](https://github.com/rustfs/rustfs/releases). Helm-Chart und Operator erscheinen unabhängig davon. Prüfen Sie vor dem Wechsel die [Upgrade-Anleitung](/de/operations/upgrade) und [alte Aliasse](#legacy-compatibility).
+
+## Fehlerbehebung [#troubleshooting]
+
+Lädt die Anmeldeseite nicht, prüfen Sie [Console-Listener](#console) und [Serveradresse](/de/administration/console#open-the-console). Prüfen Sie bei wirkungslosen Änderungen, ob der Prozess die Werte erhalten hat. Erstellen Sie den [Docker-Container](/de/installation/container/docker) nach Änderungen der Umgebung neu. Prüfen Sie bei fehlgeschlagenen Anfragen [S3-Endpunkt, Region und Adressierung](/de/administration/protocols/s3). Geben Sie keine geheimen Daten in Diagnoseausgaben aus.
+
+## Abwärtskompatibilität [#legacy-compatibility]
 
 ### Zuordnung von MINIO_*-Variablen
 

@@ -4,7 +4,7 @@
     "kopia",
     "longhorn",
     "restic",
-    "velero",
+    "[Velero](/en/developer/integration/backup/velero)",
     "veeam"
   ]
 }

@@ -1,5 +1,5 @@
 ---
-title: "Terraform"
+title: "Store and Lock Terraform State on RustFS with the S3 Backend"
 description: "Store Terraform state in RustFS object storage with the S3 backend, including state locking."
 ---
 
@@ -139,6 +139,7 @@ Confirm that the bucket exists and that the credentials match the RustFS credent
 
 ## Next steps
 
+- Configure [object versioning](/en/administration/data/object/versioning) so you can recover earlier state files.
 - Review [S3 compatibility notes](/administration/protocols/s3) before adopting additional S3 operations.
 - Create dedicated production credentials with [Access Key Management](/security-compliance/iam/access-token).
 - Follow the [Terraform S3 backend documentation](https://developer.hashicorp.com/terraform/language/backend/s3) for options such as workspace prefixes and role assumption.

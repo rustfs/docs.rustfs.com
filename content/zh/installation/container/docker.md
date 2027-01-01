@@ -5,13 +5,15 @@ description: "使用 Docker 运行 RustFS：单节点部署、宿主机目录权
 
 本页介绍如何使用官方 RustFS 镜像在 Docker 中运行 RustFS，涵盖带持久化存储的单节点实例、非 root 容器用户的宿主机目录权限、带可选可观测性服务的 Docker Compose、TLS 以及多节点部署。操作前需准备可用的 Docker Engine，并具备运行容器的权限。
 
+两个示例使用相同的宿主机端口，请选择 [Docker Run](#docker-run) 或 [Docker Compose](#docker-compose) 其中一种。
+
 ## 1. 前提条件
 
 * 已安装 Docker Engine（≥ 20.10），可正常拉取镜像并运行容器
 * 宿主机端口 9000（S3 API）和 9001（控制台）可用，或与自定义端口一致
 * 若绑定挂载宿主机目录，目录所有者必须与容器用户一致——参见[绑定挂载宿主机目录](#bind-mount-a-host-directory)
 
-## 2. 拉取镜像
+## 2. 拉取镜像 [#docker-run]
 
 ```bash
 docker pull rustfs/rustfs:latest
@@ -79,7 +81,7 @@ docker run -d \
 chown -R 10001:10001 /path/to/host_directory
 ```
 
-## 6. 验证部署
+## 6. 验证部署 [#verify-the-deployment]
 
 检查容器和 S3 API 健康检查端点：
 
@@ -88,9 +90,9 @@ docker ps --filter name=rustfs
 curl --fail http://localhost:9000/health
 ```
 
-S3 API 位于 `http://localhost:9000`，控制台位于 `http://localhost:9001`。
+打开 `http://localhost:9001`，[登录控制台](/zh/administration/console#sign-in)，[创建存储桶](/zh/administration/data/bucket/creation)，[上传测试对象](/zh/administration/data/object/creation)，再下载并与原文件比对。
 
-## Docker Compose
+## Docker Compose [#docker-compose]
 
 RustFS 官方提供 Docker Compose 安装方式。[`docker-compose.yml`](https://github.com/rustfs/rustfs/blob/main/docker-compose.yml) 文件包含 `grafana`、`prometheus`、`otel-collector` 和 `jaeger` 等服务，主要用于可观测性。如果要一起部署这些服务，请将 [RustFS 代码仓库](https://github.com/rustfs/rustfs)克隆到本地：
 

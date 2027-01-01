@@ -21,6 +21,7 @@ for (const [source, target] of collectPageRedirects()) {
 // wildcard rule against the 100-rule dynamic budget, so the file must stay
 // static-first: exact rules keep their precedence, and the legacy splat rules
 // move to the end where they consume the dynamic budget on their own.
+/** @param {string} source */
 const isDynamic = (source) => source.includes('*');
 const entries = [...rules];
 const ordered = [

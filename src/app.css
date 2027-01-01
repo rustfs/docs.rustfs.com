@@ -94,6 +94,23 @@ article:has(.rustfs-install-home) > h1 + p + div {
   line-height: 1.75;
 }
 
+.rustfs-doc-tasks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.65rem 1rem;
+  margin-top: 1rem;
+}
+
+.rustfs-doc-tasks a {
+  color: var(--color-fd-foreground);
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+
+.rustfs-doc-tasks a:hover {
+  color: var(--rustfs-install-accent);
+}
+
 .rustfs-install-overview {
   display: inline-flex;
   align-items: center;

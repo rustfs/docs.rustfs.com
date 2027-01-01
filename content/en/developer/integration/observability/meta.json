@@ -4,7 +4,7 @@
     "fluent-bit",
     "fluentd",
     "greptimedb",
-    "loki",
+    "[Loki](/en/developer/integration/observability/loki)",
     "openobserve",
     "opentelemetry",
     "tempo",

@@ -5,6 +5,10 @@ description: "Stellen Sie RustFS mit dem offiziellen Helm-Chart auf Kubernetes b
 
 RustFS liefert ein offizielles Helm-Chart, das entweder eine Einzelknoten-Instanz (ein `Deployment` mit einem PVC) oder einen verteilten Cluster (ein `StatefulSet` mit mehreren Pods und PVCs) bereitstellt. Diese Anleitung führt durch die Installation des Charts, die Wahl eines Bereitstellungsmodus, die korrekte Speicherdimensionierung und die Produktivoptionen, die das Chart bereitstellt.
 
+## Kubernetes-Bereitstellung auswählen [#kubernetes-options]
+
+Installieren Sie das [Helm-Chart](/de/installation/cloud-native/helm-chart/installation) für einen einzelnen eigenständigen oder verteilten Cluster. Für mehrere Tenants und deren Speicherpools prüfen Sie den Versionsstatus des [Operators](/de/installation/cloud-native/operator) und testen das Server-Image separat.
+
 **Voraussetzungen**
 
 - Ein Kubernetes-Cluster und Zugriff über `kubectl`

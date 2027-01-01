@@ -5,13 +5,15 @@ description: "Betreiben Sie RustFS mit Docker: Einrichtung auf einem Knoten, Ber
 
 Diese Seite beschreibt, wie Sie das offizielle RustFS-Image mit Docker betreiben: eine Instanz auf einem Knoten mit persistentem Speicher, Verzeichnisberechtigungen auf dem Host für den Container-Benutzer ohne Root-Rechte, Docker Compose mit optionalen Observability-Diensten, TLS und eine Bereitstellung auf mehreren Knoten. Sie benötigen eine funktionsfähige Docker Engine und die Berechtigung, Container auszuführen.
 
+Wählen Sie [Docker Run](#docker-run) oder [Docker Compose](#docker-compose). Beide Beispiele belegen dieselben Host-Ports.
+
 ## 1. Voraussetzungen
 
 * Docker Engine (≥ 20.10) ist installiert, und Sie können Images abrufen und Container ausführen
 * Die Host-Ports 9000 (S3-API) und 9001 (Console, Weboberfläche) sind frei, oder Sie verwenden die Ports, die Sie vorgesehen haben
 * Wenn Sie ein Host-Verzeichnis per Bind-Mount einhängen, muss der Eigentümer des Verzeichnisses dem Container-Benutzer entsprechen – siehe [Host-Verzeichnis per Bind-Mount einbinden](#bind-mount-a-host-directory)
 
-## 2. Image abrufen
+## 2. Image abrufen [#docker-run]
 
 ```bash
 docker pull rustfs/rustfs:latest
@@ -79,7 +81,7 @@ Das benannte Volume oben braucht keine weitere Vorbereitung. Wenn Sie stattdesse
 chown -R 10001:10001 /path/to/host_directory
 ```
 
-## 6. Bereitstellung prüfen
+## 6. Bereitstellung prüfen [#verify-the-deployment]
 
 Prüfen Sie den Container und den Integritätsendpunkt der S3-API:
 
@@ -88,9 +90,9 @@ docker ps --filter name=rustfs
 curl --fail http://localhost:9000/health
 ```
 
-Die S3-API ist unter `http://localhost:9000` erreichbar, die Console unter `http://localhost:9001`.
+Öffnen Sie `http://localhost:9001`, [melden Sie sich an der Console an](/de/administration/console#sign-in), [erstellen Sie einen Bucket](/de/administration/data/bucket/creation) und [laden Sie ein Testobjekt hoch](/de/administration/data/object/creation). Laden Sie es herunter und vergleichen Sie es mit dem Original.
 
-## Docker Compose
+## Docker Compose [#docker-compose]
 
 Das RustFS-Repository enthält eine [`docker-compose.yml`](https://github.com/rustfs/rustfs/blob/main/docker-compose.yml) mit den Diensten `grafana`, `prometheus`, `otel-collector` und `jaeger`, vor allem für Observability. Um RustFS zusammen mit diesen Diensten bereitzustellen, klonen Sie das [RustFS-Quellcode-Repository](https://github.com/rustfs/rustfs) lokal:
 

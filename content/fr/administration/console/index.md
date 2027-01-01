@@ -21,7 +21,7 @@ Redémarrez RustFS après avoir modifié ces valeurs. Définissez `RUSTFS_CONSOL
 
 Les options de ligne de commande équivalentes sont `--console-enable` et `--console-address`. Consultez la [référence de la CLI](/fr/reference/cli) et la [référence des variables d’environnement](/fr/reference/environment-variables) pour la configuration complète du serveur.
 
-## Ouvrir la Console
+## Ouvrir la Console [#open-the-console]
 
 Ouvrez l’adresse suivante, en remplaçant `<server-ip>` par l’adresse du serveur RustFS :
 
@@ -35,7 +35,7 @@ Pour un déploiement local, y compris avec les applications de bureau RustFS Lau
 
 Si la page de connexion ne peut pas joindre le service RustFS cible, sélectionnez **Server Configuration** (Configuration du serveur) ou ouvrez `/config`. Saisissez l’adresse du service RustFS accessible depuis l’extérieur et enregistrez-la une fois le contrôle d’intégrité réussi. **Reset** (Réinitialiser) efface l’adresse enregistrée ; **Skip** (Ignorer) revient à la connexion sans la modifier.
 
-## Connexion
+## Connexion [#sign-in]
 
 Les méthodes de connexion affichées dépendent de la configuration du déploiement :
 

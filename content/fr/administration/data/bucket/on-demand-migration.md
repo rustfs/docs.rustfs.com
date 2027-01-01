@@ -5,6 +5,8 @@ description: "Importez les objets manquants dans un compartiment RustFS depuis u
 
 Cette page explique la migration à la demande, les prérequis et un parcours de migration. Le parcours utilise Cloudflare R2 comme exemple.
 
+Si la source est MinIO, comparez d’abord les [méthodes de migration et les conditions de retour arrière](/fr/reference/minio-migration).
+
 ## 1. Vue d’ensemble
 
 La migration à la demande est un import entrant. Lorsqu’un client lit une clé absente du compartiment (bucket) local, RustFS lit cet objet depuis la source configurée, le renvoie et le stocke localement. Vous pouvez aussi lancer un backfill (remplissage en arrière-plan) pour importer des clés qu’aucun client n’a encore demandées. Le formulaire d’activation indique que RustFS n’écrit ni ne supprime jamais d’objets sur la source. La page de migration indique que les nouvelles opérations `PUT` et `DELETE` dans RustFS ne sont pas synchronisées vers la source, et que les modifications ultérieures de la source ne mettent pas à jour les copies locales. La migration à la demande n’est pas une réplication continue depuis la source.
