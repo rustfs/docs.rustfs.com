@@ -32,9 +32,7 @@ Einige SDKs von Drittanbietern können vom Standard abweichen. Wir empfehlen, SD
 
 ## Kompatibilität mit MinIO-SDKs
 
-RustFS funktioniert mit den MinIO-SDKs.
-
-Um ein MinIO-SDK mit RustFS zu verbinden, setzen Sie den Endpunkt, den Zugriffsschlüssel und den geheimen Zugriffsschlüssel auf Ihre RustFS-Werte.
+Um ein MinIO-SDK mit RustFS zu testen, konfigurieren Sie den Endpunkt, den Zugriffsschlüssel und den geheimen Zugriffsschlüssel für RustFS. Prüfen Sie die [S3-Kompatibilitätsmatrix](../../reference/s3-compatibility.md) und testen Sie die von Ihrer Anwendung benötigten Operationen mit Ihrer SDK-Version.
 
 ## Nicht kompatible SDKs
 

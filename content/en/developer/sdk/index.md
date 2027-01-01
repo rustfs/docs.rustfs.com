@@ -33,7 +33,7 @@ Some third-party SDKs implement non-standard behavior. We recommend avoiding SDK
 
 ## Compatibility with MinIO SDKs
 
-RustFS works with the MinIO SDKs. To connect a MinIO SDK to RustFS, set the endpoint, access key, and secret key to your RustFS values.
+To test a MinIO SDK with RustFS, configure the RustFS endpoint, access key, and secret key. Check the [S3 compatibility matrix](../../reference/s3-compatibility.md) and test the operations your application uses with your SDK version.
 
 ## Handling incompatible SDKs
 

@@ -98,7 +98,7 @@ RUSTFS_RPC_SECRET=<your-rpc-secret>
 
 ## Compatibility aliases
 
-For drop-in migration, RustFS accepts credential variables under legacy and MinIO-compatible names when the canonical `RUSTFS_ACCESS_KEY` / `RUSTFS_SECRET_KEY` variables are not set:
+When `RUSTFS_ACCESS_KEY` or `RUSTFS_SECRET_KEY` is unset, RustFS accepts the corresponding legacy or MinIO credential aliases listed below.
 
 | Accepted alias | Canonical variable |
 | --- | --- |

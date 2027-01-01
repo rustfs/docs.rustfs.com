@@ -32,9 +32,7 @@ Amazon Simple Storage Service（Amazon S3）は、広く採用された最初の
 
 ## MinIO SDK との互換性
 
-RustFS は MinIO SDK で動作します。
-
-MinIO SDK を RustFS に接続するには、エンドポイント、アクセスキー、シークレットキーを、RustFS の値に設定します。
+MinIO SDK で RustFS に接続するには、RustFS のエンドポイント、アクセスキー、シークレットキーを設定します。[S3 互換性マトリックス](../../reference/s3-compatibility.md)を確認し、実際に使用する SDK のバージョンでアプリケーションに必要な操作をテストしてください。
 
 ## 非互換な SDK への対処
 
