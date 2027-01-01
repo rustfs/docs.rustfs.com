@@ -460,3 +460,27 @@ test("real build output (if present): /installation and /installation/ both 301"
   assert.match(fallback, /noindex, follow/);
   assert.match(fallback, /rel="canonical" href="https:\/\/docs\.rustfs\.com\/en"/);
 });
+
+test("HTML opts out of edge rewriting without overriding cache lifetimes or other assets", async () => {
+  for (const [type, original, expected] of [
+    ["text/html; charset=utf-8", "public, max-age=60", "public, max-age=60, no-transform"],
+    ["text/html", "no-transform, no-store", "no-transform, no-store"],
+    ["text/html", "", "no-transform"],
+    ["text/markdown", "max-age=0", "max-age=0"],
+    ["text/javascript", "immutable", "immutable"],
+  ]) {
+    const headers = new Headers({ "content-type": String(type) });
+    if (original) headers.set("cache-control", original);
+    const env = { ASSETS: {
+      /** @param {Request} request */
+      async fetch(request) {
+        if (request.url.endsWith("/_redirects")) return new Response("");
+        return new Response("content", { headers, status: 404 });
+      },
+    } };
+    const response = await worker.fetch(new Request("https://docs.rustfs.com/en/missing"), env);
+    assert.equal(response.status, 404);
+    assert.equal(response.headers.get("cache-control"), expected);
+    assert.equal(await response.text(), "content");
+  }
+});
