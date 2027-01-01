@@ -16,6 +16,8 @@ export function docsOgCard({
   site?: string;
   compact?: boolean;
 }) {
+  // Leave room for the site name when a task title wraps to multiple lines.
+  const smallText = compact || (title?.length ?? 0) > 36 || (description?.length ?? 0) > 140;
   return (
     <div
       style={{
@@ -32,7 +34,7 @@ export function docsOgCard({
       <p
         style={{
           fontWeight: 800,
-          fontSize: compact ? "52px" : "82px",
+          fontSize: smallText ? "52px" : "82px",
           margin: 0,
         }}
       >
@@ -41,7 +43,7 @@ export function docsOgCard({
       {description ? (
         <p
           style={{
-            fontSize: compact ? "34px" : "52px",
+            fontSize: smallText ? "34px" : "52px",
             color: "rgba(240,240,240,0.8)",
             margin: 0,
             marginTop: "16px",
@@ -78,7 +80,7 @@ export function docsOgCard({
         {site ? (
           <p
             style={{
-              fontSize: compact ? "40px" : "56px",
+              fontSize: smallText ? "40px" : "56px",
               fontWeight: 600,
               margin: 0,
             }}
