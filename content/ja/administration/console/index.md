@@ -21,7 +21,7 @@ RUSTFS_OBS_LOG_DIRECTORY="/var/log/rustfs/"
 
 同等のコマンドラインオプションは `--console-enable` と `--console-address` です。サーバー設定の全体については、[CLI リファレンス](/ja/reference/cli) と [環境変数リファレンス](/ja/reference/environment-variables) を参照してください。
 
-## Console を開く
+## Console を開く [#open-the-console]
 
 `<server-ip>` を RustFS サーバーのアドレスに置き換えて、次のアドレスを開きます。
 
@@ -35,7 +35,7 @@ Windows および macOS のデスクトップランチャーを含むローカ�
 
 ログインページから対象の RustFS サービスへ到達できない場合は、**Server Configuration**（サーバー設定）を選ぶか、`/config` を開きます。外部から到達可能な RustFS サービスのアドレスを入力し、ヘルスチェックの成功を確認してから保存します。**Reset**（リセット）は保存したアドレスを消去し、**Skip**（スキップ）はアドレスを変更せずにログイン画面へ戻ります。
 
-## ログイン
+## ログイン [#sign-in]
 
 表示されるログイン方法は、デプロイの設定によって異なります。
 

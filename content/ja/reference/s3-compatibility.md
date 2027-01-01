@@ -1,11 +1,11 @@
 ---
 title: "S3 互換性マトリックス"
-description: "現在の RustFS 互換性検証（ゲート）でテスト済み、および意図的に除外している Amazon S3 の動作を確認します。"
+description: "RustFS 1.1.0 と 2026 年 8 月時点の Amazon S3 テストリストを比較します。"
 ---
 
 RustFS は、テスト済みの Amazon S3 API のサブセットを実装しています。このマトリックスは、`rustfs/rustfs` で管理される実行対象の Ceph s3tests リストをまとめたもので、標準またはベンダー固有のすべての S3 動作を網羅するものではありません。
 
-以下のスナップショットは、2026 年 8 月 9 日に RustFS コミット [`1e6f5f1e`](https://github.com/rustfs/rustfs/commit/1e6f5f1e35f188f28844a7f81361ccca4d5d0c7b) に対して検証しました。
+以下のスナップショットは、2026 年 8 月 9 日に RustFS コミット [`1e6f5f1e`](https://github.com/rustfs/rustfs/commit/1e6f5f1e35f188f28844a7f81361ccca4d5d0c7b) に対して検証しました。 以下の機能表はこのスナップショットに基づきます。リリース固有の動作と既知の不具合は、[1.1.0 のマトリックス](https://github.com/rustfs/rustfs/blob/1.1.0/docs/architecture/s3-compatibility-matrix.md)と[リリースノート](https://github.com/rustfs/rustfs/releases/tag/1.1.0)で確認できます。
 
 ## ステータスの凡例
 
@@ -17,14 +17,14 @@ RustFS は、テスト済みの Amazon S3 API のサブセットを実装して�
 
 ## 実行対象のテストリスト
 
-| リスト | ケース数 | 役割 |
-| --- | ---: | --- |
-| [実装済みテスト](https://github.com/rustfs/rustfs/blob/main/scripts/s3-tests/implemented_tests.txt) | 455 | デフォルトゲートで成功が期待される標準ケース |
-| [ライフサイクル動作テスト](https://github.com/rustfs/rustfs/blob/main/scripts/s3-tests/lifecycle_behavior_tests.txt) | 5 | 専用のライフサイクルゲートで実行する期限切れケース |
-| [未実装テスト](https://github.com/rustfs/rustfs/blob/main/scripts/s3-tests/unimplemented_tests.txt) | 17 | 未実装のまま追跡している標準動作 |
-| [除外テスト](https://github.com/rustfs/rustfs/blob/main/scripts/s3-tests/excluded_tests.txt) | 270 | RustFS の互換性検証をブロックしないケース |
+| リスト | 1e6f5f1e | 1.1.0 | 役割 |
+| --- | ---: | ---: | --- |
+| 実装済みテスト | [455](https://github.com/rustfs/rustfs/blob/1e6f5f1e35f188f28844a7f81361ccca4d5d0c7b/scripts/s3-tests/implemented_tests.txt) | [458](https://github.com/rustfs/rustfs/blob/1.1.0/scripts/s3-tests/implemented_tests.txt) | デフォルトゲートで成功が期待される標準ケース |
+| ライフサイクル動作テスト | [5](https://github.com/rustfs/rustfs/blob/1e6f5f1e35f188f28844a7f81361ccca4d5d0c7b/scripts/s3-tests/lifecycle_behavior_tests.txt) | [6](https://github.com/rustfs/rustfs/blob/1.1.0/scripts/s3-tests/lifecycle_behavior_tests.txt) | 専用のライフサイクルゲートで実行する期限切れケース |
+| 未実装テスト | [17](https://github.com/rustfs/rustfs/blob/1e6f5f1e35f188f28844a7f81361ccca4d5d0c7b/scripts/s3-tests/unimplemented_tests.txt) | [21](https://github.com/rustfs/rustfs/blob/1.1.0/scripts/s3-tests/unimplemented_tests.txt) | 未実装のまま追跡している標準動作 |
+| 除外テスト | [270](https://github.com/rustfs/rustfs/blob/1e6f5f1e35f188f28844a7f81361ccca4d5d0c7b/scripts/s3-tests/excluded_tests.txt) | [275](https://github.com/rustfs/rustfs/blob/1.1.0/scripts/s3-tests/excluded_tests.txt) | RustFS の互換性検証をブロックしないケース |
 
-空行とコメントは件数に含まれません。変更に伴ってテストはリスト間を移動するため、最新結果はリンク先のファイルで確認してください。
+件数は空行とコメントを除いたテストケースの数です。リストに含まれていても実行時に失敗する場合があります。
 
 ## バケット操作
 
@@ -51,7 +51,7 @@ RustFS は、テスト済みの Amazon S3 API のサブセットを実装して�
 | SSE-C と一部の SSE-KMS 動作 | ✅ テスト済み | RustFS が管理するオブジェクトの往復検証（書き込み後の読み取り）のみ |
 | POST Object フォームのチェックサム処理 | ❌ 未実装（予定） | 未実装リストで追跡中 |
 
-暗号化オブジェクト形式は、RustFS と他の S3 実装の間で移植できません。暗号化テストの成功は、RustFS が暗号化したオブジェクトを RustFS で読み取れることを示します。他の実装から直接コピーした暗号化オブジェクトを読み取れることは保証しません。
+これらのテストは RustFS が暗号化したオブジェクトを対象とします。MinIO のディスク形式とビルドの制約は[移行方法の比較表](./minio-migration.md)を参照してください。
 
 ## マルチパート操作
 

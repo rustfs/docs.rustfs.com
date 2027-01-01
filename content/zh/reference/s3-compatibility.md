@@ -1,11 +1,11 @@
 ---
 title: "S3 兼容性矩阵"
-description: "查看当前 RustFS 兼容性门禁已测试和明确排除的 Amazon S3 行为。"
+description: "对比 RustFS 1.1.0 与 2026 年 8 月快照的 Amazon S3 测试清单。"
 ---
 
 RustFS 实现了经过测试的 Amazon S3 API 子集。本矩阵汇总 `rustfs/rustfs` 中维护的可执行 Ceph s3tests 清单，不表示覆盖所有标准或厂商特定的 S3 行为。
 
-以下快照已于 2026 年 8 月 9 日基于 RustFS 提交 [`1e6f5f1e`](https://github.com/rustfs/rustfs/commit/1e6f5f1e35f188f28844a7f81361ccca4d5d0c7b) 核验。
+以下快照已于 2026 年 8 月 9 日基于 RustFS 提交 [`1e6f5f1e`](https://github.com/rustfs/rustfs/commit/1e6f5f1e35f188f28844a7f81361ccca4d5d0c7b) 核验。 下方功能表描述的是该快照。请查阅 [1.1.0 兼容性矩阵](https://github.com/rustfs/rustfs/blob/1.1.0/docs/architecture/s3-compatibility-matrix.md)和[发行说明](https://github.com/rustfs/rustfs/releases/tag/1.1.0)，核对该版本的行为与已知失败项。
 
 ## 状态说明
 
@@ -17,14 +17,14 @@ RustFS 实现了经过测试的 Amazon S3 API 子集。本矩阵汇总 `rustfs/r
 
 ## 可执行测试清单
 
-| 清单 | 用例数 | 作用 |
-| --- | ---: | --- |
-| [已实现测试](https://github.com/rustfs/rustfs/blob/main/scripts/s3-tests/implemented_tests.txt) | 455 | 默认门禁中预期通过的标准用例 |
-| [生命周期行为测试](https://github.com/rustfs/rustfs/blob/main/scripts/s3-tests/lifecycle_behavior_tests.txt) | 5 | 在专用生命周期门禁中运行的过期用例 |
-| [未实现测试](https://github.com/rustfs/rustfs/blob/main/scripts/s3-tests/unimplemented_tests.txt) | 17 | 仍在计划中的标准行为 |
-| [已排除测试](https://github.com/rustfs/rustfs/blob/main/scripts/s3-tests/excluded_tests.txt) | 270 | 不阻塞 RustFS 兼容性门禁的用例 |
+| 清单 | 1e6f5f1e | 1.1.0 | 作用 |
+| --- | ---: | ---: | --- |
+| 已实现测试 | [455](https://github.com/rustfs/rustfs/blob/1e6f5f1e35f188f28844a7f81361ccca4d5d0c7b/scripts/s3-tests/implemented_tests.txt) | [458](https://github.com/rustfs/rustfs/blob/1.1.0/scripts/s3-tests/implemented_tests.txt) | 默认门禁中预期通过的标准用例 |
+| 生命周期行为测试 | [5](https://github.com/rustfs/rustfs/blob/1e6f5f1e35f188f28844a7f81361ccca4d5d0c7b/scripts/s3-tests/lifecycle_behavior_tests.txt) | [6](https://github.com/rustfs/rustfs/blob/1.1.0/scripts/s3-tests/lifecycle_behavior_tests.txt) | 在专用生命周期门禁中运行的过期用例 |
+| 未实现测试 | [17](https://github.com/rustfs/rustfs/blob/1e6f5f1e35f188f28844a7f81361ccca4d5d0c7b/scripts/s3-tests/unimplemented_tests.txt) | [21](https://github.com/rustfs/rustfs/blob/1.1.0/scripts/s3-tests/unimplemented_tests.txt) | 仍在计划中的标准行为 |
+| 已排除测试 | [270](https://github.com/rustfs/rustfs/blob/1e6f5f1e35f188f28844a7f81361ccca4d5d0c7b/scripts/s3-tests/excluded_tests.txt) | [275](https://github.com/rustfs/rustfs/blob/1.1.0/scripts/s3-tests/excluded_tests.txt) | 不阻塞 RustFS 兼容性门禁的用例 |
 
-统计结果忽略空行和注释。用例可能随演进在各清单之间迁移，请以对应链接文件为准查看最新状态。
+统计不含空行和注释。数字表示清单中的用例数，列出的用例在运行时仍可能失败。
 
 ## 存储桶操作
 
@@ -51,7 +51,7 @@ RustFS 实现了经过测试的 Amazon S3 API 子集。本矩阵汇总 `rustfs/r
 | SSE-C 和部分 SSE-KMS 行为 | ✅ 已测试 | 仅验证由 RustFS 管理的对象往返 |
 | POST Object 表单校验和处理 | ❌ 计划支持 | 已登记在未实现清单中 |
 
-加密对象格式不能在 RustFS 与其他 S3 实现之间直接移植。加密测试通过表示 RustFS 能读取由 RustFS 加密的对象，不保证 RustFS 能读取从其他实现直接复制来的加密对象。
+这些测试覆盖由 RustFS 加密的对象。有关 MinIO 磁盘格式及构建限制，请查阅[迁移决策表](./minio-migration.md)。
 
 ## 分片上传操作
 

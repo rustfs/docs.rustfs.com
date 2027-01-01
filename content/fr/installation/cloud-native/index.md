@@ -5,6 +5,10 @@ description: "Déployez RustFS sur Kubernetes avec le chart Helm officiel : mo
 
 RustFS est livré avec un chart Helm officiel qui déploie soit une instance à un seul nœud (un `Deployment` avec un PVC), soit un cluster distribué (un `StatefulSet` avec plusieurs pods et plusieurs PVC). Ce guide décrit l’installation du chart, le choix du mode de déploiement, le dimensionnement correct du stockage et les options de production fournies par le chart.
 
+## Choisir un déploiement Kubernetes [#kubernetes-options]
+
+Installez le [chart Helm](/fr/installation/cloud-native/helm-chart/installation) pour un seul cluster autonome ou distribué. Pour gérer plusieurs locataires et leurs pools de stockage, vérifiez le statut de la version de l’[Operator](/fr/installation/cloud-native/operator) et testez séparément l’image du serveur.
+
 **Prérequis**
 
 - Un cluster Kubernetes et un accès à `kubectl`

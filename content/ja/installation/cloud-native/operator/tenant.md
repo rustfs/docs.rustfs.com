@@ -20,6 +20,8 @@ kubectl -n storage-a create secret generic rustfs-tenant-creds \
 
 この開発用の例は、RustFS の Pod を 1 つと `10Gi` の PVC を 1 つ作成します。`standard` は、クラスター内の StorageClass に置き換えます。
 
+`<server-tag>` は、使用する Operator バージョンで検証済みの [RustFS サーバーリリース](https://github.com/rustfs/rustfs/releases)のタグに置き換えます。
+
 ```yaml title="tenant.yaml"
 apiVersion: rustfs.com/v1alpha1
 kind: Tenant
@@ -27,7 +29,7 @@ metadata:
   name: tenant-a
   namespace: storage-a
 spec:
-  image: rustfs/rustfs:1.0.0-beta.10
+  image: rustfs/rustfs:<server-tag>
   credsSecret:
     name: rustfs-tenant-creds
   pools:

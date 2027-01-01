@@ -1,8 +1,15 @@
+/**
+ * @typedef {{ ASSETS: { fetch: (request: Request) => Promise<Response> } }} AssetEnv
+ * @typedef {{ source: string, target: string, status: number }} RedirectRule
+ */
+
+/** @type {WeakMap<AssetEnv, Promise<RedirectRule[]>>} */
 const redirectRulesByEnv = new WeakMap();
 const DEFAULT_LOCALE = "en";
 const LOCALES = ["en", "zh", "de", "fr", "ja"];
 const LOCALE_SET = new Set(LOCALES);
 
+/** @param {AssetEnv} env */
 async function loadRedirectRules(env) {
   // Use the built _redirects file from the assets bundle so build-time generated rules are honored.
   const req = new Request("https://docs.rustfs.com/_redirects");
@@ -31,6 +38,7 @@ async function loadRedirectRules(env) {
   return rules;
 }
 
+/** @param {AssetEnv} env */
 async function getRedirectRules(env) {
   // Cache per env so one isolate keeps a single parse, and tests can supply
   // a different rules file without inheriting the first request's payload.
@@ -42,6 +50,7 @@ async function getRedirectRules(env) {
   return pending;
 }
 
+/** @param {string} pathname @param {RedirectRule[]} rules */
 function matchRedirect(pathname, rules, exactOnly = false) {
   for (const rule of rules) {
     const { source, target, status } = rule;
@@ -68,20 +77,21 @@ function matchRedirect(pathname, rules, exactOnly = false) {
   return null;
 }
 
+/** @param {string} pathname */
 function splitLocale(pathname) {
   const parts = pathname.split("/").filter(Boolean);
   if (parts.length === 0) return { locale: null, remainder: pathname };
 
   const locale = parts[0];
-  if (!LOCALE_SET.has(locale)) return { locale: null, remainder: pathname };
+  if (!locale || !LOCALE_SET.has(locale)) return { locale: null, remainder: pathname };
 
   const remainder = `/${parts.slice(1).join("/")}`;
   return { locale, remainder: remainder === "/" ? "/" : remainder };
 }
 
-// Redirect sources never carry a trailing slash (see scripts/language-redirects.mjs),
-// but inbound URLs may. Canonicalize before matching so /installation/ reuses the
-// /installation rule instead of falling through to a missing asset.
+// Reuse base rules for inbound URLs with a trailing slash, including moves
+// that do not have a literal slash variant in the static asset bundle.
+/** @param {string} pathname */
 function normalizePathname(pathname) {
   if (pathname.length > 1 && pathname.endsWith("/")) {
     return pathname.slice(0, -1);
@@ -89,6 +99,7 @@ function normalizePathname(pathname) {
   return pathname;
 }
 
+/** @param {string} target @param {string} locale */
 function localizeTarget(target, locale) {
   if (!target.startsWith("/")) return target;
   if (target === `/${DEFAULT_LOCALE}`) return `/${locale}`;
@@ -97,12 +108,13 @@ function localizeTarget(target, locale) {
   }
   if (target === "/") return `/${locale}`;
   const first = target.split("/")[1];
-  if (LOCALE_SET.has(first)) return target;
+  if (first && LOCALE_SET.has(first)) return target;
   return `/${locale}${target}`;
 }
 
 // Base rules are written for English (/old /en/new). Every locale reuses the
 // exact rules; the /en prefix is swapped for the locale that was requested.
+/** @param {string} pathname @param {RedirectRule[]} rules */
 function resolveRedirect(pathname, rules) {
   const direct = matchRedirect(pathname, rules);
   if (direct) return direct;
@@ -115,7 +127,7 @@ function resolveRedirect(pathname, rules) {
   if (!base) return null;
 
   const target = localizeTarget(base.target, locale);
-  // Do not publish English homepage dumps (for example /concepts/architecture
+  // Do not publish English homepage dumps (for example /concepts/comparison
   // → /en) as locale homepages. Those old URLs stay unmatched.
   if (locale !== DEFAULT_LOCALE && target === `/${locale}`) return null;
   return { status: base.status, target };
@@ -124,6 +136,7 @@ function resolveRedirect(pathname, rules) {
 // Permanent pretty-URL canonicalization. Cloudflare's asset html_handling
 // does the same rewrites with a temporary 307; these shapes never change.
 // Root-level files such as /baidu_verify_*.html stay addressable.
+/** @param {string} pathname */
 function canonicalizePath(pathname) {
   let path = pathname;
   for (let i = 0; i < 6; i++) {
@@ -149,6 +162,7 @@ function canonicalizePath(pathname) {
 }
 
 export default {
+  /** @param {Request} request @param {AssetEnv} env */
   async fetch(request, env) {
     const method = request.method.toUpperCase();
     if (method === "GET" || method === "HEAD") {

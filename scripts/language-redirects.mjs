@@ -34,6 +34,29 @@ export function collectLanguageRedirects() {
     rules.set(source, `${target} ${status}`);
   }
 
+  // Static asset deployments can bypass the Worker, which normally strips
+  // .html, /index and trailing slashes. Publish literal aliases for legacy
+  // backlinks in each locale, using the same targets as the base rules.
+  for (const source of [
+    '/concepts/architecture',
+    '/concepts/principle',
+    '/features/distributed',
+    '/features/cloud-native',
+    '/features/ai',
+    '/features/data-lake',
+    '/installation/checklists/hardware-checklists',
+    '/installation/docker',
+  ]) {
+    const target = rules.get(source);
+    if (!target?.startsWith(`/${DEFAULT_LOCALE}/`)) throw new Error(`Missing localized target: ${source}`);
+    for (const prefix of ['', '/en', '/zh', '/de', '/fr', '/ja']) {
+      const localized = prefix ? prefix + target.slice(DEFAULT_LOCALE.length + 1) : target;
+      for (const suffix of ['', '/', '.html', '/index', '/index.html']) {
+        rules.set(prefix + source + suffix, localized);
+      }
+    }
+  }
+
   // Always pin the docs root, even if public/_redirects drops the lines.
   for (const [source, target] of ROOT_REDIRECTS) {
     rules.set(source, target);

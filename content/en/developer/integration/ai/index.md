@@ -7,6 +7,7 @@ Use **RustFS** as the object storage layer for AI and machine learning platforms
 
 ## Platforms
 
+- [Dify uploads and knowledge files](./dify.md)
 - [MLflow](./mlflow.md)
 - [Ray](./ray.md)
 - [vLLM](./vllm.md)

@@ -1,5 +1,5 @@
 ---
-title: "Dify"
+title: "Store Dify Uploads and Knowledge Files in RustFS"
 description: "Store Dify uploads, knowledge-base files, and system state in a RustFS bucket."
 ---
 
@@ -130,6 +130,7 @@ The `api` and `worker` containers were started before you updated `.env`. Recrea
 
 ## Next steps
 
+- Set a [bucket quota](/en/administration/data/bucket/quota) to limit storage for Dify uploads.
 - Review the [S3 compatibility notes](/administration/protocols/s3) before indexing large knowledge bases.
 - Create dedicated production credentials with [Access Key Management](/security-compliance/iam/access-token).
 - See the [Dify environment variables reference](https://docs.dify.ai/en/self-host/deploy/configuration/environments) for the plugin daemon's separate S3 settings and multipart upload tuning on the same bucket.

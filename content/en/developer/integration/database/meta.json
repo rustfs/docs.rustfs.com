@@ -1,13 +1,13 @@
 {
   "title": "Database",
   "pages": [
-    "clickhouse",
+    "[ClickHouse](/en/developer/integration/database/clickhouse)",
     "doris",
     "duckdb",
     "influxdb",
     "databend",
     "lancedb",
-    "milvus",
+    "[Milvus](/en/developer/integration/database/milvus)",
     "trino",
     "vitess",
     "qdrant",

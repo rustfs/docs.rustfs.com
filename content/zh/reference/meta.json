@@ -5,6 +5,8 @@
   "pages": [
     "environment-variables",
     "cli",
-    "s3-compatibility"
+    "s3-compatibility",
+    "[MinIO 迁移](/zh/reference/minio-migration)",
+    "[分布式架构](/zh/reference/distributed-architecture)"
   ]
 }

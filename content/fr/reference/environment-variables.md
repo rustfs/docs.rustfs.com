@@ -5,6 +5,10 @@ description: "Référence des variables d’environnement qui configurent le ser
 
 Cette page répertorie les variables d’environnement reconnues par le binaire serveur `rustfs`. Elle couvre le sous-ensemble pertinent pour l’exploitation, vérifié dans le code source de RustFS ; certains réglages internes sont omis volontairement. Chaque variable peut aussi être fournie par l’indicateur de ligne de commande correspondant, lorsqu’il existe (voir la [référence CLI](./cli)).
 
+## Valeurs par défaut du serveur [#defaults]
+
+Par défaut, S3 écoute sur le port `9000` et la Console sur le port `9001`. Si la région est absente, les clients S3 peuvent utiliser `us-east-1`. Vérifiez les valeurs effectives avant de configurer un client.
+
 :::note[Valeurs booléennes]
 
 Les variables booléennes acceptent `true`/`false`. Les valeurs indiquées comme « non définie » n’ont pas de valeur par défaut, et la fonctionnalité correspondante reste désactivée ou revient au comportement intégré.
@@ -28,7 +32,7 @@ Les variables booléennes acceptent `true`/`false`. Les valeurs indiquées comme
 | `RUSTFS_STARTUP_READINESS_MAX_WAIT_SECS` | `120` | Durée maximale pendant laquelle la sonde d’état de préparation indique « starting » avant que le démarrage ne soit considéré comme en échec. |
 | `RUSTFS_CHECK_UPDATE` | `true` | Vérifie l’existence d’une version plus récente de RustFS au démarrage en envoyant une requête HTTPS vers `version.rustfs.com` ; l’agent utilisateur porte la version actuelle. Le résultat est seulement journalisé, et RustFS ne se met jamais à jour lui-même. Définissez `false` pour ignorer la requête sortante, par exemple dans les déploiements isolés (air-gapped) ; les valeurs non reconnues reviennent à `true`. |
 
-## Console
+## Console [#console]
 
 | Variable | Valeur par défaut | Description |
 | --- | --- | --- |
@@ -179,7 +183,15 @@ Sous-clés de la cible webhook (les mêmes clés existent sous `RUSTFS_AUDIT_WEB
 
 Les autres cibles suivent la même forme avec des clés propres à chaque cible, par exemple `RUSTFS_NOTIFY_KAFKA_BROKERS`, `RUSTFS_NOTIFY_KAFKA_TOPIC`, `RUSTFS_NOTIFY_MQTT_BROKER`, `RUSTFS_NOTIFY_MQTT_TOPIC`, `RUSTFS_NOTIFY_MYSQL_DSN_STRING`, `RUSTFS_NOTIFY_NATS_ADDRESS`, `RUSTFS_NOTIFY_REDIS_URL`, `RUSTFS_NOTIFY_AMQP_URL`, `RUSTFS_NOTIFY_PULSAR_BROKER`.
 
-## Compatibilité historique
+## Vérification des versions [#version-checks]
+
+Comparez la version du serveur ou le tag de l’image aux [notes de version](https://github.com/rustfs/rustfs/releases). Le chart Helm et l’Operator suivent des cycles distincts. Avant tout changement, consultez le [guide de mise à niveau](/fr/operations/upgrade) et les [anciens alias](#legacy-compatibility).
+
+## Dépannage [#troubleshooting]
+
+Si la page de connexion ne se charge pas, vérifiez [le port de la Console](#console) et [l’adresse du serveur](/fr/administration/console#open-the-console). Si un réglage reste sans effet, vérifiez les valeurs reçues par le processus. Recréez le [conteneur Docker](/fr/installation/container/docker) après toute modification de l’environnement. Si les requêtes échouent, vérifiez [le point de terminaison S3, la région et l’adressage](/fr/administration/protocols/s3). Excluez les secrets des diagnostics.
+
+## Compatibilité historique [#legacy-compatibility]
 
 ### Correspondance des variables MINIO_*
 

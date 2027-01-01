@@ -1,5 +1,5 @@
 ---
-title: "Milvus"
+title: "Run Milvus with RustFS as S3 Storage Using Docker Compose"
 description: "Run Milvus with RustFS as its S3-compatible object storage backend using Docker Compose."
 ---
 
@@ -349,6 +349,7 @@ docker compose logs attu standalone
 
 ## Next steps
 
+- For a standalone RustFS test instance, follow the [Docker setup guide](/en/installation/container/docker).
 - Review the [S3 compatibility notes](/administration/protocols/s3) before enabling additional Milvus storage features.
 - Create dedicated production credentials with [Access Key Management](/security-compliance/iam/access-token).
 - See the [Milvus documentation](https://milvus.io/docs) when adapting this local pattern to a managed or distributed deployment.

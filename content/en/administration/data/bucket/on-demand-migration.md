@@ -5,6 +5,8 @@ description: "Pull missing objects into a RustFS bucket from an external source 
 
 This page explains on-demand migration, what you need before you start, and a migration walkthrough. The walkthrough uses Cloudflare R2 as the worked example.
 
+For a MinIO source, first compare [migration methods and rollback requirements](/en/reference/minio-migration).
+
 ## 1. Overview
 
 On-demand migration is an inbound pull. When a client reads a key that is not in the local bucket, RustFS reads that object from the configured source, returns it, and stores it locally. You can also start a backfill to pull keys that no client has requested yet. RustFS never writes to or deletes objects on the source. New `PUT` and `DELETE` operations in RustFS are not synchronized back to the source, and subsequent source updates do not overwrite local copies. On-demand migration is not continuous replication.

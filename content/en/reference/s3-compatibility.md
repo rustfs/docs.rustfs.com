@@ -1,11 +1,11 @@
 ---
 title: "S3 Compatibility Matrix"
-description: "Review the tested and intentionally excluded Amazon S3 behavior in the current RustFS compatibility gate."
+description: "Compare the Amazon S3 test lists for RustFS 1.1.0 with the August 2026 snapshot."
 ---
 
 RustFS implements a tested subset of the Amazon S3 API. This matrix summarizes the executable Ceph s3tests lists maintained in `rustfs/rustfs`; it does not claim complete coverage of every standard or vendor-specific S3 behavior.
 
-The snapshot below was verified against RustFS commit [`1e6f5f1e`](https://github.com/rustfs/rustfs/commit/1e6f5f1e35f188f28844a7f81361ccca4d5d0c7b) on August 9, 2026.
+The snapshot below was verified against RustFS commit [`1e6f5f1e`](https://github.com/rustfs/rustfs/commit/1e6f5f1e35f188f28844a7f81361ccca4d5d0c7b) on August 9, 2026. The feature tables describe that snapshot. See the [1.1.0 matrix](https://github.com/rustfs/rustfs/blob/1.1.0/docs/architecture/s3-compatibility-matrix.md) and [release notes](https://github.com/rustfs/rustfs/releases/tag/1.1.0) for release-specific behavior and known failures.
 
 ## Status legend
 
@@ -17,14 +17,14 @@ The snapshot below was verified against RustFS commit [`1e6f5f1e`](https://githu
 
 ## Executable test lists
 
-| List | Cases | Role |
-| --- | ---: | --- |
-| [Implemented tests](https://github.com/rustfs/rustfs/blob/main/scripts/s3-tests/implemented_tests.txt) | 455 | Standard cases expected to pass in the default gate |
-| [Lifecycle behavior tests](https://github.com/rustfs/rustfs/blob/main/scripts/s3-tests/lifecycle_behavior_tests.txt) | 5 | Expiration cases run in the dedicated lifecycle gate |
-| [Unimplemented tests](https://github.com/rustfs/rustfs/blob/main/scripts/s3-tests/unimplemented_tests.txt) | 17 | Standard behavior that remains planned |
-| [Excluded tests](https://github.com/rustfs/rustfs/blob/main/scripts/s3-tests/excluded_tests.txt) | 270 | Cases that do not block the RustFS compatibility gate |
+| List | 1e6f5f1e | 1.1.0 | Role |
+| --- | ---: | ---: | --- |
+| Implemented tests | [455](https://github.com/rustfs/rustfs/blob/1e6f5f1e35f188f28844a7f81361ccca4d5d0c7b/scripts/s3-tests/implemented_tests.txt) | [458](https://github.com/rustfs/rustfs/blob/1.1.0/scripts/s3-tests/implemented_tests.txt) | Standard cases expected to pass in the default gate |
+| Lifecycle behavior tests | [5](https://github.com/rustfs/rustfs/blob/1e6f5f1e35f188f28844a7f81361ccca4d5d0c7b/scripts/s3-tests/lifecycle_behavior_tests.txt) | [6](https://github.com/rustfs/rustfs/blob/1.1.0/scripts/s3-tests/lifecycle_behavior_tests.txt) | Expiration cases run in the dedicated lifecycle gate |
+| Unimplemented tests | [17](https://github.com/rustfs/rustfs/blob/1e6f5f1e35f188f28844a7f81361ccca4d5d0c7b/scripts/s3-tests/unimplemented_tests.txt) | [21](https://github.com/rustfs/rustfs/blob/1.1.0/scripts/s3-tests/unimplemented_tests.txt) | Standard behavior that remains planned |
+| Excluded tests | [270](https://github.com/rustfs/rustfs/blob/1e6f5f1e35f188f28844a7f81361ccca4d5d0c7b/scripts/s3-tests/excluded_tests.txt) | [275](https://github.com/rustfs/rustfs/blob/1.1.0/scripts/s3-tests/excluded_tests.txt) | Cases that do not block the RustFS compatibility gate |
 
-Counts ignore blank lines and comments. They change as tests move between lists, so check the linked files for the latest status.
+Counts exclude blank lines and comments. They measure test inventory. A listed case may still fail at runtime.
 
 ## Bucket operations
 
@@ -51,7 +51,7 @@ Counts ignore blank lines and comments. They change as tests move between lists,
 | SSE-C and selected SSE-KMS behavior | ✅ Tested | RustFS-managed object round trips only |
 | POST Object form checksum handling | ❌ Planned | Tracked in the unimplemented list |
 
-Encrypted object formats are not portable between RustFS and other S3 implementations. A passing encryption test confirms that RustFS can read objects it encrypted; it does not guarantee compatibility with encrypted objects copied directly from another S3 implementation.
+These tests cover objects encrypted by RustFS. For MinIO drive formats and build limits, use the [migration decision table](./minio-migration.md).
 
 ## Multipart operations
 

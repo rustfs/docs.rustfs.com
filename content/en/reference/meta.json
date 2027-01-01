@@ -3,8 +3,10 @@
   "icon": "BookOpen",
   "defaultOpen": false,
   "pages": [
-    "environment-variables",
+    "[Environment Variables](/en/reference/environment-variables)",
     "cli",
-    "s3-compatibility"
+    "s3-compatibility",
+    "[MinIO migration](/en/reference/minio-migration)",
+    "[Distributed architecture](/en/reference/distributed-architecture)"
   ]
 }

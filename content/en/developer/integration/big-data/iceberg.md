@@ -1,5 +1,5 @@
 ---
-title: "Apache Iceberg"
+title: "Run Apache Iceberg on RustFS with Spark and a REST Catalog"
 description: "Run Apache Iceberg with Spark, a REST catalog, and RustFS object storage using Docker Compose."
 ---
 
@@ -270,6 +270,7 @@ The REST catalog property uses doubled underscores in `CATALOG_IO__IMPL` and `CA
 
 ## Next steps
 
+- Compare this catalog with [Spark access to RustFS over S3](/en/developer/integration/big-data/spark).
 - Review the [S3 compatibility notes](/administration/protocols/s3) before adopting additional Iceberg operations.
 - Create dedicated production credentials with [Access Key Management](/security-compliance/iam/access-token).
 - See the [Apache Iceberg Spark documentation](https://iceberg.apache.org/docs/latest/spark-getting-started/) to configure your existing Spark environment.
