@@ -452,9 +452,9 @@ test("real build output (if present): /installation and /installation/ both 301"
   assert.equal(helmJa.status, 301);
   assert.equal(helmJa.headers.get("location"), "https://docs.rustfs.com/ja/installation/cloud-native/helm-chart");
   assert.match(enHtml, /<title>RustFS Documentation \| S3-Compatible Object Storage<\/title>/);
-  assert.match(enHtml, /MinIO-compatible migration, and cluster operations\./);
+  assert.match(enHtml, /<meta[^>]*name="description"[^>]*data migration, and cluster operations\./);
   assert.match(zhHtml, /<title>RustFS 文档 \| 兼容 S3 的对象存储<\/title>/);
-  assert.match(zhHtml, /兼容 MinIO 的迁移和集群运维。/);
+  assert.match(zhHtml, /<meta[^>]*name="description"[^>]*数据迁移和集群运维。/);
 
   const fallback = readFileSync(path.join(here, "..", "dist", "public", "index.html"), "utf8");
   assert.match(fallback, /noindex, follow/);
