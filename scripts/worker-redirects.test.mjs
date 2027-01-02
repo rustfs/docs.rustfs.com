@@ -337,6 +337,62 @@ test("legacy backlinks resolve directly in static assets and through the Worker"
   }
 });
 
+test("static assets retain explicit page moves in every locale without a Worker", () => {
+  const rules = collectLanguageRedirects();
+  for (const prefix of ["", "/en", "/zh", "/de", "/fr", "/ja"]) {
+    const locale = prefix || "/en";
+    for (const [source, target] of [
+      ["/installation/console-first-steps", "/administration/console"],
+      ["/management/bucket", "/administration/data/bucket/creation"],
+      ["/administration/iam/oidc", "/security-compliance/oidc"],
+      ["/features/s3-compatibility", "/reference/s3-compatibility"],
+      ["/upgrade-scale/upgrade", "/operations/upgrade"],
+      ["/developer/integration/big-data/duckdb", "/developer/integration/database/duckdb"],
+    ]) {
+      for (const suffix of ["", "/", ".html"]) {
+        const from = prefix + source + suffix;
+        assert.equal(rules.get(from), locale + target + " 301", from);
+      }
+    }
+    // The two original sources refer to different pages. Preserve both.
+    assert.equal(rules.get(prefix + "/features/replication"), locale + "/operations/high-availability/site-replication 301");
+    assert.equal(rules.get(prefix + "/features/replication/"), locale + "/administration/data/bucket/replication 301");
+    assert.equal(rules.get(prefix + "/installation/kubernetes/helm/index.html"), locale + "/installation/cloud-native/helm-chart 301");
+    if (prefix) {
+      for (const excluded of ["/management/*", "/concepts/comparison", "/concepts/introduction", "/en/installation/checklists"]) {
+        assert.equal(rules.has(prefix + excluded), false, prefix + excluded);
+      }
+    }
+  }
+});
+
+test("built static redirects fit Cloudflare limits and point directly to published pages", (t) => {
+  const output = path.join(here, "..", "dist", "public");
+  const file = path.join(output, "_redirects");
+  if (!existsSync(file)) return t.skip("build the static site first");
+  const sitemap = readFileSync(path.join(output, "sitemap.xml"), "utf8");
+  const pages = new Set([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1] ?? "").pathname));
+  const exact = new Map();
+  let splats = 0;
+  for (const line of readFileSync(file, "utf8").trim().split("\n")) {
+    const [source, target, status] = line.split(/\s+/);
+    if (!source || !target) throw new Error(line);
+    if (source.includes("*")) {
+      splats++;
+      continue;
+    }
+    assert.equal(splats, 0, line);
+    assert.equal(exact.has(source), false, line);
+    assert.equal(pages.has(source), false, line);
+    assert.ok(pages.has(new URL(target, "https://docs.rustfs.com").pathname), line);
+    exact.set(source, target + " " + status);
+  }
+  for (const [from, to] of collectLanguageRedirects()) {
+    if (!from.includes("*")) assert.equal(exact.get(from), to, from);
+  }
+  assert.ok(exact.size <= 2000 && splats <= 100);
+});
+
 test("language redirect rules pin the docs root to English", () => {
   const rules = collectLanguageRedirects();
   assert.equal(rules.get("/"), "/en 301");
