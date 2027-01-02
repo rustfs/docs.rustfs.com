@@ -1,6 +1,11 @@
+import "./posthog.js";
+
 const GA_ID = "G-TWW7WMTWL9";
 const BAIDU_ID = "968e7103a8e28fb30f7d69e42b7c82bc";
-const PREFERENCE = "rustfs-docs-analytics-v1";
+const LEGACY_PREFERENCE = "rustfs-docs-analytics-v1";
+const PREFERENCE = typeof location !== "undefined" && location.hostname === "docs.rustfs.com"
+  ? "rustfs-docs-analytics-v2"
+  : LEGACY_PREFERENCE;
 const SESSION_DENIAL = PREFERENCE + "-denied";
 const WRITE_TEST = PREFERENCE + "-writable";
 const LIFETIME = 180 * 24 * 60 * 60 * 1000;
@@ -16,7 +21,7 @@ declare global {
 }
 
 export function provider(hostname: string) {
-  if (hostname === "docs.rustfs.com") return "both";
+  if (hostname === "docs.rustfs.com") return "global";
   if (hostname === "docs.rustfs.com.cn") return "baidu";
   return null;
 }
@@ -51,7 +56,13 @@ function readChoice() {
     if (deniedInMemory || sessionStorage.getItem(SESSION_DENIAL) === "1") {
       return { allowed: false, expires: 0 };
     }
-    const choice = parseChoice(localStorage.getItem(PREFERENCE));
+    const saved = localStorage.getItem(PREFERENCE);
+    if (!saved && PREFERENCE !== LEGACY_PREFERENCE) {
+      // A new provider requires a fresh opt-in. Honor unexpired v1 refusals.
+      const prior = parseChoice(localStorage.getItem(LEGACY_PREFERENCE));
+      if (prior?.allowed === false) return prior;
+    }
+    const choice = parseChoice(saved);
     if (choice?.allowed) {
       // Check revocability without rewriting the original grant or its expiry.
       localStorage.setItem(WRITE_TEST, "1");
@@ -77,6 +88,7 @@ function load(src: string) {
 let previous = "";
 
 function stop(reload = true) {
+  if (previous && location.hostname === "docs.rustfs.com") window.RustFSPostHog?.reset();
   previous = "";
   window[GA_DISABLE] = true;
   window._hmt?.push(["_setAutoTracking", false]);
@@ -172,7 +184,8 @@ export function trackPage(path: string) {
   };
   const initial = previous === "";
   previous = path;
-  if (vendors === "both") {
+  if (vendors === "global") {
+    window.RustFSPostHog?.capture("$pageview", path);
     if (initial) {
       window.dataLayer ??= [];
       window.gtag = function () { window.dataLayer!.push(arguments); };
@@ -208,4 +221,37 @@ export function trackPage(path: string) {
   }
   window._hmt.push(["_setReferrerOverride", page.page_referrer]);
   window._hmt.push(["_trackPageview", path]);
+}
+
+// Identify the published installation examples locally. Never read the clipboard
+// or pass block text, command arguments, URLs or user selections to analytics.
+export function installProperties(code: string) {
+  if (code.includes("curl -O https://rustfs.com/install_rustfs.sh && bash install_rustfs.sh")) {
+    return { product: "server", install_method: "script" };
+  }
+  const runtime = code.match(/^(docker|podman) run -d\s/m)?.[1];
+  if (runtime && code.includes("rustfs/rustfs:")) return { product: "server", install_method: runtime };
+  if (/^docker compose (?:--profile observability |-f docker-compose\.yml )up -d\b/m.test(code)) {
+    return { product: "server", install_method: "compose" };
+  }
+  if (/^helm upgrade --install rustfs-operator /m.test(code)) return { product: "operator", install_method: "helm" };
+  if (/^helm (?:upgrade --install|install) rustfs /m.test(code)) return { product: "server", install_method: "helm" };
+  return null;
+}
+
+export function observeInstallCopies(path: string) {
+  if (location.hostname !== "docs.rustfs.com" || !/^\/(en|zh|de|fr|ja)\/installation\//.test(path)) return;
+  // Fumadocs sets data-checked after the code block's clipboard write resolves.
+  // Failed writes, generic Copy Markdown actions and unrelated examples do not count.
+  const observer = new MutationObserver(records => {
+    for (const { target } of records) {
+      if (!(target instanceof HTMLButtonElement) || !target.hasAttribute("data-checked")) continue;
+      if (path !== location.pathname || path !== previous || !readChoice()?.allowed) return;
+      const code = target.closest("figure.shiki")?.querySelector("pre code")?.textContent;
+      const fields = code && installProperties(code);
+      if (fields) window.RustFSPostHog?.capture("install_command_copy", path, fields);
+    }
+  });
+  observer.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["data-checked"] });
+  return () => observer.disconnect();
 }
