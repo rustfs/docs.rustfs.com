@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "fumapress/client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { observeChoice, provider, saveChoice, trackPage } from "../lib/analytics";
 
 const labels = {
@@ -62,7 +62,18 @@ export function AnalyticsConsent() {
   const [choice, setChoice] = useState<boolean | null>();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState(false);
+  const settings = useRef<HTMLButtonElement>(null);
+  const reject = useRef<HTMLButtonElement>(null);
+  const restoreFocus = useRef(false);
   useEffect(() => observeChoice(setChoice), []);
+
+  useEffect(() => {
+    if (open) reject.current?.focus();
+    else if (restoreFocus.current) {
+      settings.current?.focus();
+      restoreFocus.current = false;
+    }
+  }, [choice, open]);
 
   useEffect(() => {
     if (!choice) return;
@@ -78,7 +89,7 @@ export function AnalyticsConsent() {
   const copy = labels[locale as keyof typeof labels] ?? labels.en;
   if (!open && choice !== null) {
     return (
-      <button type="button" onClick={() => setOpen(true)}
+      <button type="button" ref={settings} onClick={() => setOpen(true)}
         className="fixed bottom-3 end-3 z-40 rounded-full border bg-fd-background px-3 py-2 text-xs text-fd-muted-foreground shadow-sm hover:text-fd-foreground">
         {copy.settings}
       </button>
@@ -87,13 +98,14 @@ export function AnalyticsConsent() {
 
   const choose = (allowed: boolean) => {
     if (saveChoice(allowed)) {
+      restoreFocus.current = true;
       setError(false);
       setOpen(false);
     } else {
       setError(true);
       if (!allowed) {
         setChoice(false);
-        setOpen(false);
+        setOpen(true);
       }
     }
   };
@@ -104,7 +116,7 @@ export function AnalyticsConsent() {
       {error && <p role="alert" className="mt-2">{copy.error}</p>}
       <div className="mt-3 grid grid-cols-2 gap-2">
         {[false, true].map((allow) => (
-          <button key={String(allow)} type="button" aria-pressed={choice === allow} onClick={() => choose(allow)}
+          <button key={String(allow)} ref={allow ? undefined : reject} type="button" aria-pressed={choice === allow} onClick={() => choose(allow)}
             className="rounded-md border px-2 py-2 font-medium hover:bg-fd-accent aria-pressed:bg-fd-secondary">
             {allow ? copy.yes : copy.no}
           </button>
