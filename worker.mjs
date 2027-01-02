@@ -196,6 +196,14 @@ export default {
       }
     }
 
-    return env.ASSETS.fetch(request);
+    // Static deployments apply public/_headers. Preserve the same protection
+    // when a Worker route is serving the response through the asset binding.
+    const response = await env.ASSETS.fetch(request);
+    if (!response.headers.get("content-type")?.toLowerCase().startsWith("text/html")) return response;
+    const cache = response.headers.get("cache-control") ?? "";
+    if (/(?:^|,)\s*no-transform\s*(?:$|,)/i.test(cache)) return response;
+    const html = new Response(response.body, response);
+    html.headers.append("Cache-Control", "no-transform");
+    return html;
   },
 };

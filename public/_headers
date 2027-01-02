@@ -1,0 +1,25 @@
+# Keep the existing static page revalidation policy without edge script injection.
+/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/404.html
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/en
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/en/*
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/zh
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/zh/*
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/de
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/de/*
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/fr
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/fr/*
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/ja
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/ja/*
+  Cache-Control: public, max-age=0, must-revalidate, no-transform

@@ -12,6 +12,7 @@ import { zhCN } from "@fumapress/language/zh-cn";
 import { defineI18n } from "fumadocs-core/i18n";
 import defaultMdxComponents, { createRelativeLink } from "fumadocs-ui/mdx";
 import { docs } from "./.source/server";
+import { AnalyticsConsent } from "./src/components/analytics-consent";
 import { BrandLogo } from "./src/components/brand-logo";
 import { docsOgCard } from "./src/components/docs-og";
 import { Mermaid } from "./src/components/mermaid";
@@ -155,6 +156,10 @@ function createSidebarFooter(locale: keyof typeof layoutLabels) {
   );
 }
 
+const rootLayout = createRootLayout({
+  providerProps: { search: { SearchDialog: LocalSearchDialog } },
+});
+
 export default defineConfig({
   content: docs.toFumadocsSource(),
   // Configure local search explicitly and keep plain image URLs (no CDN transforms).
@@ -219,35 +224,6 @@ export default defineConfig({
           <meta name="twitter:card" content="summary_large_image" />
           <meta name="twitter:site" content="@rustfs" />
           <meta name="twitter:creator" content="@rustfs" />
-
-          {/* Analytics — only loaded in production builds. */}
-          {!isDev && (
-            <>
-              <script
-                async
-                src="https://www.googletagmanager.com/gtag/js?id=G-TWW7WMTWL9"
-              />
-              <script
-                dangerouslySetInnerHTML={{
-                  __html: `window.dataLayer = window.dataLayer || [];
-function gtag(){dataLayer.push(arguments);}
-gtag('js', new Date());
-gtag('config', 'G-TWW7WMTWL9');`,
-                }}
-              />
-              <script
-                dangerouslySetInnerHTML={{
-                  __html: `var _hmt = _hmt || [];
-(function() {
-  var hm = document.createElement("script");
-  hm.src = "https://hm.baidu.com/hm.js?968e7103a8e28fb30f7d69e42b7c82bc";
-  var s = document.getElementsByTagName("script")[0];
-  s.parentNode.insertBefore(hm, s);
-})();`,
-                }}
-              />
-            </>
-          )}
         </>
       );
     },
@@ -303,11 +279,12 @@ gtag('config', 'G-TWW7WMTWL9');`,
     rssPlugin(),
   )
   .layouts({
-    root: createRootLayout({
-      providerProps: {
-        search: { SearchDialog: LocalSearchDialog },
-      },
-    }),
+    root({ lang, children }) {
+      return rootLayout({
+        lang,
+        children: <>{children}{!isDev && <AnalyticsConsent />}</>,
+      });
+    },
     // Use the Notebook layout: a full-width top navbar (main links + search +
     // GitHub + theme) with the page tree in the sidebar — like the FumaPress docs.
     page: createNotebookLayoutPage(),
