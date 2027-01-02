@@ -16,6 +16,7 @@ S3 互換エンドポイントをサポートするデータ分析システム�
 - [PyIceberg](./pyiceberg.md)
 - [Spark](./spark.md)
 - [SeaTunnel](./seatunnel.md)
+- [OLake](./olake.md)
 - [AutoMQ](./automq.md)
 - [Paimon](./paimon.md)
 - [DolphinScheduler](./dolphinscheduler.md)

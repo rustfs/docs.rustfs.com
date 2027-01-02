@@ -14,6 +14,7 @@
     "pyiceberg",
     "spark",
     "seatunnel",
+    "olake",
     "zeppelin",
     "pulsar"
   ]
