@@ -344,6 +344,9 @@ test("static assets retain explicit page moves in every locale without a Worker"
     for (const [source, target] of [
       ["/installation/console-first-steps", "/administration/console"],
       ["/management/bucket", "/administration/data/bucket/creation"],
+      ["/management/bucket/index", "/administration/data/bucket/creation"],
+      ["/installation/docker/index", "/installation/container/docker"],
+      ["/installation/kubernetes/helm/index", "/installation/cloud-native/helm-chart"],
       ["/administration/iam/oidc", "/security-compliance/oidc"],
       ["/features/s3-compatibility", "/reference/s3-compatibility"],
       ["/upgrade-scale/upgrade", "/operations/upgrade"],
@@ -357,7 +360,6 @@ test("static assets retain explicit page moves in every locale without a Worker"
     // The two original sources refer to different pages. Preserve both.
     assert.equal(rules.get(prefix + "/features/replication"), locale + "/operations/high-availability/site-replication 301");
     assert.equal(rules.get(prefix + "/features/replication/"), locale + "/administration/data/bucket/replication 301");
-    assert.equal(rules.get(prefix + "/installation/kubernetes/helm/index.html"), locale + "/installation/cloud-native/helm-chart 301");
     if (prefix) {
       for (const excluded of ["/management/*", "/concepts/comparison", "/concepts/introduction", "/en/installation/checklists"]) {
         assert.equal(rules.has(prefix + excluded), false, prefix + excluded);

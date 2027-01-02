@@ -49,7 +49,7 @@ export function collectLanguageRedirects() {
     }
   }
   for (const [source] of moves) {
-    if (source.endsWith('/') || source.endsWith('.html') || source.endsWith('/index')) continue;
+    if (source.endsWith('/') || source.endsWith('.html')) continue;
     for (const prefix of PREFIXES) {
       const from = prefix + source;
       const target = rules.get(from);
