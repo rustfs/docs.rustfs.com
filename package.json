@@ -4,7 +4,7 @@
   "description": "RustFS documentation site, powered by FumaPress (Waku + Fumadocs).",
   "private": true,
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": ["./src/lib/posthog.js"],
   "engines": {
     "node": ">=24"
   },

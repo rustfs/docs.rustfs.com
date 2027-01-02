@@ -69,6 +69,14 @@ npm start          # serve the production build
 npm run types:check
 ```
 
+## Optional analytics
+
+On `docs.rustfs.com`, the localized opt-in enables Google Analytics, Baidu Analytics and [PostHog](src/lib/posthog.js). A prior grant requires renewal. Unexpired refusals still apply. The mirror at `docs.rustfs.com.cn` keeps its existing Baidu-only consent. Other hosts do not send analytics.
+
+After consent, PostHog receives one `$pageview` per route change and an `install_command_copy` when the code block confirms a successful copy of a recognized installation example. Only the product and installation method label the copy. The client never reads the clipboard or sends command text. It does not use session replay or automatic capture. Participating RustFS sites share a random visitor ID (180 days) and a session ID (30 minutes) only after each site gets consent. Withdrawing consent here clears both IDs.
+
+Run `node --test scripts/analytics.test.mjs` after a production build. When upgrading Fumadocs, verify that the copy button still sets `data-checked` only after a successful write.
+
 ## Local search
 
 Search uses FumaPress's native `oramaSearchPlugin` (powered by ZBSearch in the
