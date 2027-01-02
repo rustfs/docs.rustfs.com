@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE_REDIRECTS = path.join(ROOT, 'public', '_redirects');
 const DEFAULT_LOCALE = 'en';
+const LOCALES = [DEFAULT_LOCALE, 'zh', 'de', 'fr', 'ja'];
+const PREFIXES = ['', ...LOCALES.map(locale => `/${locale}`)];
 const LOCALE_DIR = path.join(ROOT, 'dist', 'public', DEFAULT_LOCALE);
 // `/404` is the Cloudflare Pages error page. `/` is not a content page; it is
 // pinned to the default language below so crawlers never stop on the chooser.
@@ -29,14 +31,36 @@ export function collectLanguageRedirects() {
     const status = match[3];
     if (!source || !target || !status) continue;
 
-    // Keep only base rules in _redirects to stay below Cloudflare's 100 dynamic rule limit.
-    // worker.mjs reuses exact rules for en/zh/de/fr/ja by swapping the /en prefix.
     rules.set(source, `${target} ${status}`);
   }
 
-  // Static asset deployments can bypass the Worker, which normally strips
-  // .html, /index and trailing slashes. Publish literal aliases for legacy
-  // backlinks in each locale, using the same targets as the base rules.
+  // Static asset deployments do not run the Worker's locale fallback. Mirror
+  // only explicit moves to a content page, never splats or homepage redirects.
+  // Copy literal rules first: /features/replication and its slash form have
+  // different destinations. A more specific rule always wins.
+  const moves = [...rules].filter(([source, target]) =>
+    !source.includes('*') && !LOCALES.includes(source.split('/')[1] ?? '') &&
+    target.startsWith(`/${DEFAULT_LOCALE}/`),
+  );
+  for (const [source, target] of moves) {
+    for (const locale of LOCALES) {
+      const from = `/${locale}${source}`;
+      if (!rules.has(from)) rules.set(from, `/${locale}${target.slice(DEFAULT_LOCALE.length + 1)}`);
+    }
+  }
+  for (const [source] of moves) {
+    if (source.endsWith('/') || source.endsWith('.html')) continue;
+    for (const prefix of PREFIXES) {
+      const from = prefix + source;
+      const target = rules.get(from);
+      if (!target) continue;
+      for (const suffix of ['/', '.html']) {
+        if (!rules.has(from + suffix)) rules.set(from + suffix, target);
+      }
+    }
+  }
+
+  // Also retain known directory-index backlinks.
   for (const source of [
     '/concepts/architecture',
     '/concepts/principle',
@@ -46,13 +70,14 @@ export function collectLanguageRedirects() {
     '/features/data-lake',
     '/installation/checklists/hardware-checklists',
     '/installation/docker',
+    '/installation/kubernetes/helm',
   ]) {
-    const target = rules.get(source);
-    if (!target?.startsWith(`/${DEFAULT_LOCALE}/`)) throw new Error(`Missing localized target: ${source}`);
-    for (const prefix of ['', '/en', '/zh', '/de', '/fr', '/ja']) {
-      const localized = prefix ? prefix + target.slice(DEFAULT_LOCALE.length + 1) : target;
-      for (const suffix of ['', '/', '.html', '/index', '/index.html']) {
-        rules.set(prefix + source + suffix, localized);
+    for (const prefix of PREFIXES) {
+      const from = prefix + source;
+      const target = rules.get(from);
+      if (!target) throw new Error(`Missing localized target: ${from}`);
+      for (const suffix of ['/index', '/index.html']) {
+        if (!rules.has(from + suffix)) rules.set(from + suffix, target);
       }
     }
   }
